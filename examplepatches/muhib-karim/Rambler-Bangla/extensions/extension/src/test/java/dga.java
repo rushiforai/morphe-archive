@@ -1,3 +1,1 @@
-public class dga {
-    private static int a = 2;
-}
+public class dga { private static int a = 2; }

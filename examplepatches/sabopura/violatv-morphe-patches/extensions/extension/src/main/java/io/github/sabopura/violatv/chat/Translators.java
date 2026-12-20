@@ -32,8 +32,12 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -41,7 +45,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.Settings;
 
 /**
  * The ways feature chat.translate tells a message's language and translates it, all run on its worker thread. The
@@ -64,6 +70,7 @@ public final class Translators {
     static final int SENT_BYTES = 500;
     /** The longest translation shown. */
     static final int LONGEST = 1000;
+    static final int SHARED_KEPT = 512;
     static final String GOOGLE = "https://translate.googleapis.com/translate_a/single";
     static final String MYMEMORY = "https://api.mymemory.translated.net/get";
     static final String DEEPL_FREE = "https://api-free.deepl.com/v2/translate";
@@ -84,15 +91,165 @@ public final class Translators {
         }
     }
 
+    interface IoCall {
+        Answer run() throws IOException;
+    }
+
+    static final class Flight {
+        final CountDownLatch done = new CountDownLatch(1);
+        Answer answer;
+        IOException ioError;
+    }
+
+    static final Object SHARED_LOCK = new Object();
+    static final Map<String, Answer> SHARED_CACHE = new LinkedHashMap<String, Answer>(64, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Answer> eldest) {
+            return size() > SHARED_KEPT;
+        }
+    };
+    static final Map<String, Flight> IN_FLIGHT = new HashMap<>();
+
     /** What a phone offers: whether it tells languages, and whether it translates, with the reason when not. */
     static final int READY = 0, NO_SERVICE = 1, OLD_ANDROID = 2;
 
     private Translators() {
     }
 
+    /** Returns a cached [DONE] or [SAME] answer for an auto-detected source language, or null on miss. */
+    public static Answer cached(String service, String to, String text) {
+        return cached(service, null, to, text);
+    }
+
+    /** Returns a cached [DONE] or [SAME] answer for [from] (null for "auto") shared across chat and danmaku, or null on miss. */
+    public static Answer cached(String service, String from, String to, String text) {
+        if (service == null || to == null || text == null) return null;
+        String key = sharedKey(service, from, to, text);
+        synchronized (SHARED_LOCK) {
+            return SHARED_CACHE.get(key);
+        }
+    }
+
+    /** Stores [answer] in the shared LRU cache under ([service], [from], [to], [text]). */
+    public static void remember(String service, String from, String to, String text, Answer answer) {
+        String key = sharedKey(service, from, to, text);
+        synchronized (SHARED_LOCK) {
+            SHARED_CACHE.put(key, answer);
+        }
+    }
+
+    /** Clears the shared answer cache (called when translation is switched off and between unit tests). */
+    public static void clearSharedCache() {
+        synchronized (SHARED_LOCK) {
+            SHARED_CACHE.clear();
+        }
+    }
+
+    private static final int[] DEEPL_KEY_LISTS = {
+            Features.LIST_CHAT_TRANSLATE_DEEPL_KEY,
+            Features.LIST_DANMAKU_TRANSLATE_DEEPL_KEY,
+            Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPL_KEY,
+    };
+
+    /**
+     * Returns the viewer's DeepL API key from [primaryList] when set there, otherwise falls back across
+     * Chat, Danmaku, and Live Captions in deterministic order, or null when none has a key.
+     */
+    public static String sharedDeepLKey(int primaryList) {
+        String own = firstDeepLKey(primaryList);
+        if (own != null) return own;
+        for (int list : DEEPL_KEY_LISTS) {
+            if (list == primaryList) continue;
+            String fallback = firstDeepLKey(list);
+            if (fallback != null) return fallback;
+        }
+        return null;
+    }
+
+    private static String firstDeepLKey(int list) {
+        for (String line : Settings.words(list)) {
+            if (line != null && !line.trim().isEmpty()) return line.trim();
+        }
+        return null;
+    }
+
+    static String sharedKey(String service, String from, String to, String text) {
+        return service.trim().toLowerCase(Locale.ROOT)
+                + '\0' + canonicalSource(from)
+                + '\0' + canonicalTarget(to)
+                + '\0' + text;
+    }
+
+    static String canonicalSource(String from) {
+        return from == null || from.trim().isEmpty() ? "auto" : main(from.trim());
+    }
+
+    static String canonicalTarget(String to) {
+        String norm = to.trim().toLowerCase(Locale.ROOT).replace('_', '-');
+        if ("zh-hant".equals(norm) || "zh-tw".equals(norm) || "zh-hk".equals(norm) || "zh-mo".equals(norm)) return "zh-hant";
+        if (norm.startsWith("zh")) return "zh-hans";
+        return main(norm);
+    }
+
+    private static Answer sharedIo(String service, String to, String text, String from, String flightTag, IoCall call) throws IOException {
+        Flight flight = runShared(service, to, text, from, flightTag, call);
+        if (flight.ioError != null) throw flight.ioError;
+        return flight.answer != null ? flight.answer : new Answer(FAILED, null, from);
+    }
+
+    static Flight runShared(String service, String to, String text, String from, IoCall call) {
+        return runShared(service, to, text, from, null, call);
+    }
+
+    static Flight runShared(String service, String to, String text, String from, String flightTag, IoCall call) {
+        String cacheKey = sharedKey(service, from, to, text);
+        String flightKey = flightTag == null ? cacheKey : cacheKey + '\0' + flightTag;
+        Flight existing;
+        Flight own = null;
+        synchronized (SHARED_LOCK) {
+            Answer hit = SHARED_CACHE.get(cacheKey);
+            if (hit != null) {
+                Flight cachedFlight = new Flight();
+                cachedFlight.answer = hit;
+                return cachedFlight;
+            }
+            existing = IN_FLIGHT.get(flightKey);
+            if (existing == null) {
+                own = new Flight();
+                IN_FLIGHT.put(flightKey, own);
+            }
+        }
+        if (existing != null) {
+            if (!await(existing.done)) {
+                Flight timedOut = new Flight();
+                timedOut.answer = new Answer(FAILED, null, from);
+                return timedOut;
+            }
+            return existing;
+        }
+        try {
+            Answer ans = call.run();
+            own.answer = ans;
+            if (ans != null && (ans.state == DONE || ans.state == SAME)) {
+                remember(service, from, to, text, ans);
+            }
+            return own;
+        } catch (IOException io) {
+            own.ioError = io;
+            return own;
+        } finally {
+            synchronized (SHARED_LOCK) {
+                IN_FLIGHT.remove(flightKey, own);
+            }
+            own.done.countDown();
+        }
+    }
+
     /** The main language of the phone (not of the app), as a BCP 47 tag such as "ja" or "zh-Hant". */
     public static String phoneLanguage() {
-        Locale locale = android.content.res.Resources.getSystem().getConfiguration().getLocales().get(0);
+        android.content.res.Resources sys = android.content.res.Resources.getSystem();
+        android.content.res.Configuration cfg = sys == null ? null : sys.getConfiguration();
+        android.os.LocaleList list = cfg == null ? null : cfg.getLocales();
+        Locale locale = list == null || list.isEmpty() ? Locale.getDefault() : list.get(0);
         return tagOf(locale);
     }
 
@@ -203,25 +360,33 @@ public final class Translators {
 
     /** [text] in [from] translated into [to] by the phone, or why not. */
     public static Answer onPhone(Context context, String text, String from, String to) {
-        if (sdk < 31) return new Answer(UNAVAILABLE, null, from);
-        return Device.translate(context, text, from, to);
+        if (sdk < 31 || from == null) return new Answer(UNAVAILABLE, null, from);
+        Flight flight = runShared("device", to, text, from, () -> Device.translate(context, text, from, to));
+        return flight.answer != null ? flight.answer : new Answer(FAILED, null, from);
     }
 
-    /** The phone's translation (API 31 and later): its language pairs, and one translator kept per pair. */
+    /** The phone's translation (API 31 and later): its language pairs, and one reference-counted translator kept per pair. */
     @TargetApi(31)
     static final class Device {
         /** The pairs the phone offers, read again after [FRESH_MS]. */
         static final long FRESH_MS = 10 * 60 * 1000L;
         static final int KEPT = 4;
+        private static final Object TIMED_OUT = new Object();
         static Set<TranslationCapability> known;
         static long knownAt;
-        static final Map<String, Translator> TRANSLATORS = new LinkedHashMap<String, Translator>(8, 0.75f, true) {
-            @Override protected boolean removeEldestEntry(Map.Entry<String, Translator> eldest) {
-                if (size() <= KEPT) return false;
-                eldest.getValue().destroy();
-                return true;
+        static final Map<String, Holder> TRANSLATORS = new LinkedHashMap<>(8, 0.75f, true);
+
+        /** Reference-counted wrapper so an evicted or forgotten [Translator] closes only once all active calls finish. */
+        static final class Holder {
+            final Translator translator;
+            int refs;
+            boolean evicted;
+
+            Holder(Translator translator) {
+                this.translator = translator;
+                this.refs = 1;
             }
-        };
+        }
 
         private Device() {
         }
@@ -254,27 +419,31 @@ public final class Translators {
         }
 
         static Answer translate(Context context, String text, String from, String to) {
-            if (from == null || !offers(context, from, to)) return new Answer(UNAVAILABLE, null, from);
-            Translator translator = translator(context, from, to);
-            if (translator == null) {
+            if (!offers(context, from, to)) return new Answer(UNAVAILABLE, null, from);
+            Holder holder = acquire(context, from, to);
+            if (holder == null) {
                 Log.i(Guard.TAG, "the phone made no translator from " + from + " to " + to);
                 return new Answer(UNAVAILABLE, null, from);
             }
-            TranslationRequest.Builder builder = new TranslationRequest.Builder();
-            builder.setTranslationRequestValues(Collections.singletonList(TranslationRequestValue.forText(text)));
-            TranslationRequest request = builder.build();
-            CancellationSignal cancel = new CancellationSignal();
-            AtomicReference<TranslationResponse> answer = new AtomicReference<>();
-            CountDownLatch done = new CountDownLatch(1);
-            translator.translate(request, cancel, Runnable::run, response -> {
-                answer.set(response);
-                done.countDown();
-            });
-            if (!await(done)) {
-                cancel.cancel();
-                return new Answer(FAILED, null, from);
+            try {
+                TranslationRequest.Builder builder = new TranslationRequest.Builder();
+                builder.setTranslationRequestValues(Collections.singletonList(TranslationRequestValue.forText(text)));
+                TranslationRequest request = builder.build();
+                CancellationSignal cancel = new CancellationSignal();
+                AtomicReference<TranslationResponse> answer = new AtomicReference<>();
+                CountDownLatch done = new CountDownLatch(1);
+                holder.translator.translate(request, cancel, Runnable::run, response -> {
+                    answer.set(response);
+                    done.countDown();
+                });
+                if (!await(done)) {
+                    cancel.cancel();
+                    return new Answer(FAILED, null, from);
+                }
+                return read(answer.get(), from);
+            } finally {
+                release(holder);
             }
-            return read(answer.get(), from);
         }
 
         static Answer read(TranslationResponse response, String from) {
@@ -288,31 +457,101 @@ public final class Translators {
                     : new Answer(DONE, cut(translated.toString().trim()), from);
         }
 
-        static synchronized Translator translator(Context context, String from, String to) {
-            String pair = from + ">" + to;
-            Translator kept = TRANSLATORS.get(pair);
-            if (kept != null && !kept.isDestroyed()) return kept;
+        static void destroyQuietly(Translator translator) {
+            try {
+                translator.destroy();
+            } catch (Throwable ignored) {
+                // DeadObjectException or remote service death on close must not corrupt pool state.
+            }
+        }
+
+        static Holder acquire(Context context, String from, String to) {
+            String pair = main(from) + ">" + main(to);
+            synchronized (Device.class) {
+                Holder kept = TRANSLATORS.get(pair);
+                if (kept != null) {
+                    if (!kept.translator.isDestroyed()) {
+                        kept.refs++;
+                        return kept;
+                    }
+                    TRANSLATORS.remove(pair);
+                }
+            }
             TranslationManager manager = context.getSystemService(TranslationManager.class);
             if (manager == null) return null;
             TranslationContext wanted = new TranslationContext.Builder(
                     new TranslationSpec(ULocale.forLanguageTag(from), TranslationSpec.DATA_FORMAT_TEXT),
                     new TranslationSpec(ULocale.forLanguageTag(to), TranslationSpec.DATA_FORMAT_TEXT)).build();
-            AtomicReference<Translator> made = new AtomicReference<>();
+            AtomicReference<Object> outcome = new AtomicReference<>();
             CountDownLatch done = new CountDownLatch(1);
             manager.createOnDeviceTranslator(wanted, Runnable::run, translator -> {
-                made.set(translator);
+                if (translator != null && !outcome.compareAndSet(null, translator)) {
+                    destroyQuietly(translator);
+                }
                 done.countDown();
             });
-            if (!await(done) || made.get() == null) return null;
-            TRANSLATORS.put(pair, made.get());
-            return made.get();
+            if (!await(done) && !outcome.compareAndSet(null, TIMED_OUT)) {
+                destroyQuietly((Translator) outcome.get());
+                return null;
+            }
+            Object made = outcome.get();
+            if (!(made instanceof Translator)) return null;
+            Translator fresh = (Translator) made;
+            List<Translator> toDestroy = null;
+            Holder winner;
+            synchronized (Device.class) {
+                Holder existing = TRANSLATORS.get(pair);
+                if (existing != null && !existing.translator.isDestroyed()) {
+                    existing.refs++;
+                    winner = existing;
+                    toDestroy = Collections.singletonList(fresh);
+                } else {
+                    winner = new Holder(fresh);
+                    TRANSLATORS.put(pair, winner);
+                    Iterator<Map.Entry<String, Holder>> it = TRANSLATORS.entrySet().iterator();
+                    while (TRANSLATORS.size() > KEPT) {
+                        Holder eldest = it.next().getValue();
+                        it.remove();
+                        eldest.evicted = true;
+                        if (eldest.refs == 0) {
+                            if (toDestroy == null) toDestroy = new ArrayList<>(2);
+                            toDestroy.add(eldest.translator);
+                        }
+                    }
+                }
+            }
+            if (toDestroy != null) {
+                for (Translator stale : toDestroy) destroyQuietly(stale);
+            }
+            return winner;
         }
 
-        /** Lets the translators go (the feature was switched off). */
-        static synchronized void forget() {
-            for (Translator translator : TRANSLATORS.values()) translator.destroy();
-            TRANSLATORS.clear();
-            known = null;
+        static void release(Holder holder) {
+            boolean destroy;
+            synchronized (Device.class) {
+                holder.refs--;
+                destroy = holder.refs == 0 && holder.evicted;
+            }
+            if (destroy) destroyQuietly(holder.translator);
+        }
+
+        /** Lets the translators go (the feature was switched off); in-flight calls close theirs on completion. */
+        static void forget() {
+            List<Translator> toDestroy = null;
+            synchronized (Device.class) {
+                for (Holder holder : TRANSLATORS.values()) {
+                    holder.evicted = true;
+                    if (holder.refs == 0) {
+                        if (toDestroy == null) toDestroy = new ArrayList<>(TRANSLATORS.size());
+                        toDestroy.add(holder.translator);
+                    }
+                }
+                TRANSLATORS.clear();
+                known = null;
+            }
+            if (toDestroy != null) {
+                for (Translator stale : toDestroy) destroyQuietly(stale);
+            }
         }
     }
 
@@ -329,6 +568,10 @@ public final class Translators {
 
     /** [text] translated into [to] by Google Translate (no account or key; Google detects the language). */
     public static Answer google(String text, String to) throws IOException {
+        return sharedIo("google", to, text, null, null, () -> fetchGoogle(text, to));
+    }
+
+    private static Answer fetchGoogle(String text, String to) throws IOException {
         String url = GOOGLE + "?client=gtx&sl=auto&tl=" + URLEncoder.encode(googleTarget(to), "UTF-8")
                 + "&dt=t&q=" + URLEncoder.encode(bytes(text, SENT_BYTES), "UTF-8");
         HttpURLConnection connection = open(url);
@@ -377,6 +620,10 @@ public final class Translators {
     /** [text] in [from] translated into [to] by MyMemory, which must be told the message's language. */
     public static Answer myMemory(String text, String from, String to) throws IOException {
         if (from == null) return new Answer(UNAVAILABLE, null, null);
+        return sharedIo("mymemory", to, text, from, null, () -> fetchMyMemory(text, from, to));
+    }
+
+    private static Answer fetchMyMemory(String text, String from, String to) throws IOException {
         String url = MYMEMORY + "?q=" + URLEncoder.encode(bytes(text, SENT_BYTES), "UTF-8")
                 + "&langpair=" + URLEncoder.encode(main(from) + "|" + to, "UTF-8");
         HttpURLConnection connection = open(url);
@@ -413,6 +660,11 @@ public final class Translators {
     public static Answer deepL(String text, String to, String key) throws IOException {
         if (key == null || key.trim().isEmpty()) return new Answer(BAD_KEY, null, null);
         String trimmed = key.trim();
+        String keyTag = Integer.toHexString(trimmed.hashCode());
+        return sharedIo("deepl", to, text, null, keyTag, () -> fetchDeepL(text, to, trimmed));
+    }
+
+    private static Answer fetchDeepL(String text, String to, String trimmed) throws IOException {
         HttpURLConnection connection = open(trimmed.endsWith(":fx") ? DEEPL_FREE : DEEPL_PRO);
         try {
             connection.setRequestMethod("POST");

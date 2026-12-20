@@ -1,7 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.features.clipboardcontentlimit
 
-import dev.jason.gboardpatches.patches.gboard.shared.GboardFlagFamilyFeature
-import dev.jason.gboardpatches.patches.gboard.shared.gboardFlagFamilyFeaturePatch
+import dev.jason.gboardpatches.patches.gboard.shared.*
 
 internal val gboardClipboardContentLimitFlagValuePatch = gboardFlagFamilyFeaturePatch(
     description = "在 text_clip_item_char_limit 原始結果後套用使用者設定值",

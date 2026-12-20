@@ -12,8 +12,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -28,10 +26,6 @@ import java.util.concurrent.TimeUnit;
  */
 final class RecoveryInterceptor implements Interceptor {
     private static final String LOG_TAG = "TweakboxRecover";
-    /** Replies whose structure is logged once, to build the next recovery surfaces. */
-    private static final Set<String> SHAPES = new HashSet<>(Arrays.asList(
-            "UserProfileDetails", "SubredditInfoByName", "SubredditFeedSdui", "SubmittedPostsFeedSdui", "PostsByIds",
-            "GetSubredditSettings", "SubmittedComments"));
     /** How long a thread waits for the archive before Reddit's own placeholders are shown. */
     private static final long THREAD_WAIT_MS = 2500;
     /** Reading a whole archived thread takes longer; it is read once per post and session. */
@@ -57,7 +51,6 @@ final class RecoveryInterceptor implements Interceptor {
         pool.allowCoreThreadTimeOut(true);
         return pool;
     }
-    private static final Set<String> SHAPED = Collections.synchronizedSet(new HashSet<>());
 
     static boolean isolatedRead(String op) {
         if (ThreadRecovery.OPERATIONS.contains(op))
@@ -145,11 +138,10 @@ final class RecoveryInterceptor implements Interceptor {
                     : chain.proceed(request);
         }
         boolean activity = ActivityRecovery.handles(op);
-        boolean diagnose = SHAPES.contains(op) && on(ExtraFeatures.SHAPES);
         boolean recover = isolatedRead(op);
         JSONObject variables = null;
         JSONObject payload = null;
-        if (!recover && !diagnose && !ActivityRecovery.feed(op)) return chain.proceed(request);
+        if (!recover && !ActivityRecovery.feed(op)) return chain.proceed(request);
         Archive archive = Archive.session();
         if (activity) {
             RequestBody body = request.body();
@@ -192,7 +184,7 @@ final class RecoveryInterceptor implements Interceptor {
         } else {
             original = chain.proceed(request);
         }
-        if (!recover && !diagnose) return original;
+        if (!recover) return original;
         try {
             JSONObject reply = readJson(original);
             if (reply == null) return original;
@@ -218,12 +210,6 @@ final class RecoveryInterceptor implements Interceptor {
                     }
                 }
             }
-            if (diagnose) {
-                String shape = ReplyShape.of(reply.optJSONObject("data"));
-                synchronized (SHAPED) {
-                    if (SHAPED.size() < 32 && SHAPED.add(op + shape)) Log.i(LOG_TAG, "Shape " + op + " " + shape);
-                }
-            }
             if (!recover || !reply.has("data") || Archive.session() != archive) return original;
             if (reply.has("errors")) {
                 // Only replace a failed elements field for an already confirmed archived community or account. Reddit
@@ -239,12 +225,7 @@ final class RecoveryInterceptor implements Interceptor {
             if (activity) {
                 final JSONObject vars = variables;
                 final JSONObject data = reply.optJSONObject("data");
-                if (diagnose && vars != null && ActivityRecovery.feed(op)) {
-                    JSONObject context = vars.optJSONObject("feedContextInput");
-                    Log.i(LOG_TAG, "Feed " + op + " sort=" + vars.optString("sort") + " time="
-                            + vars.optString("time") + " layout=" + (context == null ? "" : context.optString("layout"))
-                            + " after=" + !vars.isNull("after"));
-                }
+                if (Diagnostics.RECORDING) Diagnostics.event("Feed " + op + " after=" + (vars != null && !vars.isNull("after")));
                 AuthorIcons icons = AuthorIcons.forRequest(chain, request);
                 Future<Boolean> work = WORK.submit(() -> icons.run(() -> archive == Archive.session()
                         && ActivityRecovery.enabled(op) && archive.activity.apply(archive, op, vars, data)));
@@ -314,10 +295,9 @@ final class RecoveryInterceptor implements Interceptor {
         try {
             JSONObject reply = readJson(original);
             NativeSearch search = NativeSearch.parse(reply);
-            if (on(ExtraFeatures.SHAPES)) Log.i(LOG_TAG, "DynamicSearch HTTP " + original.code()
+            if (Diagnostics.RECORDING) Diagnostics.event("DynamicSearch HTTP " + original.code()
                     + (search == null ? " unchanged" : search.comments ? " comments" : search.media ? " media" : " posts")
-                    + " spec=" + (spec != null) + (spec == null && read[1] != null
-                    ? " keys=" + NativeSearchReplay.filterKeys((JSONObject) read[1]) : ""));
+                    + " spec=" + (spec != null));
             if (search == null || !search.enabled()) return original;
             if (spec != null && (spec.hasOtherScope || search.community
                     || !search.name.equalsIgnoreCase(spec.author))) return original;
@@ -347,13 +327,12 @@ final class RecoveryInterceptor implements Interceptor {
                                 NativeSearchReplay.saveShell(owner, resolved, reply);
                                 for (String id : hidden) ActivityBadges.mark(id, ActivityBadges.Kind.HIDDEN);
                                 replayed = true;
-                                if (on(ExtraFeatures.SHAPES)) {
-                                    Log.i(LOG_TAG, "DynamicSearch replay " + resolved.pane + " count=" + seen.size()
+                                if (Diagnostics.RECORDING) {
+                                    Diagnostics.event("DynamicSearch replay " + resolved.pane + " count=" + seen.size()
                                             + " next=" + NativeSearchReplay.hasNextPage(reply));
                                 }
-                            } else if (on(ExtraFeatures.SHAPES)) {
-                                Log.i(LOG_TAG, "DynamicSearch replay-miss HTTP=" + unscopedResp.code()
-                                        + " diag=" + NativeSearchReplay.diagnose(unscopedReply, resolved));
+                            } else if (Diagnostics.RECORDING) {
+                                Diagnostics.event("DynamicSearch replay-miss HTTP=" + unscopedResp.code());
                             }
                         } finally {
                             unscopedResp.close();
@@ -373,10 +352,10 @@ final class RecoveryInterceptor implements Interceptor {
                     && icons.run(() -> SearchStreams.first(reply, target, owner, live, liveHandled, publicLookup,
                     target.nsfwAllowed()));
             if ((replayed || supplemented) && owner == Archive.session() && search.enabled()) {
-                if (on(ExtraFeatures.SHAPES) && supplemented) Log.i(LOG_TAG, "DynamicSearch supplemented");
+                if (Diagnostics.RECORDING && supplemented) Diagnostics.event("DynamicSearch supplemented");
                 return withBody(original, reply.toString());
-            } else if (on(ExtraFeatures.SHAPES) && search.media) {
-                Log.i(LOG_TAG, "DynamicSearch media unchanged " + ReplyShape.of(reply.optJSONObject("data")));
+            } else if (Diagnostics.RECORDING && search.media) {
+                Diagnostics.event("DynamicSearch media unchanged");
             }
         } catch (Exception failed) {
             if (failed instanceof InterruptedException) Thread.currentThread().interrupt();
@@ -496,8 +475,8 @@ final class RecoveryInterceptor implements Interceptor {
                     after = sourceNext;
                     continue;
                 }
-                if (on(ExtraFeatures.SHAPES)) {
-                    Log.i(LOG_TAG, "DynamicSearch replay-next " + resolved.pane + " count=" + seen.size()
+                if (Diagnostics.RECORDING) {
+                    Diagnostics.event("DynamicSearch replay-next " + resolved.pane + " count=" + seen.size()
                             + " next=" + NativeSearchReplay.hasNextPage(reply) + " skipped=" + attempt);
                 }
                 return reply;
@@ -689,10 +668,6 @@ final class RecoveryInterceptor implements Interceptor {
             JSONObject data = existingData != null ? existingData : new JSONObject();
             Archive archive = Archive.session();
             AuthorIcons icons = AuthorIcons.forRequest(chain, request);
-            if (on(ExtraFeatures.SHAPES) && SHAPED.add(op)) {
-                Log.i(LOG_TAG, "Shape " + op + " " + ReplyShape.of(variables) + " -> "
-                        + (existingData == null ? "null-data" : ReplyShape.of(existingData)));
-            }
             Future<Boolean> work = WORK.submit(() -> icons.run(() -> CommunityPages.apply(archive, op, variables, data)));
             if (!work.get(THREAD_WAIT_MS * 2, TimeUnit.MILLISECONDS) || !archive.active()) return original;
             if (existingData == null) reply.put("data", data);

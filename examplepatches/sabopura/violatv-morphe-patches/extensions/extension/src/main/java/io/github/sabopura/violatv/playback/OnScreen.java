@@ -63,6 +63,7 @@ final class OnScreen {
         if (player == null || shown == null || !shown.isAttachedToWindow()) {
             ticking = false;
             if (PlayerEvents.applied(Features.PLAYBACK_EVEN_SOUND)) EvenSound.left();
+            if (PlayerEvents.applied(Features.PLAYBACK_CHANNEL_MEMORY)) ChannelMemory.left(shown == null ? null : shown.getContext());
             if (PlayerEvents.applied(Features.PLAYBACK_IGNORE_CUTOUT)) Fill.left();
             if (PlayerEvents.applied(Features.PLAYBACK_GESTURES)) Gestures.tick(null);
             if (PlayerEvents.applied(Features.PLAYBACK_LIVE_CAPTIONS)) LiveCaptions.left();

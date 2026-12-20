@@ -1,366 +1,176 @@
 package dev.jason.gboardpatches.patches.gboard.registry
 
-import com.google.gson.JsonParser
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardGrammarCheckerFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardGrammarCheckerFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
-import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertSame
+import dev.jason.gboardpatches.patches.gboard.shared.repoText
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GboardGrammarCheckerPatchContractTest {
-    private val repositoryRoot = findRepositoryRoot()
+    @Test
+    fun grammarCheckerPublicPatchUsesExactMorpheMetadata() = assertGboardPublicPatch(
+        gboardGrammarCheckerFlagPatch,
+        "Grammar Checker",
+        listOf(gboardPatchesExtensionCarrierPatch, gboardGrammarCheckerFlagValuePatch, gboardGrammarCheckerFeatureMarkerPatch),
+    )
 
     @Test
-    fun grammarCheckerPublicPatchUsesExactMorpheMetadata() {
-        val patch = gboardGrammarCheckerFlagPatch
-
-        assertEquals("Grammar Checker", patch.name)
-        assertTrue(patch.default)
-        val compatibilities = checkNotNull(patch.compatibility)
-        assertEquals(1, compatibilities.size)
-        val compatibility = compatibilities.single()
-        assertSame(COMPATIBILITY_GBOARD, compatibility)
-        assertEquals(GBOARD_PACKAGE, compatibility.packageName)
-        assertEquals(listOf(TARGET_VERSION), compatibility.targets.map { target -> target.version })
-        assertTrue(compatibility.targets.none { target -> target.isExperimental })
-
-        val expectedDependencies = listOf(
-            gboardPatchesExtensionCarrierPatch,
-            gboardGrammarCheckerFlagValuePatch,
-            gboardGrammarCheckerFeatureMarkerPatch,
-        )
-        assertEquals(expectedDependencies.size, patch.dependencies.size)
-        expectedDependencies.forEach { expected ->
-            assertTrue(patch.dependencies.any { actual -> actual === expected })
-        }
-        assertTrue(
-            patch.dependencies.all { actual ->
-                expectedDependencies.any { expected -> actual === expected }
-            },
-        )
-    }
+    fun grammarCheckerMarkerProducerMatchesTheRuntimeConsumerExactly() =
+        assertGrammarMarkerRuntimeContract(read(MARKER_PATH), read(AVAIL_PATH), read(RUNTIME_PATH))
 
     @Test
-    fun grammarCheckerMarkerProducerMatchesTheRuntimeConsumerExactly() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-
-        assertGrammarMarkerRuntimeContract(markerSource, availabilitySource, runtimeSource)
-    }
-
-    @Test
-    fun grammarCheckerRuntimeContractRejectsSiblingFeatureRedirect() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedRuntime = runtimeSource.replaceFirst(
-            Regex(
-                """(featureKeys\.put\(\s*FLAG_GRAMMAR_CHECKER,\s*""" +
-                    """GboardPatchesFeatureAvailability\.)FEATURE_GRAMMAR_CHECKER""",
-            ),
-            "$1FEATURE_INLINE_SUGGESTIONS",
-        )
-
-        assertNotEquals(runtimeSource, mutatedRuntime)
-        assertThrows(AssertionError::class.java) {
-            assertGrammarMarkerRuntimeContract(markerSource, availabilitySource, mutatedRuntime)
-        }
-    }
+    fun grammarCheckerRuntimeContractRejectsSiblingFeatureRedirect() = assertMutatedFails(
+        runtimeMutate = {
+            it.replaceFirst(
+                Regex("""(featureKeys\.put\(\s*FLAG_GRAMMAR_CHECKER,\s*GboardPatchesFeatureAvailability\.)FEATURE_GRAMMAR_CHECKER"""),
+                "$1FEATURE_INLINE_SUGGESTIONS",
+            )
+        },
+    )
 
     @Test
-    fun grammarCheckerMarkerContractRejectsCommentedMarkerCall() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedMarker = markerSource.replaceFirst(
-            "        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
-            "        // applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
-        )
-
-        assertNotEquals(markerSource, mutatedMarker)
-        assertThrows(AssertionError::class.java) {
-            assertGrammarMarkerRuntimeContract(mutatedMarker, availabilitySource, runtimeSource)
-        }
-    }
+    fun grammarCheckerMarkerContractRejectsCommentedMarkerCall() = assertMutatedFails(
+        markerMutate = { it.replaceFirst("        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)", "        // applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)") },
+    )
 
     @Test
-    fun grammarCheckerMarkerContractRejectsUnreachableMarkerCall() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedMarker = markerSource.replaceFirst(
-            "        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
-            "        if (false) {\n" +
-                "            applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)\n" +
-                "        }",
-        )
-
-        assertNotEquals(markerSource, mutatedMarker)
-        assertThrows(AssertionError::class.java) {
-            assertGrammarMarkerRuntimeContract(mutatedMarker, availabilitySource, runtimeSource)
-        }
-    }
-
-    @Test
-    fun grammarCheckerMarkerContractRejectsUnreachableMarkerCallWithoutBraces() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedMarker = markerSource.replaceFirst(
-            "        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
-            "        if (false) applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
-        )
-
-        assertNotEquals(markerSource, mutatedMarker)
-        assertThrows(AssertionError::class.java) {
-            assertGrammarMarkerRuntimeContract(mutatedMarker, availabilitySource, runtimeSource)
-        }
-    }
-
-    @Test
-    fun grammarCheckerMarkerContractRejectsMarkerCallAfterFinalizeReturn() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedMarker = markerSource.replaceFirst(
-            "        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
-            "        return@finalize\n" +
+    fun grammarCheckerMarkerContractRejectsUnreachableMarkerCall() = assertMutatedFails(
+        markerMutate = {
+            it.replaceFirst(
                 "        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
-        )
-
-        assertNotEquals(markerSource, mutatedMarker)
-        assertThrows(AssertionError::class.java) {
-            assertGrammarMarkerRuntimeContract(mutatedMarker, availabilitySource, runtimeSource)
-        }
-    }
+                "        if (false) {\n            applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)\n        }",
+            )
+        },
+    )
 
     @Test
-    fun grammarCheckerMarkerContractRejectsMarkerCallAfterThrowingPrefix() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedMarker = markerSource.replaceFirst(
-            "        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
-            "        error(\"stop\")\n" +
+    fun grammarCheckerMarkerContractRejectsUnreachableMarkerCallWithoutBraces() = assertMutatedFails(
+        markerMutate = {
+            it.replaceFirst(
                 "        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
-        )
+                "        if (false) applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
+            )
+        },
+    )
 
-        assertNotEquals(markerSource, mutatedMarker)
-        assertThrows(AssertionError::class.java) {
-            assertGrammarMarkerRuntimeContract(mutatedMarker, availabilitySource, runtimeSource)
-        }
-    }
+    @Test
+    fun grammarCheckerMarkerContractRejectsMarkerCallAfterFinalizeReturn() = assertMutatedFails(
+        markerMutate = {
+            it.replaceFirst(
+                "        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
+                "        return@finalize\n        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
+            )
+        },
+    )
+
+    @Test
+    fun grammarCheckerMarkerContractRejectsMarkerCallAfterThrowingPrefix() = assertMutatedFails(
+        markerMutate = {
+            it.replaceFirst(
+                "        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
+                "        error(\"stop\")\n        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
+            )
+        },
+    )
 
     @Test
     fun grammarCheckerMarkerContractIgnoresCommentDecoysAroundDirectMarkerCall() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedMarker = markerSource.replaceFirst(
+        val marker = read(MARKER_PATH)
+        val mutated = marker.replaceFirst(
             "        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
-            "        // return@finalize\n" +
-                "        /* error(\"stop\") */\n" +
-                "        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
+            "        // return@finalize\n        /* error(\"stop\") */\n        applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)",
         )
-
-        assertNotEquals(markerSource, mutatedMarker)
-        assertGrammarMarkerRuntimeContract(mutatedMarker, availabilitySource, runtimeSource)
+        assertTrue(marker != mutated)
+        assertGrammarMarkerRuntimeContract(mutated, read(AVAIL_PATH), read(RUNTIME_PATH))
     }
 
     @Test
-    fun grammarCheckerMarkerContractRejectsFinalizeInsideBracedIf() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedMarker = markerSource.replaceFirst(
-            Regex(
-                """    finalize\s*\{\s*""" +
-                    """applyFeatureMarker\(GRAMMAR_CHECKER_FEATURE_MARKER_NAME\)\s*}""",
-            ),
-            "    if (false) {\n" +
-                "        finalize {\n" +
-                "            applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)\n" +
-                "        }\n" +
-                "    }",
-        )
-
-        assertNotEquals(markerSource, mutatedMarker)
-        assertThrows(AssertionError::class.java) {
-            assertGrammarMarkerRuntimeContract(mutatedMarker, availabilitySource, runtimeSource)
-        }
-    }
+    fun grammarCheckerMarkerContractRejectsFinalizeInsideBracedIf() = assertMutatedFails(
+        markerMutate = {
+            it.replaceFirst(
+                Regex("""    finalize\s*\{\s*applyFeatureMarker\(GRAMMAR_CHECKER_FEATURE_MARKER_NAME\)\s*}"""),
+                "    if (false) {\n        finalize {\n            applyFeatureMarker(GRAMMAR_CHECKER_FEATURE_MARKER_NAME)\n        }\n    }",
+            )
+        },
+    )
 
     @Test
-    fun grammarCheckerMarkerContractRejectsFinalizeBehindNoBraceIf() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedMarker = markerSource.replaceFirst(
-            "    finalize {",
-            "    if (false) finalize {",
-        )
-
-        assertNotEquals(markerSource, mutatedMarker)
-        assertThrows(AssertionError::class.java) {
-            assertGrammarMarkerRuntimeContract(mutatedMarker, availabilitySource, runtimeSource)
-        }
-    }
+    fun grammarCheckerMarkerContractRejectsFinalizeBehindNoBraceIf() = assertMutatedFails(
+        markerMutate = { it.replaceFirst("    finalize {", "    if (false) finalize {") },
+    )
 
     @Test
-    fun grammarCheckerMarkerContractRejectsCommentedMarkerConstant() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedMarker = markerSource.replaceFirst(
-            Regex(
-                """private const val GRAMMAR_CHECKER_FEATURE_MARKER_NAME\s*=\s*""" +
-                    """\"dev\.jason\.gboardpatches\.feature\.grammar_checker\"""",
-            ),
-            "// private const val GRAMMAR_CHECKER_FEATURE_MARKER_NAME =\n" +
-                "//     \"dev.jason.gboardpatches.feature.grammar_checker\"",
-        )
-
-        assertNotEquals(markerSource, mutatedMarker)
-        assertThrows(AssertionError::class.java) {
-            assertGrammarMarkerRuntimeContract(mutatedMarker, availabilitySource, runtimeSource)
-        }
-    }
+    fun grammarCheckerMarkerContractRejectsCommentedMarkerConstant() = assertMutatedFails(
+        markerMutate = {
+            it.replaceFirst(
+                Regex("""private const val GRAMMAR_CHECKER_FEATURE_MARKER_NAME\s*=\s*\"dev\.jason\.gboardpatches\.feature\.grammar_checker\""""),
+                "// private const val GRAMMAR_CHECKER_FEATURE_MARKER_NAME =\n//     \"dev.jason.gboardpatches.feature.grammar_checker\"",
+            )
+        },
+    )
 
     @Test
-    fun grammarCheckerRuntimeContractRejectsCommentedRuntimeFlagConstant() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedRuntime = runtimeSource.replaceFirst(
-            Regex("""public static final String FLAG_GRAMMAR_CHECKER\s*=\s*\"enable_grammar_checker\";"""),
-            "// public static final String FLAG_GRAMMAR_CHECKER = \"enable_grammar_checker\";",
-        )
-
-        assertNotEquals(runtimeSource, mutatedRuntime)
-        assertThrows(AssertionError::class.java) {
-            assertGrammarMarkerRuntimeContract(markerSource, availabilitySource, mutatedRuntime)
-        }
-    }
+    fun grammarCheckerRuntimeContractRejectsCommentedRuntimeFlagConstant() = assertMutatedFails(
+        runtimeMutate = {
+            it.replaceFirst(
+                Regex("""public static final String FLAG_GRAMMAR_CHECKER\s*=\s*\"enable_grammar_checker\";"""),
+                "// public static final String FLAG_GRAMMAR_CHECKER = \"enable_grammar_checker\";",
+            )
+        },
+    )
 
     @Test
-    fun grammarCheckerRuntimeContractRejectsCommentedRuntimeMapCall() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedRuntime = runtimeSource.replaceFirst(
-            Regex(
-                """featureKeys\.put\(\s*FLAG_GRAMMAR_CHECKER,\s*""" +
-                    """GboardPatchesFeatureAvailability\.FEATURE_GRAMMAR_CHECKER\s*\);""",
-            ),
-            "// featureKeys.put(FLAG_GRAMMAR_CHECKER, " +
-                "GboardPatchesFeatureAvailability.FEATURE_GRAMMAR_CHECKER);",
-        )
-
-        assertNotEquals(runtimeSource, mutatedRuntime)
-        assertThrows(AssertionError::class.java) {
-            assertGrammarMarkerRuntimeContract(markerSource, availabilitySource, mutatedRuntime)
-        }
-    }
+    fun grammarCheckerRuntimeContractRejectsCommentedRuntimeMapCall() = assertMutatedFails(
+        runtimeMutate = {
+            it.replaceFirst(
+                Regex("""featureKeys\.put\(\s*FLAG_GRAMMAR_CHECKER,\s*GboardPatchesFeatureAvailability\.FEATURE_GRAMMAR_CHECKER\s*\);"""),
+                "// featureKeys.put(FLAG_GRAMMAR_CHECKER, GboardPatchesFeatureAvailability.FEATURE_GRAMMAR_CHECKER);",
+            )
+        },
+    )
 
     @Test
-    fun grammarCheckerAvailabilityContractRejectsCommentedMarkerConstant() {
-        val markerSource = readSource(GRAMMAR_MARKER_PATH)
-        val availabilitySource = readSource(FEATURE_AVAILABILITY_PATH)
-        val runtimeSource = readSource(FEATURE_FLAGS_RUNTIME_PATH)
-        val mutatedAvailability = availabilitySource.replaceFirst(
-            Regex(
-                """public static final String FEATURE_GRAMMAR_CHECKER\s*=\s*""" +
-                    """\"dev\.jason\.gboardpatches\.feature\.grammar_checker\";""",
-            ),
-            "// public static final String FEATURE_GRAMMAR_CHECKER = " +
-                "\"dev.jason.gboardpatches.feature.grammar_checker\";",
-        )
-
-        assertNotEquals(availabilitySource, mutatedAvailability)
-        assertThrows(AssertionError::class.java) {
-            assertGrammarMarkerRuntimeContract(markerSource, mutatedAvailability, runtimeSource)
-        }
-    }
-
-    private fun assertGrammarMarkerRuntimeContract(
-        markerSource: String,
-        availabilitySource: String,
-        runtimeSource: String,
-    ) {
-        assertFeatureFlagMarkerRuntimeContract(
-            markerSource = markerSource,
-            availabilitySource = availabilitySource,
-            runtimeSource = runtimeSource,
-            contract = GRAMMAR_CONTRACT,
-        )
-    }
+    fun grammarCheckerAvailabilityContractRejectsCommentedMarkerConstant() = assertMutatedFails(
+        availMutate = {
+            it.replaceFirst(
+                Regex("""public static final String FEATURE_GRAMMAR_CHECKER\s*=\s*\"dev\.jason\.gboardpatches\.feature\.grammar_checker\";"""),
+                "// public static final String FEATURE_GRAMMAR_CHECKER = \"dev.jason.gboardpatches.feature.grammar_checker\";",
+            )
+        },
+    )
 
     @Test
     fun generatedInventoryKeepsTheGrammarCheckerTargetOnlyAndEnabledByDefault() {
-        val patches = generatedPublishedPatches()
-        val grammarPatch = patches.single { patch ->
-            patch.get("name").asString == "Grammar Checker"
-        }
-        val compatiblePackages = grammarPatch.getAsJsonObject("compatiblePackages")
-
-        assertMatchesPublishedRegistrationCount(patches.size)
-        assertTrue(grammarPatch.get("use").asBoolean)
-        assertEquals(setOf(GBOARD_PACKAGE), compatiblePackages.keySet())
-        assertEquals(
-            listOf(TARGET_VERSION),
-            compatiblePackages.getAsJsonArray(GBOARD_PACKAGE).map { version -> version.asString },
-        )
+        assertPublishedInventoryRow("Grammar Checker")
     }
 
-    private fun readSource(relativePath: String): String = String(
-        Files.readAllBytes(repositoryRoot.resolve(relativePath)),
-        StandardCharsets.UTF_8,
-    )
+    private fun read(path: String) = repoText(path, normalizeCrlf = false)
 
-    private fun findRepositoryRoot(): Path {
-        val workingDirectory = Path.of("").toAbsolutePath().normalize()
-        return generateSequence(workingDirectory) { directory -> directory.parent }
-            .firstOrNull { candidate ->
-                Files.isRegularFile(candidate.resolve("settings.gradle.kts"))
-            }
-            ?: error("Could not locate repository root from $workingDirectory")
+    private fun assertMutatedFails(
+        markerMutate: (String) -> String = { it },
+        availMutate: (String) -> String = { it },
+        runtimeMutate: (String) -> String = { it },
+    ) {
+        val m0 = read(MARKER_PATH); val a0 = read(AVAIL_PATH); val r0 = read(RUNTIME_PATH)
+        val m1 = markerMutate(m0); val a1 = availMutate(a0); val r1 = runtimeMutate(r0)
+        assertTrue(m1 != m0 || a1 != a0 || r1 != r0)
+        assertThrows(AssertionError::class.java) { assertGrammarMarkerRuntimeContract(m1, a1, r1) }
     }
+
+    private fun assertGrammarMarkerRuntimeContract(marker: String, avail: String, runtime: String) =
+        assertFeatureFlagMarkerRuntimeContract(marker, avail, runtime, GRAMMAR_CONTRACT)
 
     private companion object {
-        const val GBOARD_PACKAGE = "com.google.android.inputmethod.latin"
-        const val GRAMMAR_FLAG = "enable_grammar_checker"
-        const val GRAMMAR_MARKER = "dev.jason.gboardpatches.feature.grammar_checker"
-        const val TARGET_VERSION = "18.5.4.993608717-release-arm64-v8a"
-        const val GRAMMAR_MARKER_PATH =
-            "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/" +
-                "featureflags/GboardGrammarCheckerFeatureMarkerPatch.kt"
-        const val FEATURE_AVAILABILITY_PATH =
-            "extensions/extension/src/main/java/dev/jason/gboardpatches/extension/settings/" +
-                "GboardPatchesFeatureAvailability.java"
-        const val FEATURE_FLAGS_RUNTIME_PATH =
-            "extensions/extension/src/main/java/dev/jason/gboardpatches/extension/featureflags/" +
-                "GboardFeatureFlagsRuntime.java"
+        const val MARKER_PATH = "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/featureflags/GboardGrammarCheckerFeatureMarkerPatch.kt"
+        const val AVAIL_PATH = "extensions/extension/src/main/java/dev/jason/gboardpatches/extension/settings/GboardPatchesFeatureAvailability.java"
+        const val RUNTIME_PATH = "extensions/extension/src/main/java/dev/jason/gboardpatches/extension/featureflags/GboardFeatureFlagsRuntime.java"
         val GRAMMAR_CONTRACT = FeatureFlagMarkerRuntimeContract(
-            markerPatchPropertyName = "gboardGrammarCheckerFeatureMarkerPatch",
-            markerConstantName = "GRAMMAR_CHECKER_FEATURE_MARKER_NAME",
-            markerLiteral = GRAMMAR_MARKER,
-            availabilityConstantName = "FEATURE_GRAMMAR_CHECKER",
-            runtimeFlagConstantName = "FLAG_GRAMMAR_CHECKER",
-            runtimeFlagLiteral = GRAMMAR_FLAG,
-            siblingMarkerLiterals = listOf(
-                "dev.jason.gboardpatches.feature.device_intelligence",
-                "dev.jason.gboardpatches.feature.inline_suggestions",
-                "dev.jason.gboardpatches.feature.key_shape_selection",
-            ),
+            "gboardGrammarCheckerFeatureMarkerPatch", "GRAMMAR_CHECKER_FEATURE_MARKER_NAME",
+            "dev.jason.gboardpatches.feature.grammar_checker", "FEATURE_GRAMMAR_CHECKER",
+            "FLAG_GRAMMAR_CHECKER", "enable_grammar_checker",
+            listOf("dev.jason.gboardpatches.feature.device_intelligence", "dev.jason.gboardpatches.feature.inline_suggestions", "dev.jason.gboardpatches.feature.key_shape_selection"),
         )
     }
 }

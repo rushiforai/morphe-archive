@@ -12,7 +12,10 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x9146FF,
         targets = listOf(
-            // Version used to develop the patches.
+            // Tested versions.
+            AppTarget(
+                version = "32.5.0"
+            ),
             AppTarget(
                 version = "32.2.0"
             ),

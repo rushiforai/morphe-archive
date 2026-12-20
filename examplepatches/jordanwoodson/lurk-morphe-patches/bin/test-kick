@@ -17,7 +17,7 @@ export TMPDIR="$WORK/tmp"
 python3 -I "$ROOT/tests/verify_extension_calls.py" "$1" --expected "$ROOT/tests/kick/expected-hooks.txt"
 
 javac --release 17 -classpath "$ANDROID_HOME/platforms/android-36/android.jar" \
-    -d "$out/classes" "$ROOT/tests/kick/BundleProbe.java" "$ROOT/tests/kick/PlayerProbe.java" \
+    -d "$out/classes" "$ROOT/tests/shared/ProbeFonts.java" "$ROOT/tests/kick/BundleProbe.java" "$ROOT/tests/kick/PlayerProbe.java" \
     "$ROOT/tests/kick/SettingsLinkProbe.java" "$ROOT/tests/kick/FoldProbe.java" \
     "$ROOT/tests/kick/SystemBarsProbe.java"
 "$(build_tool d8)" --min-api 29 --lib "$ANDROID_HOME/platforms/android-36/android.jar" \

@@ -117,6 +117,7 @@ final class ChatSettings {
         clear.setGravity(Gravity.CENTER_VERTICAL);
         clear.setMinHeight(dp(activity, 48));
         clear.setForeground(activity.getDrawable(attribute(activity, android.R.attr.selectableItemBackground)));
+        if (Diagnostics.RECORDING) Diagnostics.watch(clear, "history.clear");
         clear.setOnClickListener(v -> ask("saved_clear", "saved_clear_confirm", "saved_delete",
                 () -> apply(true), null));
         view.addView(clear, new LinearLayout.LayoutParams(-1, -2));
@@ -135,6 +136,7 @@ final class ChatSettings {
 
     private void option(ChatPreferences.Keep keep, String title, String summary) {
         RadioButton button = new RadioButton(activity);
+        if (Diagnostics.RECORDING) Diagnostics.watch(button, "history.mode");
         button.setId(View.generateViewId());
         String name = activity.getString(string(activity, title));
         SpannableStringBuilder label = new SpannableStringBuilder(name);
@@ -175,6 +177,7 @@ final class ChatSettings {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(activity, 40));
         row.setForeground(activity.getDrawable(attribute(activity, android.R.attr.selectableItemBackground)));
+        if (Diagnostics.RECORDING) Diagnostics.watch(row, "history.choice");
         row.setOnClickListener(onClick);
         TextView name = text(activity, "Body.Small");
         name.setText(string(activity, label));
@@ -272,6 +275,7 @@ final class ChatSettings {
                 })
                 .setNegativeButton(string(activity, "cancel"), null)
                 .show();
+        if (Diagnostics.RECORDING) Diagnostics.dialog(question);
     }
 
     private void applyLimit() {
@@ -322,6 +326,7 @@ final class ChatSettings {
                 })
                 .setOnDismissListener(dialog -> { if (!accepted[0] && no != null && !closed) no.run(); })
                 .show();
+        if (Diagnostics.RECORDING) Diagnostics.dialog(question);
     }
 
     private void apply(boolean erase) {

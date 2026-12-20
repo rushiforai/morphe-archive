@@ -28,8 +28,19 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
  * Pure-Java payload generator and sanitizer for user-defined {@code ⭐ Custom} gradient caption
@@ -40,6 +51,8 @@ import java.util.List;
 @SuppressWarnings("unused")
 public final class LocketCaptionPresets {
 
+    private static final String LOG_TAG = "LocketCaptionPresets";
+
     public static final int MAX_CUSTOM_CARDS = 16;
     public static final int MAX_EMOJI_LENGTH = 12;
     public static final int MAX_TEXT_LENGTH = 48;
@@ -47,7 +60,22 @@ public final class LocketCaptionPresets {
     public static final String DEFAULT_TEXT_COLOR = "#FFFFFFE6";
     public static final String AUTO_DARK_TEXT_COLOR = "#101010E6";
 
+    // Verified in Locket 2.5.2 Ln3e.a(...) (22 params):
+    // bit 17 (0x020000) = q:List<Lze2>, bit 18 (0x040000) = r:String selectedCaptionId.
+    // All other bits (0..21) set to 1 -> 0x3fffff & ~(0x020000 | 0x040000) = 0x39ffff.
+    private static final int SEND_UI_COPY_MASK_SECTIONS_AND_SELECTED = 0x39ffff;
+    private static final int SEND_UI_COPY_PARAM_COUNT = 22;
+
     private static volatile String patchCustomPresetsSpec = "";
+    private static volatile WeakReference<Object> sendViewModelRef = new WeakReference<>(null);
+
+    private static volatile boolean nativeLiveHandlesResolved;
+    private static volatile Method cachedCaptionFactoryMethod;
+    private static volatile Constructor<?> cachedSectionCtor;
+    private static volatile Constructor<?> cachedCaptionItemCtor;
+    private static volatile Constructor<?> cachedStyleCtor;
+    private static volatile Object cachedDecorativeKind;
+    private static volatile Method cachedSendUiCopyMethod;
 
     public static final class CustomCard {
         public final String emoji;
@@ -119,6 +147,433 @@ public final class LocketCaptionPresets {
 
     public static String getPatchCustomPresets() {
         return patchCustomPresetsSpec;
+    }
+
+    /**
+     * Captures the live Locket 2.5.2 SendViewModel ({@code Ld1e}) instance on constructor return
+     * so Custom Captions Studio can push updated {@code ⭐ Custom} sections into
+     * {@code Ld1e.i:Liue} ({@code MutableStateFlow<Ln3e>}) without requiring an app restart.
+     */
+    public static void captureSendViewModel(Object sendViewModel) {
+        if (sendViewModel == null) {
+            sendViewModelRef = new WeakReference<>(null);
+            return;
+        }
+        sendViewModelRef = new WeakReference<>(sendViewModel);
+    }
+
+    /**
+     * Returns {@code true} when a live {@code Ld1e} SendViewModel is retained and its
+     * {@code MutableStateFlow<Ln3e>} holds a populated caption sections list ({@code Ln3e.q}).
+     */
+    public static boolean isLiveSyncAvailable() {
+        Object vm = sendViewModelRef.get();
+        if (vm == null) {
+            return false;
+        }
+        try {
+            Object stateFlow = readField(vm, "i");
+            if (stateFlow == null) {
+                return false;
+            }
+            Object currentState = invokeGetValue(stateFlow);
+            if (currentState == null) {
+                return false;
+            }
+            Object sectionsObj = readField(currentState, "q");
+            return sectionsObj instanceof List && !((List<?>) sectionsObj).isEmpty();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Pure-JVM helper that returns a new list containing every element of {@code existing} except
+     * any prior {@link #CUSTOM_SECTION_TITLE} section, preserving index 0 ({@code "General"}) and
+     * all stock section order, and appends {@code newCustomSection} at the END when non-null.
+     */
+    public static <T> List<T> replaceCustomSectionInList(
+            List<T> existing,
+            Function<T, String> titleFn,
+            T newCustomSection
+    ) {
+        int capacity = (existing == null ? 0 : existing.size()) + (newCustomSection != null ? 1 : 0);
+        List<T> out = new ArrayList<>(capacity);
+        if (existing != null) {
+            for (T entry : existing) {
+                if (entry == null) {
+                    continue;
+                }
+                String title = null;
+                if (titleFn != null) {
+                    try {
+                        title = titleFn.apply(entry);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (CUSTOM_SECTION_TITLE.equals(title)) {
+                    continue;
+                }
+                out.add(entry);
+            }
+        }
+        if (newCustomSection != null) {
+            out.add(newCustomSection);
+        }
+        return out;
+    }
+
+    /**
+     * Rebuilds the native {@code Lze2("⭐ Custom", items)} section from the current settings and
+     * emits an updated {@code Ln3e} into {@code Ld1e.i:Liue} via {@code Ln3e.a(..., 0x39ffff)} +
+     * {@code Liue.m(null, updated)}, refreshing both the Capture Review caption pager and the
+     * Captions picker bottom sheet live without touching index 0 ({@code "General"}).
+     *
+     * @return {@code true} if live state was updated, or {@code false} if {@code Ld1e} is absent,
+     *         uninitialized, or GC'd (caller should show the restart fallback notice).
+     */
+    public static boolean pushLiveCustomCaptions() {
+        Object vm = sendViewModelRef.get();
+        if (vm == null) {
+            return false;
+        }
+        try {
+            Object stateFlow = readField(vm, "i");
+            if (stateFlow == null) {
+                return false;
+            }
+            Object currentState = invokeGetValue(stateFlow);
+            if (currentState == null) {
+                return false;
+            }
+            Object rawSections = readField(currentState, "q");
+            if (!(rawSections instanceof List)) {
+                return false;
+            }
+            @SuppressWarnings("unchecked")
+            List<Object> existingSections = (List<Object>) rawSections;
+            if (existingSections.isEmpty()) {
+                // Stock caption sections ("General", etc.) have not loaded yet; never emit a
+                // partial list that would place "⭐ Custom" at index 0.
+                return false;
+            }
+
+            Object newCustomSection = null;
+            if (!LocketSettings.isPaused() && LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive()) {
+                String effective = resolveEffectiveCustomPresets(
+                        LocketSettings.CUSTOM_CAPTIONS_SPEC.get());
+                List<CustomCard> cards = parseCustomCards(effective);
+                if (!cards.isEmpty()) {
+                    newCustomSection = buildNativeCustomSection(cards);
+                    if (newCustomSection == null) {
+                        return false;
+                    }
+                }
+            }
+
+            List<Object> updatedSections = replaceCustomSectionInList(
+                    existingSections,
+                    LocketCaptionPresets::readNativeSectionTitle,
+                    newCustomSection
+            );
+
+            Object selectedObj = readField(currentState, "r");
+            String currentSelected = selectedObj instanceof String ? (String) selectedObj : null;
+            String resolvedSelected = resolveSelectedCaptionId(updatedSections, currentSelected);
+
+            Object updatedState = invokeSendUiCopy(currentState, updatedSections, resolvedSelected);
+            if (updatedState == null) {
+                return false;
+            }
+            return emitStateFlowValue(stateFlow, updatedState);
+        } catch (Throwable error) {
+            LocketLogger.w(LOG_TAG, "Failed to push live custom captions to SendViewModel", error);
+            return false;
+        }
+    }
+
+    private static Object buildNativeCustomSection(List<CustomCard> cards) {
+        ensureNativeLiveHandlesResolved();
+        Method captionFactory = cachedCaptionFactoryMethod;
+        Constructor<?> sectionCtor = cachedSectionCtor;
+        if (captionFactory == null || sectionCtor == null) {
+            return null;
+        }
+        try {
+            List<Object> items = new ArrayList<>(cards.size());
+            for (int idx = 0; idx < cards.size(); idx++) {
+                CustomCard card = cards.get(idx);
+                Object item = buildNativeCustomItem(captionFactory, idx, card);
+                if (item != null) {
+                    items.add(item);
+                }
+            }
+            if (items.isEmpty()) {
+                return null;
+            }
+            return sectionCtor.newInstance(CUSTOM_SECTION_TITLE, items);
+        } catch (Throwable error) {
+            LocketLogger.w(LOG_TAG, "Failed to construct native ⭐ Custom Lze2 section", error);
+            return null;
+        }
+    }
+
+    private static Object buildNativeCustomItem(
+            Method captionFactory,
+            int idx,
+            CustomCard card
+    ) throws Exception {
+        List<String> colors = new ArrayList<>(3);
+        colors.add(card.fromHex);
+        if (card.midHex != null && !card.midHex.isEmpty()) {
+            colors.add(card.midHex);
+        }
+        colors.add(card.toHex);
+
+        String idSuffix = "custom_" + idx;
+        if (!card.hasEmoji()
+                && cachedCaptionItemCtor != null
+                && cachedStyleCtor != null
+                && cachedDecorativeKind != null) {
+            Object style = cachedStyleCtor.newInstance(
+                    card.text,
+                    card.textColorHex,
+                    1.0d,
+                    colors,
+                    null,
+                    null,
+                    null
+            );
+            return cachedCaptionItemCtor.newInstance(
+                    "caption:" + idSuffix,
+                    cachedDecorativeKind,
+                    style,
+                    null
+            );
+        }
+        // Lmn9.Z(String idSuffix, String text, String emoji, List<String> gradientColors,
+        //        String textColorHex) prefixes "caption:" onto idSuffix.
+        return captionFactory.invoke(
+                null,
+                idSuffix,
+                card.text,
+                card.emoji,
+                colors,
+                card.textColorHex
+        );
+    }
+
+    private static String resolveSelectedCaptionId(List<Object> sections, String currentSelected) {
+        String firstId = null;
+        Set<String> availableIds = new HashSet<>();
+        for (Object section : sections) {
+            if (section == null) {
+                continue;
+            }
+            Object rawItems = readField(section, "b");
+            if (!(rawItems instanceof List)) {
+                continue;
+            }
+            for (Object item : (List<?>) rawItems) {
+                if (item == null) {
+                    continue;
+                }
+                Object idObj = readField(item, "a");
+                if (idObj instanceof String) {
+                    String id = (String) idObj;
+                    if (firstId == null) {
+                        firstId = id;
+                    }
+                    availableIds.add(id);
+                }
+            }
+        }
+        if (currentSelected != null && availableIds.contains(currentSelected)) {
+            return currentSelected;
+        }
+        return firstId;
+    }
+
+    private static Object invokeSendUiCopy(
+            Object currentState,
+            List<Object> updatedSections,
+            String resolvedSelectedId
+    ) throws Exception {
+        Method copyMethod = resolveSendUiCopyMethod(currentState.getClass());
+        if (copyMethod == null) {
+            return null;
+        }
+        Object[] args = new Object[]{
+                currentState,                              // 0: Ln3e
+                null,                                      // 1: List
+                null,                                      // 2: Set
+                Boolean.FALSE,                             // 3: Z
+                Boolean.FALSE,                             // 4: Z
+                Boolean.FALSE,                             // 5: Z
+                Boolean.FALSE,                             // 6: Z
+                Boolean.FALSE,                             // 7: Z
+                Boolean.FALSE,                             // 8: Z
+                null,                                      // 9: String
+                0,                                         // 10: I
+                0,                                         // 11: I
+                0L,                                        // 12: J
+                null,                                      // 13: LocalDate
+                null,                                      // 14: Lt3d
+                null,                                      // 15: Lznb
+                Boolean.FALSE,                             // 16: Z
+                updatedSections,                           // 17: List<Lze2> (q, bit 0x020000)
+                resolvedSelectedId,                        // 18: String (r, bit 0x040000)
+                null,                                      // 19: List
+                null,                                      // 20: String
+                SEND_UI_COPY_MASK_SECTIONS_AND_SELECTED    // 21: I (0x39ffff)
+        };
+        return copyMethod.invoke(null, args);
+    }
+
+    private static Method resolveSendUiCopyMethod(Class<?> stateClass) {
+        Method cached = cachedSendUiCopyMethod;
+        if (cached != null && cached.getDeclaringClass() == stateClass) {
+            return cached;
+        }
+        for (Method method : stateClass.getDeclaredMethods()) {
+            if (!"a".equals(method.getName())) {
+                continue;
+            }
+            if (!Modifier.isStatic(method.getModifiers())) {
+                continue;
+            }
+            if (method.getParameterCount() != SEND_UI_COPY_PARAM_COUNT) {
+                continue;
+            }
+            if (method.getReturnType() != stateClass) {
+                continue;
+            }
+            Class<?>[] params = method.getParameterTypes();
+            if (params[0] == stateClass
+                    && params[17] == List.class
+                    && params[18] == String.class
+                    && params[21] == int.class) {
+                method.setAccessible(true);
+                cachedSendUiCopyMethod = method;
+                return method;
+            }
+        }
+        return null;
+    }
+
+    private static Object invokeGetValue(Object stateFlow) throws Exception {
+        Method getValue = stateFlow.getClass().getMethod("getValue");
+        getValue.setAccessible(true);
+        return getValue.invoke(stateFlow);
+    }
+
+    private static boolean emitStateFlowValue(Object stateFlow, Object updatedState)
+            throws Exception {
+        Class<?> flowClass = stateFlow.getClass();
+        try {
+            Method emit = flowClass.getMethod("m", Object.class, Object.class);
+            emit.setAccessible(true);
+            emit.invoke(stateFlow, null, updatedState);
+            return true;
+        } catch (NoSuchMethodException ignored) {
+        }
+        for (String name : new String[]{"l", "setValue"}) {
+            try {
+                Method setter = flowClass.getMethod(name, Object.class);
+                setter.setAccessible(true);
+                setter.invoke(stateFlow, updatedState);
+                return true;
+            } catch (NoSuchMethodException ignored) {
+            }
+        }
+        return false;
+    }
+
+    private static String readNativeSectionTitle(Object section) {
+        Object value = readField(section, "a");
+        return value instanceof String ? (String) value : null;
+    }
+
+    private static Object readField(Object target, String fieldName) {
+        if (target == null || fieldName == null) {
+            return null;
+        }
+        for (Class<?> current = target.getClass(); current != null && current != Object.class;
+             current = current.getSuperclass()) {
+            try {
+                Field f = current.getDeclaredField(fieldName);
+                f.setAccessible(true);
+                return f.get(target);
+            } catch (NoSuchFieldException ignored) {
+            } catch (IllegalAccessException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static void ensureNativeLiveHandlesResolved() {
+        if (nativeLiveHandlesResolved) {
+            return;
+        }
+        synchronized (LocketCaptionPresets.class) {
+            if (nativeLiveHandlesResolved) {
+                return;
+            }
+            try {
+                Class<?> factoryClass = Class.forName("jo9");
+                Method factoryMethod = factoryClass.getDeclaredMethod(
+                        "Z",
+                        String.class,
+                        String.class,
+                        String.class,
+                        List.class,
+                        String.class
+                );
+                factoryMethod.setAccessible(true);
+                Class<?> sectionClass = Class.forName("qf2");
+                Constructor<?> sectionCtor = sectionClass.getDeclaredConstructor(
+                        String.class, List.class);
+                sectionCtor.setAccessible(true);
+                cachedCaptionFactoryMethod = factoryMethod;
+                cachedSectionCtor = sectionCtor;
+            } catch (Throwable error) {
+                LocketLogger.w(LOG_TAG, "Unable to resolve Lmn9.Z / Lze2 live caption builders", error);
+            }
+            try {
+                Class<?> fe2Class = Class.forName("ve2");
+                Class<?> qd2Class = Class.forName("ge2");
+                Class<?> wz3Class = Class.forName("m04");
+                Class<?> zz3Class = Class.forName("p04");
+                Class<?> xz3Class = Class.forName("n04");
+                Field decorativeField = qd2Class.getDeclaredField("c");
+                decorativeField.setAccessible(true);
+                Object decorativeKind = decorativeField.get(null);
+                Constructor<?> styleCtor = wz3Class.getDeclaredConstructor(
+                        String.class,
+                        String.class,
+                        double.class,
+                        List.class,
+                        zz3Class,
+                        xz3Class,
+                        String.class
+                );
+                styleCtor.setAccessible(true);
+                Constructor<?> itemCtor = fe2Class.getDeclaredConstructor(
+                        String.class,
+                        qd2Class,
+                        wz3Class,
+                        String.class
+                );
+                itemCtor.setAccessible(true);
+                cachedDecorativeKind = decorativeKind;
+                cachedStyleCtor = styleCtor;
+                cachedCaptionItemCtor = itemCtor;
+            } catch (Throwable ignored) {
+                // Optional no-emoji path; falls back to Lmn9.Z with empty emoji string.
+            }
+            nativeLiveHandlesResolved = true;
+        }
     }
 
     /**

@@ -2,14 +2,10 @@
 
 ## Android TV boxes
 
-The Google Play bundle tested for Rumble 3.25.0 contains only `arm64-v8a` libraries. Android 9 meets its
-Android 8 minimum, but a box running 32-bit Android needs `armeabi-v7a`. Patching preserves the libraries
-in the input file. Check the architecture of the bundle as well as the Android version.
-
-For a 32-bit box, [Lurk v1.24.0](https://github.com/jordanwoodson/lurk-morphe-patches/releases/tag/v1.24.0)
-targets [Rumble 3.24.0](https://www.apkmirror.com/apk/rumble-inc/rumble/rumble-stream-watch-videos-3-24-0-release/).
-That universal bundle includes `armeabi-v7a`. This does not guarantee playback or remote navigation on a
-particular TV box.
+The [Rumble 3.26.0 universal bundle](https://www.apkmirror.com/apk/rumble-inc/rumble/rumble-stream-watch-videos-3-26-0-release/)
+includes `armeabi-v7a` libraries for 32-bit ARM devices running Android 8 or newer. The Google Play
+bundle tested for 3.25.0 contained only `arm64-v8a`. Patching preserves the libraries in the input file.
+Playback and remote navigation on Android TV boxes remain untested.
 
 ## Playback and Premium
 
@@ -55,6 +51,6 @@ The playback patches share a speed store. The chat patches share message and fil
 The profile patch matches the field read for `isPremium`. The profile hook was inspired by the
 [profile-entry approach](https://github.com/arandomhooman/hoomans-morphe-patches/blob/018277825a611ad61f3a16a70e562291c06f4081/patches/src/main/kotlin/hooman/morphe/patches/rumble/premium/UnlockPremiumPatch.kt).
 
-The 3.25.0 checks covered all patches, extension hooks and the Rumble probes.
+The 3.26.0 checks covered all patches, extension hooks and the Rumble probes.
 
 [Patch sources and fingerprints](../patches/src/main/kotlin/io/github/jordanwoodson/patches/rumble) · [Tests](../tests/rumble) · [Earlier implementation notes](https://github.com/jordanwoodson/lurk-morphe-patches/blob/88637d06c9e562c9a6f6659cae3396b5f22261a6/docs/rumble.md)

@@ -1,0 +1,30 @@
+--- NicoliveService.smali
++++ NicoliveService.smali
+@@ -3127,6 +3127,16 @@
+ 
+     invoke-virtual {v1}, Ljava/util/ArrayDeque;->clear()V
+ 
++    iget-object v1, p0, Le/e/a/NicoliveService;->main:Landroid/os/Handler;
++
++    iget-object v2, p0, Le/e/a/NicoliveService;->commentWake:Ljava/lang/Runnable;
++
++    invoke-virtual {v1, v2}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
++
++    const/4 v1, 0x0
++
++    iput-boolean v1, p0, Le/e/a/NicoliveService;->wakePosted:Z
++
+     monitor-exit p1
+     :try_end_0
+     .catchall {:try_start_0 .. :try_end_0} :catchall_0
+@@ -4464,6 +4474,10 @@
+ 
+     invoke-virtual {v0, v2}, Landroid/os/Handler;->removeCallbacksAndMessages(Ljava/lang/Object;)V
+ 
++    iget-object v0, p0, Le/e/a/NicoliveService;->scheduled:Ljava/util/PriorityQueue;
++
++    invoke-virtual {v0}, Ljava/util/PriorityQueue;->clear()V
++
+     .line 235
+     iget-object v0, p0, Le/e/a/NicoliveService;->player:Landroidx/media3/exoplayer/ExoPlayer;
+ 

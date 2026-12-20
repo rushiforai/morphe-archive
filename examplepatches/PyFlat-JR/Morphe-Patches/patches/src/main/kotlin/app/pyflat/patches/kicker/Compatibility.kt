@@ -11,6 +11,6 @@ internal val COMPATIBILITY_KICKER = Compatibility(
     appIconColor = 0xE3000F,
     targets = listOf(
         AppTarget(version = null, isExperimental = true),
-        AppTarget(version = "7.15.2"),
+        AppTarget(version = "7.16.0"),
     ),
 )

@@ -80,13 +80,6 @@
       {
         "successCmd": "bash .github/scripts/publish_bundle_json.sh ${branch.name} ${nextRelease.version} || true"
       }
-    ],
-    [
-      "@cleyrop-org/semantic-release-backmerge",
-      {
-        "backmergeBranches": [{"from": "main", "to": "dev"}],
-        "clearWorkspace": true
-      }
     ]
   ]
 }

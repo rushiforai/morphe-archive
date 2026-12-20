@@ -10,10 +10,7 @@ class VerifiedBytecodeTransformationTest {
     @Test
     fun `stock target is mutated exactly once and verified as patched`() {
         val target = FakeTarget(Shape.STOCK)
-
-        val result = target.applyVerified(fakePlan())
-
-        assertSame(target, result)
+        assertSame(target, target.applyVerified(fakePlan()))
         assertEquals(Shape.PATCHED, target.shape)
         assertEquals(1, target.mutations)
     }
@@ -21,10 +18,7 @@ class VerifiedBytecodeTransformationTest {
     @Test
     fun `already patched target is returned without mutation`() {
         val target = FakeTarget(Shape.PATCHED)
-
-        val result = target.applyVerified(fakePlan())
-
-        assertSame(target, result)
+        assertSame(target, target.applyVerified(fakePlan()))
         assertEquals(0, target.mutations)
     }
 
@@ -32,18 +26,8 @@ class VerifiedBytecodeTransformationTest {
     fun `replacement target is post-verified and returned`() {
         val stock = FakeTarget(Shape.STOCK)
         val replacement = FakeTarget(Shape.PATCHED)
-        val plan = VerifiedTransformationPlan(
-            targetName = "fake target",
-            classify = ::classifyFakeTarget,
-            mutate = { target ->
-                target.mutations += 1
-                replacement
-            },
-        )
-
-        val result = stock.applyVerified(plan)
-
-        assertSame(replacement, result)
+        val plan = VerifiedTransformationPlan("fake target", ::classifyFakeTarget) { t -> t.mutations += 1; replacement }
+        assertSame(replacement, stock.applyVerified(plan))
         assertEquals(1, stock.mutations)
         assertEquals(Shape.STOCK, stock.shape)
     }
@@ -51,127 +35,72 @@ class VerifiedBytecodeTransformationTest {
     @Test
     fun `malformed target fails before mutation`() {
         val target = FakeTarget(Shape.PARTIAL)
-
-        val failure = assertThrows(IllegalStateException::class.java) {
-            target.applyVerified(fakePlan())
-        }
-
-        assertEquals(0, target.mutations)
-        assertTrue(failure.message.orEmpty().contains("fake target"))
-        assertTrue(failure.message.orEmpty().contains("MALFORMED"))
+        assertFailure(target, fakePlan(), 0, null, "fake target", "MALFORMED")
     }
 
     @Test
     fun `mutation output must classify as patched`() {
         val target = FakeTarget(Shape.STOCK)
-
-        val failure = assertThrows(IllegalStateException::class.java) {
-            target.applyVerified(fakePlan(output = Shape.PARTIAL))
-        }
-
-        assertEquals(1, target.mutations)
-        assertTrue(failure.message.orEmpty().contains("post-mutation"))
-        assertTrue(failure.message.orEmpty().contains("MALFORMED"))
+        assertFailure(target, fakePlan(output = Shape.PARTIAL), 1, null, "post-mutation", "MALFORMED")
     }
 
     @Test
     fun `mutation exception includes target and phase context`() {
         val target = FakeTarget(Shape.STOCK)
         val cause = UnsupportedOperationException("boom")
-
-        val failure = assertThrows(IllegalStateException::class.java) {
-            target.applyVerified(fakePlan(failure = cause))
-        }
-
-        assertEquals(1, target.mutations)
-        assertSame(cause, failure.cause)
-        assertTrue(failure.message.orEmpty().contains("fake target"))
-        assertTrue(failure.message.orEmpty().contains("mutation"))
+        assertFailure(target, fakePlan(failure = cause), 1, cause, "fake target", "mutation")
     }
 
     @Test
     fun `initial classification exception retains validator cause and phase`() {
         val target = FakeTarget(Shape.STOCK)
         val cause = IllegalArgumentException("stock fingerprint drift")
-        val plan = VerifiedTransformationPlan(
-            targetName = "fake target",
-            classify = { throw cause },
-            mutate = ::patchFakeTarget,
-        )
-
-        val failure = assertThrows(IllegalStateException::class.java) {
-            target.applyVerified(plan)
-        }
-
-        assertEquals(0, target.mutations)
-        assertSame(cause, failure.cause)
-        assertTrue(failure.message.orEmpty().contains("fake target"))
-        assertTrue(failure.message.orEmpty().contains("initial classification"))
+        val plan = VerifiedTransformationPlan<FakeTarget>("fake target", { throw cause }, ::patchFakeTarget)
+        assertFailure(target, plan, 0, cause, "fake target", "initial classification")
     }
 
     @Test
     fun `post classification exception retains validator cause and phase`() {
         val target = FakeTarget(Shape.STOCK)
         val cause = IllegalArgumentException("patched fingerprint drift")
-        var classifications = 0
+        var n = 0
         val plan = VerifiedTransformationPlan(
-            targetName = "fake target",
-            classify = { candidate ->
-                classifications += 1
-                if (classifications == 1) {
-                    VerifiedTransformationState.STOCK
-                } else {
-                    assertSame(target, candidate)
-                    throw cause
-                }
-            },
-            mutate = ::patchFakeTarget,
+            "fake target",
+            { c -> if (++n == 1) VerifiedTransformationState.STOCK else { assertSame(target, c); throw cause } },
+            ::patchFakeTarget,
         )
-
-        val failure = assertThrows(IllegalStateException::class.java) {
-            target.applyVerified(plan)
-        }
-
-        assertEquals(1, target.mutations)
-        assertSame(cause, failure.cause)
-        assertTrue(failure.message.orEmpty().contains("fake target"))
-        assertTrue(failure.message.orEmpty().contains("post-mutation classification"))
+        assertFailure(target, plan, 1, cause, "fake target", "post-mutation classification")
     }
 
-    private fun fakePlan(
-        output: Shape = Shape.PATCHED,
-        failure: RuntimeException? = null,
-    ) = VerifiedTransformationPlan<FakeTarget>(
-        targetName = "fake target",
-        classify = ::classifyFakeTarget,
-        mutate = { target ->
-            target.mutations += 1
+    private fun assertFailure(
+        target: FakeTarget,
+        plan: VerifiedTransformationPlan<FakeTarget>,
+        expectedMutations: Int,
+        expectedCause: Throwable?,
+        vararg msgParts: String,
+    ) {
+        val failure = assertThrows(IllegalStateException::class.java) { target.applyVerified(plan) }
+        assertEquals(expectedMutations, target.mutations)
+        expectedCause?.let { assertSame(it, failure.cause) }
+        msgParts.forEach { assertTrue(failure.message.orEmpty().contains(it)) }
+    }
+
+    private fun fakePlan(output: Shape = Shape.PATCHED, failure: RuntimeException? = null) =
+        VerifiedTransformationPlan("fake target", ::classifyFakeTarget) { t ->
+            t.mutations += 1
             failure?.let { throw it }
-            target.shape = output
-            target
-        },
-    )
-
-    private data class FakeTarget(
-        var shape: Shape,
-        var mutations: Int = 0,
-    )
-
-    private enum class Shape {
-        STOCK,
-        PATCHED,
-        PARTIAL,
-    }
-
-    private fun classifyFakeTarget(target: FakeTarget): VerifiedTransformationState =
-        when (target.shape) {
-            Shape.STOCK -> VerifiedTransformationState.STOCK
-            Shape.PATCHED -> VerifiedTransformationState.PATCHED
-            Shape.PARTIAL -> VerifiedTransformationState.MALFORMED
+            t.shape = output
+            t
         }
 
-    private fun patchFakeTarget(target: FakeTarget): FakeTarget = target.apply {
-        mutations += 1
-        shape = Shape.PATCHED
+    private data class FakeTarget(var shape: Shape, var mutations: Int = 0)
+    private enum class Shape { STOCK, PATCHED, PARTIAL }
+
+    private fun classifyFakeTarget(t: FakeTarget) = when (t.shape) {
+        Shape.STOCK -> VerifiedTransformationState.STOCK
+        Shape.PATCHED -> VerifiedTransformationState.PATCHED
+        Shape.PARTIAL -> VerifiedTransformationState.MALFORMED
     }
+
+    private fun patchFakeTarget(t: FakeTarget) = t.apply { mutations += 1; shape = Shape.PATCHED }
 }

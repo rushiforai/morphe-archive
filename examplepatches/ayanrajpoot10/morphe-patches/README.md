@@ -13,11 +13,12 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.0.0](https://github.com/ayanrajpoot10/morphe-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/ayanrajpoot10/morphe-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Advanced Download Manager**](PATCHES.md#advanced-download-manager-comdvadm) | 1 | `14.0.43` | [`com.dv.adm`](https://play.google.com/store/apps/details?id=com.dv.adm) |
+| 2 | [**CREX - Just Cricket**](PATCHES.md#crex---just-cricket-incricketexchangeappcricketexchange) | 3 | `26.12.04` | [`in.cricketexchange.app.cricketexchange`](https://play.google.com/store/apps/details?id=in.cricketexchange.app.cricketexchange) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally

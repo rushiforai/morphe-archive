@@ -1646,14 +1646,30 @@ final class Panel {
     if (!allowed("end-session")) return;
     String[] choices = {"Don't save", "Save to this channel", "Save to my account"};
     String[] saves = {"none", "channel", "user"};
+    // under the choices, drawn in the dialog's dark theme, not the huddle's
+    Context dark = new android.view.ContextThemeWrapper(activity, android.R.style.Theme_DeviceDefault);
+    CheckBox block = new CheckBox(dark);
+    block.setText("Keep HuddleFM out of this huddle");
+    TextView hint = new TextView(dark);
+    hint.setText("Until this huddle ends, only channel managers can bring HuddleFM back. Your next huddle here can have it again.");
+    hint.setTextSize(13);
+    hint.setAlpha(0.7f);
+    hint.setPadding(dp(32), 0, 0, 0);
+    LinearLayout wrap = Ui.column(activity);
+    wrap.setPadding(dp(20), dp(8), dp(20), 0);
+    wrap.addView(block);
+    wrap.addView(hint);
     new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
         .setTitle("End session?")
         .setItems(choices, (d, which) -> {
-          client.command(Client.object("type", "end", "save", saves[which]), result -> {
+          JSONObject command = Client.object("type", "end", "save", saves[which]);
+          if (block.isChecked()) Client.put(command, "block", true);
+          client.command(command, result -> {
             say(result);
             if (result.optBoolean("ok")) show(Page.MAIN);
           });
         })
+        .setView(wrap)
         .setNegativeButton("Cancel", null)
         .show();
   }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.5.15",
+  "version": "0.5.16",
   "patches": [
     {
       "name": "Anytype custom font",
@@ -168,7 +168,7 @@
     },
     {
       "name": "Bare font picker in settings",
-      "description": "Adds Settings > Appearance > Custom font. Use a font APK or a TTF, OTF or TTC file.",
+      "description": "Adds Settings > Appearance > Look & feel > Custom font. Use a font APK or a TTF, OTF or TTC file.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -343,13 +343,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.100.59",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "1.101.62",
               "versionCodes": null,
               "isExperimental": false,
@@ -362,19 +355,9 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.brave.browser_nightly",
-          "name": "Brave Nightly",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
+            },
             {
-              "version": null,
+              "version": "1.102.72",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -402,13 +385,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.100.59",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "1.101.62",
               "versionCodes": null,
               "isExperimental": false,
@@ -421,19 +397,9 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.brave.browser_nightly",
-          "name": "Brave Nightly",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
+            },
             {
-              "version": null,
+              "version": "1.102.72",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -461,13 +427,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.100.59",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "1.101.62",
               "versionCodes": null,
               "isExperimental": false,
@@ -476,6 +435,13 @@
             },
             {
               "version": "1.101.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.102.72",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -504,13 +470,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.100.59",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "1.101.62",
               "versionCodes": null,
               "isExperimental": false,
@@ -523,19 +482,9 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.brave.browser_nightly",
-          "name": "Brave Nightly",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
+            },
             {
-              "version": null,
+              "version": "1.102.72",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -561,13 +510,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.100.59",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "1.101.62",
               "versionCodes": null,
               "isExperimental": false,
@@ -580,19 +522,9 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.brave.browser_nightly",
-          "name": "Brave Nightly",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
+            },
             {
-              "version": null,
+              "version": "1.102.72",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -662,13 +594,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.7.10",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "3.7.11",
               "versionCodes": null,
               "isExperimental": false,
@@ -677,6 +602,13 @@
             },
             {
               "version": "3.7.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.7.15",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -793,13 +725,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "0.0.76",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "0.0.77",
               "versionCodes": null,
               "isExperimental": false,
@@ -808,6 +733,13 @@
             },
             {
               "version": "0.0.78",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "0.0.79",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

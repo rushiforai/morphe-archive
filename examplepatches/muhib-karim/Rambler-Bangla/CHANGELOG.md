@@ -2,6 +2,40 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [44.0.0] - 2026-12-19
+
+### Added
+- **Dual-Engine Bilingual Offline ASR Fusion (`Zipformer Bangla` + `Parakeet English`):** Runs both already-pinned Sherpa-ONNX packs in parallel (2-slot `:offline_voice` cache, `~0.14–0.17 RTF`, zero new hosted binaries) and fuses time-aligned transcripts in the IME process via `RamblerBilingualFusionEngine` using real English/Bangla lexicons and Bengali phonetic skeleton cross-verification. Produces true mixed **Bangla + English** on the Mix keyboard (`bn-XU`), cleanly routes pure English spoken on the All-Bangla keyboard (`bn-BD`) through `GboardRamblerEnglishG2P` to accurate phonetic Bangla, and rescues garbled loanwords (`অফলাই মুড` → `offline mode` → `অফলাইন মোড`) with zero English leaks on pure Bangla.
+- **Mic Long-Press Radial Wheel & Floating Orb Voice/Translate Controls:** Long-pressing Gboard's header microphone key (or the expanded Floating Toolbar mic button) in **Rambler+**, **Standard**, or **Offline** opens a GTA-style radial wheel with **`Rambler+` · `Standard` · `Offline`** on the top half and **`Translate` (direct 1-gesture ON/OFF toggle) · `Settings`** on the bottom half. The Circular Orb radial wheel also exposes voice mode cycling and direct Translate toggling.
+- **Bidirectional Translation (`A ⇄ B`):** New opt-in `Bidirectional (A ⇄ B)` toggle (default OFF) in **Auto Translation** settings and the inline **Dictation Translation** sheet auto-flips direction based on spoken script (e.g. `BN ⇄ EN` both online via Google/BYOK and offline via `nmt-bn-en` + `nmt-en-bn`), persists in `RamblerBackupManager`, and renders compact `BN⇄EN` badges on the radial wheel.
+- **Multi-Language Whisper Allowlist:** `RamblerHexWhisperEngine.normalizeWhisperLanguage` now preserves up to 3 comma-separated valid Whisper language codes (e.g. `bn,en`) to unlock `libhexspeech.so`'s built-in multi-language detector.
+
+### Changed
+- **Fast-Speech Offline Capture & Padded Silero VAD:** Reduced `START_CUE_MUTE_SAMPLES` from `200 ms` (`3,200`) to `60 ms` (`960`) so fast first syllables are not clipped, and added `100 ms` onset/offset padding plus `240 ms` gap-merging to Silero VAD speech ranges in `RamblerSherpaAsrEngine`.
+- **Zero-Overlap Mic Translate Indicator:** Removed the floating `[⇄ BN]` overlay pill beside the microphone that could overlap Gboard toolbar icons, replacing it with a non-overlapping accent tint and accessibility state (`", Translate active"`) on the microphone icon itself. Renamed the settings toggle to **Show Translate shortcut in toolbar**.
+
+### Verified
+- Head-to-head 17-clip Colab CPU benchmark (`zipformer-bn-v2-int8`, `fp16`, `parakeet-en-int8`, dual fusion, `omikhan-distil-q4_0/q5_0`, `whisper-small`, `whisper-l3-turbo`, `bangla-asr-small`).
+- All 495+ Robolectric unit tests, `lintDebug`, Python unit tests, static suite, cross-surface parity, and live Android 15 KVM E2E verification.
+
+## [43.0.0] - 2026-12-19
+
+### Added, Changed & Fixed
+- **Offline Voice Mode Marked Beta:** Clearly labels Offline Voice Mode as **Beta** across Gboard **Settings → Voice typing** (`Offline (Beta)`), plus a `BETA` badge and notice in **Offline Voice Studio**, **Rambler Hub**, and the **Hex inline menu**.
+- **Upgraded Bangla Offline ASR & Auto Keyboard-Language Engine Sync:** Upgrades the Bangla Offline ASR pack to `SayedShaun/bangla-zipformer-onnx` INT8 (`zipformer-bn-v2-int8`, `CC BY-SA 4.0`) and adds automatic keyboard-language engine sync (**`Auto (Follows keyboard)`**: English → Parakeet, Bangla → Zipformer Bangla).
+- **Translation & AI Rewrite Undo Chip Fixes:** Fixes Undo chips to auto-dismiss cleanly on typing, edits, and cursor moves, fixes trailing-space Undo revert, and adds compact `↺ Undo:` clearance beside the inline `⇄ <LANG>` mic badge.
+- **Localized Bengali Digits Keypad:** Renders localized Bengali digits (`১–৯, ০`) on Bangla symbol/digit pads (`?১২৩` → `১২৩৪`) while keeping ASCII digits on phone/PIN `LatinNumberKeyboard` fields.
+- **Full Issue [#191](https://github.com/muhib-karim/Rambler-Bangla/issues/191) On-Device Bangla AI (Opt-In, OFF by Default):** Adds `llama.cpp b13510` + Apache-2.0 **Qwen3 0.6B** (`378 MB`) and **Qwen3 1.7B** (`1.03 GB`) user-downloaded GGUF packs with Bangladeshi Bangla few-shot prompts, opt-in RAM-only `NotificationListenerService` (OTP + Android 15 redacted-placeholder filtering), opt-in read-only `AccessibilityService` (UI chrome + incognito browser filtering), context-aware Bangla suggestions grounded in visible messages, full personal writing-style injection, and expanded banking/MFS + OTP/PIN `EditorInfo` privacy guards.
+
+## [42.0.0] - 2026-12-19
+
+### Added & Unlocked
+- **Offline Voice Mode v2 Publicly Unlocked (`OFFLINE_VOICE_MODE_PUBLIC = true`):** Fully enables **Offline** in **Settings → Voice typing**, **Offline Voice Studio**, and **Auto Translation** after end-to-end Android 15 KVM real-audio verification and real-device testing. Runs inside the isolated `:offline_voice` worker process (`ONNX Runtime 1.28.2`, `sherpa-onnx 1.13.8`, `libhexspeech.so`) with live keyboard mic-icon switching, Floating Voice Toolbar, Circular Orb, and Spacebar Hybrid LP support.
+- **Streamlined 3-Model Studio & Clean Listening Waveform:** Trims Offline Voice Studio to 3 clear speech models (**Zipformer Bangla**, **Parakeet English**, **Whisper Small Q5_1**), collapses advanced settings behind **Advanced options**, removes cluttered top overlay pills during listening for a clean waveform header, sets dictation language default to `auto` (following active keyboard language with safe English/Bangla routing), and turns live typing preview OFF by default with composing-span cleanup preventing duplicate text in Flutter/Compose/WebView editors.
+- **Decoupled Universal Auto Translation (`SECTION_VOICE_TRANSLATE`):** Moves Auto Translation out of Offline Voice Studio into its own top-level Rambler Enhancements section (with optional collapsible On-Device NMT packs). Uses zero-key **Google Translate** across **Rambler+**, **Standard**, and **Offline** `Auto` mode (explicit **On-Device NMT** stays 100% zero-network), blocks same-language `BN → BN` traps, adds Bengali Unicode retry (`sl=auto → sl=en`), surfaces failure Toasts instead of failing silently, and replaces the bottom horizontal bar with a compact inline **`⇄ <LANG>`** badge beside the mic button whenever Translation is ON.
+- **Strictly Opt-In On-Device Bangla AI v1 ([#191](https://github.com/muhib-karim/Rambler-Bangla/issues/191)):** Adds 4 OFF-by-default local CE-only features: 5-mode **Offline Bangla Rewrite & Summarize** (`Proofread`, `Formal`, `Casual`, `Shorter`, `Summarize`), 14-intent/3-tone **Bangla Smart Replies** (`Short`, `Polite`, `Formal` with safe clipboard opt-in), `RBLM v5` **Context-Aware Suggestions**, and **Personal Writing-Style Learning** with View/Remove/Reset profile controls (downloadable neural LLM, notification listener & screen context planned for `v43.0.0`).
+- **53% Codebase Compaction Overhaul:** Reduces tracked source code by over 50% (preserving all 70 patches, contracts, and tests) with faster Python/JVM test harnesses and compacted ML/runtime internals.
+
 ## [41.1.1] - 2026-12-18
 
 ### Changed & Fixed

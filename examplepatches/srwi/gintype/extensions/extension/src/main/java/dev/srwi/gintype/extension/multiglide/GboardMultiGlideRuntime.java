@@ -2183,7 +2183,10 @@ public final class GboardMultiGlideRuntime {
                         langs, session.geometry.hasDedicatedUmlauts());
                 String commitLang = MultiGlideMultilingualDecoder.resolveCommitLanguage(
                         word, prevWord, packs, primaryLang);
-                GboardMultiGlideDictionaryManager.recordCommittedWord(prevWord, word, commitLang);
+                if (!dev.srwi.gintype.extension.settings.GboardInputTypeGuard
+                        .isLearningBlockedInput(context)) {
+                    GboardMultiGlideDictionaryManager.recordCommittedWord(prevWord, word, commitLang);
+                }
                 GboardMultiGlideTraceLogger.logCommit(context, word, autospaceInserted, prevWord);
                 if (alternatives != null) {
                     GboardThiccTopBarRuntime.recordMultiGlideDecodedWord(word, alternatives);

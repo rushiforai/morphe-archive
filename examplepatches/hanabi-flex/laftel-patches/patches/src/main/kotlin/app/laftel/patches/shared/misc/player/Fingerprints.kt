@@ -85,6 +85,18 @@ internal object LaftelPlayerViewSetPlaybackConfigFingerprint : Fingerprint(
     ),
 )
 
+/**
+ * `PlaybackConfig.getOsMediaControls()`: the Kotlin property getter. JS sends `osMediaControls: false`
+ * only for the premiere (같이보기) and live TV players; VOD episodes never send it, so the native
+ * default `true` applies. Evidence: docs/analysis/findings/2026-12-19-premiere-player.md §4.
+ */
+internal object PlaybackConfigGetOsMediaControlsFingerprint : Fingerprint(
+    definingClass = PLAYBACK_CONFIG,
+    name = "getOsMediaControls",
+    returnType = "Z",
+    parameters = listOf(),
+)
+
 /** `PlaybackConfig.getQuality()`: the Kotlin property getter ("auto" or a height label). */
 internal object PlaybackConfigGetQualityFingerprint : Fingerprint(
     definingClass = PLAYBACK_CONFIG,

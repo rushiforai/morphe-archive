@@ -99,7 +99,7 @@ final class MiniApp {
 
     MiniApp() {
         // An app that every patch built on this code was applied to.
-        FeaturesTesting.applied(true, true);
+        FeaturesTesting.applied(true, true, true);
         // The app keeps the accounts that are signed in with Android.
         OwnTesting.signedIn(viewer);
         // What the patch adds to the constructor of the app's keeper of settings.
@@ -163,6 +163,80 @@ final class MiniApp {
         boolean own = viewer != null && viewer.equalsIgnoreCase(user);
         variables.put("includePostPreviewPostRecoveryInfo", own).put("includePostPreviewNudgeCrossPostInfo", own);
         return variables;
+    }
+
+    /** The app's request for the list of a community. */
+    JSONObject communityVariables(String name, String after) throws Exception {
+        JSONObject variables = new JSONObject();
+        variables.put("includePublisherAttribution", false).put("subredditName", name);
+        variables.put("feedContextInput", new JSONObject().put("layout", "CARD")
+                .put("experimentOverrides", new JSONArray()).put("navigationSessionId", "session-1"));
+        variables.put("mobileContextInput", JSONObject.NULL);
+        variables.put("sort", sort);
+        if (sort.equals("TOP") || sort.equals("CONTROVERSIAL")) variables.put("time", "ALL");
+        if (after != null) variables.put("after", after);
+        variables.put("includeGoldInfo", true).put("includeMuxedMp4s", false).put("includePollsOnFeed", true);
+        return variables;
+    }
+
+    /**
+     * One page of a community's list. The app takes a page for the last one where it
+     * names no cursor.
+     *
+     * @return the cursor for the next page, or null at the end of the list
+     */
+    String communityPage(String name, String after, List<Row> rows, Set<String> seen) throws Exception {
+        List<String> fresh = new ArrayList<>();
+        String next;
+        try (Response response = client.newCall(request("SubredditFeedSdui", communityVariables(name, after))).execute()) {
+            String text = response.body().string();
+            answers.add(text);
+            responses.add(response);
+            if (!response.isSuccessful()) throw new IllegalStateException("status " + response.code());
+            JSONObject root = new JSONObject(text);
+            if (root.isNull("data")) throw new IllegalStateException("error from Reddit: " + text);
+            if (root.getJSONObject("data").isNull("subredditV3")) return null;
+            JSONObject elements = root.getJSONObject("data").getJSONObject("subredditV3").getJSONObject("elements");
+            // The app insists on these two.
+            JSONObject pageInfo = elements.getJSONObject("pageInfo");
+            JSONArray edges = elements.getJSONArray("edges");
+            for (int i = 0; i < edges.length(); i++) {
+                JSONObject edge = edges.getJSONObject(i);
+                if (!"FeedElementEdge".equals(edge.getString("__typename"))) throw new IllegalStateException("edge");
+                JSONObject node = edge.getJSONObject("node");
+                String id = node.getString("id");
+                if (!node.getString("__typename").equals("CellGroup")) {
+                    if (seen.add(id)) rows.add(new Row(id, 0, null, node.getString("__typename"), node));
+                    continue;
+                }
+                id = node.getString("groupId");
+                if (!id.matches("t3_[a-z0-9]{1,20}")) throw new IllegalStateException("id " + id);
+                // The app drops a post it was handed before.
+                if (!seen.add(id)) continue;
+                Row row = new Row(id.substring(3), 0, null, null, node);
+                JSONObject preview = row.cell("PreviewTextCell");
+                rows.add(new Row(id.substring(3), Times.parse(row.cell("MetadataCell").getString("createdAt")),
+                        preview == null ? null : preview.getString("text"), row.cell("TitleCell").getString("title"),
+                        node));
+                fresh.add(id);
+            }
+            next = pageInfo.isNull("endCursor") || pageInfo.getString("endCursor").isEmpty() ? null
+                    : pageInfo.getString("endCursor");
+        }
+        learn(fresh);
+        return next;
+    }
+
+    /** Scrolls to the end of a community's list. */
+    List<Row> scrollCommunity(String name) throws Exception {
+        List<Row> rows = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        String after = null;
+        for (int pages = 0; pages < 500; pages++) {
+            after = communityPage(name, after, rows, seen);
+            if (after == null) return rows;
+        }
+        throw new IllegalStateException("the list does not end");
     }
 
     /** One page of comments. @return the cursor for the next one, or null at the end of the list */

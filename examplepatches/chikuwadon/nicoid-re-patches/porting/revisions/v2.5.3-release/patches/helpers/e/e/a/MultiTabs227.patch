@@ -1,0 +1,968 @@
+--- a/e/e/a/MultiTabs227.smali
++++ b/e/e/a/MultiTabs227.smali
+@@ -123,13 +123,13 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_0
++    if-eqz v0, :cond_b
+ 
+     const-string v0, "android:support:fragments"
+ 
+     invoke-virtual {p0, v0}, Landroid/os/Bundle;->remove(Ljava/lang/String;)V
+ 
+-    :cond_0
++    :cond_b
+     return-void
+ .end method
+ 
+@@ -144,23 +144,23 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_0
++    if-eqz v0, :cond_c
+ 
+     const/4 v0, 0x5
+ 
+     return v0
+ 
+-    :cond_0
++    :cond_c
+     invoke-static {p0}, Le/e/a/TabSymbols213;->badge(Ljava/lang/Object;)I
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_1
++    if-eqz v0, :cond_13
+ 
+     return v0
+ 
+     .line 30
+-    :cond_1
++    :cond_13
+     const-string v0, "list"
+ 
+     iget-object v1, p0, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+@@ -171,44 +171,44 @@
+ 
+     const/4 v1, 0x0
+ 
+-    if-eqz v0, :cond_5
++    if-eqz v0, :cond_4c
+ 
+     iget v0, p0, Le/e/a/SavedTabs227$Tab;->kind:I
+ 
+     const/4 v1, 0x1
+ 
+-    if-ne v0, v1, :cond_2
++    if-ne v0, v1, :cond_2b
+ 
+     iget v0, p0, Le/e/a/SavedTabs227$Tab;->type:I
+ 
+     const/16 v2, 0x8
+ 
+-    if-eq v0, v2, :cond_3
++    if-eq v0, v2, :cond_48
+ 
+     const/4 v0, 0x4
+ 
+     return v0
+ 
+-    :cond_2
++    :cond_2b
+     iget-object v0, p0, Le/e/a/SavedTabs227$Tab;->url:Ljava/lang/String;
+ 
+     invoke-static {v0}, Le/e/a/CreatorTitles119;->uploads(Ljava/lang/String;)Z
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_3
++    if-nez v1, :cond_48
+ 
+     iget v1, p0, Le/e/a/SavedTabs227$Tab;->kind:I
+ 
+-    if-eqz v1, :cond_4
++    if-eqz v1, :cond_4a
+ 
+     iget v1, p0, Le/e/a/SavedTabs227$Tab;->type:I
+ 
+     const/4 v2, 0x6
+ 
+-    if-ne v1, v2, :cond_5
+-
+-    if-eqz v0, :cond_5
++    if-ne v1, v2, :cond_4c
++
++    if-eqz v0, :cond_4c
+ 
+     const-string v1, "/ranking/"
+ 
+@@ -216,23 +216,23 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_5
++    if-eqz v0, :cond_4c
+ 
+     const/4 v0, 0x2
+ 
+     return v0
+ 
+-    :cond_3
++    :cond_48
+     const/4 v0, 0x3
+ 
+     return v0
+ 
+-    :cond_4
++    :cond_4a
+     const/4 v0, 0x1
+ 
+     return v0
+ 
+-    :cond_5
++    :cond_4c
+     const/4 v0, 0x0
+ 
+     return v0
+@@ -254,11 +254,11 @@
+ 
+     check-cast v0, Le/e/a/MultiTabs227$Host;
+ 
+-    if-nez v0, :cond_0
+-
+-    return-void
+-
+-    :cond_0
++    if-nez v0, :cond_e
++
++    return-void
++
++    :cond_e
+     invoke-virtual {v0}, Le/e/a/MultiTabs227$Host;->capture()V
+ 
+     invoke-static {}, Le/e/a/MultiTabs227;->save()V
+@@ -278,28 +278,28 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_0
+-
+-    return-void
+-
+-    :cond_0
++    if-eqz v0, :cond_b
++
++    return-void
++
++    :cond_b
+     invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_4
++    if-nez v0, :cond_5e
+ 
+     invoke-virtual {p0}, Landroid/app/Activity;->isDestroyed()Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_4
++    if-nez v0, :cond_5e
+ 
+     invoke-static {}, Le/e/a/MultiTabs227;->enabled()Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_4
++    if-eqz v0, :cond_5e
+ 
+     sget-object v0, Le/e/a/TabRoutes228;->foreground:Ljava/lang/ref/WeakReference;
+ 
+@@ -307,12 +307,12 @@
+ 
+     move-result-object v0
+ 
+-    if-eq v0, p0, :cond_1
+-
+-    goto :goto_0
+-
+-    :cond_1
+-    :try_start_0
++    if-eq v0, p0, :cond_26
++
++    goto :goto_5e
++
++    :cond_26
++    :try_start_26
+     sget-object v0, Le/e/a/MultiTabs227;->HOSTS:Ljava/util/Map;
+ 
+     invoke-interface {v0, p0}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
+@@ -321,7 +321,7 @@
+ 
+     check-cast v0, Le/e/a/MultiTabs227$Host;
+ 
+-    if-nez v0, :cond_2
++    if-nez v0, :cond_3a
+ 
+     new-instance v0, Le/e/a/MultiTabs227$Host;
+ 
+@@ -331,7 +331,7 @@
+ 
+     invoke-interface {v1, p0, v0}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ 
+-    :cond_2
++    :cond_3a
+     invoke-virtual {v0}, Le/e/a/MultiTabs227$Host;->resume()V
+ 
+     invoke-static {v0}, Le/e/a/TabRoutes228;->attached(Le/e/a/MultiTabs227$Host;)V
+@@ -339,17 +339,19 @@
+     iget-object v0, v0, Le/e/a/MultiTabs227$Host;->currentId:Ljava/lang/String;
+ 
+     invoke-static {p0, v0}, Le/e/a/PlaybackNavigation114;->browsed(Landroid/app/Activity;Ljava/lang/String;)V
+-    :try_end_0
+-    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
+-
+-    goto :goto_0
+-
+-    :catch_0
++
++    invoke-static {p0}, Le/e/a/TabRoutes228;->resumedPopupInfo253(Landroid/app/Activity;)V
++    :try_end_45
++    .catch Ljava/lang/Exception; {:try_start_26 .. :try_end_45} :catch_46
++
++    goto :goto_5e
++
++    :catch_46
+     move-exception v0
+ 
+     const/4 v1, 0x5
+ 
+-    if-ge p1, v1, :cond_3
++    if-ge p1, v1, :cond_57
+ 
+     sget-object v0, Le/e/a/MultiTabs227;->MAIN:Landroid/os/Handler;
+ 
+@@ -361,17 +363,17 @@
+ 
+     invoke-virtual {v0, v1, p0, p1}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+ 
+-    goto :goto_0
+-
+-    :cond_3
++    goto :goto_5e
++
++    :cond_57
+     const-string p0, "nicoid-tabs"
+ 
+     const-string p1, "Cannot attach native list tabs"
+ 
+     invoke-static {p0, p1, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+ 
+-    :cond_4
+-    :goto_0
++    :cond_5e
++    :goto_5e
+     return-void
+ .end method
+ 
+@@ -381,7 +383,7 @@
+     .line 14
+     sget-object v0, Le/e/a/MultiTabs227;->model:Le/e/a/SavedTabs227;
+ 
+-    if-nez v0, :cond_0
++    if-nez v0, :cond_1a
+ 
+     new-instance v0, Le/e/a/SavedTabs227;
+ 
+@@ -403,7 +405,7 @@
+ 
+     invoke-static {v0, v1}, Le/e/a/Dev111;->loadedTabs(Ljava/lang/Object;Landroid/content/Context;)V
+ 
+-    :cond_0
++    :cond_1a
+     sget-object v0, Le/e/a/MultiTabs227;->model:Le/e/a/SavedTabs227;
+ 
+     return-object v0
+@@ -427,18 +429,18 @@
+ 
+     const-string v3, ""
+ 
+-    if-nez v2, :cond_0
++    if-nez v2, :cond_13
+ 
+     move-object v2, v3
+ 
+-    goto :goto_0
+-
+-    :cond_0
++    goto :goto_17
++
++    :cond_13
+     invoke-virtual {v1}, Landroid/content/Intent;->getDataString()Ljava/lang/String;
+ 
+     move-result-object v2
+ 
+-    :goto_0
++    :goto_17
+     iput-object v2, v0, Le/e/a/SavedTabs227$Tab;->url:Ljava/lang/String;
+ 
+     const-string v2, "type"
+@@ -481,11 +483,11 @@
+ 
+     iget-object v2, v0, Le/e/a/SavedTabs227$Tab;->label:Ljava/lang/String;
+ 
+-    if-nez v2, :cond_1
++    if-nez v2, :cond_42
+ 
+     iput-object v3, v0, Le/e/a/SavedTabs227$Tab;->label:Ljava/lang/String;
+ 
+-    :cond_1
++    :cond_42
+     const-string v2, "item"
+ 
+     invoke-virtual {v1, v2}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
+@@ -496,11 +498,11 @@
+ 
+     iget-object v2, v0, Le/e/a/SavedTabs227$Tab;->item:Ljava/lang/String;
+ 
+-    if-nez v2, :cond_2
++    if-nez v2, :cond_50
+ 
+     iput-object v3, v0, Le/e/a/SavedTabs227$Tab;->item:Ljava/lang/String;
+ 
+-    :cond_2
++    :cond_50
+     const-string v2, "subtitle"
+ 
+     invoke-virtual {v1, v2}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
+@@ -511,11 +513,11 @@
+ 
+     iget-object v1, v0, Le/e/a/SavedTabs227$Tab;->subtitle:Ljava/lang/String;
+ 
+-    if-nez v1, :cond_3
++    if-nez v1, :cond_5e
+ 
+     iput-object v3, v0, Le/e/a/SavedTabs227$Tab;->subtitle:Ljava/lang/String;
+ 
+-    :cond_3
++    :cond_5e
+     invoke-static {p0}, Le/e/a/TabRoutes228;->screen(Landroid/app/Activity;)Ljava/lang/String;
+ 
+     move-result-object v1
+@@ -530,28 +532,28 @@
+ 
+     const/4 v3, 0x2
+ 
+-    if-eqz v1, :cond_4
++    if-eqz v1, :cond_6e
+ 
+     const/4 v4, 0x2
+ 
+-    goto :goto_2
+-
+-    :cond_4
++    goto :goto_88
++
++    :cond_6e
+     iget v1, v0, Le/e/a/SavedTabs227$Tab;->type:I
+ 
+     const/4 v5, 0x4
+ 
+-    if-eq v1, v5, :cond_7
++    if-eq v1, v5, :cond_87
+ 
+     iget v1, v0, Le/e/a/SavedTabs227$Tab;->type:I
+ 
+     const/16 v5, 0x8
+ 
+-    if-ne v1, v5, :cond_5
+-
+-    goto :goto_1
+-
+-    :cond_5
++    if-ne v1, v5, :cond_7a
++
++    goto :goto_87
++
++    :cond_7a
+     iget-object v1, v0, Le/e/a/SavedTabs227$Tab;->url:Ljava/lang/String;
+ 
+     const-string v5, "search/video"
+@@ -560,25 +562,25 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_6
+-
+-    goto :goto_2
+-
+-    :cond_6
++    if-eqz v1, :cond_85
++
++    goto :goto_88
++
++    :cond_85
+     const/4 v4, 0x3
+ 
+-    goto :goto_2
+-
+-    :cond_7
+-    :goto_1
++    goto :goto_88
++
++    :cond_87
++    :goto_87
+     const/4 v4, 0x1
+ 
+-    :goto_2
++    :goto_88
+     iput v4, v0, Le/e/a/SavedTabs227$Tab;->kind:I
+ 
+     iget v1, v0, Le/e/a/SavedTabs227$Tab;->kind:I
+ 
+-    if-ne v1, v3, :cond_8
++    if-ne v1, v3, :cond_9c
+ 
+     const-string v1, "Playlists"
+ 
+@@ -592,10 +594,10 @@
+ 
+     iput-object v1, v0, Le/e/a/SavedTabs227$Tab;->label:Ljava/lang/String;
+ 
+-    :cond_8
++    :cond_9c
+     iget v1, v0, Le/e/a/SavedTabs227$Tab;->kind:I
+ 
+-    if-ne v1, v2, :cond_9
++    if-ne v1, v2, :cond_ae
+ 
+     const-string v1, "Watch history"
+ 
+@@ -609,10 +611,10 @@
+ 
+     iput-object v1, v0, Le/e/a/SavedTabs227$Tab;->label:Ljava/lang/String;
+ 
+-    :cond_9
++    :cond_ae
+     iget v1, v0, Le/e/a/SavedTabs227$Tab;->kind:I
+ 
+-    if-nez v1, :cond_b
++    if-nez v1, :cond_d0
+ 
+     iget-object v1, v0, Le/e/a/SavedTabs227$Tab;->url:Ljava/lang/String;
+ 
+@@ -626,7 +628,7 @@
+ 
+     move-result-object v1
+ 
+-    if-nez v1, :cond_a
++    if-nez v1, :cond_cc
+ 
+     iget-object v1, v0, Le/e/a/SavedTabs227$Tab;->url:Ljava/lang/String;
+ 
+@@ -640,12 +642,12 @@
+ 
+     move-result-object v1
+ 
+-    :cond_a
+-    if-eqz v1, :cond_b
++    :cond_cc
++    if-eqz v1, :cond_d0
+ 
+     iput-object v1, v0, Le/e/a/SavedTabs227$Tab;->label:Ljava/lang/String;
+ 
+-    :cond_b
++    :cond_d0
+     invoke-static {p0, v0}, Le/e/a/CreatorTitles119;->repair(Landroid/app/Activity;Le/e/a/SavedTabs227$Tab;)V
+ 
+     iget-object v1, v0, Le/e/a/SavedTabs227$Tab;->label:Ljava/lang/String;
+@@ -654,7 +656,7 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_c
++    if-eqz v1, :cond_e5
+ 
+     invoke-virtual {p0}, Landroid/app/Activity;->getTitle()Ljava/lang/CharSequence;
+ 
+@@ -666,7 +668,7 @@
+ 
+     iput-object v1, v0, Le/e/a/SavedTabs227$Tab;->label:Ljava/lang/String;
+ 
+-    :cond_c
++    :cond_e5
+     invoke-static {p0, v0}, Le/e/a/TabRoutes228;->label(Landroid/app/Activity;Le/e/a/SavedTabs227$Tab;)V
+ 
+     return-object v0
+@@ -680,7 +682,7 @@
+ 
+     const/4 v1, 0x0
+ 
+-    if-eqz v0, :cond_0
++    if-eqz v0, :cond_11
+ 
+     sget-object v0, Le/e/a/MultiTabs227;->prefs:Landroid/content/SharedPreferences;
+ 
+@@ -690,13 +692,13 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_0
++    if-eqz v0, :cond_11
+ 
+     const/4 v0, 0x1
+ 
+     return v0
+ 
+-    :cond_0
++    :cond_11
+     return v1
+ .end method
+ 
+@@ -779,11 +781,11 @@
+ 
+     move-result p0
+ 
+-    if-nez p0, :cond_0
+-
+-    return-void
+-
+-    :cond_0
++    if-nez p0, :cond_9
++
++    return-void
++
++    :cond_9
+     sget-object p0, Le/e/a/MultiTabs227;->MAIN:Landroid/os/Handler;
+ 
+     new-instance p1, Le/e/a/MultiTabs227$$ExternalSyntheticLambda4;
+@@ -813,16 +815,16 @@
+ 
+     move-result-object v0
+ 
+-    :goto_0
++    :goto_f
+     invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_0
+-
+-    return-void
+-
+-    :cond_0
++    if-nez v1, :cond_16
++
++    return-void
++
++    :cond_16
+     invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ 
+     move-result-object v1
+@@ -833,13 +835,13 @@
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_1
++    if-eqz v2, :cond_26
+ 
+     invoke-virtual {v1}, Le/e/a/MultiTabs227$Host;->bar()V
+ 
+-    goto :goto_0
+-
+-    :cond_1
++    goto :goto_f
++
++    :cond_26
+     invoke-virtual {v1}, Le/e/a/MultiTabs227$Host;->capture()V
+ 
+     invoke-virtual {v1}, Le/e/a/MultiTabs227$Host;->removeBar()V
+@@ -858,17 +860,17 @@
+ 
+     move-result-object v2
+ 
+-    :cond_2
+-    :goto_1
++    :cond_3b
++    :goto_3b
+     invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+ 
+     move-result v3
+ 
+-    if-nez v3, :cond_3
+-
+-    goto :goto_0
+-
+-    :cond_3
++    if-nez v3, :cond_42
++
++    goto :goto_f
++
++    :cond_42
+     invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ 
+     move-result-object v3
+@@ -883,11 +885,11 @@
+ 
+     iget-object v5, v1, Le/e/a/MultiTabs227$Host;->current:Ljava/lang/Object;
+ 
+-    if-eq v4, v5, :cond_2
++    if-eq v4, v5, :cond_3b
+ 
+     invoke-virtual {v1, v3}, Le/e/a/MultiTabs227$Host;->removePage(Ljava/lang/String;)V
+ 
+-    goto :goto_1
++    goto :goto_3b
+ .end method
+ 
+ .method static synthetic lambda$2(Landroid/app/Activity;I)V
+@@ -936,18 +938,18 @@
+ 
+     move-result-object v0
+ 
+-    :cond_0
++    :cond_a
+     invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_1
++    if-nez v1, :cond_12
+ 
+     const/4 p0, 0x0
+ 
+     return-object p0
+ 
+-    :cond_1
++    :cond_12
+     invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ 
+     move-result-object v1
+@@ -958,11 +960,11 @@
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_2
++    if-eqz v2, :cond_1f
+ 
+     return-object v1
+ 
+-    :cond_2
++    :cond_1f
+     iget-object v2, p0, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+     iget-object v3, v1, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+@@ -971,25 +973,25 @@
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_0
++    if-eqz v2, :cond_a
+ 
+     iget v2, p0, Le/e/a/SavedTabs227$Tab;->kind:I
+ 
+     iget v3, v1, Le/e/a/SavedTabs227$Tab;->kind:I
+ 
+-    if-ne v2, v3, :cond_0
++    if-ne v2, v3, :cond_a
+ 
+     iget v2, p0, Le/e/a/SavedTabs227$Tab;->type:I
+ 
+     iget v3, v1, Le/e/a/SavedTabs227$Tab;->type:I
+ 
+-    if-ne v2, v3, :cond_0
++    if-ne v2, v3, :cond_a
+ 
+     iget v2, p0, Le/e/a/SavedTabs227$Tab;->folder:I
+ 
+     iget v3, v1, Le/e/a/SavedTabs227$Tab;->folder:I
+ 
+-    if-ne v2, v3, :cond_0
++    if-ne v2, v3, :cond_a
+ 
+     iget-object v2, p0, Le/e/a/SavedTabs227$Tab;->url:Ljava/lang/String;
+ 
+@@ -999,13 +1001,13 @@
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_0
++    if-eqz v2, :cond_a
+ 
+     invoke-static {p0, v1}, Le/e/a/TabFolderNav214;->sameLocalTab(Ljava/lang/Object;Ljava/lang/Object;)Z
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_0
++    if-eqz v2, :cond_a
+ 
+     return-object v1
+ .end method
+@@ -1030,7 +1032,7 @@
+ 
+     const/4 v1, 0x0
+ 
+-    if-eqz v0, :cond_0
++    if-eqz v0, :cond_1f
+ 
+     invoke-virtual {p0}, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
+ 
+@@ -1042,13 +1044,13 @@
+ 
+     move-result p0
+ 
+-    if-eqz p0, :cond_0
++    if-eqz p0, :cond_1f
+ 
+     const/4 p0, 0x1
+ 
+     return p0
+ 
+-    :cond_0
++    :cond_1f
+     return v1
+ .end method
+ 
+@@ -1070,11 +1072,11 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_0
+-
+-    return-void
+-
+-    :cond_0
++    if-eqz v1, :cond_11
++
++    return-void
++
++    :cond_11
+     sget-object v1, Le/e/a/MultiTabs227;->prefs:Landroid/content/SharedPreferences;
+ 
+     invoke-interface {v1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+@@ -1111,11 +1113,11 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_0
++    if-eqz v1, :cond_12
+ 
+     sput-object v0, Le/e/a/MultiTabs227;->lastSaved:Ljava/lang/String;
+ 
+-    :cond_0
++    :cond_12
+     return-void
+ .end method
+ 
+@@ -1132,10 +1134,10 @@
+ 
+     move-result-object v0
+ 
+-    :goto_0
+-    if-eqz v0, :cond_0
+-
+-    :try_start_0
++    :goto_4
++    if-eqz v0, :cond_18
++
++    :try_start_6
+     invoke-virtual {v0, p1}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
+ 
+     move-result-object v1
+@@ -1145,21 +1147,21 @@
+     invoke-virtual {v1, v2}, Ljava/lang/reflect/Field;->setAccessible(Z)V
+ 
+     invoke-virtual {v1, p0, p2}, Ljava/lang/reflect/Field;->set(Ljava/lang/Object;Ljava/lang/Object;)V
+-    :try_end_0
+-    .catch Ljava/lang/NoSuchFieldException; {:try_start_0 .. :try_end_0} :catch_0
+-
+-    return-void
+-
+-    :catch_0
++    :try_end_11
++    .catch Ljava/lang/NoSuchFieldException; {:try_start_6 .. :try_end_11} :catch_12
++
++    return-void
++
++    :catch_12
+     move-exception v1
+ 
+     invoke-virtual {v0}, Ljava/lang/Class;->getSuperclass()Ljava/lang/Class;
+ 
+     move-result-object v0
+ 
+-    goto :goto_0
+-
+-    :cond_0
++    goto :goto_4
++
++    :cond_18
+     new-instance p0, Ljava/lang/NoSuchFieldException;
+ 
+     invoke-direct {p0, p1}, Ljava/lang/NoSuchFieldException;-><init>(Ljava/lang/String;)V
+@@ -1177,11 +1179,11 @@
+ 
+     move-result-object v1
+ 
+-    if-eqz v1, :cond_0
+-
+-    return-void
+-
+-    :cond_0
++    if-eqz v1, :cond_9
++
++    return-void
++
++    :cond_9
+     const-string v1, "setting_whole"
+ 
+     filled-new-array {v1}, [Ljava/lang/String;
+@@ -1192,16 +1194,16 @@
+ 
+     const/4 v3, 0x0
+ 
+-    :goto_0
++    :goto_11
+     const/4 v4, 0x1
+ 
+-    if-lt v3, v4, :cond_1
++    if-lt v3, v4, :cond_16
+ 
+     const/4 v1, 0x0
+ 
+-    goto :goto_1
+-
+-    :cond_1
++    goto :goto_23
++
++    :cond_16
+     aget-object v4, v1, v3
+ 
+     invoke-virtual {p0, v4}, Landroid/preference/PreferenceActivity;->findPreference(Ljava/lang/CharSequence;)Landroid/preference/Preference;
+@@ -1210,25 +1212,25 @@
+ 
+     instance-of v5, v4, Landroid/preference/PreferenceGroup;
+ 
+-    if-eqz v5, :cond_4
++    if-eqz v5, :cond_5d
+ 
+     move-object v1, v4
+ 
+     check-cast v1, Landroid/preference/PreferenceGroup;
+ 
+-    :goto_1
+-    if-nez v1, :cond_2
++    :goto_23
++    if-nez v1, :cond_29
+ 
+     invoke-virtual {p0}, Landroid/preference/PreferenceActivity;->getPreferenceScreen()Landroid/preference/PreferenceScreen;
+ 
+     move-result-object v1
+ 
+-    :cond_2
+-    if-nez v1, :cond_3
+-
+-    return-void
+-
+-    :cond_3
++    :cond_29
++    if-nez v1, :cond_2c
++
++    return-void
++
++    :cond_2c
+     new-instance v3, Landroid/preference/CheckBoxPreference;
+ 
+     invoke-direct {v3, p0}, Landroid/preference/CheckBoxPreference;-><init>(Landroid/content/Context;)V
+@@ -1269,23 +1271,23 @@
+ 
+     return-void
+ 
+-    :cond_4
++    :cond_5d
+     add-int/lit8 v3, v3, 0x1
+ 
+-    goto :goto_0
++    goto :goto_11
+ .end method
+ 
+ .method public static track(Landroid/app/Activity;)V
+     .registers 4
+ 
+     .line 16
+-    if-eqz p0, :cond_3
++    if-eqz p0, :cond_50
+ 
+     invoke-virtual {p0}, Landroid/app/Activity;->getApplication()Landroid/app/Application;
+ 
+     move-result-object v0
+ 
+-    if-eqz v0, :cond_3
++    if-eqz v0, :cond_50
+ 
+     sget-object v0, Le/e/a/MultiTabs227;->app:Landroid/app/Application;
+ 
+@@ -1293,16 +1295,16 @@
+ 
+     move-result-object v1
+ 
+-    if-ne v0, v1, :cond_0
+-
+-    goto :goto_0
+-
+-    :cond_0
++    if-ne v0, v1, :cond_11
++
++    goto :goto_50
++
++    :cond_11
+     sget-object v0, Le/e/a/MultiTabs227;->app:Landroid/app/Application;
+ 
+     const/4 v1, 0x0
+ 
+-    if-eqz v0, :cond_2
++    if-eqz v0, :cond_32
+ 
+     sget-object v0, Le/e/a/MultiTabs227;->app:Landroid/app/Application;
+ 
+@@ -1312,7 +1314,7 @@
+ 
+     sget-object v0, Le/e/a/MultiTabs227;->prefs:Landroid/content/SharedPreferences;
+ 
+-    if-eqz v0, :cond_1
++    if-eqz v0, :cond_28
+ 
+     sget-object v0, Le/e/a/MultiTabs227;->prefs:Landroid/content/SharedPreferences;
+ 
+@@ -1320,7 +1322,7 @@
+ 
+     invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->unregisterOnSharedPreferenceChangeListener(Landroid/content/SharedPreferences$OnSharedPreferenceChangeListener;)V
+ 
+-    :cond_1
++    :cond_28
+     sget-object v0, Le/e/a/MultiTabs227;->HOSTS:Ljava/util/Map;
+ 
+     invoke-interface {v0}, Ljava/util/Map;->clear()V
+@@ -1331,7 +1333,7 @@
+ 
+     sput-boolean v0, Le/e/a/MultiTabs227;->restoreFirstHost:Z
+ 
+-    :cond_2
++    :cond_32
+     invoke-virtual {p0}, Landroid/app/Activity;->getApplication()Landroid/app/Application;
+ 
+     move-result-object p0
+@@ -1360,7 +1362,7 @@
+ 
+     invoke-virtual {p0, v0}, Landroid/app/Application;->registerActivityLifecycleCallbacks(Landroid/app/Application$ActivityLifecycleCallbacks;)V
+ 
+-    :cond_3
+-    :goto_0
+-    return-void
+-.end method
++    :cond_50
++    :goto_50
++    return-void
++.end method

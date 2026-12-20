@@ -1,5 +1,11 @@
 import { WebClient } from "@slack/web-api";
 import { logger } from "./logger.ts";
+import { timeoutSignal } from "./timeouts.ts";
+import {
+  retryTransient,
+  type RetryOptions,
+  TransientNetworkError,
+} from "./network-retry.ts";
 
 const log = logger.child({ component: "slack-app" });
 
@@ -225,6 +231,9 @@ export class SlackAppAdapter {
   private reconnectAttempts = 0;
   private stopHeartbeat?: () => void;
   private stopping = false;
+  // While start() retries the first connection itself, a failed socket's
+  // close must not also schedule one.
+  private starting = false;
   onAction?: (interaction: Interaction) => void | Promise<void>;
   onSuggestion?: (interaction: Interaction) => Promise<unknown[]>;
 
@@ -233,9 +242,18 @@ export class SlackAppAdapter {
     this.interactive = new WebClient(config.xoxp, interactiveOptions);
   }
 
-  async start() {
+  async start(retry?: RetryOptions) {
     this.stopping = false;
-    await this.connect();
+    this.starting = true;
+    try {
+      await retryTransient(
+        "slack_app_connect",
+        () => this.connectUnlessStopped(),
+        retry,
+      );
+    } finally {
+      this.starting = false;
+    }
     log.info({ event: "started" }, "Slack app started");
   }
 
@@ -561,6 +579,11 @@ export class SlackAppAdapter {
     return members;
   }
 
+  private async connectUnlessStopped() {
+    if (this.stopping) throw new Error("Stopped before connecting");
+    await this.connect();
+  }
+
   private async connect() {
     const startedAt = Date.now();
     log.info(
@@ -572,13 +595,23 @@ export class SlackAppAdapter {
       {
         method: "POST",
         headers: { authorization: `Bearer ${this.config.xapp}` },
+        signal: timeoutSignal("apps.connections.open", 15_000),
       },
     );
-    const result = (await response.json()) as {
-      ok?: boolean;
-      error?: string;
-      url?: string;
-    };
+    if (response.status === 429 || response.status >= 500)
+      throw new TransientNetworkError(
+        `apps.connections.open answered HTTP ${response.status}`,
+      );
+    let result: { ok?: boolean; error?: string; url?: string };
+    try {
+      result = (await response.json()) as typeof result;
+    } catch (error) {
+      // A page in place of Slack's answer is something on the way, such as a
+      // captive portal, unless the request itself was wrong.
+      const message = `apps.connections.open answered HTTP ${response.status} without JSON`;
+      if (response.status >= 400) throw new Error(message, { cause: error });
+      throw new TransientNetworkError(message, { cause: error });
+    }
     if (!result.ok || !result.url)
       throw new Error(
         `apps.connections.open failed: ${result.error ?? response.status}`,
@@ -630,12 +663,16 @@ export class SlackAppAdapter {
         } else void this.handleEnvelope(socket, envelope);
       });
       socket.addEventListener("error", () =>
-        reject(new Error("Socket Mode connection failed")),
+        reject(new TransientNetworkError("Socket Mode connection failed")),
       );
       socket.addEventListener("close", () => {
         // A close before hello raises no error event; without this the caller
         // would wait forever. A no-op once hello has resolved the promise.
-        reject(new Error("Socket Mode connection closed before hello"));
+        reject(
+          new TransientNetworkError(
+            "Socket Mode connection closed before hello",
+          ),
+        );
         if (this.socket !== socket) return;
         this.socket = undefined;
         this.stopHeartbeat?.();
@@ -648,7 +685,7 @@ export class SlackAppAdapter {
   }
 
   private scheduleReconnect() {
-    if (this.stopping || this.reconnectTimer) return;
+    if (this.stopping || this.starting || this.reconnectTimer) return;
     const delay = Math.min(30_000, 1_000 * 2 ** this.reconnectAttempts++);
     log.warn(
       { event: "reconnect_scheduled", delayMs: delay },

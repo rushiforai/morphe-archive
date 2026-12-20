@@ -808,6 +808,33 @@ final class FeedSketches {
         p.rect(4, top + 88, 80, top + 95, 3, p.bar);
     }
 
+    static void copyText(Phone p, boolean on) {
+        photoBackground(p, true);
+        p.rect(6, 104, WIDTH - 6, 149, 4, p.bar);
+        p.text(12, 112, 38, p.line);
+        p.text(12, 124, 28, p.line);
+        if (on) {
+            p.rect(10, 131, WIDTH - 10, 143, 3, p.accent);
+            p.text(14, 137, 40, p.screen);
+        }
+    }
+
+    static void photoBackground(Phone p, boolean on) {
+        p.rect(0, 0, WIDTH, HEIGHT, 0, on ? 0xff000000 : p.accent);
+        p.statusBar(true);
+        p.rect(0, 54, WIDTH, 114, 0, p.block);
+        p.circle(62, 70, 8, p.line);
+        p.rect(0, 94, WIDTH, 114, 0, p.bar);
+    }
+
+    static void blockedListCount(Phone p, boolean on) {
+        blockedListPictures(p, false);
+        if (on) {
+            p.rect(60, STATUS + 1, 80, STATUS + 11, 5, p.accent);
+            p.text(65, STATUS + 6, 10, p.screen);
+        }
+    }
+
     /** The people you blocked with their pictures, then without them. */
     static void blockedListPictures(Phone p, boolean on) {
         p.statusBar(false);

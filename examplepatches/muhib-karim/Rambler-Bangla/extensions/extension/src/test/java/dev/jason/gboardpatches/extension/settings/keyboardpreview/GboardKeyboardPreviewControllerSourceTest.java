@@ -1,62 +1,27 @@
 package dev.jason.gboardpatches.extension.settings.keyboardpreview;
-
-import org.junit.Assert;
-import org.junit.Test;
-
+import static dev.jason.gboardpatches.extension.GboardExtensionTestHarness.assertContainsAll;
+import static dev.jason.gboardpatches.extension.GboardExtensionTestHarness.assertContainsNone;
+import org.junit.*;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-
+import java.nio.file.*;
+import static org.junit.Assert.*;
 public final class GboardKeyboardPreviewControllerSourceTest {
     private final Path root = Path.of(".").toAbsolutePath().normalize();
-
-    @Test
-    public void sharedShellOwnsSafeAreaLauncherAndFocusedRichContentEditor()
-            throws Exception {
-        String source = read(root.resolve(
-                "src/main/java/dev/jason/gboardpatches/extension/settings/keyboardpreview/" +
-                        "GboardKeyboardPreviewController.java"));
-
-        Assert.assertFalse(source.contains("TARGET_KEYBOARD_DRAWABLE_ID"));
-        Assert.assertFalse(source.contains("R.drawable.ic_gboard_patches_keyboard"));
-        Assert.assertTrue(source.contains("new KeyboardIconDrawable(iconColor)"));
-        Assert.assertTrue(source.contains("canvas.drawRoundRect"));
-        Assert.assertTrue(source.contains("drawKeyboardKey"));
-        Assert.assertTrue(source.contains("BUTTON_SIZE_DP = 56"));
-        Assert.assertTrue(source.contains("CONTENT_CLEARANCE_DP = 88"));
-        Assert.assertTrue(source.contains("InputType.TYPE_TEXT_FLAG_MULTI_LINE"));
-        Assert.assertTrue(source.contains("input.setSingleLine(false)"));
-        Assert.assertTrue(source.contains("input.setHorizontallyScrolling(false)"));
-        Assert.assertTrue(source.contains("input.setMaxLines(6)"));
-        Assert.assertTrue(source.contains("RichContentSinkEditText"));
-        Assert.assertTrue(source.contains("\"image/gif\""));
-        Assert.assertTrue(source.contains("\"image/*\""));
-        Assert.assertTrue(source.contains("outAttrs.contentMimeTypes"));
-        Assert.assertTrue(source.contains("boolean commitContent("));
-        Assert.assertTrue(source.contains("input.requestFocus()"));
-        Assert.assertTrue(source.contains("InputMethodManager.SHOW_IMPLICIT"));
-        Assert.assertTrue(source.contains("SOFT_INPUT_STATE_ALWAYS_VISIBLE"));
-        Assert.assertTrue(source.contains("runSafely(\"open keyboard preview\""));
-        Assert.assertTrue(source.contains("runSafely(\"initialize keyboard preview dialog\""));
-        Assert.assertTrue(source.contains("runSafely(\"show keyboard from preview\""));
-        Assert.assertTrue(source.contains("runCallbackSafely"));
-        Assert.assertTrue(source.contains("catch (Throwable throwable)"));
+    @Test public void sharedShellOwnsSafeAreaLauncherAndFocusedRichContentEditor() throws Exception {
+        String source = read(root.resolve("src/main/java/dev/jason/gboardpatches/extension/settings/keyboardpreview/" + "GboardKeyboardPreviewController.java"));
+        assertContainsNone(source, "TARGET_KEYBOARD_DRAWABLE_ID", "R.drawable.ic_gboard_patches_keyboard");
+        assertContainsAll(source, "new KeyboardIconDrawable(iconColor)", "canvas.drawRoundRect", "drawKeyboardKey", "BUTTON_SIZE_DP = 56");
+        assertContainsAll(source, "CONTENT_CLEARANCE_DP = 88", "InputType.TYPE_TEXT_FLAG_MULTI_LINE", "input.setSingleLine(false)");
+        assertContainsAll(source, "input.setHorizontallyScrolling(false)", "input.setMaxLines(6)", "RichContentSinkEditText", "\"image/gif\"");
+        assertContainsAll(source, "\"image/*\"", "outAttrs.contentMimeTypes", "boolean commitContent(", "input.requestFocus()");
+        assertContainsAll(source, "InputMethodManager.SHOW_IMPLICIT", "SOFT_INPUT_STATE_ALWAYS_VISIBLE", "runSafely(\"open keyboard preview\"");
+        assertContainsAll(source, "runSafely(\"initialize keyboard preview dialog\"", "runSafely(\"show keyboard from preview\"", "runCallbackSafely");
+        assertContainsAll(source, "catch (Throwable throwable)");
     }
-
-    @Test
-    public void patchesActivityHostsPreviewOutsideFeaturePackages() throws Exception {
-        String source = read(root.resolve(
-                "src/main/java/dev/jason/gboardpatches/extension/settings/" +
-                        "GboardPatchesSettingsActivity.java"));
-
-        Assert.assertTrue(source.contains("GboardKeyboardPreviewController"));
-        Assert.assertTrue(source.contains("keyboardPreviewController.attachTo(root)"));
-        Assert.assertTrue(source.contains("contentBottomPadding(bottomInset)"));
-        Assert.assertTrue(source.contains("updateSafeAreaInsets(resolveRightInset(insets)"));
-        Assert.assertTrue(source.contains("detachKeyboardPreviewSafely"));
+    @Test public void patchesActivityHostsPreviewOutsideFeaturePackages() throws Exception {
+        String source = read(root.resolve("src/main/java/dev/jason/gboardpatches/extension/settings/" + "GboardPatchesSettingsActivity.java"));
+        assertContainsAll(source, "GboardKeyboardPreviewController", "keyboardPreviewController.attachTo(root)", "contentBottomPadding(bottomInset)");
+        assertContainsAll(source, "updateSafeAreaInsets(resolveRightInset(insets)", "detachKeyboardPreviewSafely");
     }
-
-    private static String read(Path path) throws Exception {
-        return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
-    }
+    private static String read(Path path) throws Exception { return new String(Files.readAllBytes(path), StandardCharsets.UTF_8); }
 }

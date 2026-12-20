@@ -102,6 +102,7 @@ public final class SignedOutEntry {
 
         View pill = SignedOutCompose.badge(activity, "badge", true);
         pill.setTag(BADGE_TAG);
+        if (Diagnostics.RECORDING) Diagnostics.watch(pill, "signedOut.badge");
         pill.setOnClickListener(v -> v.setVisibility(View.GONE));
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(

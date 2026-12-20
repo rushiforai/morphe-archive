@@ -8,560 +8,257 @@ import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Runtime hook backing the Rambler Waveform Animation patch. Reads obfuscated field names from
- * {@link RamblerDynamicConfig} so the hook works across Gboard versions without hardcoded names.
- */
+/** Runtime hook backing the Rambler Waveform Animation patch. */
 public final class RamblerWaveformRuntime {
     private static final String TAG = "RamblerWaveform";
-    private static final long SPEECH_STALE_MS = 260L;
-    private static final long SETTINGS_CACHE_TTL_MS = 500L;
-    private static final long CONTEXT_META_TTL_MS = 2_000L;
-    private static final long COMMIT_SWEEP_DURATION_MS = 280L;
+    private static final long SPEECH_STALE_MS = 260L, SETTINGS_CACHE_TTL_MS = 500L, CONTEXT_META_TTL_MS = 2_000L, COMMIT_SWEEP_MS = 280L;
 
-    private static final Object LOCK = new Object();
+    private static final Object LOCK = new Object(), SETTINGS_CACHE_LOCK = new Object(), CONTEXT_META_LOCK = new Object();
     private static final WeakHashMap<Drawable, Session> SESSIONS = new WeakHashMap<>();
-
-    private static final Object SETTINGS_CACHE_LOCK = new Object();
-    private static volatile RamblerWaveformSettings.SettingsSnapshot cachedSettings;
-    private static volatile long settingsUpdatedMs = Long.MIN_VALUE;
+    private static final Map<Class<?>, ReflectionHandles> handlesByDrawableClass = new ConcurrentHashMap<>();
+    private static volatile RamblerWaveformSettings.SettingsSnapshot cachedSettings, snapshotOverrideForTesting;
+    private static volatile long settingsUpdatedMs = Long.MIN_VALUE, contextMetaUpdatedMs = Long.MIN_VALUE, commitSweepStartMs;
     private static volatile SharedPreferences settingsListenerPrefs;
-    private static final SharedPreferences.OnSharedPreferenceChangeListener SETTINGS_LISTENER =
-            (prefs, key) -> invalidateSettingsCache();
-
-    private static final Object CONTEXT_META_LOCK = new Object();
-    private static volatile long contextMetaUpdatedMs = Long.MIN_VALUE;
+    private static final SharedPreferences.OnSharedPreferenceChangeListener SETTINGS_LISTENER = (p, k) -> invalidateSettingsCache();
     private static volatile boolean cachedReduceMotion;
     private static volatile int cachedThemeAccent = RamblerWaveformPrimitives.DEFAULT_ACCENT;
-
     private static volatile Context applicationContext;
-    private static volatile RamblerWaveformSettings.SettingsSnapshot snapshotOverrideForTesting;
-    private static volatile long commitSweepStartMs;
     private static volatile WeakReference<View> lastAttachedHostView = new WeakReference<>(null);
-    private static final Map<Class<?>, ReflectionHandles> handlesByDrawableClass = new ConcurrentHashMap<>();
 
-    private RamblerWaveformRuntime() {
+    private RamblerWaveformRuntime() {}
+
+    private static void invalidateSettingsCache() { cachedSettings = null; settingsUpdatedMs = Long.MIN_VALUE; }
+
+    public static void seedApplicationContext(Context ctx) {
+        if (ctx == null) return;
+        Context app = ctx.getApplicationContext(); Context resolved = app != null ? app : ctx;
+        applicationContext = resolved; invalidateSettingsCache(); RamblerFlagRuntime.seedAndRefreshIfNeeded(resolved);
     }
 
-    private static void invalidateSettingsCache() {
-        cachedSettings = null;
-        settingsUpdatedMs = Long.MIN_VALUE;
-    }
-
-    public static void seedApplicationContext(Context context) {
-        if (context == null) {
-            return;
-        }
-        Context app = context.getApplicationContext();
-        Context resolved = app != null ? app : context;
-        applicationContext = resolved;
-        invalidateSettingsCache();
-        RamblerFlagRuntime.seedAndRefreshIfNeeded(resolved);
-    }
-
-    static void setSnapshotOverrideForTesting(RamblerWaveformSettings.SettingsSnapshot override) {
-        snapshotOverrideForTesting = override;
-    }
+    static void setSnapshotOverrideForTesting(RamblerWaveformSettings.SettingsSnapshot override) { snapshotOverrideForTesting = override; }
 
     static void clearForTesting() {
-        snapshotOverrideForTesting = null;
-        applicationContext = null;
-        commitSweepStartMs = 0L;
-        lastAttachedHostView = new WeakReference<>(null);
-        handlesByDrawableClass.clear();
-        synchronized (LOCK) {
-            SESSIONS.clear();
-        }
+        snapshotOverrideForTesting = null; applicationContext = null; commitSweepStartMs = 0L;
+        lastAttachedHostView = new WeakReference<>(null); handlesByDrawableClass.clear();
+        synchronized (LOCK) { SESSIONS.clear(); }
         synchronized (SETTINGS_CACHE_LOCK) {
-            if (settingsListenerPrefs != null) {
-                try {
-                    settingsListenerPrefs.unregisterOnSharedPreferenceChangeListener(SETTINGS_LISTENER);
-                } catch (Throwable ignored) {
-                }
-                settingsListenerPrefs = null;
-            }
+            if (settingsListenerPrefs != null) { try { settingsListenerPrefs.unregisterOnSharedPreferenceChangeListener(SETTINGS_LISTENER); } catch (Throwable ignored) {} settingsListenerPrefs = null; }
             invalidateSettingsCache();
         }
-        synchronized (CONTEXT_META_LOCK) {
-            contextMetaUpdatedMs = Long.MIN_VALUE;
-            cachedReduceMotion = false;
-            cachedThemeAccent = RamblerWaveformPrimitives.DEFAULT_ACCENT;
-        }
+        synchronized (CONTEXT_META_LOCK) { contextMetaUpdatedMs = Long.MIN_VALUE; cachedReduceMotion = false; cachedThemeAccent = RamblerWaveformPrimitives.DEFAULT_ACCENT; }
     }
 
-    public static void onVoiceStart() {
-        commitSweepStartMs = 0L;
-        RamblerVoiceOrbRuntime.onVoiceSessionStart();
-    }
-
-    public static void onVoiceAbort() {
-        commitSweepStartMs = 0L;
-        RamblerVoiceOrbRuntime.onVoiceStop();
-    }
-
-    public static void onDictationCommitted() {
-        commitSweepStartMs = SystemClock.uptimeMillis();
-        RamblerVoiceOrbRuntime.onDictationCommitted();
-    }
+    public static void onVoiceStart() { commitSweepStartMs = 0L; RamblerVoiceOrbRuntime.onVoiceSessionStart(); }
+    public static void onVoiceAbort() { commitSweepStartMs = 0L; RamblerVoiceOrbRuntime.onVoiceStop(); }
+    public static void onDictationCommitted() { commitSweepStartMs = SystemClock.uptimeMillis(); RamblerVoiceOrbRuntime.onDictationCommitted(); }
 
     public static void onAttach(View view, Drawable drawable) {
         try {
-            if (view != null) {
-                seedApplicationContext(view.getContext());
-                lastAttachedHostView = new WeakReference<>(view);
-            }
-            if (drawable != null) {
-                synchronized (LOCK) {
-                    getOrCreateSessionLocked(drawable, view);
-                }
-            }
-        } catch (Throwable throwable) {
-            RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed in Rambler waveform onAttach", throwable);
-        }
+            if (view != null) { seedApplicationContext(view.getContext()); lastAttachedHostView = new WeakReference<>(view); }
+            if (drawable != null) synchronized (LOCK) { getOrCreateSessionLocked(drawable, view); }
+        } catch (Throwable t) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed in Rambler waveform onAttach", t); }
     }
 
     public static void onSpeechLevel(int level, Drawable drawable, View view) {
         try {
             RamblerVoiceOrbRuntime.onVoiceSpeechLevel(level);
-            if (view != null) {
-                lastAttachedHostView = new WeakReference<>(view);
-                if (applicationContext == null) {
-                    seedApplicationContext(view.getContext());
-                }
-            }
-            if (drawable == null) {
-                return;
-            }
+            if (view != null) { lastAttachedHostView = new WeakReference<>(view); if (applicationContext == null) seedApplicationContext(view.getContext()); }
+            if (drawable == null) return;
             long nowMs = SystemClock.uptimeMillis();
-            synchronized (LOCK) {
-                Session session = getOrCreateSessionLocked(drawable, view);
-                session.speechLevel = RamblerWaveformPrimitives.clampInt(level, 0, 100);
-                session.lastSpeechMs = nowMs;
-            }
-        } catch (Throwable throwable) {
-            RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed in Rambler waveform onSpeechLevel", throwable);
-        }
+            synchronized (LOCK) { Session s = getOrCreateSessionLocked(drawable, view); s.speechLevel = RamblerWaveformPrimitives.clampInt(level, 0, 100); s.lastSpeechMs = nowMs; }
+        } catch (Throwable t) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed in Rambler waveform onSpeechLevel", t); }
     }
 
     private static Session getOrCreateSessionLocked(Drawable drawable, View view) {
-        Session session = SESSIONS.get(drawable);
-        if (session == null) {
-            session = new Session();
-            SESSIONS.put(drawable, session);
-        }
-        if (view != null && (session.hostView == null || session.hostView.get() != view)) {
-            session.hostView = new WeakReference<>(view);
-        }
-        return session;
+        Session s = SESSIONS.get(drawable); if (s == null) { s = new Session(); SESSIONS.put(drawable, s); }
+        if (view != null && (s.hostView == null || s.hostView.get() != view)) s.hostView = new WeakReference<>(view);
+        return s;
     }
 
     public static boolean maybeDraw(Drawable drawable, Canvas canvas) {
         try {
-            if (drawable == null || canvas == null) {
-                return false;
-            }
-            Session session;
-            View hostView;
-            int speechLevel;
-            long lastSpeechMs;
+            if (drawable == null || canvas == null) return false;
+            Session session; View hostView; int speechLevel; long lastSpeechMs;
             synchronized (LOCK) {
                 session = getOrCreateSessionLocked(drawable, null);
                 hostView = session.hostView == null ? null : session.hostView.get();
-                speechLevel = session.speechLevel;
-                lastSpeechMs = session.lastSpeechMs;
+                speechLevel = session.speechLevel; lastSpeechMs = session.lastSpeechMs;
             }
-
-            Context context = hostView != null ? hostView.getContext() : applicationContext;
-            if (applicationContext == null && context != null) {
-                Context app = context.getApplicationContext();
-                applicationContext = app != null ? app : context;
-            }
+            Context ctx = hostView != null ? hostView.getContext() : applicationContext;
+            if (applicationContext == null && ctx != null) { Context app = ctx.getApplicationContext(); applicationContext = app != null ? app : ctx; }
             long nowMs = SystemClock.uptimeMillis();
-            RamblerWaveformSettings.SettingsSnapshot settings = resolveSettingsCached(context, nowMs);
-            if (settings == null) {
-                return false;
-            }
-            int effectiveLevel = (lastSpeechMs > 0L && (nowMs - lastSpeechMs) <= SPEECH_STALE_MS) ? speechLevel : 0;
-            float density = RamblerWaveformPrimitives.densityOrDefault(context, 3.0f);
+            RamblerWaveformSettings.SettingsSnapshot settings = resolveSettingsCached(ctx, nowMs);
+            if (settings == null) return false;
+            int effLevel = (lastSpeechMs > 0L && (nowMs - lastSpeechMs) <= SPEECH_STALE_MS) ? speechLevel : 0;
+            float density = RamblerWaveformPrimitives.densityOrDefault(ctx, 3f);
 
             if (settings.isGboardDefault()) {
-                if (!RamblerLegacyWaveformRuntime.usesLegacyPath()
-                        && !(drawable instanceof RamblerLegacyWaveformDrawable)) {
-                    return false;
-                }
-                Rect stockBounds = drawable.getBounds();
-                if (stockBounds == null || stockBounds.width() <= 8 || stockBounds.height() <= 8) {
-                    return false;
-                }
-                DrawableState stockState = readDrawableState(drawable, session, 1.0f / 60.0f);
-                return session.engine.drawFrame(canvas, stockBounds, density, stockState.cornerRadiusPx,
-                        0.0f, 0.0f, 0.0f, true, resolveThemeAccentCached(context, nowMs), settings,
-                        stockState.processing ? HexDotScopeSimulation.Stage.PROCESSING : HexDotScopeSimulation.Stage.RECORDING,
-                        1.0f / 60.0f, effectiveLevel / 100.0f,
-                        HexDotScopeSimulation.loudnessFromSpeechLevel(effectiveLevel),
-                        stockState.externalOpacity, false, 0.0f);
+                if (!RamblerLegacyWaveformRuntime.usesLegacyPath() && !(drawable instanceof RamblerLegacyWaveformDrawable)) return false;
+                Rect sb = drawable.getBounds(); if (sb == null || sb.width() <= 8 || sb.height() <= 8) return false;
+                DrawableState st = readDrawableState(drawable, session, 1f / 60f);
+                return session.engine.drawFrame(canvas, sb, density, st.cornerRadiusPx, 0f, 0f, 0f, true, resolveThemeAccentCached(ctx, nowMs),
+                        settings, st.processing ? HexDotScopeSimulation.Stage.PROCESSING : HexDotScopeSimulation.Stage.RECORDING,
+                        1f / 60f, effLevel / 100f, HexDotScopeSimulation.loudnessFromSpeechLevel(effLevel), st.externalOpacity, false, 0f);
             }
-
-            Rect bounds = drawable.getBounds();
-            if (bounds == null || bounds.width() <= 4 || bounds.height() <= 4) {
-                return false;
-            }
+            Rect bounds = drawable.getBounds(); if (bounds == null || bounds.width() <= 4 || bounds.height() <= 4) return false;
             long nowNanos = SystemClock.elapsedRealtimeNanos();
-            float dt = session.lastDrawNanos == 0L ? (1.0f / 60.0f) : ((nowNanos - session.lastDrawNanos) * 1e-9f);
-            if (dt < 0.0f || dt > 0.06f) {
-                dt = 1.0f / 60.0f;
-            }
-            session.lastDrawNanos = nowNanos;
-
-            DrawableState state = readDrawableState(drawable, session, dt);
-            if (state.externalOpacity <= 0.002f) {
-                return false;
-            }
-            boolean isDark = context == null || RamblerWaveformPrimitives.isDarkMode(context);
-            boolean reduceMotion = context != null && isReduceMotionCached(context, nowMs);
-            int themeAccent = resolveThemeAccentCached(context, nowMs);
+            float dt = RamblerWaveformPrimitives.stepDtSeconds(nowNanos, session.lastDrawNanos, 0.06f); session.lastDrawNanos = nowNanos;
+            DrawableState state = readDrawableState(drawable, session, dt); if (state.externalOpacity <= 0.002f) return false;
+            boolean isDark = ctx == null || RamblerWaveformPrimitives.isDarkMode(ctx), reduceMotion = ctx != null && isReduceMotionCached(ctx, nowMs);
+            int accent = resolveThemeAccentCached(ctx, nowMs);
             HexDotScopeSimulation.Stage stage = state.collapsing ? HexDotScopeSimulation.Stage.DONE
                     : (state.processing ? HexDotScopeSimulation.Stage.PROCESSING : HexDotScopeSimulation.Stage.RECORDING);
-
-            float widthDp = bounds.width() / Math.max(1.0f, density);
-            String activeStyle = stage == HexDotScopeSimulation.Stage.PROCESSING
-                    ? settings.getProcessingStyle() : settings.getListeningStyle();
-            boolean isFullArea = RamblerWaveformSettings.isFullAreaStyle(activeStyle);
-            float leadDp = 0.0f;
-            float trailDp = 0.0f;
-            float fadeDp = 0.0f;
-            if (!isFullArea) {
+            float widthDp = bounds.width() / Math.max(1f, density), leadDp = 0f, trailDp = 0f, fadeDp = 0f;
+            if (!RamblerWaveformSettings.isFullAreaStyle(stage == HexDotScopeSimulation.Stage.PROCESSING ? settings.getProcessingStyle() : settings.getListeningStyle())) {
                 computeEdgeInsetsDp(hostView, widthDp, density, session.edgeInsets);
-                if (settings.isFullBarGlowEnabled()) {
-                    leadDp = session.edgeInsets[0] * 0.55f;
-                    trailDp = session.edgeInsets[1] * 0.55f;
-                    fadeDp = widthDp >= 220.0f ? 16.0f : 10.0f;
-                } else {
-                    leadDp = session.edgeInsets[0];
-                    trailDp = session.edgeInsets[1];
-                    fadeDp = widthDp >= 220.0f ? 28.0f : 16.0f;
-                }
+                float scale = settings.isFullBarGlowEnabled() ? 0.55f : 1f;
+                leadDp = session.edgeInsets[0] * scale; trailDp = session.edgeInsets[1] * scale;
+                fadeDp = settings.isFullBarGlowEnabled() ? (widthDp >= 220f ? 16f : 10f) : (widthDp >= 220f ? 28f : 16f);
             }
-
-            if (state.exitFade && !session.prevExitFade) {
-                session.exitFadeSweepStartMs = nowMs;
-            } else if (!state.exitFade) {
-                session.exitFadeSweepStartMs = 0L;
-            }
+            session.exitFadeSweepStartMs = state.exitFade ? (session.prevExitFade ? session.exitFadeSweepStartMs : nowMs) : 0L;
             session.prevExitFade = state.exitFade;
-
-            return session.engine.drawFrame(canvas, bounds, density, state.cornerRadiusPx,
-                    leadDp, trailDp, fadeDp,
-                    isDark, themeAccent, settings, stage, dt, effectiveLevel / 100.0f,
-                    HexDotScopeSimulation.loudnessFromSpeechLevel(effectiveLevel),
-                    state.externalOpacity, reduceMotion,
+            return session.engine.drawFrame(canvas, bounds, density, state.cornerRadiusPx, leadDp, trailDp, fadeDp, isDark, accent, settings, stage,
+                    dt, effLevel / 100f, HexDotScopeSimulation.loudnessFromSpeechLevel(effLevel), state.externalOpacity, reduceMotion,
                     computeCommitSweepProgress(nowMs, session.exitFadeSweepStartMs, reduceMotion));
-        } catch (Throwable throwable) {
-            RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed in Rambler waveform maybeDraw", throwable);
-            return false;
-        }
+        } catch (Throwable t) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed in Rambler waveform maybeDraw", t); return false; }
     }
 
-    static RamblerWaveformSettings.SettingsSnapshot resolveSettingsForLegacy(Context context) {
-        return resolveSettingsCached(context, SystemClock.uptimeMillis());
-    }
+    static RamblerWaveformSettings.SettingsSnapshot resolveSettingsForLegacy(Context ctx) { return resolveSettingsCached(ctx, SystemClock.uptimeMillis()); }
 
     static View getActiveHostView() {
-        View last = lastAttachedHostView.get();
-        if (last != null && last.getVisibility() == View.VISIBLE && last.isShown()) {
-            return last;
-        }
-        synchronized (LOCK) {
-            for (Session session : SESSIONS.values()) {
-                if (session != null && session.hostView != null) {
-                    View candidate = session.hostView.get();
-                    if (candidate != null && candidate.getVisibility() == View.VISIBLE && candidate.isShown()) {
-                        return candidate;
-                    }
-                }
-            }
-        }
+        View last = lastAttachedHostView.get(); if (last != null && last.getVisibility() == View.VISIBLE && last.isShown()) return last;
+        synchronized (LOCK) { for (Session s : SESSIONS.values()) { View c = (s != null && s.hostView != null) ? s.hostView.get() : null; if (c != null && c.getVisibility() == View.VISIBLE && c.isShown()) return c; } }
         return null;
     }
 
     static boolean isReduceMotionForDrawable(Drawable drawable) {
-        View hostView = null;
-        if (drawable != null) {
-            synchronized (LOCK) {
-                Session session = SESSIONS.get(drawable);
-                if (session != null && session.hostView != null) {
-                    hostView = session.hostView.get();
-                }
-            }
-        }
-        Context context = hostView != null ? hostView.getContext() : applicationContext;
-        return context != null && isReduceMotionCached(context, SystemClock.uptimeMillis());
+        View host = null; if (drawable != null) synchronized (LOCK) { Session s = SESSIONS.get(drawable); if (s != null && s.hostView != null) host = s.hostView.get(); }
+        Context ctx = host != null ? host.getContext() : applicationContext;
+        return ctx != null && isReduceMotionCached(ctx, SystemClock.uptimeMillis());
     }
 
-    private static boolean isCacheFresh(long nowMs, long updatedMs, long ttlMs) {
-        if (updatedMs == Long.MIN_VALUE) {
-            return false;
-        }
-        long age = nowMs - updatedMs;
-        return age >= 0L && age < ttlMs;
-    }
+    private static boolean isFresh(long now, long updated, long ttl) { return updated != Long.MIN_VALUE && now - updated >= 0L && now - updated < ttl; }
 
-    private static RamblerWaveformSettings.SettingsSnapshot resolveSettingsCached(Context context, long nowMs) {
-        RamblerWaveformSettings.SettingsSnapshot override = snapshotOverrideForTesting;
-        if (override != null) {
-            return override;
-        }
-        RamblerWaveformSettings.SettingsSnapshot snap = cachedSettings;
-        if (snap != null && isCacheFresh(nowMs, settingsUpdatedMs, SETTINGS_CACHE_TTL_MS)) {
-            return snap;
-        }
+    private static RamblerWaveformSettings.SettingsSnapshot resolveSettingsCached(Context ctx, long nowMs) {
+        RamblerWaveformSettings.SettingsSnapshot override = snapshotOverrideForTesting; if (override != null) return override;
+        RamblerWaveformSettings.SettingsSnapshot snap = cachedSettings; if (snap != null && isFresh(nowMs, settingsUpdatedMs, SETTINGS_CACHE_TTL_MS)) return snap;
         synchronized (SETTINGS_CACHE_LOCK) {
-            snap = cachedSettings;
-            if (snap != null && isCacheFresh(nowMs, settingsUpdatedMs, SETTINGS_CACHE_TTL_MS)) {
-                return snap;
-            }
-            SharedPreferences prefs = RamblerWaveformSettings.preferencesOrNull(context);
+            snap = cachedSettings; if (snap != null && isFresh(nowMs, settingsUpdatedMs, SETTINGS_CACHE_TTL_MS)) return snap;
+            SharedPreferences prefs = RamblerWaveformSettings.preferencesOrNull(ctx);
             if (prefs != null && settingsListenerPrefs != prefs) {
-                if (settingsListenerPrefs != null) {
-                    try { settingsListenerPrefs.unregisterOnSharedPreferenceChangeListener(SETTINGS_LISTENER); } catch (Throwable ignored) {}
-                }
+                if (settingsListenerPrefs != null) try { settingsListenerPrefs.unregisterOnSharedPreferenceChangeListener(SETTINGS_LISTENER); } catch (Throwable ignored) {}
                 try { prefs.registerOnSharedPreferenceChangeListener(SETTINGS_LISTENER); } catch (Throwable ignored) {}
                 settingsListenerPrefs = prefs;
             }
-            RamblerWaveformSettings.SettingsSnapshot fresh = RamblerWaveformSettings.snapshotFromPreferences(prefs);
-            cachedSettings = fresh;
-            settingsUpdatedMs = nowMs;
-            return fresh;
+            cachedSettings = RamblerWaveformSettings.snapshotFromPreferences(prefs); settingsUpdatedMs = nowMs; return cachedSettings;
         }
     }
 
-    private static void computeEdgeInsetsDp(View hostView, float widthDp, float density, float[] outInsets) {
-        float defaultInset = widthDp >= 220.0f ? 44.0f : 12.0f;
-        if (!(hostView instanceof ViewGroup group) || widthDp < 180.0f || group.getWidth() <= 0) {
-            outInsets[0] = outInsets[1] = defaultInset;
-            return;
+    private static void computeEdgeInsetsDp(View hostView, float widthDp, float density, float[] out) {
+        float def = widthDp >= 220f ? 44f : 12f;
+        if (!(hostView instanceof ViewGroup group) || widthDp < 180f || group.getWidth() <= 0) { out[0] = out[1] = def; return; }
+        int hw = group.getWidth(); float maxEdge = hw * 0.25f, lead = 0f, trail = 0f;
+        for (int i = 0, n = group.getChildCount(); i < n; i++) {
+            View ch = group.getChildAt(i); if (ch == null || ch.getVisibility() != View.VISIBLE || ch.getAlpha() <= 0.05f) continue;
+            int cw = ch.getWidth(); if (cw <= 0 || cw > maxEdge) continue; float a = ch.getAlpha();
+            if (ch.getLeft() <= maxEdge * 0.5f) lead = Math.max(lead, ch.getRight() * a);
+            if (hw - ch.getRight() <= maxEdge * 0.5f) trail = Math.max(trail, (hw - ch.getLeft()) * a);
         }
-        int hostWidth = group.getWidth();
-        float maxEdgePx = hostWidth * 0.25f, measuredLeadPx = 0.0f, measuredTrailPx = 0.0f;
-        for (int i = 0, count = group.getChildCount(); i < count; i++) {
-            View child = group.getChildAt(i);
-            if (child == null || child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0.05f) {
-                continue;
-            }
-            int cw = child.getWidth();
-            if (cw <= 0 || cw > maxEdgePx) {
-                continue;
-            }
-            float childAlpha = child.getAlpha();
-            if (child.getLeft() <= maxEdgePx * 0.5f) {
-                measuredLeadPx = Math.max(measuredLeadPx, child.getRight() * childAlpha);
-            }
-            if (hostWidth - child.getRight() <= maxEdgePx * 0.5f) {
-                measuredTrailPx = Math.max(measuredTrailPx, (hostWidth - child.getLeft()) * childAlpha);
-            }
-        }
-        float invDensity = 1.0f / Math.max(1.0f, density);
-        outInsets[0] = measuredLeadPx > 0.0f ? Math.min(measuredLeadPx * invDensity, widthDp * 0.22f) : defaultInset;
-        outInsets[1] = measuredTrailPx > 0.0f ? Math.min(measuredTrailPx * invDensity, widthDp * 0.22f)
-                : (widthDp >= 220.0f ? 16.0f : defaultInset);
+        float inv = 1f / Math.max(1f, density);
+        out[0] = lead > 0f ? Math.min(lead * inv, widthDp * 0.22f) : def;
+        out[1] = trail > 0f ? Math.min(trail * inv, widthDp * 0.22f) : (widthDp >= 220f ? 16f : def);
     }
 
     private static DrawableState readDrawableState(Drawable drawable, Session session, float dt) {
-        DrawableState state = session.drawableState;
-        state.reset();
-        if (drawable instanceof RamblerLegacyWaveformDrawable legacy) {
-            state.processing = legacy.isProcessing();
-            return state;
-        }
-        ReflectionHandles handles = resolveHandles(drawable.getClass());
-        if (handles == null) {
-            return state;
-        }
+        DrawableState st = session.drawableState; st.reset();
+        if (drawable instanceof RamblerLegacyWaveformDrawable legacy) { st.processing = legacy.isProcessing(); return st; }
+        Class<?> cls = drawable.getClass();
+        ReflectionHandles h = handlesByDrawableClass.get(cls);
+        if (h == null) { h = ReflectionHandles.forDrawableClass(cls); if (h != null) handlesByDrawableClass.put(cls, h); }
+        if (h == null) return st;
         try {
-            if (handles.cornerRadiusField != null) {
-                state.cornerRadiusPx = Math.max(0.0f, handles.cornerRadiusField.getFloat(drawable));
-            }
-            if (handles.stateHolderField != null) {
-                Object shader = handles.stateHolderField.get(drawable);
-                if (shader != null) {
-                    ShaderFields fields = handles.ensureShaderFields(shader.getClass());
-                    if (fields.processingField != null) state.processing = fields.processingField.getBoolean(shader);
-                    if (fields.collapsingField != null) state.collapsing = fields.collapsingField.getBoolean(shader);
-                    if (fields.exitFadeField != null) state.exitFade = fields.exitFadeField.getBoolean(shader);
-                    if (fields.globalAlphaField != null) {
-                        float alpha = fields.globalAlphaField.getFloat(shader);
-                        if (alpha > 0.002f) {
-                            session.seenPositiveAlpha = true;
-                            session.zeroAlphaFallbackOpacity = 0.0f;
-                            state.externalOpacity = RamblerWaveformPrimitives.clamp(alpha, 0.0f, 1.0f);
-                        } else if (state.collapsing || session.seenPositiveAlpha) {
-                            session.zeroAlphaFallbackOpacity = 0.0f;
-                            state.externalOpacity = RamblerWaveformPrimitives.clamp(alpha, 0.0f, 1.0f);
-                        } else {
-                            session.zeroAlphaFallbackOpacity = Math.min(1.0f, session.zeroAlphaFallbackOpacity + Math.max(0.05f, dt * 5.0f));
-                            state.externalOpacity = session.zeroAlphaFallbackOpacity;
-                        }
-                    }
+            if (h.cornerRadiusField != null) st.cornerRadiusPx = Math.max(0f, h.cornerRadiusField.getFloat(drawable));
+            Object shader = h.stateHolderField != null ? h.stateHolderField.get(drawable) : null;
+            if (shader != null) {
+                ShaderFields f = h.ensureShaderFields(shader.getClass());
+                if (f.processingField != null) st.processing = f.processingField.getBoolean(shader);
+                if (f.collapsingField != null) st.collapsing = f.collapsingField.getBoolean(shader);
+                if (f.exitFadeField != null) st.exitFade = f.exitFadeField.getBoolean(shader);
+                if (f.globalAlphaField != null) {
+                    float alpha = f.globalAlphaField.getFloat(shader);
+                    if (alpha > 0.002f) { session.seenPositiveAlpha = true; session.zeroAlphaFallbackOpacity = 0f; st.externalOpacity = RamblerWaveformPrimitives.clamp(alpha, 0f, 1f); }
+                    else if (st.collapsing || session.seenPositiveAlpha) { session.zeroAlphaFallbackOpacity = 0f; st.externalOpacity = RamblerWaveformPrimitives.clamp(alpha, 0f, 1f); }
+                    else { session.zeroAlphaFallbackOpacity = Math.min(1f, session.zeroAlphaFallbackOpacity + Math.max(0.05f, dt * 5f)); st.externalOpacity = session.zeroAlphaFallbackOpacity; }
                 }
             }
-        } catch (Throwable ignored) {
-        }
-        return state;
+        } catch (Throwable ignored) {}
+        return st;
     }
 
-    private static ReflectionHandles resolveHandles(Class<?> drawableClass) {
-        ReflectionHandles current = handlesByDrawableClass.get(drawableClass);
-        if (current != null) {
-            return current;
-        }
-        ReflectionHandles next = ReflectionHandles.forDrawableClass(drawableClass);
-        if (next != null) {
-            handlesByDrawableClass.put(drawableClass, next);
-        }
-        return next;
-    }
-
-    private static void refreshContextMetaIfNeeded(Context context, long nowMs) {
-        if (context == null || isCacheFresh(nowMs, contextMetaUpdatedMs, CONTEXT_META_TTL_MS)) {
-            return;
-        }
+    private static void refreshContextMetaIfNeeded(Context ctx, long nowMs) {
+        if (ctx == null || isFresh(nowMs, contextMetaUpdatedMs, CONTEXT_META_TTL_MS)) return;
         synchronized (CONTEXT_META_LOCK) {
-            if (isCacheFresh(nowMs, contextMetaUpdatedMs, CONTEXT_META_TTL_MS)) {
-                return;
-            }
-            cachedReduceMotion = RamblerWaveformPrimitives.isReduceMotion(context);
-            cachedThemeAccent = RamblerWaveformPrimitives.resolveThemeAccent(context);
-            contextMetaUpdatedMs = nowMs;
+            if (isFresh(nowMs, contextMetaUpdatedMs, CONTEXT_META_TTL_MS)) return;
+            cachedReduceMotion = RamblerWaveformPrimitives.isReduceMotion(ctx); cachedThemeAccent = RamblerWaveformPrimitives.resolveThemeAccent(ctx); contextMetaUpdatedMs = nowMs;
         }
     }
+    private static boolean isReduceMotionCached(Context ctx, long nowMs) { if (ctx == null) return false; refreshContextMetaIfNeeded(ctx, nowMs); return cachedReduceMotion; }
+    private static int resolveThemeAccentCached(Context ctx, long nowMs) { if (ctx == null) return RamblerWaveformPrimitives.DEFAULT_ACCENT; refreshContextMetaIfNeeded(ctx, nowMs); return cachedThemeAccent; }
 
-    private static boolean isReduceMotionCached(Context context, long nowMs) {
-        if (context == null) {
-            return false;
-        }
-        refreshContextMetaIfNeeded(context, nowMs);
-        return cachedReduceMotion;
-    }
-
-    private static int resolveThemeAccentCached(Context context, long nowMs) {
-        if (context == null) {
-            return RamblerWaveformPrimitives.DEFAULT_ACCENT;
-        }
-        refreshContextMetaIfNeeded(context, nowMs);
-        return cachedThemeAccent;
-    }
-
-    private static float computeCommitSweepProgress(long nowMs, long sessionExitFadeStartMs, boolean reduceMotion) {
-        if (reduceMotion) {
-            return 0.0f;
-        }
-        long startMs = commitSweepStartMs;
-        if (startMs > 0L) {
-            long elapsed = nowMs - startMs;
-            if (elapsed >= 0L && elapsed < COMMIT_SWEEP_DURATION_MS) {
-                return RamblerWaveformPrimitives.clamp(elapsed / (float) COMMIT_SWEEP_DURATION_MS, 0.0f, 1.0f);
-            }
-            if (elapsed >= COMMIT_SWEEP_DURATION_MS) {
-                commitSweepStartMs = 0L;
-            }
-        }
-        if (sessionExitFadeStartMs > 0L) {
-            long elapsed = nowMs - sessionExitFadeStartMs;
-            if (elapsed >= 0L && elapsed < COMMIT_SWEEP_DURATION_MS) {
-                return RamblerWaveformPrimitives.clamp(elapsed / (float) COMMIT_SWEEP_DURATION_MS, 0.0f, 1.0f);
-            }
-        }
-        return 0.0f;
+    private static float computeCommitSweepProgress(long nowMs, long exitStartMs, boolean rm) {
+        if (rm) return 0f;
+        long start = commitSweepStartMs;
+        if (start > 0L) { long e = nowMs - start; if (e >= 0L && e < COMMIT_SWEEP_MS) return RamblerWaveformPrimitives.clamp(e / (float) COMMIT_SWEEP_MS, 0f, 1f); if (e >= COMMIT_SWEEP_MS) commitSweepStartMs = 0L; }
+        long e = exitStartMs > 0L ? (nowMs - exitStartMs) : -1L;
+        return (e >= 0L && e < COMMIT_SWEEP_MS) ? RamblerWaveformPrimitives.clamp(e / (float) COMMIT_SWEEP_MS, 0f, 1f) : 0f;
     }
 
     private static final class Session {
         final RamblerWaveformEngine engine = new RamblerWaveformEngine();
         final DrawableState drawableState = new DrawableState();
         final float[] edgeInsets = new float[2];
-        WeakReference<View> hostView;
-        int speechLevel;
-        long lastSpeechMs, lastDrawNanos, exitFadeSweepStartMs;
-        boolean seenPositiveAlpha, prevExitFade;
-        float zeroAlphaFallbackOpacity;
+        WeakReference<View> hostView; int speechLevel; long lastSpeechMs, lastDrawNanos, exitFadeSweepStartMs;
+        boolean seenPositiveAlpha, prevExitFade; float zeroAlphaFallbackOpacity;
     }
 
     private static final class DrawableState {
-        float cornerRadiusPx, externalOpacity = 1.0f;
-        boolean processing, collapsing, exitFade;
-
-        void reset() {
-            cornerRadiusPx = 0.0f;
-            externalOpacity = 1.0f;
-            processing = collapsing = exitFade = false;
-        }
+        float cornerRadiusPx, externalOpacity = 1f; boolean processing, collapsing, exitFade;
+        void reset() { cornerRadiusPx = 0f; externalOpacity = 1f; processing = collapsing = exitFade = false; }
     }
 
     private static final class ShaderFields {
-        final Class<?> shaderClass;
-        final Field processingField, collapsingField, globalAlphaField, exitFadeField;
-
-        ShaderFields(Class<?> cls, Field proc, Field coll, Field alpha, Field exit) {
-            this.shaderClass = cls; this.processingField = proc; this.collapsingField = coll;
-            this.globalAlphaField = alpha; this.exitFadeField = exit;
-        }
+        final Class<?> shaderClass; final Field processingField, collapsingField, globalAlphaField, exitFadeField;
+        ShaderFields(Class<?> c, Field p, Field cl, Field a, Field e) { shaderClass = c; processingField = p; collapsingField = cl; globalAlphaField = a; exitFadeField = e; }
     }
 
     private static final class ReflectionHandles {
         final Field stateHolderField, cornerRadiusField;
         private volatile ShaderFields shaderFields;
-
-        private ReflectionHandles(Field stateHolderField, Field cornerRadiusField) {
-            this.stateHolderField = stateHolderField;
-            this.cornerRadiusField = cornerRadiusField;
-        }
-
+        private ReflectionHandles(Field s, Field r) { stateHolderField = s; cornerRadiusField = r; }
         static ReflectionHandles forDrawableClass(Class<?> cls) {
-            Field shaderField = findField(cls, RamblerDynamicConfig.DRAWABLE_SHADER_FIELD, null);
-            Field radiusField = findField(cls, RamblerDynamicConfig.DRAWABLE_CORNER_RADIUS_FIELD, float.class);
-            return (shaderField == null && radiusField == null) ? null : new ReflectionHandles(shaderField, radiusField);
+            Field sf = findTypedDeclaredField(cls, RamblerDynamicConfig.DRAWABLE_SHADER_FIELD, null);
+            Field rf = findTypedDeclaredField(cls, RamblerDynamicConfig.DRAWABLE_CORNER_RADIUS_FIELD, float.class);
+            return (sf == null && rf == null) ? null : new ReflectionHandles(sf, rf);
         }
-
         ShaderFields ensureShaderFields(Class<?> cls) {
-            ShaderFields current = shaderFields;
-            if (current != null && current.shaderClass == cls) {
-                return current;
-            }
+            ShaderFields cur = shaderFields; if (cur != null && cur.shaderClass == cls) return cur;
             synchronized (this) {
-                current = shaderFields;
-                if (current != null && current.shaderClass == cls) {
-                    return current;
-                }
-                ShaderFields next = new ShaderFields(cls,
-                        findField(cls, RamblerDynamicConfig.SHADER_PROCESSING_FIELD, boolean.class),
-                        findField(cls, RamblerDynamicConfig.SHADER_COLLAPSING_FIELD, boolean.class),
-                        findField(cls, RamblerDynamicConfig.SHADER_GLOBAL_ALPHA_FIELD, float.class),
-                        findField(cls, RamblerDynamicConfig.SHADER_EXIT_FADE_FIELD, boolean.class));
-                shaderFields = next;
-                return next;
+                cur = shaderFields; if (cur != null && cur.shaderClass == cls) return cur;
+                return shaderFields = new ShaderFields(cls, findTypedDeclaredField(cls, RamblerDynamicConfig.SHADER_PROCESSING_FIELD, boolean.class),
+                        findTypedDeclaredField(cls, RamblerDynamicConfig.SHADER_COLLAPSING_FIELD, boolean.class),
+                        findTypedDeclaredField(cls, RamblerDynamicConfig.SHADER_GLOBAL_ALPHA_FIELD, float.class),
+                        findTypedDeclaredField(cls, RamblerDynamicConfig.SHADER_EXIT_FADE_FIELD, boolean.class));
             }
         }
-
-        private static Field findField(Class<?> cls, String name, Class<?> expectedType) {
-            if (name == null || name.isEmpty()) {
-                return null;
-            }
-            try {
-                Field f = cls.getDeclaredField(name);
-                if (expectedType != null && f.getType() != expectedType) {
-                    return null;
-                }
-                f.setAccessible(true);
-                return f;
-            } catch (Throwable ignored) {
-                return null;
-            }
+        private static Field findTypedDeclaredField(Class<?> cls, String name, Class<?> expectedType) {
+            Field f = RamblerReflect.findField(cls, name);
+            return (f != null && f.getDeclaringClass() == cls && (expectedType == null || f.getType() == expectedType)) ? f : null;
         }
     }
 }

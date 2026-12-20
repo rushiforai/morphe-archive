@@ -1,420 +1,151 @@
 package dev.jason.gboardpatches.extension.symbolfooter;
 
 import android.app.Activity;
-import android.content.Context;
-import android.content.SharedPreferences;
+import android.content.*;
 import android.util.Log;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-
 import dev.jason.gboardpatches.extension.R;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
-import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
+import dev.jason.gboardpatches.extension.settings.*;
+import java.util.*;
+import static dev.jason.gboardpatches.extension.symbolfooter.GboardSymbolFooterOrderSettings.*;
 
-public final class GboardSymbolFooterOrderSettingsFeature
-        implements GboardPatchesSettingsContract.Feature {
+public final class GboardSymbolFooterOrderSettingsFeature implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
+    private static final String[] TAB_KEYS = {
+            SYMBOL_FOOTER_TAB_EMOJI, SYMBOL_FOOTER_TAB_CUSTOM_SYMBOLS, SYMBOL_FOOTER_TAB_EMOTICON,
+            SYMBOL_FOOTER_TAB_GIF, SYMBOL_FOOTER_TAB_STICKER
+    };
+    private static final int[] TAB_LABEL_RES = {
+            R.string.gboard_patches_symbol_tab_emoji, R.string.gboard_patches_symbol_tab_custom_symbols,
+            R.string.gboard_patches_symbol_tab_emoticon, R.string.gboard_patches_symbol_tab_gif,
+            R.string.gboard_patches_symbol_tab_sticker
+    };
     private final Context stringContext;
-    private final String entryTitle;
-    private final String headerBadge;
-    private final String entrySummary;
-    private final String headerSummary;
-    private final String errorTitle;
-    private final String errorSummary;
-    private final String currentOrderTitle;
-    private final String reorderTitle;
-    private final String reorderSummary;
-    private final String resetTitle;
-    private final String resetSummary;
-    private final String emptyOrderSummary;
-    private final String sectionCurrentConfiguration;
-    private final String sectionBehavior;
-    private final String sectionAdvanced;
+    public GboardSymbolFooterOrderSettingsFeature() { this(null); }
+    public GboardSymbolFooterOrderSettingsFeature(Context context) { this.stringContext = context; }
+    private String t(int resId) { return GboardSettingsText.get(stringContext, resId); }
 
-    public GboardSymbolFooterOrderSettingsFeature() {
-        this(null);
+    @Override public String getEntryTitle() { return t(R.string.gboard_patches_symbol_footer_title); }
+    @Override public String getEntrySummary() { return t(R.string.gboard_patches_symbol_footer_summary); }
+    @Override public boolean isAvailable(Context ctx) {
+        return GboardPatchesFeatureAvailability.hasFeature(ctx, GboardPatchesFeatureAvailability.FEATURE_SYMBOL_FOOTER_ORDER);
     }
 
-    public GboardSymbolFooterOrderSettingsFeature(Context context) {
-        stringContext = context;
-        entryTitle = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_title);
-        headerBadge = GboardSettingsText.get(context,
-                R.string.gboard_patches_header_badge);
-        entrySummary = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_summary);
-        headerSummary = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_header_summary);
-        errorTitle = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_error_title);
-        errorSummary = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_error_summary);
-        currentOrderTitle = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_current_title);
-        reorderTitle = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_reorder_title);
-        reorderSummary = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_reorder_summary);
-        resetTitle = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_reset_title);
-        resetSummary = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_reset_summary);
-        emptyOrderSummary = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_empty_summary);
-        sectionCurrentConfiguration = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_section_current);
-        sectionBehavior = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_section_behavior);
-        sectionAdvanced = GboardSettingsText.get(context,
-                R.string.gboard_patches_symbol_footer_section_advanced);
-    }
-
-    @Override
-    public String getEntryTitle() {
-        return entryTitle;
-    }
-
-    @Override
-    public String getEntrySummary() {
-        return entrySummary;
-    }
-
-    @Override
-    public boolean isAvailable(Context context) {
-        return GboardPatchesFeatureAvailability.hasFeature(
-                context,
-                GboardPatchesFeatureAvailability.FEATURE_SYMBOL_FOOTER_ORDER);
-    }
-
-    @Override
-    public GboardPatchesSettingsContract.Screen buildScreen(
-            GboardPatchesSettingsContract.FeatureHost host) {
+    @Override public GboardPatchesSettingsContract.Screen buildScreen(GboardPatchesSettingsContract.FeatureHost host) {
         try {
-            if (host == null || host.getContext() == null) {
-                return buildErrorScreen();
-            }
-            Context context = host.getContext();
-            SharedPreferences preferences = GboardSymbolFooterOrderSettings.preferences(context);
-            GboardSymbolFooterOrderSettings.ensureDefaults(preferences);
-
-            List<String> currentOrder = visibleOrder(
-                    GboardSymbolFooterOrderSettings.readSymbolFooterOrder(preferences),
-                    availableTabTypes(context));
-            List<GboardPatchesSettingsContract.Row> currentRows =
-                    new ArrayList<GboardPatchesSettingsContract.Row>();
-            currentRows.add(new GboardPatchesSettingsContract.DetailRow(
-                    currentOrderTitle,
-                    buildCurrentOrderSummary(currentOrder),
-                    true,
-                    true));
-            List<GboardPatchesSettingsContract.Row> behaviorRows =
-                    new ArrayList<GboardPatchesSettingsContract.Row>();
-            behaviorRows.add(new GboardPatchesSettingsContract.CommandRow(
-                    reorderTitle,
-                    reorderSummary,
-                    true,
-                    new ShowReorderDialogAction(this, host)));
-            List<GboardPatchesSettingsContract.Row> advancedRows =
-                    new ArrayList<GboardPatchesSettingsContract.Row>();
-            advancedRows.add(new GboardPatchesSettingsContract.DangerRow(
-                    resetTitle,
-                    resetSummary,
-                    true,
-                    new ResetOrderAction(host),
-                    GboardSettingsText.get(stringContext,
-                            R.string.gboard_patches_symbol_footer_reset_confirm_title),
-                    GboardSettingsText.get(stringContext,
-                            R.string.gboard_patches_symbol_footer_reset_confirm_message)));
+            if (host == null || host.getContext() == null) return buildErrorScreen();
+            Context ctx = host.getContext(); SharedPreferences prefs = preferences(ctx); ensureDefaults(prefs);
+            List<String> currentOrder = visibleOrder(readSymbolFooterOrder(prefs), availableTabTypes(ctx));
             return new GboardPatchesSettingsContract.Screen(
-                    entryTitle,
-                    headerBadge,
-                    entryTitle,
-                    headerSummary,
-                    Collections.emptyList(),
+                    getEntryTitle(), t(R.string.gboard_patches_header_badge), getEntryTitle(),
+                    t(R.string.gboard_patches_symbol_footer_header_summary), Collections.emptyList(),
                     Arrays.asList(
-                            new GboardPatchesSettingsContract.Section(
-                                    sectionCurrentConfiguration,
-                                    currentRows),
-                            new GboardPatchesSettingsContract.Section(
-                                    sectionBehavior,
-                                    behaviorRows),
-                            new GboardPatchesSettingsContract.Section(
-                                    sectionAdvanced,
-                                    null,
+                            new GboardPatchesSettingsContract.Section(t(R.string.gboard_patches_symbol_footer_section_current),
+                                    Collections.singletonList(new GboardPatchesSettingsContract.DetailRow(
+                                            t(R.string.gboard_patches_symbol_footer_current_title),
+                                            buildCurrentOrderSummary(currentOrder), true, true))),
+                            new GboardPatchesSettingsContract.Section(t(R.string.gboard_patches_symbol_footer_section_behavior),
+                                    Collections.singletonList(new GboardPatchesSettingsContract.CommandRow(
+                                            t(R.string.gboard_patches_symbol_footer_reorder_title),
+                                            t(R.string.gboard_patches_symbol_footer_reorder_summary), true, () -> showReorderDialog(host)))),
+                            new GboardPatchesSettingsContract.Section(t(R.string.gboard_patches_symbol_footer_section_advanced), null,
                                     GboardPatchesSettingsContract.SectionStyle.ADVANCED,
-                                    advancedRows)));
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to render Emojis, stickers & GIFs settings screen", throwable);
-            return buildErrorScreen();
-        }
+                                    Collections.singletonList(new GboardPatchesSettingsContract.DangerRow(
+                                            t(R.string.gboard_patches_symbol_footer_reset_title),
+                                            t(R.string.gboard_patches_symbol_footer_reset_summary), true, () -> resetOrder(host),
+                                            t(R.string.gboard_patches_symbol_footer_reset_confirm_title),
+                                            t(R.string.gboard_patches_symbol_footer_reset_confirm_message))))));
+        } catch (Throwable t) { Log.w(TAG, "Failed to render Emojis, stickers & GIFs settings screen", t); return buildErrorScreen(); }
     }
 
     private GboardPatchesSettingsContract.Screen buildErrorScreen() {
-        List<GboardPatchesSettingsContract.StatusBlock> statusBlocks =
-                new ArrayList<GboardPatchesSettingsContract.StatusBlock>();
-        statusBlocks.add(new GboardPatchesSettingsContract.StatusBlock(
-                errorTitle,
-                errorSummary,
-                GboardPatchesSettingsContract.StatusTone.WARNING));
         return new GboardPatchesSettingsContract.Screen(
-                entryTitle,
-                headerBadge,
-                entryTitle,
-                headerSummary,
-                statusBlocks,
+                getEntryTitle(), t(R.string.gboard_patches_header_badge), getEntryTitle(),
+                t(R.string.gboard_patches_symbol_footer_header_summary),
+                Collections.singletonList(new GboardPatchesSettingsContract.StatusBlock(
+                        t(R.string.gboard_patches_symbol_footer_error_title),
+                        t(R.string.gboard_patches_symbol_footer_error_summary), GboardPatchesSettingsContract.StatusTone.WARNING)),
                 Collections.emptyList());
     }
 
     private void showReorderDialog(GboardPatchesSettingsContract.FeatureHost host) {
-        if (host == null || host.getContext() == null) {
-            return;
-        }
+        if (host == null || !(host.getContext() instanceof Activity activity)) return;
         try {
-            Context context = host.getContext();
-            if (!(context instanceof Activity)) {
-                return;
-            }
-            Activity activity = (Activity) context;
-            List<String> availableTabs = availableTabTypes(context);
-            if (availableTabs.isEmpty()) {
-                Log.i(TAG, "Skipping reorder dialog because no tabs are available");
-                return;
-            }
-            List<String> storedOrder = GboardSymbolFooterOrderSettings.readSymbolFooterOrder(
-                    context);
-            List<String> currentOrder = visibleOrder(storedOrder, availableTabs);
+            List<String> available = availableTabTypes(activity);
+            if (available.isEmpty()) { Log.i(TAG, "Skipping reorder dialog because no tabs are available"); return; }
+            List<String> stored = readSymbolFooterOrder(activity), current = visibleOrder(stored, available);
             GboardPatchesSettingsContract.showManagedDialog(host, onDismiss ->
-                    GboardSymbolFooterOrderEditorDialog.show(
-                            activity,
-                            currentOrder,
-                            new TabLabelResolver(),
-                            new SaveReorderedOrderAction(
-                                    context, host, storedOrder, availableTabs),
-                            onDismiss));
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to show Emojis, stickers & GIFs reorder dialog", throwable);
-        }
+                    GboardSymbolFooterOrderEditorDialog.show(activity, current, this::tabLabel,
+                            reordered -> saveReorderedOrder(activity, host, stored, available, reordered), onDismiss));
+        } catch (Throwable t) { Log.w(TAG, "Failed to show Emojis, stickers & GIFs reorder dialog", t); }
     }
 
-    private static List<String> availableTabTypes(Context context) {
-        List<String> tabs = new ArrayList<String>();
-        boolean hasCustomSymbols = GboardPatchesFeatureAvailability.hasFeature(
-                context,
-                GboardPatchesFeatureAvailability.FEATURE_CUSTOM_SYMBOLS);
-        for (String tabType : GboardSymbolFooterOrderSettings.DEFAULT_SYMBOL_FOOTER_ORDER) {
-            if (!hasCustomSymbols
-                    && GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_CUSTOM_SYMBOLS.equals(
-                            tabType)) {
-                continue;
-            }
-            tabs.add(tabType);
-        }
+    private static void saveReorderedOrder(Context ctx, GboardPatchesSettingsContract.FeatureHost host,
+            List<String> storedOrder, List<String> availableTabs, List<String> reordered) {
+        try {
+            List<String> merged = mergeStoredAndVisibleOrder(storedOrder, reordered, availableTabs);
+            Log.i(TAG, "Saving expression footer tab order: visible=" + reordered + ", merged=" + merged
+                    + ", stored=" + storedOrder + ", available=" + availableTabs);
+            writeSymbolFooterOrder(ctx, merged);
+        } catch (Throwable t) { Log.w(TAG, "Failed to save expression footer tab order", t); }
+        finally { safeRefresh(host); }
+    }
+
+    private static void resetOrder(GboardPatchesSettingsContract.FeatureHost host) {
+        if (host == null) return;
+        try { writeSymbolFooterOrder(host.getContext(), DEFAULT_SYMBOL_FOOTER_ORDER); }
+        catch (Throwable t) { Log.w(TAG, "Failed to reset expression footer tab order", t); }
+        safeRefresh(host);
+    }
+
+    private static List<String> availableTabTypes(Context ctx) {
+        boolean hasCustom = GboardPatchesFeatureAvailability.hasFeature(ctx, GboardPatchesFeatureAvailability.FEATURE_CUSTOM_SYMBOLS);
+        List<String> tabs = new ArrayList<>();
+        for (String tab : DEFAULT_SYMBOL_FOOTER_ORDER) if (hasCustom || !SYMBOL_FOOTER_TAB_CUSTOM_SYMBOLS.equals(tab)) tabs.add(tab);
         return tabs;
     }
 
     private static List<String> visibleOrder(List<String> storedOrder, List<String> availableTabs) {
-        LinkedHashSet<String> allowed = new LinkedHashSet<String>(availableTabs);
-        LinkedHashSet<String> visible = new LinkedHashSet<String>();
-        if (storedOrder != null) {
-            for (String tabType : storedOrder) {
-                if (allowed.contains(tabType)) {
-                    visible.add(tabType);
-                }
-            }
-        }
-        for (String tabType : availableTabs) {
-            visible.add(tabType);
-        }
-        return new ArrayList<String>(visible);
+        LinkedHashSet<String> allowed = new LinkedHashSet<>(availableTabs), visible = new LinkedHashSet<>();
+        if (storedOrder != null) for (String tab : storedOrder) if (allowed.contains(tab)) visible.add(tab);
+        visible.addAll(availableTabs); return new ArrayList<>(visible);
     }
 
-    private static List<String> mergeStoredAndVisibleOrder(List<String> storedOrder,
-            List<String> visibleOrder,
-            List<String> availableTabs) {
-        List<String> normalizedStoredOrder =
-                GboardSymbolFooterOrderSettings.DEFAULT_SYMBOL_FOOTER_ORDER;
-        if (storedOrder != null && !storedOrder.isEmpty()) {
-            normalizedStoredOrder = new ArrayList<String>(storedOrder);
-        }
-        List<String> normalizedVisibleOrder = visibleOrder(visibleOrder, availableTabs);
-        LinkedHashSet<String> availableSet = new LinkedHashSet<String>(availableTabs);
-        Map<Integer, List<String>> hiddenTabsByVisibleSlot =
-                new LinkedHashMap<Integer, List<String>>();
+    private static List<String> mergeStoredAndVisibleOrder(
+            List<String> storedOrder, List<String> visibleOrder, List<String> availableTabs) {
+        List<String> stored = storedOrder != null && !storedOrder.isEmpty() ? storedOrder : DEFAULT_SYMBOL_FOOTER_ORDER;
+        List<String> visible = visibleOrder(visibleOrder, availableTabs);
+        LinkedHashSet<String> availableSet = new LinkedHashSet<>(availableTabs);
+        Map<Integer, List<String>> hiddenBySlot = new LinkedHashMap<>();
         int visibleCount = 0;
-        for (String tabType : normalizedStoredOrder) {
-            if (availableSet.contains(tabType)) {
-                visibleCount++;
-                continue;
-            }
-            List<String> tabsInSlot = hiddenTabsByVisibleSlot.get(Integer.valueOf(visibleCount));
-            if (tabsInSlot == null) {
-                tabsInSlot = new ArrayList<String>();
-                hiddenTabsByVisibleSlot.put(Integer.valueOf(visibleCount), tabsInSlot);
-            }
-            tabsInSlot.add(tabType);
+        for (String tab : stored) {
+            if (availableSet.contains(tab)) { visibleCount++; continue; }
+            hiddenBySlot.computeIfAbsent(visibleCount, k -> new ArrayList<>()).add(tab);
         }
-
-        List<String> merged = new ArrayList<String>();
-        appendHiddenTabsForSlot(hiddenTabsByVisibleSlot, merged, 0);
-        for (int index = 0; index < normalizedVisibleOrder.size(); index++) {
-            merged.add(normalizedVisibleOrder.get(index));
-            appendHiddenTabsForSlot(hiddenTabsByVisibleSlot, merged, index + 1);
+        List<String> merged = new ArrayList<>();
+        if (hiddenBySlot.get(0) != null) merged.addAll(hiddenBySlot.get(0));
+        for (int i = 0; i < visible.size(); i++) {
+            merged.add(visible.get(i));
+            if (hiddenBySlot.get(i + 1) != null) merged.addAll(hiddenBySlot.get(i + 1));
         }
         return merged;
     }
 
-    private static void appendHiddenTabsForSlot(Map<Integer, List<String>> hiddenTabsByVisibleSlot,
-            List<String> merged,
-            int visibleSlot) {
-        List<String> hiddenTabs = hiddenTabsByVisibleSlot.get(Integer.valueOf(visibleSlot));
-        if (hiddenTabs == null || hiddenTabs.isEmpty()) {
-            return;
-        }
-        merged.addAll(hiddenTabs);
-    }
-
     private String buildCurrentOrderSummary(List<String> currentOrder) {
-        if (currentOrder == null || currentOrder.isEmpty()) {
-            return emptyOrderSummary;
-        }
-        StringBuilder builder = new StringBuilder();
-        for (int index = 0; index < currentOrder.size(); index++) {
-            if (index > 0) {
-                builder.append('\n');
-            }
-            builder.append(index + 1)
-                    .append(". ")
-                    .append(tabLabel(currentOrder.get(index)));
-        }
-        return builder.toString();
+        if (currentOrder == null || currentOrder.isEmpty()) return t(R.string.gboard_patches_symbol_footer_empty_summary);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < currentOrder.size(); i++) { if (i > 0) sb.append('\n'); sb.append(i + 1).append(". ").append(tabLabel(currentOrder.get(i))); }
+        return sb.toString();
     }
 
     private String tabLabel(String tabType) {
-        if (GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_EMOJI.equals(tabType)) {
-            return GboardSettingsText.get(stringContext,
-                    R.string.gboard_patches_symbol_tab_emoji);
-        }
-        if (GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_CUSTOM_SYMBOLS.equals(tabType)) {
-            return GboardSettingsText.get(stringContext,
-                    R.string.gboard_patches_symbol_tab_custom_symbols);
-        }
-        if (GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_EMOTICON.equals(tabType)) {
-            return GboardSettingsText.get(stringContext,
-                    R.string.gboard_patches_symbol_tab_emoticon);
-        }
-        if (GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_GIF.equals(tabType)) {
-            return GboardSettingsText.get(stringContext,
-                    R.string.gboard_patches_symbol_tab_gif);
-        }
-        if (GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_STICKER.equals(tabType)) {
-            return GboardSettingsText.get(stringContext,
-                    R.string.gboard_patches_symbol_tab_sticker);
-        }
+        if (tabType == null) return null;
+        for (int i = 0; i < TAB_KEYS.length; i++) if (TAB_KEYS[i].equals(tabType)) return t(TAB_LABEL_RES[i]);
         return tabType;
     }
 
-    private final class ShowReorderDialogAction implements Runnable {
-        private final GboardSymbolFooterOrderSettingsFeature feature;
-        private final GboardPatchesSettingsContract.FeatureHost host;
-
-        ShowReorderDialogAction(GboardSymbolFooterOrderSettingsFeature feature,
-                GboardPatchesSettingsContract.FeatureHost host) {
-            this.feature = feature;
-            this.host = host;
-        }
-
-        @Override
-        public void run() {
-            if (feature == null || host == null) {
-                return;
-            }
-            feature.showReorderDialog(host);
-        }
-    }
-
-    private static final class ResetOrderAction implements Runnable {
-        private final GboardPatchesSettingsContract.FeatureHost host;
-
-        ResetOrderAction(GboardPatchesSettingsContract.FeatureHost host) {
-            this.host = host;
-        }
-
-        @Override
-        public void run() {
-            if (host == null) {
-                return;
-            }
-            try {
-                GboardSymbolFooterOrderSettings.writeSymbolFooterOrder(
-                        host.getContext(),
-                        GboardSymbolFooterOrderSettings.DEFAULT_SYMBOL_FOOTER_ORDER);
-            } catch (Throwable throwable) {
-                Log.w(TAG, "Failed to reset expression footer tab order", throwable);
-            }
-            safeRefresh(host);
-        }
-    }
-
-    private final class TabLabelResolver
-            implements GboardSymbolFooterOrderEditorDialog.LabelResolver {
-        @Override
-        public String labelFor(String tabType) {
-            return tabLabel(tabType);
-        }
-    }
-
-    private static final class SaveReorderedOrderAction
-            implements GboardSymbolFooterOrderEditorDialog.SaveCallback {
-        private final Context context;
-        private final GboardPatchesSettingsContract.FeatureHost host;
-        private final List<String> storedOrder;
-        private final List<String> availableTabs;
-
-        SaveReorderedOrderAction(Context context,
-                GboardPatchesSettingsContract.FeatureHost host,
-                List<String> storedOrder,
-                List<String> availableTabs) {
-            this.context = context;
-            this.host = host;
-            this.storedOrder = storedOrder;
-            this.availableTabs = availableTabs;
-        }
-
-        @Override
-        public void onSave(List<String> reorderedVisibleOrder) {
-            try {
-                List<String> mergedOrder =
-                        mergeStoredAndVisibleOrder(storedOrder, reorderedVisibleOrder, availableTabs);
-                Log.i(TAG, "Saving expression footer tab order: visible=" + reorderedVisibleOrder
-                        + ", merged=" + mergedOrder
-                        + ", stored=" + storedOrder
-                        + ", available=" + availableTabs);
-                GboardSymbolFooterOrderSettings.writeSymbolFooterOrder(
-                        context,
-                        mergedOrder);
-            } catch (Throwable throwable) {
-                Log.w(TAG, "Failed to save expression footer tab order", throwable);
-            } finally {
-                safeRefresh(host);
-            }
-        }
-    }
-
     private static void safeRefresh(GboardPatchesSettingsContract.FeatureHost host) {
-        if (host == null) {
-            return;
-        }
-        try {
-            GboardPatchesSettingsContract.refresh(host);
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to refresh settings after expression footer update", throwable);
-        }
+        if (host == null) return;
+        try { GboardPatchesSettingsContract.refresh(host); }
+        catch (Throwable t) { Log.w(TAG, "Failed to refresh settings after expression footer update", t); }
     }
 }

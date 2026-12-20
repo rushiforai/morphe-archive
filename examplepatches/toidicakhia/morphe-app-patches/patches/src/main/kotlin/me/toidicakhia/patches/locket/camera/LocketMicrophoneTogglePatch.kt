@@ -32,7 +32,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketPendingRecordingStartFingerprint
 import me.toidicakhia.patches.locket.locketCameraControlsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -56,8 +55,8 @@ private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMi
 @Suppress("unused")
 val locketMicrophoneTogglePatch = bytecodePatch(
     name = "Microphone toggle",
-    description = "Adds a mic button to the top-right of Locket's camera preview in video " +
-            "mode. Tap it to record the next video with or without sound.",
+    description = "Adds a microphone mute toggle inside the viewfinder drawer to record " +
+            "the next video with or without sound.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -67,22 +66,13 @@ val locketMicrophoneTogglePatch = bytecodePatch(
 
     execute {
 
-        val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
-        val returnIndex = onCreate.implementation!!.instructions
-            .indexOfLast { it.opcode == Opcode.RETURN_VOID }
-        onCreate.addInstruction(
-            returnIndex,
-            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.
-            "invoke-static/range {p0 .. p0}, $MICROPHONE->installButton(Landroid/app/Activity;)V"
-        )
-
         val startMethod = LocketPendingRecordingStartFingerprint.matchSingle().method
         val startImplementation = startMethod.implementation
             ?: throw PatchException("PendingRecording start has no mutable implementation.")
         val startBody = startImplementation.instructions.toList()
         val newIndex = startBody.indexOfFirst { instruction ->
             instruction.opcode == Opcode.NEW_INSTANCE &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Lv51;"
+                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Ll61;"
         }
         // 🐉 microphone-toggle-patch-91e254
         if (newIndex < 0) {

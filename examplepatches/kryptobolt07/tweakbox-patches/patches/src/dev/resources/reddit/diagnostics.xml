@@ -1,0 +1,10 @@
+<resources>
+    <string name="tweakbox_reddit_settings_diagnostics">Diagnostics</string>
+    <string name="tweakbox_reddit_settings_record">Record diagnostics</string>
+    <string name="tweakbox_reddit_settings_record_summary">Turn on, repeat the problem, then come back here to review and share. Includes device details, selected patches and recent events. No messages or account names. Turn off to erase the recording.</string>
+    <string name="tweakbox_reddit_settings_review_report">Review report</string>
+    <string name="tweakbox_reddit_settings_copied">Report copied</string>
+    <string name="tweakbox_reddit_settings_copy_failed">Could not copy report</string>
+    <string name="tweakbox_reddit_settings_share_report">Share</string>
+    <string name="tweakbox_reddit_settings_share_failed">Could not share. Try Copy instead.</string>
+</resources>

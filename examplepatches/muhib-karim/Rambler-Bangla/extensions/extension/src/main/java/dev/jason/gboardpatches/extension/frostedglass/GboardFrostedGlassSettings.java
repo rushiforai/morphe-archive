@@ -1,294 +1,90 @@
 package dev.jason.gboardpatches.extension.frostedglass;
 
-import android.content.Context;
-import android.content.SharedPreferences;
-
+import android.content.*;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
-/** Settings owned by the module; the theme ZIP remains the source of palette and alpha. */
 public final class GboardFrostedGlassSettings {
-    public static final String PREF_KEY_ENABLED = "pref_frosted_glass_enabled";
-    public static final String PREF_KEY_BLUR_RADIUS_PX = "pref_frosted_glass_blur_radius_px";
-    public static final String PREF_KEY_TRANSPARENCY_MODE = "pref_frosted_glass_transparency_mode";
-    public static final String PREF_KEY_CUSTOM_OPACITY = "pref_frosted_glass_custom_opacity";
-    public static final String PREF_KEY_KEY_TRANSPARENCY_MODE = "pref_frosted_glass_key_transparency_mode";
-    public static final String PREF_KEY_KEY_CUSTOM_OPACITY = "pref_frosted_glass_key_custom_opacity";
-    public static final String PREF_KEY_DAY_OVERRIDE_ENABLED = "pref_frosted_glass_day_override_enabled";
-    public static final String PREF_KEY_DAY_TRANSPARENCY_MODE = "pref_frosted_glass_day_transparency_mode";
-    public static final String PREF_KEY_DAY_CUSTOM_OPACITY = "pref_frosted_glass_day_custom_opacity";
-    public static final String PREF_KEY_DAY_KEY_TRANSPARENCY_MODE = "pref_frosted_glass_day_key_transparency_mode";
-    public static final String PREF_KEY_DAY_KEY_CUSTOM_OPACITY = "pref_frosted_glass_day_key_custom_opacity";
-    // Keep the seamless navigation bar preference in the Frosted Glass settings page.
-    public static final String PREF_KEY_SEAMLESS_NAV_BAR_ENABLED = "pref_seamless_nav_bar_enabled";
-    public static final boolean DEFAULT_SEAMLESS_NAV_BAR_ENABLED = true;
-    private static final String PREF_KEY_HEADER_ALPHA = "pref_frosted_glass_header_alpha";
-    private static final String PREF_KEY_BODY_ALPHA = "pref_frosted_glass_body_alpha";
-    private static final String PREF_KEY_KEYTOP_ALPHA = "pref_frosted_glass_keytop_alpha";
-    public static final boolean DEFAULT_ENABLED = false;
-    public static final boolean DEFAULT_DAY_OVERRIDE_ENABLED = false;
-    public static final int DEFAULT_BLUR_STRENGTH = 20;
-    public static final String TRANSPARENCY_MODE_THEME = "theme";
-    public static final String TRANSPARENCY_MODE_CUSTOM = "custom";
-    public static final int DEFAULT_CUSTOM_OPACITY = 20;
-    public static final int DEFAULT_DAY_CUSTOM_OPACITY = 15;
-    public static final int MIN_BLUR_STRENGTH = 1;
-    public static final int MAX_BLUR_STRENGTH = 100;
-    public static final int MIN_BLUR_RADIUS_PX = 1;
-    public static final int MAX_BLUR_RADIUS_PX = 160;
+    public static final String PREF_KEY_ENABLED = "pref_frosted_glass_enabled", PREF_KEY_BLUR_RADIUS_PX = "pref_frosted_glass_blur_radius_px";
+    public static final String PREF_KEY_TRANSPARENCY_MODE = "pref_frosted_glass_transparency_mode", PREF_KEY_CUSTOM_OPACITY = "pref_frosted_glass_custom_opacity";
+    public static final String PREF_KEY_KEY_TRANSPARENCY_MODE = "pref_frosted_glass_key_transparency_mode", PREF_KEY_KEY_CUSTOM_OPACITY = "pref_frosted_glass_key_custom_opacity";
+    public static final String PREF_KEY_DAY_OVERRIDE_ENABLED = "pref_frosted_glass_day_override_enabled", PREF_KEY_DAY_TRANSPARENCY_MODE = "pref_frosted_glass_day_transparency_mode";
+    public static final String PREF_KEY_DAY_CUSTOM_OPACITY = "pref_frosted_glass_day_custom_opacity", PREF_KEY_DAY_KEY_TRANSPARENCY_MODE = "pref_frosted_glass_day_key_transparency_mode";
+    public static final String PREF_KEY_DAY_KEY_CUSTOM_OPACITY = "pref_frosted_glass_day_key_custom_opacity", PREF_KEY_SEAMLESS_NAV_BAR_ENABLED = "pref_seamless_nav_bar_enabled";
+    public static final boolean DEFAULT_SEAMLESS_NAV_BAR_ENABLED = true, DEFAULT_ENABLED = false, DEFAULT_DAY_OVERRIDE_ENABLED = false;
+    public static final String TRANSPARENCY_MODE_THEME = "theme", TRANSPARENCY_MODE_CUSTOM = "custom";
+    public static final int DEFAULT_BLUR_STRENGTH = 20, DEFAULT_CUSTOM_OPACITY = 20, DEFAULT_DAY_CUSTOM_OPACITY = 15, MIN_BLUR_STRENGTH = 1, MAX_BLUR_STRENGTH = 100, MIN_BLUR_RADIUS_PX = 1, MAX_BLUR_RADIUS_PX = 160;
+    private static final String PREF_KEY_HEADER_ALPHA = "pref_frosted_glass_header_alpha", PREF_KEY_BODY_ALPHA = "pref_frosted_glass_body_alpha", PREF_KEY_KEYTOP_ALPHA = "pref_frosted_glass_keytop_alpha";
 
-    private GboardFrostedGlassSettings() {
+    private GboardFrostedGlassSettings() {}
+    public static boolean readEnabled(SharedPreferences p) { return readBool(p, PREF_KEY_ENABLED, DEFAULT_ENABLED); }
+    public static boolean readDayOverrideEnabled(SharedPreferences p) { return readBool(p, PREF_KEY_DAY_OVERRIDE_ENABLED, DEFAULT_DAY_OVERRIDE_ENABLED); }
+    public static boolean readSeamlessNavBarEnabled(SharedPreferences p) { return readBool(p, PREF_KEY_SEAMLESS_NAV_BAR_ENABLED, DEFAULT_SEAMLESS_NAV_BAR_ENABLED); }
+    public static int readBlurStrength(SharedPreferences p) {
+        if (p == null) return DEFAULT_BLUR_STRENGTH;
+        try { Object r = p.getAll().get(PREF_KEY_BLUR_RADIUS_PX); return sanitizeBlurStrength(r instanceof Number n ? n.intValue() : Integer.parseInt(String.valueOf(r))); }
+        catch (Throwable ignored) { return DEFAULT_BLUR_STRENGTH; }
     }
-
-    public static boolean readEnabled(SharedPreferences preferences) {
-        if (preferences == null) {
-            return DEFAULT_ENABLED;
-        }
-        Object raw = preferences.getAll().get(PREF_KEY_ENABLED);
-        if (raw instanceof Boolean value) {
-            return value.booleanValue();
-        }
-        if (raw instanceof String value) {
-            if ("true".equalsIgnoreCase(value)) {
-                return true;
-            }
-            if ("false".equalsIgnoreCase(value)) {
-                return false;
-            }
-        }
-        return DEFAULT_ENABLED;
+    public static String readTransparencyMode(SharedPreferences p) {
+        return p != null && TRANSPARENCY_MODE_CUSTOM.equals(p.getString(PREF_KEY_TRANSPARENCY_MODE, TRANSPARENCY_MODE_THEME)) ? TRANSPARENCY_MODE_CUSTOM : TRANSPARENCY_MODE_THEME;
     }
-
-    public static int readBlurStrength(SharedPreferences preferences) {
-        if (preferences == null) {
-            return DEFAULT_BLUR_STRENGTH;
-        }
-        Object raw = preferences.getAll().get(PREF_KEY_BLUR_RADIUS_PX);
-        int value;
-        try {
-            value = raw instanceof Number number
-                    ? number.intValue() : Integer.parseInt(String.valueOf(raw));
-        } catch (Throwable ignored) {
-            return DEFAULT_BLUR_STRENGTH;
-        }
-        return sanitizeBlurStrength(value);
-    }
-
-    public static String readTransparencyMode(SharedPreferences preferences) {
-        if (preferences == null) {
-            return TRANSPARENCY_MODE_THEME;
-        }
-        String value = preferences.getString(PREF_KEY_TRANSPARENCY_MODE,
-                TRANSPARENCY_MODE_THEME);
-        return TRANSPARENCY_MODE_CUSTOM.equals(value)
-                ? TRANSPARENCY_MODE_CUSTOM : TRANSPARENCY_MODE_THEME;
-    }
-
-    public static int readCustomOpacity(SharedPreferences preferences) {
-        return readOpacity(preferences, PREF_KEY_CUSTOM_OPACITY);
-    }
-
-    public static String readKeyTransparencyMode(SharedPreferences preferences) {
-        Object value = preferences == null ? null : preferences.getAll().get(PREF_KEY_KEY_TRANSPARENCY_MODE);
-        return TRANSPARENCY_MODE_CUSTOM.equals(value) ? TRANSPARENCY_MODE_CUSTOM : TRANSPARENCY_MODE_THEME;
-    }
-
-    public static int readKeyCustomOpacity(SharedPreferences preferences) {
-        return readOpacity(preferences, PREF_KEY_KEY_CUSTOM_OPACITY);
-    }
-
-    public static boolean readDayOverrideEnabled(SharedPreferences preferences) {
-        if (preferences == null) return DEFAULT_DAY_OVERRIDE_ENABLED;
-        Object raw = preferences.getAll().get(PREF_KEY_DAY_OVERRIDE_ENABLED);
-        if (raw instanceof Boolean value) return value.booleanValue();
-        if (raw instanceof String value) {
-            if ("true".equalsIgnoreCase(value)) return true;
-            if ("false".equalsIgnoreCase(value)) return false;
-        }
-        return DEFAULT_DAY_OVERRIDE_ENABLED;
-    }
-
-    public static String readDayTransparencyMode(SharedPreferences preferences) {
-        Object value = preferences == null ? null : preferences.getAll().get(PREF_KEY_DAY_TRANSPARENCY_MODE);
-        return TRANSPARENCY_MODE_CUSTOM.equals(value) ? TRANSPARENCY_MODE_CUSTOM : TRANSPARENCY_MODE_THEME;
-    }
-
-    public static int readDayCustomOpacity(SharedPreferences preferences) {
-        return readOpacity(preferences, PREF_KEY_DAY_CUSTOM_OPACITY, DEFAULT_DAY_CUSTOM_OPACITY);
-    }
-
-    public static String readDayKeyTransparencyMode(SharedPreferences preferences) {
-        Object value = preferences == null ? null : preferences.getAll().get(PREF_KEY_DAY_KEY_TRANSPARENCY_MODE);
-        return TRANSPARENCY_MODE_CUSTOM.equals(value) ? TRANSPARENCY_MODE_CUSTOM : TRANSPARENCY_MODE_THEME;
-    }
-
-    public static int readDayKeyCustomOpacity(SharedPreferences preferences) {
-        return readOpacity(preferences, PREF_KEY_DAY_KEY_CUSTOM_OPACITY, DEFAULT_DAY_CUSTOM_OPACITY);
-    }
-
-    public static boolean readSeamlessNavBarEnabled(SharedPreferences preferences) {
-        Object value = preferences == null ? null : preferences.getAll().get(PREF_KEY_SEAMLESS_NAV_BAR_ENABLED);
-        if (value instanceof Boolean enabled) return enabled;
-        if (value instanceof String text) {
-            if ("true".equalsIgnoreCase(text)) return true;
-            if ("false".equalsIgnoreCase(text)) return false;
-        }
-        return DEFAULT_SEAMLESS_NAV_BAR_ENABLED;
-    }
-
-    private static int readOpacity(SharedPreferences preferences, String key) {
-        return readOpacity(preferences, key, DEFAULT_CUSTOM_OPACITY);
-    }
-
-    private static int readOpacity(SharedPreferences preferences, String key, int fallback) {
-        if (preferences == null) {
-            return fallback;
-        }
-        Object raw = preferences.getAll().get(key);
-        try {
-            int value = raw instanceof Number number
-                    ? number.intValue() : Integer.parseInt(String.valueOf(raw));
-            return sanitizeOpacity(value);
-        } catch (Throwable ignored) {
-            return fallback;
-        }
-    }
-
-    public static int sanitizeOpacity(int value) {
-        return Math.max(0, Math.min(100, value));
-    }
-
-    public static int sanitizeBlurStrength(int value) {
-        return Math.max(MIN_BLUR_STRENGTH, Math.min(MAX_BLUR_STRENGTH, value));
-    }
-
+    public static String readKeyTransparencyMode(SharedPreferences p) { return readMode(p, PREF_KEY_KEY_TRANSPARENCY_MODE); }
+    public static String readDayTransparencyMode(SharedPreferences p) { return readMode(p, PREF_KEY_DAY_TRANSPARENCY_MODE); }
+    public static String readDayKeyTransparencyMode(SharedPreferences p) { return readMode(p, PREF_KEY_DAY_KEY_TRANSPARENCY_MODE); }
+    public static int readCustomOpacity(SharedPreferences p) { return readOpacity(p, PREF_KEY_CUSTOM_OPACITY, DEFAULT_CUSTOM_OPACITY); }
+    public static int readKeyCustomOpacity(SharedPreferences p) { return readOpacity(p, PREF_KEY_KEY_CUSTOM_OPACITY, DEFAULT_CUSTOM_OPACITY); }
+    public static int readDayCustomOpacity(SharedPreferences p) { return readOpacity(p, PREF_KEY_DAY_CUSTOM_OPACITY, DEFAULT_DAY_CUSTOM_OPACITY); }
+    public static int readDayKeyCustomOpacity(SharedPreferences p) { return readOpacity(p, PREF_KEY_DAY_KEY_CUSTOM_OPACITY, DEFAULT_DAY_CUSTOM_OPACITY); }
+    public static int sanitizeOpacity(int v) { return Math.max(0, Math.min(100, v)); }
+    public static int sanitizeBlurStrength(int v) { return Math.max(MIN_BLUR_STRENGTH, Math.min(MAX_BLUR_STRENGTH, v)); }
     public static int blurStrengthToRadiusPx(int value) {
-        int strength = sanitizeBlurStrength(value);
-        float span = MAX_BLUR_RADIUS_PX - MIN_BLUR_RADIUS_PX;
-        float strengthSpan = MAX_BLUR_STRENGTH - MIN_BLUR_STRENGTH;
-        return Math.round(MIN_BLUR_RADIUS_PX
-                + (strength - MIN_BLUR_STRENGTH) * (span / strengthSpan));
+        return Math.round(MIN_BLUR_RADIUS_PX + (sanitizeBlurStrength(value) - MIN_BLUR_STRENGTH) * ((float) (MAX_BLUR_RADIUS_PX - MIN_BLUR_RADIUS_PX) / (MAX_BLUR_STRENGTH - MIN_BLUR_STRENGTH)));
     }
 
-    public static void ensureDefaults(SharedPreferences preferences) {
-        if (preferences != null && !preferences.contains(PREF_KEY_ENABLED)) {
-            preferences.edit()
-                    .putBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED)
-                    .putString(PREF_KEY_BLUR_RADIUS_PX,
-                            Integer.toString(DEFAULT_BLUR_STRENGTH))
-                    .putString(PREF_KEY_TRANSPARENCY_MODE, TRANSPARENCY_MODE_THEME)
-                    .putInt(PREF_KEY_CUSTOM_OPACITY, DEFAULT_CUSTOM_OPACITY)
-                    .apply();
-        } else if (preferences != null && !preferences.contains(PREF_KEY_BLUR_RADIUS_PX)) {
-            preferences.edit().putString(PREF_KEY_BLUR_RADIUS_PX,
-                    Integer.toString(DEFAULT_BLUR_STRENGTH)).apply();
+    public static void ensureDefaults(SharedPreferences p) {
+        if (p == null) return; SharedPreferences.Editor ed = p.edit(); boolean dirty = false;
+        if (!p.contains(PREF_KEY_ENABLED)) {
+            ed.putBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED).putString(PREF_KEY_BLUR_RADIUS_PX, Integer.toString(DEFAULT_BLUR_STRENGTH))
+                    .putString(PREF_KEY_TRANSPARENCY_MODE, TRANSPARENCY_MODE_THEME).putInt(PREF_KEY_CUSTOM_OPACITY, DEFAULT_CUSTOM_OPACITY); dirty = true;
+        } else if (!p.contains(PREF_KEY_BLUR_RADIUS_PX)) { ed.putString(PREF_KEY_BLUR_RADIUS_PX, Integer.toString(DEFAULT_BLUR_STRENGTH)); dirty = true; }
+        for (String k : new String[] {PREF_KEY_TRANSPARENCY_MODE, PREF_KEY_KEY_TRANSPARENCY_MODE}) if (!p.contains(k)) { ed.putString(k, TRANSPARENCY_MODE_THEME); dirty = true; }
+        for (String k : new String[] {PREF_KEY_CUSTOM_OPACITY, PREF_KEY_KEY_CUSTOM_OPACITY}) if (!p.contains(k)) { ed.putInt(k, DEFAULT_CUSTOM_OPACITY); dirty = true; }
+        if (dirty) ed.apply();
+    }
+
+    public static boolean writeEnabled(Context c, boolean v) { return c != null && editor(c).putBoolean(PREF_KEY_ENABLED, v).commit(); }
+    public static boolean writeBlurStrength(Context c, int s) { return c != null && editor(c).putString(PREF_KEY_BLUR_RADIUS_PX, Integer.toString(sanitizeBlurStrength(s))).commit(); }
+    public static boolean writeTransparencyMode(Context c, String m) { return writeMode(c, PREF_KEY_TRANSPARENCY_MODE, m); }
+    public static boolean writeKeyTransparencyMode(Context c, String m) { return writeMode(c, PREF_KEY_KEY_TRANSPARENCY_MODE, m); }
+    public static boolean writeCustomOpacity(Context c, int o) { return writeOpacity(c, PREF_KEY_CUSTOM_OPACITY, o); }
+    public static boolean writeKeyCustomOpacity(Context c, int o) { return writeOpacity(c, PREF_KEY_KEY_CUSTOM_OPACITY, o); }
+    public static boolean writeDayOverrideEnabled(Context c, boolean v) { return c != null && editor(c).putBoolean(PREF_KEY_DAY_OVERRIDE_ENABLED, v).commit(); }
+    public static boolean writeDayTransparencyMode(Context c, String m) { return writeMode(c, PREF_KEY_DAY_TRANSPARENCY_MODE, m); }
+    public static boolean writeDayCustomOpacity(Context c, int o) { return writeOpacity(c, PREF_KEY_DAY_CUSTOM_OPACITY, o); }
+    public static boolean writeDayKeyTransparencyMode(Context c, String m) { return writeMode(c, PREF_KEY_DAY_KEY_TRANSPARENCY_MODE, m); }
+    public static boolean writeDayKeyCustomOpacity(Context c, int o) { return writeOpacity(c, PREF_KEY_DAY_KEY_CUSTOM_OPACITY, o); }
+    public static boolean writeSeamlessNavBarEnabled(Context c, boolean v) { return c != null && editor(c).putBoolean(PREF_KEY_SEAMLESS_NAV_BAR_ENABLED, v).commit(); }
+
+    private static boolean readBool(SharedPreferences p, String k, boolean def) {
+        Object r = p == null ? null : p.getAll().get(k);
+        if (r instanceof Boolean b) return b;
+        if (r instanceof String s) { if ("true".equalsIgnoreCase(s)) return true; if ("false".equalsIgnoreCase(s)) return false; }
+        return def;
+    }
+    private static String readMode(SharedPreferences p, String k) { return p != null && TRANSPARENCY_MODE_CUSTOM.equals(p.getAll().get(k)) ? TRANSPARENCY_MODE_CUSTOM : TRANSPARENCY_MODE_THEME; }
+    private static int readOpacity(SharedPreferences p, String k, int fb) {
+        if (p == null) return fb;
+        try { Object r = p.getAll().get(k); return sanitizeOpacity(r instanceof Number n ? n.intValue() : Integer.parseInt(String.valueOf(r))); } catch (Throwable ignored) { return fb; }
+    }
+    private static boolean writeMode(Context c, String k, String m) {
+        return c != null && editor(c).putString(k, TRANSPARENCY_MODE_CUSTOM.equals(m) ? TRANSPARENCY_MODE_CUSTOM : TRANSPARENCY_MODE_THEME).commit();
+    }
+    private static boolean writeOpacity(Context c, String k, int opacity) {
+        if (c == null) return false; SharedPreferences.Editor ed = editor(c).putInt(k, sanitizeOpacity(opacity));
+        if (PREF_KEY_CUSTOM_OPACITY.equals(k)) {
+            String alpha = Integer.toString(Math.round((100 - sanitizeOpacity(opacity)) * 255f / 100f));
+            ed.putString(PREF_KEY_HEADER_ALPHA, alpha).putString(PREF_KEY_BODY_ALPHA, alpha).putString(PREF_KEY_KEYTOP_ALPHA, alpha);
         }
-        if (preferences != null && !preferences.contains(PREF_KEY_TRANSPARENCY_MODE)) {
-            preferences.edit().putString(PREF_KEY_TRANSPARENCY_MODE,
-                    TRANSPARENCY_MODE_THEME).apply();
-        }
-        if (preferences != null && !preferences.contains(PREF_KEY_CUSTOM_OPACITY)) {
-            preferences.edit().putInt(PREF_KEY_CUSTOM_OPACITY,
-                    DEFAULT_CUSTOM_OPACITY).apply();
-        }
-        if (preferences != null && !preferences.contains(PREF_KEY_KEY_TRANSPARENCY_MODE)) {
-            preferences.edit().putString(PREF_KEY_KEY_TRANSPARENCY_MODE,
-                    TRANSPARENCY_MODE_THEME).apply();
-        }
-        if (preferences != null && !preferences.contains(PREF_KEY_KEY_CUSTOM_OPACITY)) {
-            preferences.edit().putInt(PREF_KEY_KEY_CUSTOM_OPACITY, DEFAULT_CUSTOM_OPACITY).apply();
-        }
+        return ed.commit();
     }
-
-    public static boolean writeEnabled(Context context, boolean enabled) {
-        if (context == null) {
-            return false;
-        }
-        return editor(context).putBoolean(PREF_KEY_ENABLED, enabled).commit();
-    }
-
-    public static boolean writeBlurStrength(Context context, int strength) {
-        if (context == null) {
-            return false;
-        }
-        return editor(context).putString(PREF_KEY_BLUR_RADIUS_PX,
-                Integer.toString(sanitizeBlurStrength(strength))).commit();
-    }
-
-    public static boolean writeTransparencyMode(Context context, String mode) {
-        return writeMode(context, PREF_KEY_TRANSPARENCY_MODE, mode);
-    }
-
-    public static boolean writeKeyTransparencyMode(Context context, String mode) {
-        return writeMode(context, PREF_KEY_KEY_TRANSPARENCY_MODE, mode);
-    }
-
-    private static boolean writeMode(Context context, String key, String mode) {
-        if (context == null) {
-            return false;
-        }
-        String value = TRANSPARENCY_MODE_CUSTOM.equals(mode)
-                ? TRANSPARENCY_MODE_CUSTOM : TRANSPARENCY_MODE_THEME;
-        return editor(context)
-                .putString(key, value).commit();
-    }
-
-    public static boolean writeCustomOpacity(Context context, int opacity) {
-        return writeOpacity(context, PREF_KEY_CUSTOM_OPACITY, opacity);
-    }
-
-    public static boolean writeKeyCustomOpacity(Context context, int opacity) {
-        return writeOpacity(context, PREF_KEY_KEY_CUSTOM_OPACITY, opacity);
-    }
-
-    public static boolean writeDayOverrideEnabled(Context context, boolean enabled) {
-        return context != null && editor(context)
-                .putBoolean(PREF_KEY_DAY_OVERRIDE_ENABLED, enabled).commit();
-    }
-
-    public static boolean writeDayTransparencyMode(Context context, String mode) {
-        return writeMode(context, PREF_KEY_DAY_TRANSPARENCY_MODE, mode);
-    }
-
-    public static boolean writeDayCustomOpacity(Context context, int opacity) {
-        return writeOpacity(context, PREF_KEY_DAY_CUSTOM_OPACITY, opacity);
-    }
-
-    public static boolean writeDayKeyTransparencyMode(Context context, String mode) {
-        return writeMode(context, PREF_KEY_DAY_KEY_TRANSPARENCY_MODE, mode);
-    }
-
-    public static boolean writeDayKeyCustomOpacity(Context context, int opacity) {
-        return writeOpacity(context, PREF_KEY_DAY_KEY_CUSTOM_OPACITY, opacity);
-    }
-
-    private static boolean writeOpacity(Context context, String key, int opacity) {
-        if (context == null) {
-            return false;
-        }
-        SharedPreferences.Editor editor = editor(context)
-                .putInt(key, sanitizeOpacity(opacity));
-        if (PREF_KEY_CUSTOM_OPACITY.equals(key)) {
-            editor.putString(PREF_KEY_HEADER_ALPHA, Integer.toString(alphaByte(opacity)))
-                    .putString(PREF_KEY_BODY_ALPHA, Integer.toString(alphaByte(opacity)))
-                    .putString(PREF_KEY_KEYTOP_ALPHA, Integer.toString(alphaByte(opacity)));
-        }
-        return editor.commit();
-    }
-
-    public static boolean writeSeamlessNavBarEnabled(Context context, boolean enabled) {
-        if (context == null) {
-            return false;
-        }
-        return editor(context)
-                .putBoolean(PREF_KEY_SEAMLESS_NAV_BAR_ENABLED, enabled).commit();
-    }
-
-    /** The settings page's single write path; runtime reads use the guarded runtime store. */
-    private static SharedPreferences.Editor editor(Context context) {
-        return GboardPatchesSettings.preferences(context).edit();
-    }
-
-    private static int alphaByte(int opacity) {
-        return Math.round((100 - sanitizeOpacity(opacity)) * 255f / 100f);
-    }
+    private static SharedPreferences.Editor editor(Context c) { return GboardPatchesSettings.preferences(c).edit(); }
 }

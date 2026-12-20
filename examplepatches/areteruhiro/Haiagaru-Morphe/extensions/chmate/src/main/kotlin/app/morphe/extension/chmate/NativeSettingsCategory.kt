@@ -665,7 +665,6 @@ internal class NativeSettingsCategory(
                 // a fresh Preference identity when the changed marker flips;
                 // the normal mounted-list diff below swaps it into the screen.
                 if (stock242 != null && row.initialized && row.renderedTitle != renderedTitle) {
-                    remove.invoke(screen, row.native)
                     rows.remove(view)
                     row = row(item)
                 }

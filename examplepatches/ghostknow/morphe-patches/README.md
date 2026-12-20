@@ -1,11 +1,11 @@
 # ghostknow Patches for Morphe
 
-Unofficial patch bundle for the **穿梭**, **LIHKG**, **myTV SUPER** (mobile & Android TV) and **OpenRice 開飯喇** Android apps, built on the
+Unofficial patch bundle for the **穿梭**, **LIHKG**, **myTV SUPER** (mobile & Android TV), **OpenRice 開飯喇**, **香港遠足路線**, **Fly Fish**, **Rummikub**, **VPN Cat Master** and **Ultrasurf VPN** Android apps, built on the
 [Morphe](https://morphe.software) patcher. Not affiliated with Morphe.
 
 ## ❓ About
 
-Six patches targeting the free-tier limitations of these apps:
+Fifteen patches targeting the free-tier limitations of these apps:
 
 **穿梭** (`com.fobwifi.normal`):
 
@@ -28,6 +28,30 @@ Six patches targeting the free-tier limitations of these apps:
 
 6. **Disable ads** — removes all ads by disabling the full-screen and in-feed ad loaders.
 
+**香港遠足路線** (`tsoiyatshing.hikingtrailhk`):
+
+7. **Paid version** — unlocks the paid version by forcing the premium check to return true. Removes ads and unlocks premium features.
+
+**Fly Fish** (`com.vm.shadowsocks.sockhome`):
+
+8. **Always high-speed member** — reports the account as a high-speed (VIP) member everywhere the app checks, so the high-speed line and VIP UI are always used.
+9. **Skip ads** — skips the ad prompt dialog and the rewarded video and connects directly, while still running the post-ad continuation (connect).
+
+**Rummikub** (`com.rummikubfree`):
+
+10. **Remove ads** — removes all ads (interstitial, rewarded video and rewarded interstitial) while keeping the reward flow that runs after each ad.
+11. **Boost rewarded video reward** — changes the coins granted per rewarded video from 100 to 10000.
+
+**VPN Cat Master** (`com.vpncat.master.safesecure`):
+
+12. **Skip Google Play license check** — skips the PairIP license check so the patched app starts without the "not from Google Play" error dialog or paywall.
+13. **Unlock pro servers** — selects a Premium server immediately when tapped, skipping the premium dialog and the rewarded-ad unlock gate.
+14. **Disable ads** — forces the ad-free switch to true so no banner, interstitial, app-open or native ads load, regardless of remote config.
+
+**Ultrasurf VPN** (`us.ultrasurf.mobile.ultrasurf`):
+
+15. **Paid version** — forces the global premium flag to true everywhere, unlocking premium features and skipping banner, interstitial and app-open ads.
+
 ### How to use these patches
 
 Add this repo URL to Morphe Manager:
@@ -38,7 +62,25 @@ Add this repo URL to Morphe Manager:
 </a>
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.6.0](https://github.com/ghostknow/morphe-patches/releases/tag/v1.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
+> **[v1.10.0](https://github.com/ghostknow/morphe-patches/releases/tag/v1.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;15 patches total
+<details open>
+<summary>📦 Fly Fish&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `com.vm.shadowsocks.sockhome`
+
+**🎯 Supported versions:**
+
+| 86.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Always high-speed member](#always-high-speed-member) | Reports the account as a high-speed (VIP) member everywhere the app checks, so the high-speed line and VIP UI are always used. |  |
+| [Skip ads](#skip-ads) | Skips the ad prompt dialog and the rewarded video and connects directly, while still running the post-ad continuation (connect). |  |
+
+</details>
+
 <details open>
 <summary>📦 LIHKG&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -53,6 +95,24 @@ Add this repo URL to Morphe Manager:
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Always plus member](#always-plus-member) | Reports the signed-in account as an LIHKG+ member everywhere the app checks. |  |
+
+</details>
+
+<details open>
+<summary>📦 Rummikub&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `com.rummikubfree`
+
+**🎯 Supported versions:**
+
+| 4.14.18 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Boost rewarded video reward](#boost-rewarded-video-reward) | Changes the coins granted per rewarded video from 100 to 10000. |  |
+| [Remove ads](#remove-ads) | Removes all ads (interstitial, rewarded video and rewarded interstitial) while keeping the reward flow that runs after each ad. |  |
 
 </details>
 
@@ -126,6 +186,25 @@ Add this repo URL to Morphe Manager:
 </details>
 
 <details open>
+<summary>📦 VPN Cat Master&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Package name:** `com.vpncat.master.safesecure`
+
+**🎯 Supported versions:**
+
+| 1.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable ads](#disable-ads) | Forces the ad-free switch to true so no banner, interstitial, app-open or native ads load, regardless of remote config. |  |
+| [Skip Google Play license check](#skip-google-play-license-check) | Skips the PairIP license check (installer source + Play licensing service) so the patched app starts without the "not from Google Play" error dialog or paywall. |  |
+| [Unlock pro servers](#unlock-pro-servers) | Selects a Premium server immediately when tapped, skipping the premium dialog and the rewarded-ad unlock gate. |  |
+
+</details>
+
+<details open>
 <summary>📦 香港遠足路線&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -139,6 +218,23 @@ Add this repo URL to Morphe Manager:
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Paid version](#paid-version) | Unlocks the paid version by forcing the premium check to return true. Removes ads and unlocks premium features. |  |
+
+</details>
+
+<details open>
+<summary>📦 Ultrasurf VPN&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `us.ultrasurf.mobile.ultrasurf`
+
+**🎯 Supported versions:**
+
+| 3.3.6 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Paid version](#paid-version) | Forces the global premium flag to true everywhere, unlocking premium features and skipping banner, interstitial and app-open ads. Rewarded videos still work. |  |
 
 </details>
 
@@ -189,6 +285,75 @@ Add this repo URL to Morphe Manager:
 - **Server-side promoted content is not touched.** Restaurant listings marked as business
   partners come from the server and are not ads in the app's ad system.
 
+### Always high-speed member (Fly Fish)
+
+- Target: `com.vm.shadowsocks.sockhome`, tested against **86.0** (minSdk 24).
+- Fly Fish stores membership as an integer `MEMBER_TYPE` (2 = Normal, 4/6 = High-speed
+  member). The patch forces all three readers to `6`: the `com.backcn.ss.cache.g.d()`
+  SharedPreferences getter, the `UserInfoData.getMemberType()` API-model getter (which
+  `MainActivity` persists back into the cache on every `/asset/v1/u-property` refresh),
+  and the offline fallback `MainActivity.f0()` that downgrades to `2` when the cached
+  member id is `0`. The high-speed line pool (`e.c()`) is then always selected.
+- **Server-side line distribution is not changed.** The machine list from
+  `/distribute/v1/m-list` is whatever the backend sends, and the Shadowsocks servers
+  only check a shared password — not per-user VIP.
+
+### Skip ads (Fly Fish)
+
+- Fly Fish's only ad is a Google RewardedAd reached through the connect button: `X()`
+  calls `V()`, and when true shows the `AdSubsFragment` "watch ad / subscribe" dialog
+  whose "watch ad" button calls `MainActivity.d()` to load and show the ad. The
+  post-ad continuation (`MainActivity$b.c()`) resets the status and calls `Y(C)` to
+  connect.
+- The patch forces `V()` to `false` (connect directly, no dialog) and replaces `d()`
+  with a direct call to the continuation, so no ad is shown but the connect still runs.
+
+### Remove ads (Rummikub)
+
+- Target: `com.rummikubfree`, tested against **4.14.18** (versionCode 20261202, minSdk 32).
+- Rummikub is a Unity IL2CPP game, so its game logic is native ARM64 code inside
+  `lib/arm64-v8a/libil2cpp.so` rather than DEX. The patch edits the raw library
+  bytes: `BaseAdsMaster.Init` and `LoadAds` become a bare `ret` (the ad SDK,
+  consent and dynamic settings are never initialized), the delayed loader and
+  the interstitial coroutine end immediately, and the three reward coroutines
+  set `AdsMaster.RewardPending = true` before ending. The post-ad flow in
+  `BaseFlowMaster.ShowAnyAdPreferRewarded` therefore still runs and coins are
+  still credited, exactly like after a real video.
+- Every byte site is verified against the exact 4.14.18 build before it is
+  replaced; patching any other build fails fast with a clear error instead of
+  corrupting the library.
+- **The reward amount is not changed by this patch** — use "Boost rewarded video reward" for that.
+
+### Boost rewarded video reward (Rummikub)
+
+- `BaseGameSettings.GetRewardedVideoAdReward` normally reads the reward from
+  the settings table (100 coins), scaled by the player's coins and level. The
+  patch replaces its prologue with `mov w0, #10000; ret`, so both the UI that
+  offers the reward and the actual credit (`DatabaseMaster.ModifyCoins`) use
+  10000.
+- Combined with "Remove ads" the reward is credited immediately without
+  watching a video; on its own it applies after every real rewarded video.
+
+### Paid version (Ultrasurf VPN)
+
+- Target: `us.ultrasurf.mobile.ultrasurf`, tested against **3.3.6** (versionCode 336, minSdk 32).
+- Ultrasurf gates its premium features and every ad surface on one static boolean,
+  `UltraVpnService.D`. It is written from the `mIsPro` SharedPreferences value at
+  startup, the RevenueCat customer-info callback (the `"premium"` entitlement or the
+  earned-premium expiry timestamp), the purchase/restore callbacks, and the
+  reward-expiry reset in `onResume`. The patch rewrites every read of the field:
+  all 17 `sget-boolean` instructions become `const 1`, so the whole app behaves as
+  a paid member regardless of the subscription state.
+- The ad entry point returns immediately while the flag is set, so banner,
+  interstitial (the START1/2/3_AD chain) and app-open (OPEN1_AD) ads never load
+  or show. The user-initiated rewarded videos on the Rewards screen are untouched.
+- The scan matches the field by reference, not by method name, so re-obfuscation
+  of methods between releases does not break it; a renamed field fails fast with
+  a clear error instead of silently doing nothing.
+- **The backend still sees the account as a free user.** Only the client-side
+  gates are removed; server-distributed data (e.g. the country list) is whatever
+  the backend sends.
+
 ## 🛠 Files
 
 ```
@@ -205,6 +370,15 @@ patches/src/main/kotlin/app/ghostknow/patches/
   mytvsuper_atv/Fingerprints.kt           fingerprints for the patched methods
   openrice/DisableAdsPatch.kt             disables the full-screen and in-feed ad loaders
   openrice/Fingerprints.kt                fingerprints for the three ad loader methods
+  hikingtrailhk/PaidVersionPatch.kt       forces the premium check to return true
+  hikingtrailhk/Fingerprints.kt           fingerprints for the two premium gates
+  flyfish/ForceVipPatch.kt                forces MEMBER_TYPE to high-speed (VIP) everywhere
+  flyfish/SkipAdsPatch.kt                 skips the ad prompt and RewardedAd, connects directly
+  flyfish/Fingerprints.kt                 fingerprints for the five patched methods
+  rummikub/RemoveAdsPatch.kt              native IL2CPP byte patches removing all ads
+  rummikub/BoostRewardPatch.kt            native IL2CPP byte patch raising the coin reward to 10000
+  rummikub/Il2CppNativePatches.kt         shared byte-site table and verifier for libil2cpp.so
+  ultrasurf/PaidVersionPatch.kt           rewrites every read of the premium flag to true
 ```
 
 ## 📄 License

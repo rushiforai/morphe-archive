@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T09:45:00",
-  "description": "Reolink 4.65.4.20261130: hide Cloud Events and Tap to Talk, keep the screen awake in PiP, and fix PiP recovery after locking the phone.",
-  "download_url": "https://github.com/Woyken/reolink-morphe-patches/releases/download/v1.0.4/patches-1.0.4.mpp",
+  "created_at": "2026-12-19T11:33:18",
+  "description": "## [1.3.0](https://github.com/Woyken/woyken-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-19)\n\n### ✨ New Features\n\n* fix DroidGuard crash in Google Phone clones ([8ab4687](https://github.com/Woyken/woyken-morphe-patches/commit/8ab4687e791de7b2aac096c8dd6d7b1790e533b4))",
+  "download_url": "https://github.com/Woyken/woyken-morphe-patches/releases/download/v1.3.0/patches-1.3.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.4"
+  "version": "1.3.0"
 }

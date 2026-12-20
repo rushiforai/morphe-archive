@@ -562,6 +562,30 @@ final class TmdbImages {
         return new Artwork(p.isEmpty()||ArtworkQueue81.cancelled()?null:image(c,CDN+"w780"+p,780),retry||d.stale);
     }
 
+    /** Home shelf only: read already-verified identity/metadata. No resolve(), no D1/API
+     * lookup or refresh. Reuse the normal CDN image and disk/memory cache, not downloads art. */
+    static Bitmap shelfArtwork97(Context c,Media m,int season,int episode)throws Exception {
+        if(m==null||!m.valid()||ArtworkQueue81.cancelled())return null;
+        JSONObject id=read(c,m.identityKey(),30*24*HOUR);
+        if(id==null||!(m.tv?"tv":"movie").equals(id.optString("type"))||id.optLong("id")<=0)return null;
+        long n=id.optLong("id");
+        if(m.tv&&season>0&&episode>0&&Preferences84.enabled(c,Preferences84.Option.SHOW_STILLS)){
+            JSONObject data=read(c,"json|"+seasonRoute(n,season),STALE_ARTWORK);
+            if(data!=null&&data.optInt("season_number",-1)==season){
+                String p=stillPath(data,episode);
+                if(!p.isEmpty()){
+                    try{Bitmap b=image(c,CDN+"w780"+p,780);if(b!=null)return b;}catch(Exception ignored){}
+                    if(!ArtworkQueue81.cancelled())try{Bitmap b=image(c,CDN+"original"+p,780);if(b!=null)return b;}catch(Exception ignored){}
+                }
+            }
+        }
+        if(ArtworkQueue81.cancelled()||!Preferences84.enabled(c,Preferences84.Option.SHOW_BACKDROP))return null;
+        JSONObject data=read(c,"json|"+detailRoute(id.optString("type"),n),STALE_ARTWORK);
+        if(data==null||data.optLong("id")!=n)return null;
+        String p=backdrop(data);
+        return p.isEmpty()?null:image(c,CDN+"w1280"+p,1280);
+    }
+
     // Downloads artwork must be a real low-resolution still, never a backdrop.
     static byte[] downloadStill65(Context c,Media m,int season,int episode)throws Exception {
         JSONObject id=resolve(c,m);

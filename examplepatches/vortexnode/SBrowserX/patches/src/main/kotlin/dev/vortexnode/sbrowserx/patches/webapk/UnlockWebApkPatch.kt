@@ -2,6 +2,7 @@ package dev.vortexnode.sbrowserx.patches.webapk
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -25,6 +26,14 @@ private const val WEBAPP_SPLASH_CONTROLLER_CLASS =
     "Lcom/sec/android/app/sbrowser/webapp/WebappSplashController;"
 private const val ADD_TO_MENU_CLASS =
     "Lcom/sec/android/app/sbrowser/main_view/menu/AddToMenu;"
+private const val BITMAP_HELPER_CLASS =
+    "Lorg/chromium/ui/gfx/BitmapHelper;"
+private const val WEB_APK_UPDATE_MANAGER_JNI_CLASS =
+    "Lcom/sec/terrace/browser/webapps/TerraceWebApkUpdateManagerJni;"
+private const val WEBAPP_MANAGER_CLASS =
+    "Lcom/sec/android/app/sbrowser/webapp/WebappManager;"
+private const val TERRACE_WEB_APK_VALIDATOR_CLASS =
+    "Lcom/sec/terrace/browser/webapps/TerraceWebApkValidator;"
 
 @Suppress("unused")
 val unlockWebApkPatch = bytecodePatch(
@@ -174,5 +183,116 @@ val unlockWebApkPatch = bytecodePatch(
             break
         }
         check(addToPatched) { "Failed to patch getPwaType in AddToMenu.getAddToAvailable" }
+
+        // 7. Guard Chromium JNI BitmapHelper.getByteCount(null) against fatal NPE on WebAPK updates
+        val getByteCountMethod = findMethodOrThrow(
+            classType = BITMAP_HELPER_CLASS,
+            methodName = "getByteCount",
+            parameterTypes = listOf("Landroid/graphics/Bitmap;"),
+            returnType = "I",
+        )
+        getByteCountMethod.addInstructionsWithLabels(
+            0,
+            """
+                if-nez p0, :nonnull
+                const/4 p0, 0x0
+                return p0
+                :nonnull
+                nop
+            """.trimIndent(),
+        )
+
+        // 8. Disable background WebAPK update requests (prevents nightly "Patches - download failed" on locally signed WebAPKs)
+        val storeUpdateReqMethod = findMethodOrThrow(
+            classType = WEB_APK_UPDATE_MANAGER_JNI_CLASS,
+            methodName = "storeWebApkUpdateRequestToFile",
+            parameterTypes = listOf(
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "Landroid/graphics/Bitmap;",
+                "Z",
+                "[Ljava/lang/String;",
+                "[Ljava/lang/String;",
+                "I",
+                "I",
+                "J",
+                "J",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "Z",
+                "Z",
+                "[Ljava/lang/String;",
+                "[Ljava/lang/Object;",
+                "[[Ljava/lang/String;",
+                "[[B",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "I",
+                "Z",
+                "I",
+                "Lorg/chromium/base/Callback;",
+            ),
+            returnType = "V",
+        )
+        storeUpdateReqMethod.addInstructions(
+            0,
+            """
+                return-void
+            """.trimIndent(),
+        )
+
+        // 9. Log WebappManager launch & validation state at INFO level to diagnose silent exits
+        val webappMgrOnCreate = findMethodOrThrow(
+            classType = WEBAPP_MANAGER_CLASS,
+            methodName = "onCreate",
+            parameterTypes = listOf("Landroid/os/Bundle;"),
+            returnType = "V",
+        )
+        webappMgrOnCreate.addInstructions(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->logWebappManagerLaunch(Landroid/app/Activity;)V
+            """.trimIndent(),
+        )
+
+        // 10. Allow valid SBrowserX-signed WebAPKs to handle redirected URLs on the same host
+        // TerraceWebApkValidator.canWebApkHandleUrl(Context, String, String)Z has .registers 3 (p0..p2),
+        // so we replace the single invoke-static call in-place without adding any registers.
+        val terraceCanHandle = findMethodOrThrow(
+            classType = TERRACE_WEB_APK_VALIDATOR_CLASS,
+            methodName = "canWebApkHandleUrl",
+            parameterTypes = listOf(
+                "Landroid/content/Context;",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+            ),
+            returnType = "Z",
+        )
+        val terraceImpl = terraceCanHandle.implementation
+            ?: error("TerraceWebApkValidator.canWebApkHandleUrl has no implementation")
+        val terraceInsns = terraceImpl.instructions.toList()
+        var replacedCanHandle = false
+        for (i in terraceInsns.indices) {
+            val insn = terraceInsns[i]
+            val ref = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+            if (ref is com.android.tools.smali.dexlib2.iface.reference.MethodReference &&
+                ref.name == "canWebApkHandleUrl" &&
+                ref.definingClass == "Lcom/sec/terrace/browser/webapps/TinWebApkValidator;"
+            ) {
+                terraceCanHandle.replaceInstruction(
+                    i,
+                    "invoke-static {p0, p1, p2}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->canWebApkHandleUrlOrSameHost(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Z",
+                )
+                replacedCanHandle = true
+                break
+            }
+        }
+        check(replacedCanHandle) { "Failed to patch TinWebApkValidator.canWebApkHandleUrl call" }
     }
 }

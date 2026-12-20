@@ -228,16 +228,23 @@ public final class MessengerSettingsPage {
 
             TextView backBtn = new TextView(activity);
             backBtn.setText("←");
-            backBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
+            backBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
             backBtn.setTextColor(MessengerUi.primaryText(dark));
             backBtn.setGravity(Gravity.CENTER);
             backBtn.setClickable(true);
             backBtn.setFocusable(true);
-            MessengerUi.applyRowRipple(backBtn, activity, dark, 20);
-            backBtn.setOnClickListener(v -> dialog.dismiss());
-            topBar.addView(backBtn, new LinearLayout.LayoutParams(
-                MessengerUi.dp(activity, 42), MessengerUi.dp(activity, 42)
+            backBtn.setBackground(MessengerUi.roundedRect(
+                dark ? 0xFF202022 : 0xFFFFFFFF,
+                MessengerUi.dp(activity, 999f),
+                0,
+                0
             ));
+            backBtn.setOnClickListener(v -> dialog.dismiss());
+            LinearLayout.LayoutParams bbLp = new LinearLayout.LayoutParams(
+                MessengerUi.dp(activity, 42), MessengerUi.dp(activity, 42)
+            );
+            bbLp.rightMargin = MessengerUi.dp(activity, 8);
+            topBar.addView(backBtn, bbLp);
 
             LinearLayout headerTitles = new LinearLayout(activity);
             headerTitles.setOrientation(LinearLayout.VERTICAL);

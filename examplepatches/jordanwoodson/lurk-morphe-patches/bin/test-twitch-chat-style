@@ -12,7 +12,7 @@ rm -rf "$out/classes" "$out/dex"
 mkdir -p "$out/classes" "$out/dex" "$WORK/tmp"
 export TMPDIR="$WORK/tmp"
 android="$ANDROID_HOME/platforms/android-36/android.jar"
-javac --release 17 -classpath "$android" -d "$out/classes" "$ROOT/tests/twitch/ChatStyleArtProbe.java" "$ROOT/tests/twitch/ProbeLocators.java" "$ROOT/tests/twitch/ProbeRunner.java"
+javac --release 17 -classpath "$android" -d "$out/classes" "$ROOT/tests/shared/ProbeFonts.java" "$ROOT/tests/twitch/ChatStyleArtProbe.java" "$ROOT/tests/twitch/ProbeLocators.java" "$ROOT/tests/twitch/ProbeRunner.java"
 "$(build_tool d8)" --min-api 29 --lib "$android" --output "$out/dex" "$out/classes/"*.class
 (cd "$out/dex" && jar cf "$out/probe.jar" classes.dex)
 adb -s "$serial" shell mkdir -p "$remote"

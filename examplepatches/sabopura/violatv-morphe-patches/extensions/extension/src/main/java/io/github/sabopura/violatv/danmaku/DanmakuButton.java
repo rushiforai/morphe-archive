@@ -22,6 +22,7 @@ import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Patched;
 import io.github.sabopura.violatv.core.Settings;
 import io.github.sabopura.violatv.core.Trace;
+import io.github.sabopura.violatv.playback.ChannelMemory;
 import io.github.sabopura.violatv.ui.SettingsActivity;
 
 /**
@@ -96,10 +97,17 @@ public final class DanmakuButton extends View implements LayoutTransition.Transi
 
     /** Danmaku the other way, said in a short note: this button's tap, and Clear Stage's danmaku tool. */
     public static void toggle(Context context) {
-        boolean on = !danmakuOn();
+        boolean previous = Settings.switched(Features.DANMAKU_CHAT);
+        boolean on = !previous;
         Danmaku.turn(context, on);
+        ChannelMemory.onDanmakuToggled(context, previous, on);
         Toast.makeText(context.getApplicationContext(), on ? text("Danmaku on", "弾幕：オン") : text("Danmaku off", "弾幕：オフ"),
                 Toast.LENGTH_SHORT).show();
+    }
+
+    /** Applies a per-channel danmaku state from [ChannelMemory] silently when switching streams or restoring defaults. */
+    public static void applyChannelState(Context context, boolean on) {
+        if (Settings.switched(Features.DANMAKU_CHAT) != on) Danmaku.turn(context, on);
     }
 
     static String text(String english, String japanese) {

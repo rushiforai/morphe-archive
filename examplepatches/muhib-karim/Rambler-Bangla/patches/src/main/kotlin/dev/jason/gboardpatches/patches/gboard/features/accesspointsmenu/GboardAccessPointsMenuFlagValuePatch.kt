@@ -1,7 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu
 
-import dev.jason.gboardpatches.patches.gboard.shared.GboardFlagFamilyFeature
-import dev.jason.gboardpatches.patches.gboard.shared.gboardFlagFamilyFeaturePatch
+import dev.jason.gboardpatches.patches.gboard.shared.*
 
 internal val gboardAccessPointsMenuFlagValuePatch = gboardFlagFamilyFeaturePatch(
     description = "讓 enable_access_points_menu_redesign 與使用者開關完全一致",

@@ -1,6 +1,20 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.10.1** (`main`) · **25 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0** (`main`) · **30 patches** across **6 apps** · back to [README](README.md)
+
+---
+
+## Balatro (AN1 build) (com.playstack.balatro.android)
+
+**Supported versions:** `1.9`
+
+| Patch | Details |
+|---|---|
+| **Fast-forward scoring** | Shows a fast-forward button while a played hand is scored. Tapping it jumps to the end of the scoring animation. |
+| **Play offline without Google sign-in** | Turns off Google Play Games: no sign-in or Google account prompt at launch, no cloud saves (saves stay on the device). Also removes the offline warning shown at launch. |
+| **Remove AN1 additions** | Removes the AN1.com update check, toast and string encryption library. |
+| **Sandbox (no network, no permissions)** | Removes the internet permission and all other permissions except vibration, so the app cannot connect to anything. Also turns off the Singular tracker and the Play Store billing connection. |
+| **Skip intro animation** | Opens the main menu directly at launch, without the animated logo and the menu's entrance animation. |
 
 ---
 

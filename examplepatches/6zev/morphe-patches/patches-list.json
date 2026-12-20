@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.0",
+  "version": "1.11.4",
   "patches": [
     {
       "name": "ADB speed-up: keep the server alive",
@@ -40,6 +40,51 @@
           "name": "tvQuickActions Pro",
           "description": null,
           "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass native install-source check",
+      "description": "Adds a native seccomp trap for the NIS tamper exit on 64-bit ABIs and bundles the premium extension that arms it, so a re-signed VidHub starts and keeps premium.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.oumi.utility.media.hub",
+          "name": "VidHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1565C0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.mac.utility.media.hub",
+          "name": "VidHub (mobile)",
+          "description": null,
+          "apkFileType": "XAPK",
           "appIconColor": "#1565C0",
           "signatures": null,
           "formFactor": "MOBILE",
@@ -202,6 +247,51 @@
           "name": "tvQuickActions Pro",
           "description": null,
           "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks VidHub local premium on all versions, both the TV app (com.oumi.utility.media.hub) and the mobile app (com.mac.utility.media.hub): seeds the VIP licence state, removes the playback quota, disables the NIS install-source risk dialog and traps the shell's native tamper exit.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.oumi.utility.media.hub",
+          "name": "VidHub",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1565C0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.mac.utility.media.hub",
+          "name": "VidHub (mobile)",
+          "description": null,
+          "apkFileType": "XAPK",
           "appIconColor": "#1565C0",
           "signatures": null,
           "formFactor": "MOBILE",

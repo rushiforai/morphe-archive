@@ -225,6 +225,8 @@ public final class SBrowserXStrings {
     public static final String CAT_ASSIST_TRANSLATE = "cat_assist_translate";
     public static final String CAT_DOWNLOADS_TABS = "cat_downloads_tabs";
     public static final String CAT_BACKUP_SECTION = "cat_backup_section";
+    public static final String MATERIAL_YOU_TITLE = "material_you_title";
+    public static final String MATERIAL_YOU_SUMMARY = "material_you_summary";
 
     private static final Map<String, Map<String, String>> CATALOG = new HashMap<>();
 
@@ -1032,8 +1034,8 @@ public final class SBrowserXStrings {
         putOne("en", BACKUP_EXPORT_LOCAL_SUM, "Save all SBrowserX & Samsung Internet settings (toolbar, More menu, address bar), bookmarks, and Start Page to a JSON file");
         putOne("en", HOME_LONG_PRESS_TITLE, "Long-press Home closes background tabs");
         putOne("en", TABS_LONG_PRESS_TITLE, "Long-press Tabs closes background tabs");
-        putOne("en", TABS_LONG_PRESS_SUMMARY, "Hold Tabs (~500 ms) to close all background tabs and open a clean Start Page");
-        putOne("en", HOME_LONG_PRESS_SUMMARY, "Holding the Home button (~500 ms) closes all background tabs and opens or reloads the Start Page, whether you are on a website or already on the Start Page");
+        putOne("en", TABS_LONG_PRESS_SUMMARY, "Hold Tabs (~500 ms) to close all background tabs and open or reload the Start Page. Can work separately or together with long-press Home.");
+        putOne("en", HOME_LONG_PRESS_SUMMARY, "Hold Home (~500 ms) to close all background tabs and open or reload the Start Page. Can work separately or together with long-press Tabs.");
         putOne("en", HOME_LONG_PRESS_TOAST_CLOSED, "Closed %d background tab(s)");
         putOne("en", HOME_LONG_PRESS_TOAST_RELOADED, "Start Page reloaded");
         putOne("en", BACKUP_IMPORT_LOCAL, "Restore from file");
@@ -1151,9 +1153,9 @@ public final class SBrowserXStrings {
         putOne("ru", BACKUP_EXPORT_LOCAL_SUM, "Сохранить абсолютно все настройки SBrowserX и Samsung Internet (панель инструментов, меню, адресную строку), закладки и стартовую страницу в JSON");
         putOne("ru", HOME_LONG_PRESS_TITLE, "Долгий тап по «Домой» - закрыть фоновые вкладки");
         putOne("ru", TABS_LONG_PRESS_TITLE, "Долгий тап по «Вкладки» - закрыть фоновые вкладки");
-        putOne("ru", TABS_LONG_PRESS_SUMMARY, "Удерживайте «Вкладки» (~500 мс), чтобы закрыть фоновые вкладки и открыть чистую стартовую страницу");
+        putOne("ru", TABS_LONG_PRESS_SUMMARY, "Удерживайте «Вкладки» (~500 мс), чтобы закрыть все фоновые вкладки и открыть или перезагрузить стартовую страницу. Может работать как отдельно, так и вместе с долгим тапом по «Домой».");
         putOne("uk", TABS_LONG_PRESS_TITLE, "Довгий тап по «Вкладки» - закрити фонові вкладки");
-        putOne("uk", TABS_LONG_PRESS_SUMMARY, "Утримуйте «Вкладки» (~500 мс), щоб закрити фонові вкладки та відкрити чисту стартову сторінку");
+        putOne("uk", TABS_LONG_PRESS_SUMMARY, "Утримуйте «Вкладки» (~500 мс), щоб закрити всі фонові вкладки та відкрити або перезавантажити стартову сторінку. Може працювати як окремо, так і разом із довгим тапом по «Додому».");
         putOne("es", TABS_LONG_PRESS_TITLE, "Mantener Pestañas cierra pestañas en segundo plano");
         putOne("es", TABS_LONG_PRESS_SUMMARY, "Mantén pulsado Pestañas (~500 ms) para cerrar todas las pestañas en segundo plano y abrir una página de inicio limpia");
         putOne("pt", TABS_LONG_PRESS_TITLE, "Segurar Abas fecha abas em segundo plano");
@@ -1188,7 +1190,7 @@ public final class SBrowserXStrings {
         putOne("nl", TABS_LONG_PRESS_SUMMARY, "Houd Tabbladen (~500 ms) ingedrukt om alle achtergrondtabbladen te sluiten en een schone startpagina te openen");
         putOne("sw", TABS_LONG_PRESS_TITLE, "Kubonyeza Vichupo kwa muda hufunga vichupo vya nyuma");
         putOne("sw", TABS_LONG_PRESS_SUMMARY, "Shikilia Vichupo (~500 ms) ili kufunga vichupo vyote vya nyuma na kufungua ukurasa safi wa mwanzo");
-        putOne("ru", HOME_LONG_PRESS_SUMMARY, "Удержание кнопки «Домой» (~500 мс) закрывает все фоновые вкладки и открывает или перезагружает стартовую страницу - независимо от того, открыт сейчас сайт или стартовая страница");
+        putOne("ru", HOME_LONG_PRESS_SUMMARY, "Удерживайте «Домой» (~500 мс), чтобы закрыть все фоновые вкладки и открыть или перезагрузить стартовую страницу. Может работать как отдельно, так и вместе с долгим тапом по «Вкладки».");
         putOne("ru", HOME_LONG_PRESS_TOAST_CLOSED, "Закрыто фоновых вкладок: %d");
         putOne("ru", HOME_LONG_PRESS_TOAST_RELOADED, "Стартовая страница обновлена");
         putOne("ru", BACKUP_IMPORT_LOCAL, "Восстановить из файла");
@@ -1300,6 +1302,38 @@ public final class SBrowserXStrings {
         putOne("ru", CAT_BACKUP_SECTION, "Резервное копирование");
         SBrowserXLocales.applyAll(CATALOG);
         SBrowserXStartPageLocales.applyAll(CATALOG);
+        // Material You accent (all 20 locales)
+        String[][] myLocales = new String[][] {
+            {"en", "Material You accent colors", "Use system wallpaper palette (Android 12+). Restart may be required."},
+            {"ru", "Акцент Material You", "Использовать системную палитру обоев (Android 12+). Может потребоваться перезапуск."},
+            {"uk", "Акцент Material You", "Використовувати системну палітру шпалер (Android 12+). Може знадобитися перезапуск."},
+            {"de", "Material You-Akzentfarben", "System-Hintergrundpalette verwenden (Android 12+). Neustart ggf. erforderlich."},
+            {"fr", "Couleurs d'accent Material You", "Utiliser la palette du fond d'écran (Android 12+). Redémarrage parfois requis."},
+            {"es", "Colores de acento Material You", "Usar la paleta del fondo de pantalla (Android 12+). Puede requerir reinicio."},
+            {"it", "Colori accento Material You", "Usa la tavolozza dello sfondo di sistema (Android 12+). Riavvio talvolta necessario."},
+            {"pt", "Cores de destaque Material You", "Usar a paleta do papel de parede (Android 12+). Pode exigir reinício."},
+            {"pl", "Kolory akcentu Material You", "Użyj palety tapety systemowej (Android 12+). Może wymagać restartu."},
+            {"tr", "Material You vurgu renkleri", "Sistem duvar kağıdı paletini kullan (Android 12+). Yeniden başlatma gerekebilir."},
+            {"nl", "Material You-accentkleuren", "Systeemachtergrondpalet gebruiken (Android 12+). Herstart mogelijk vereist."},
+            {"ar", "ألوان التمييز Material You", "استخدام لوحة ألوان خلفية النظام (Android 12+). قد يلزم إعادة التشغيل."},
+            {"hi", "Material You एक्सेंट रंग", "सिस्टम वॉलपेपर पैलेट का उपयोग करें (Android 12+)। पुनः प्रारंभ आवश्यक हो सकता है।"},
+            {"ja", "Material You アクセントカラー", "システムの壁紙パレットを使用（Android 12+）。再起動が必要な場合があります。"},
+            {"ko", "Material You 강조 색상", "시스템 배경화면 팔레트 사용 (Android 12+). 다시 시작이 필요할 수 있습니다."},
+            {"zh", "Material You 强调色", "使用系统壁纸调色板（Android 12+）。可能需要重启。"},
+            {"vi", "Màu nhấn Material You", "Dùng bảng màu hình nền hệ thống (Android 12+). Có thể cần khởi động lại."},
+            {"th", "สีเน้น Material You", "ใช้ชุดสีวอลเปเปอร์ของระบบ (Android 12+) อาจต้องรีสตาร์ท"},
+            {"id", "Warna aksen Material You", "Gunakan palet wallpaper sistem (Android 12+). Mungkin perlu mulai ulang."},
+            {"fa", "رنگ‌های تاکیدی Material You", "استفاده از پالت رنگ تصویر زمینه سیستم (Android 12+). ممکن است نیاز به راه‌اندازی مجدد باشد."}
+        };
+        for (String[] row : myLocales) {
+            Map<String, String> lm = CATALOG.get(row[0]);
+            if (lm == null) {
+                lm = new HashMap<>();
+                CATALOG.put(row[0], lm);
+            }
+            lm.put(MATERIAL_YOU_TITLE, row[1]);
+            lm.put(MATERIAL_YOU_SUMMARY, row[2]);
+        }
     }
 
     private static void putOne(String lang, String key, String value) {

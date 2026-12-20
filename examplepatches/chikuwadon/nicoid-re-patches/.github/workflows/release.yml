@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       release_confirmation:
-        description: 'Type APPROVE to publish a NEW release; never rerun against an existing tag'
+        description: 'Type PUBLISH_V2_5_4 for v2.5.4, PUBLISH_V2_5_3 for the fixed v2.5.3 release or APPROVE for other supported new releases'
         required: true
         type: string
 
@@ -42,6 +42,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Require the fixed v2.5.3 publication job for this version
+        run: |
+          if grep -Eq '^version = 2[.]5[.][34]$' gradle.properties; then
+            echo 'Use the version-specific publication confirmation'
+            exit 1
+          fi
       - name: Require the dedicated v2.5.0 publication workflow
         run: |
           if grep -Fxq 'version = 2.5.0' gradle.properties; then
@@ -530,4 +536,168 @@ jobs:
           else
             echo "::warning::dev is not an ancestor of main; refusing rebase or force-push"
             echo "### Warning: dev diverged from main. Review and merge deliberately; no history was rewritten." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  publish-fixed-v253:
+    name: Publish verified v2.5.3 MPP
+    if: github.ref == 'refs/heads/main' && inputs.release_confirmation == 'PUBLISH_V2_5_3'
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NICOID_OFFICIAL_RELEASE_APPROVED: APPROVE
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Require successful main verification on this exact commit
+        run: |
+          set -euo pipefail
+          for workflow in verify-main.yml verify-release-mpp.yml codeql-advanced.yml; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&branch=main&event=push&status=success" --jq '.workflow_runs | length' | grep -Eq '^[1-9][0-9]*$'
+          done
+          grep -Fxq 'version = 2.5.3' gradle.properties
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test -z "$(git ls-remote origin refs/tags/v2.5.3)"
+          bash .github/scripts/prepare-v2.5.3-mpp.sh
+          python3 porting/revisions/v2.5.3-release/online-metadata.py --output "$RUNNER_TEMP/morphe-meta"
+      - name: Create a draft, verify its only asset, then publish
+        run: |
+          set -euo pipefail
+          tag=v2.5.3
+          bundle=patches/build/libs/patches-2.5.3.mpp
+          notes=.github/release-notes/v2.5.3.md
+          digest=sha256:2e962476d5cb0c377afd347041eff70e242aa3eb1e1f5dd49ec98441b86e622b
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test -z "$(git ls-remote origin refs/tags/$tag)"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ' .[] | select(.tag_name == "v2.5.3") | .id ' > "$RUNNER_TEMP/release-collisions.txt"
+          test ! -s "$RUNNER_TEMP/release-collisions.txt"
+          gh release create "$tag" "$bundle" --draft --target "$GITHUB_SHA" --title "$tag" --notes-file "$notes"
+          gh release view "$tag" --json isDraft,assets --jq '.isDraft and (.assets | length == 1)' | grep -Fx true
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v2.5.3" and .draft) | .id')
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | select(.name == "patches-2.5.3.mpp") | .digest')" = "$digest"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          gh release edit "$tag" --draft=false --latest
+          test "$(git ls-remote origin refs/tags/$tag | cut -f1)" = "$GITHUB_SHA"
+          gh release download "$tag" --pattern patches-2.5.3.mpp --dir "$RUNNER_TEMP/published"
+          python3 .github/scripts/verify-release-mpp.py check 2.5.3 "$RUNNER_TEMP/published/patches-2.5.3.mpp"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.body' > "$RUNNER_TEMP/published-notes.md"
+          python3 - "$notes" "$RUNNER_TEMP/published-notes.md" <<'PY'
+          from pathlib import Path
+          import sys
+          expected, published = [Path(p).read_text(encoding="utf-8").strip() for p in sys.argv[1:]]
+          assert expected == published
+          PY
+      - name: Advance Morphe feed only after the asset is verified
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/tags/v2.5.3 | cut -f1)" = "$GITHUB_SHA"
+          install -m 0644 "$RUNNER_TEMP/morphe-meta/patches-list.json" patches-list.json
+          install -m 0644 "$RUNNER_TEMP/morphe-meta/patches-bundle.json" patches-bundle.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- patches-list.json patches-bundle.json
+          git commit -m 'chore(release): update Morphe feed to v2.5.3'
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+      - name: Synchronize the published release to dev without rewriting either branch
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/dev:refs/remotes/origin/dev
+          feed_head=$(git rev-parse HEAD)
+          dev_head=$(git rev-parse origin/dev)
+          if git merge-base --is-ancestor "$dev_head" "$feed_head"; then
+            git push origin "$feed_head":refs/heads/dev
+          elif [[ "$dev_head" == 4d3e06c02091e4108e8aeb7dd14cfc6587e7fc5c ]]; then
+            git worktree add --detach "$RUNNER_TEMP/v253-dev" "$dev_head"
+            git -C "$RUNNER_TEMP/v253-dev" merge --no-ff --no-edit "$feed_head"
+            test "$(git ls-remote origin refs/heads/dev | cut -f1)" = "$dev_head"
+            git -C "$RUNNER_TEMP/v253-dev" push origin HEAD:refs/heads/dev
+          else
+            echo 'dev changed since the release review; leaving it untouched' >&2
+          fi
+
+  publish-fixed-v254:
+    name: Publish verified v2.5.4 MPP
+    if: github.ref == 'refs/heads/main' && inputs.release_confirmation == 'PUBLISH_V2_5_4'
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NICOID_OFFICIAL_RELEASE_APPROVED: APPROVE
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Require successful main verification on this exact commit
+        run: |
+          set -euo pipefail
+          for workflow in verify-main.yml verify-release-mpp.yml codeql-advanced.yml; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&branch=main&event=push&status=success" --jq '.workflow_runs | length' | grep -Eq '^[1-9][0-9]*$'
+          done
+          grep -Fxq 'version = 2.5.4' gradle.properties
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test -z "$(git ls-remote origin refs/tags/v2.5.4)"
+          bash .github/scripts/prepare-v2.5.4-mpp.sh
+          python3 porting/revisions/v2.5.4-release/online-metadata.py --output "$RUNNER_TEMP/morphe-meta"
+      - name: Create a draft, verify its only asset, then publish
+        run: |
+          set -euo pipefail
+          tag=v2.5.4
+          bundle=patches/build/libs/patches-2.5.4.mpp
+          notes=.github/release-notes/v2.5.4.md
+          digest=sha256:63949dabf8815d9def5f92cc3efff9dc0d9ae86c9e31d4a97dff15b1308bfa52
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test -z "$(git ls-remote origin refs/tags/$tag)"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ' .[] | select(.tag_name == "v2.5.4") | .id ' > "$RUNNER_TEMP/release-collisions.txt"
+          test ! -s "$RUNNER_TEMP/release-collisions.txt"
+          gh release create "$tag" "$bundle" --draft --target "$GITHUB_SHA" --title "$tag" --notes-file "$notes"
+          gh release view "$tag" --json isDraft,assets --jq '.isDraft and (.assets | length == 1)' | grep -Fx true
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v2.5.4" and .draft) | .id')
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | select(.name == "patches-2.5.4.mpp") | .digest')" = "$digest"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          gh release edit "$tag" --draft=false --latest
+          test "$(git ls-remote origin refs/tags/$tag | cut -f1)" = "$GITHUB_SHA"
+          gh release download "$tag" --pattern patches-2.5.4.mpp --dir "$RUNNER_TEMP/published"
+          python3 .github/scripts/verify-release-mpp.py check 2.5.4 "$RUNNER_TEMP/published/patches-2.5.4.mpp"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.body' > "$RUNNER_TEMP/published-notes.md"
+          python3 - "$notes" "$RUNNER_TEMP/published-notes.md" <<'PY'
+          from pathlib import Path
+          import sys
+          expected, published = [Path(p).read_text(encoding="utf-8").strip() for p in sys.argv[1:]]
+          assert expected == published
+          PY
+      - name: Advance Morphe feed only after the asset is verified
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/tags/v2.5.4 | cut -f1)" = "$GITHUB_SHA"
+          install -m 0644 "$RUNNER_TEMP/morphe-meta/patches-list.json" patches-list.json
+          install -m 0644 "$RUNNER_TEMP/morphe-meta/patches-bundle.json" patches-bundle.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- patches-list.json patches-bundle.json
+          git commit -m 'chore(release): update Morphe feed to v2.5.4'
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+      - name: Synchronize the published release to dev without rewriting either branch
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/dev:refs/remotes/origin/dev
+          feed_head=$(git rev-parse HEAD)
+          dev_head=$(git rev-parse origin/dev)
+          if git merge-base --is-ancestor "$dev_head" "$feed_head"; then
+            git push origin "$feed_head":refs/heads/dev
+          else
+            echo 'dev changed since the release review; leaving it untouched' >&2
+            exit 1
           fi

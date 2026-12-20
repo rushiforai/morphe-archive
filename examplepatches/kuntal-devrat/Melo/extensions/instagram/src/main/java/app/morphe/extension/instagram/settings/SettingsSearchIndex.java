@@ -51,8 +51,27 @@ public final class SettingsSearchIndex {
         }
 
         int order = 0;
-        for (int index = 0; index < root.getPreferenceCount(); index++) {
-            Preference preference = root.getPreference(index);
+        order = collectRootCategories(root, factory, collectedResults, order);
+        return new SettingsSearchIndex(collectedResults);
+    }
+
+    private static int collectRootCategories(
+            PreferenceGroup group,
+            ScreenFactory factory,
+            List<IndexedResult> collectedResults,
+            int order
+    ) {
+        for (int index = 0; index < group.getPreferenceCount(); index++) {
+            Preference preference = group.getPreference(index);
+            if (preference instanceof PreferenceGroup) {
+                order = collectRootCategories(
+                        (PreferenceGroup) preference,
+                        factory,
+                        collectedResults,
+                        order
+                );
+                continue;
+            }
             if (!(preference instanceof ButtonPref)) {
                 continue;
             }
@@ -83,7 +102,7 @@ public final class SettingsSearchIndex {
                 );
             }
         }
-        return new SettingsSearchIndex(collectedResults);
+        return order;
     }
 
     public List<Result> search(String query) {

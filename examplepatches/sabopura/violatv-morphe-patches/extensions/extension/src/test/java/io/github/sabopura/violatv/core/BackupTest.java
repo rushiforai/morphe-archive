@@ -48,33 +48,50 @@ public class BackupTest {
         Switches.reset();
     }
 
+    private static final int[] ALL_SECRETS = {
+        Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS,
+        Features.LIST_CHAT_TRANSLATE_DEEPL_KEY,
+        Features.LIST_DANMAKU_TRANSLATE_DEEPL_KEY,
+        Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPGRAM_KEY,
+        Features.LIST_PLAYBACK_LIVE_CAPTIONS_OPENAI_KEY,
+        Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPL_KEY,
+    };
+
     @Test
-    public void everySettingGoesOutButTheProxyAddress() throws Exception {
+    public void everySettingGoesOutButEverySecretListIsLeftOut() throws Exception {
+        assertEquals(6, Backup.LEFT_OUT.length);
         stored.values.put(Features.KEYS[Features.DANMAKU_CHAT], true);
         stored.values.put(Features.CHOICE_KEYS[Features.CHOICE_DANMAKU_CHAT_SPEED], "fast");
         stored.values.put(Features.CHECK_KEYS[Features.CHECK_PLAYBACK_HIDE_BUTTONS_SHARE], true);
         stored.values.put(Features.LIST_KEYS[Features.LIST_CHAT_FILTERS_HIDDEN_WORDS], "spoiler\nネタバレ");
-        stored.values.put(Features.LIST_KEYS[Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS], "https://proxy.example/{url}?token=secret");
+        for (int i = 0; i < ALL_SECRETS.length; i++) {
+            assertTrue(Features.LIST_SECRET[ALL_SECRETS[i]]);
+            stored.values.put(Features.LIST_KEYS[ALL_SECRETS[i]], "secret-value-" + i);
+        }
         JSONObject backup = new JSONObject(Backup.current(context));
         assertEquals("ViolaTV", backup.getString("app"));
         assertTrue(backup.getJSONObject("switches").getBoolean(Features.KEYS[Features.DANMAKU_CHAT]));
         assertEquals("fast", backup.getJSONObject("choices").getString(Features.CHOICE_KEYS[Features.CHOICE_DANMAKU_CHAT_SPEED]));
         assertTrue(backup.getJSONObject("checks").getBoolean(Features.CHECK_KEYS[Features.CHECK_PLAYBACK_HIDE_BUTTONS_SHARE]));
         assertEquals("ネタバレ", backup.getJSONObject("lists").getJSONArray(Features.LIST_KEYS[Features.LIST_CHAT_FILTERS_HIDDEN_WORDS]).getString(1));
-        assertFalse(backup.getJSONObject("lists").has(Features.LIST_KEYS[Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS]));
-        assertFalse(backup.toString().contains("secret"));
+        for (int secret : ALL_SECRETS) {
+            assertFalse(backup.getJSONObject("lists").has(Features.LIST_KEYS[secret]));
+        }
+        assertFalse(backup.toString().contains("secret-value-"));
     }
 
     @Test
     public void whatTheFileHoldsComesBackAndHooksSeeItAtOnce() throws Exception {
+        JSONObject lists = new JSONObject().put(Features.LIST_KEYS[Features.LIST_CHAT_FILTERS_HIDDEN_WORDS],
+                new org.json.JSONArray().put(" a ").put("a").put(JSONObject.NULL).put("b"));
+        for (int secret : ALL_SECRETS) lists.put(Features.LIST_KEYS[secret], new org.json.JSONArray().put("leaked-" + secret));
         JSONObject backup = new JSONObject().put("app", "ViolaTV").put("paused", true)
                 .put("switches", new JSONObject().put(Features.KEYS[Features.DANMAKU_CHAT], true).put("gone.feature", true)
                         .put(Features.KEYS[Features.CHAT_LOOK], "yes"))
                 .put("choices", new JSONObject().put(Features.CHOICE_KEYS[Features.CHOICE_DANMAKU_CHAT_SPEED], "slow")
                         .put(Features.CHOICE_KEYS[Features.CHOICE_DANMAKU_CHAT_SIZE], "huge"))
                 .put("checks", new JSONObject().put(Features.CHECK_KEYS[Features.CHECK_PLAYBACK_HIDE_BUTTONS_CLIP], false))
-                .put("lists", new JSONObject().put(Features.LIST_KEYS[Features.LIST_CHAT_FILTERS_HIDDEN_WORDS], new org.json.JSONArray().put(" a ").put("a").put(JSONObject.NULL).put("b"))
-                        .put(Features.LIST_KEYS[Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS], new org.json.JSONArray().put("https://x/")));
+                .put("lists", lists);
         // One switch, one offered choice, one check and one list: a value of another type or one not offered stays out.
         assertEquals(4, Backup.restore(context, backup.toString()));
         assertTrue(Settings.switched(Features.DANMAKU_CHAT));
@@ -84,7 +101,7 @@ public class BackupTest {
         assertEquals(Features.CHOICE_DEFAULT[Features.CHOICE_DANMAKU_CHAT_SIZE], Settings.choice(Features.CHOICE_DANMAKU_CHAT_SIZE));
         assertFalse(Settings.checked(Features.CHECK_PLAYBACK_HIDE_BUTTONS_CLIP));
         assertEquals(2, Settings.words(Features.LIST_CHAT_FILTERS_HIDDEN_WORDS).length);
-        assertEquals(0, Settings.words(Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS).length);
+        for (int secret : ALL_SECRETS) assertEquals(0, Settings.words(secret).length);
     }
 
     @Test
@@ -119,31 +136,31 @@ public class BackupTest {
     }
 
     @Test
-    public void undoAfterAResetBringsBackTheProxyAddressAndTheDeeplKeyButNoFileCarriesThem() throws Exception {
-        String proxy = Features.LIST_KEYS[Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS];
-        String deepl = Features.LIST_KEYS[Features.LIST_CHAT_TRANSLATE_DEEPL_KEY];
-        stored.values.put(proxy, "https://proxy.example/{url}?token=secret");
-        stored.values.put(deepl, "key-secret:fx");
+    public void undoAfterAResetBringsBackAllSixSecretsButNoFileCarriesThem() throws Exception {
+        for (int i = 0; i < ALL_SECRETS.length; i++) {
+            stored.values.put(Features.LIST_KEYS[ALL_SECRETS[i]], "secret-token-" + i);
+        }
         stored.values.put(Features.KEYS[Features.DANMAKU_CHAT], true);
         String before = Backup.current(context);
-        assertFalse(before.contains("secret"));
+        assertFalse(before.contains("secret-token-"));
         Settings.reset(context);
         assertTrue(stored.values.isEmpty());
-        // Undo: the snapshot of a moment ago comes back whole.
+        // Undo: the snapshot of a moment ago comes back whole, with all 6 secret lists restored.
         Backup.restore(context, before);
-        assertEquals("https://proxy.example/{url}?token=secret", stored.values.get(proxy));
-        assertEquals("key-secret:fx", stored.values.get(deepl));
+        for (int i = 0; i < ALL_SECRETS.length; i++) {
+            assertEquals("secret-token-" + i, stored.values.get(Features.LIST_KEYS[ALL_SECRETS[i]]));
+        }
         assertTrue(Settings.switched(Features.DANMAKU_CHAT));
         // A file saved holds neither them nor the mark; one read from a file (another phone's mark) brings back nothing.
         ByteArrayOutputStream written = new ByteArrayOutputStream();
         when(resolver.openOutputStream(file)).thenReturn(written);
         assertTrue(Backup.save(context, file));
         String saved = written.toString("UTF-8");
-        assertFalse(saved.contains("secret"));
+        assertFalse(saved.contains("secret-token-"));
         assertFalse(saved.contains(Backup.MARK));
         stored.values.clear();
         assertTrue(Backup.restore(context, new JSONObject(saved).put(Backup.MARK, "elsewhere").toString()) > 0);
-        assertFalse(stored.values.containsKey(proxy));
+        for (int secret : ALL_SECRETS) assertFalse(stored.values.containsKey(Features.LIST_KEYS[secret]));
         // Only the last few snapshots are kept.
         for (int i = 0; i <= Backup.UNDOS; i++) Backup.current(context);
         assertEquals(Backup.UNDOS, Backup.SECRETS.size());

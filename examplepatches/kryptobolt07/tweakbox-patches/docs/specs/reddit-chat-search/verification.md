@@ -1,7 +1,7 @@
 # Reddit — Chat Search verification
 
 - **Parent:** [Chat Search](README.md)
-- **Updated:** `2026-12-18`
+- **Updated:** `2026-12-19`
 - **Verified:** `2026.50.0`
 - **Summary:** Acceptance expectations (X1–X14), standing checks (S1–S8), offline fixtures, and run-ID verification log.
 
@@ -9,7 +9,7 @@
 
 | ID | Must be true | Level | Evidence | Result |
 |---|---|---|---|---|
-| X1 | Experimental pin and opt-in default | L1–L2 | Compatibility, enabled and default results | Pass |
+| X1 | Stable pin and opt-in default | L1–L2 | Compatibility, enabled and default results | Pass |
 | X2 | Header opens the screen in all themes and preserves the draft | L3 | Full screen opened in a signed-in direct chat | Themes and populated draft pending |
 | X3 | Correct highlights, rows, grouping, edits, redactions and session boundaries | L3 | Mixed-case match, no match, clear and retype on emulator | Partial, boundary cases pending |
 | X4 | Jump, flash, step, reopen with previous query | L3 | Selection, count and reopen on emulator | Partial, offscreen jump and stepping pending |

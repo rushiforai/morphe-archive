@@ -230,6 +230,7 @@ public final class NotificationMarkAsRead {
                     NezumiLog.swallowedOnce(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "notification cancel failed", failure);
                 }
             }
+            GroupNotifications.sweep();
         } catch (Throwable failure) {
             NezumiLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Mark as read from notification failed", failure);
         }

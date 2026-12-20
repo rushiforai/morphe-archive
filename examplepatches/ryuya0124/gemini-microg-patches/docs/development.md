@@ -4,9 +4,9 @@
 
 ## ビルド
 
-macOS / Linux、JDK 21、Bash、`jq`、`curl`、`zip`、`unzip`、`shasum` を用意します。配布用MPPには Android SDK の `platforms;android-36`、署名には Build Tools `36.0.0`、端末へのインストールには platform-tools が必要です。`setup-tools.sh` は設定ファイルに記載された R8/D8 などを取得し、ハッシュを検証します。[依存ツールのバージョン](../config/tools.lock.json)
+macOS / Linux、JDK 21、Node.js 22 以降、Bash、`jq`、`curl`、`zip`、`unzip`、`shasum` を用意します。配布用MPPには Android SDK の `platforms;android-36` と Build Tools `36.0.0`、端末へのインストールには platform-tools が必要です。`setup-tools.sh` は設定ファイルに記載された R8/D8 などを取得し、ハッシュを検証します。[依存ツールのバージョン](../config/tools.lock.json)
 
-`scripts/emulator/test-issue8*.mjs` の回帰試験には Node.js 22 以降を使います。ビルド、署名、GitHub Actionsの実行はBashとコマンドラインツールだけで行えます。
+`scripts/emulator/test-issue8*.mjs` の回帰試験には Node.js 22 以降を使います。アイコン生成にも Node.js と AAPT2 を使います。[アイコンの検証手順](testing/launcher-icons.md)を参照してください。
 
 ```sh
 git clone https://github.com/ryuya0124/gemini-microg-patches.git
@@ -39,7 +39,7 @@ scripts/sign-apks.sh
 ADB_SERIAL=your_device_serial scripts/install-device.sh
 ```
 
-既存のインストールを更新するときは、同じ署名キーを使用します。既定の分割APK構成では `dist/google-login.apk`、`dist/split_config.xxhdpi.apk`、`dist/gemini-login.apk` と `SHA256SUMS` が生成されます。
+既存のインストールを更新するときは、同じ署名キーを使用します。既定の単体APK構成では `dist/google-login.apk`、`dist/gemini-login.apk` と `SHA256SUMS` が生成されます。
 
 インストール先は既定で Android user 0 です。Secure Folderなどでは端末で対象ユーザーIDを確認して、`ANDROID_USER` を明示します。通常領域でインストール後に起動するときは `LAUNCH=1 ANDROID_USER=0` を追加します。Secure Folderではフォルダ内から手動で起動します。[トラブルシューティング](troubleshooting.md)
 
@@ -55,7 +55,7 @@ ADB_SERIAL=your_device_serial scripts/install-device.sh
 | `scripts/build-mpp.sh` | JVMクラス、Android DEX、Manifest入りの配布用MPPを生成・検証 |
 | `scripts/check-hook-profiles.sh` | バージョン定義、入力ハッシュ、生成JSONの整合性を検証 |
 | `scripts/build-google.sh` | Google本体のパッチ適用とDEX検証 |
-| `scripts/build-all.sh` | Google、Geminiランチャー、必要なsplitを元APKから生成 |
+| `scripts/build-all.sh` | GoogleとGeminiランチャーを単体APKとして生成 |
 | `scripts/verify-apks.sh` | Google本体のDEX検証を再実行 |
 | `scripts/sign-apks.sh` | APKを同じキーで署名・検証 |
 | `scripts/install-device.sh` | 指定したADB接続先のアプリをデータを保持して更新 |

@@ -14,29 +14,107 @@ assumptions.md judges each place; this tool finds them, so a new one shows up in
 
 usage: python -I gates/sites.py <out.md>
 """
+import os
 import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+GATES = pathlib.Path(__file__).resolve().parent
+if str(GATES) not in sys.path:
+    sys.path.insert(0, str(GATES))
+import retry
+
+ROOT = pathlib.Path(os.environ.get("VIOLATV_REPO") or GATES.parents[0])
 SOURCE = ROOT / "extensions" / "extension" / "src" / "main" / "java"
 STATIC = re.compile(r"^\s*(?:private |public |protected )?static (?!final [A-Z0-9_]+ ?=)(?!final (?:int|long|float|double|boolean|String|char|byte|short|Pattern)\b)(?!class |interface |enum |[\w<>\[\], ?]+\()([\w<>\[\], ?.]+) (\w+)\s*[=;]")
 VIEW_REF = re.compile(r"\bstatic (?!final [A-Z0-9_]+ ?=)(?:volatile )?(?:final )?(?:\w+\.)*(View|ViewGroup|Activity|Context|Fragment|TextView|ImageView|FrameLayout|LinearLayout|RecyclerView|Window|Dialog)\s+\w+\s*[;=]")
+LEAKY_VIEW_REF = re.compile(
+    r"\bstatic (?!final [A-Z0-9_]+ ?=)(?:volatile )?(?:final )?(?:\w+\.)*"
+    r"(View|ViewGroup|Activity|Fragment|TextView|ImageView|FrameLayout|LinearLayout|RecyclerView|Window|Dialog)\s+\w+\s*[;=]"
+)
 THREAD = re.compile(r"new Thread\(|Executors\.|\.execute\(|\.submit\(|\.post\(|\.postDelayed\(|\.postAtTime\(|new Timer\(|\.schedule\(|runOnUiThread\(")
-NETWORK = re.compile(r"openConnection\(")
+OPEN_CONNECTION = re.compile(r"\.openConnection\s*\(")
+TLS_SOCKET = re.compile(r"createSocket\(|new\s+SSLSocket\b|\(\s*SSLSocket\s*\)")
+NETWORK = re.compile(f"{OPEN_CONNECTION.pattern}|{TLS_SOCKET.pattern}")
+HTTPS_ENDPOINT_ID = re.compile(r'setEndpointIdentificationAlgorithm\(\s*"HTTPS"\s*\)')
+SET_SSL_PARAMETERS = re.compile(r"\bsetSSLParameters\s*\(")
+SIZE_LIMIT = re.compile(r"MAX_\w*BYTES|LIMIT\w*|\bmax\w*Bytes|readLimited|readAtMost|bounded|\bcap\b|\bMOST\b", re.I)
 JSON = re.compile(r"new JSON(?:Object|Array)\(")
 LOOKUP = re.compile(r"getIdentifier\(")
 STORED = re.compile(r"getSharedPreferences\(|openFileOutput\(|openFileInput\(|getFilesDir\(|getCacheDir\(")
 FINDERS = {"view-ref": VIEW_REF, "thread": THREAD, "network": NETWORK, "json": JSON, "lookup": LOOKUP, "stored": STORED}
+CONTROL_KEYWORDS = frozenset({"if", "for", "while", "switch", "catch", "synchronized", "try", "else"})
+METHOD_OPEN = re.compile(
+    r"(?:\b([A-Za-z_]\w*)\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*(?:throws\s+[A-Za-z_][\w.,\s]*)?|\b(static)\s*)\{"
+)
+ANON_NEW_PREFIX = re.compile(r"\bnew\s+[A-Za-z_][\w.]*(?:\s*<[^;{}()]*>)?\s*$")
 
 
-def network_note(lines, index):
-    """Whether the connection opened at lines[index] sets both timeouts within 15 lines and reads its answer through a
-    limit (a bounded read helper or a byte cap named near it)."""
-    near = "\n".join(lines[index:index + 40])
-    timeouts = "setConnectTimeout" in near and "setReadTimeout" in near
-    limited = re.search(r"MAX_\w*BYTES|LIMIT\w*|\bmax\w*Bytes|readLimited|readAtMost|bounded|\bcap\b", near, re.I) is not None
-    return f"timeouts {'yes' if timeouts else 'NO'}, size limit {'yes' if limited else 'not seen here'}"
+def method_spans(blanked):
+    """[(name, brace_start, brace_end)] for every method, constructor, or static initializer in blanked Java."""
+    spans = []
+    for match in METHOD_OPEN.finditer(blanked):
+        name = match.group(1)
+        if name is not None:
+            if name in CONTROL_KEYWORDS:
+                continue
+            prefix = blanked[max(0, match.start() - 120):match.start()]
+            if ANON_NEW_PREFIX.search(prefix):
+                continue
+        brace = match.end() - 1
+        try:
+            end = retry.closing(blanked, brace)
+        except ValueError:
+            continue
+        spans.append((name or "", brace, end))
+    return spans
+
+
+def enclosing_method(spans, offset, kept, blanked):
+    """(method_kept, method_blanked, callees_kept, callees_blanked) for the innermost method containing [offset]."""
+    best = None
+    for name, start, end in spans:
+        if start <= offset <= end:
+            if best is None or (end - start) < (best[2] - best[1]):
+                best = (name, start, end)
+    if best is None:
+        return "", "", "", ""
+    mk = kept[best[1]:best[2] + 1]
+    mb = blanked[best[1]:best[2] + 1]
+    extra_k = [mk]
+    extra_b = [mb]
+    for callee, s, e in spans:
+        if callee and (s, e) != (best[1], best[2]) and re.search(rf"\b{re.escape(callee)}\s*\(", mb):
+            extra_k.append(kept[s:e + 1])
+            extra_b.append(blanked[s:e + 1])
+    return mk, mb, "\n".join(extra_k), "\n".join(extra_b)
+
+
+def evaluate_network(line_blanked, method_kept, method_blanked, conn_kept=None, conn_blanked=None):
+    """Returns [(note, problem_or_None)] for network operations on [line_blanked] within the enclosing method."""
+    results = []
+    ck = method_kept if conn_kept is None else conn_kept
+    cb = method_blanked if conn_blanked is None else conn_blanked
+    if OPEN_CONNECTION.search(line_blanked):
+        timeouts = "setConnectTimeout" in cb and "setReadTimeout" in cb
+        limited = SIZE_LIMIT.search(ck) is not None
+        note = f"timeouts {'yes' if timeouts else 'NO'}, size limit {'yes' if limited else 'not seen here'}"
+        problem = None if timeouts else "openConnection without both connect and read timeouts"
+        results.append((note, problem))
+    if TLS_SOCKET.search(line_blanked):
+        timeouts = "setSoTimeout" in method_blanked
+        verified = (
+            HTTPS_ENDPOINT_ID.search(method_kept) is not None
+            and SET_SSL_PARAMETERS.search(method_blanked) is not None
+        )
+        note = f"timeouts {'yes' if timeouts else 'NO'}, hostname verification {'yes' if verified else 'NO'}"
+        problem = (
+            None
+            if verified
+            else 'SSLSocket/createSocket without setEndpointIdentificationAlgorithm("HTTPS") and setSSLParameters'
+        )
+        results.append((note, problem))
+    return results
 
 
 def static_note(line):
@@ -49,21 +127,46 @@ def static_note(line):
     return "plain"
 
 
+def _scan_java(source):
+    """Yields (where, line_no, raw_code, line_kept, line_blanked, mk, mb, ck, cb) for active code lines."""
+    for path in sorted(pathlib.Path(source).rglob("*.java")):
+        text = path.read_text(encoding="utf-8")
+        kept, blanked = retry.strip(text)
+        raw_lines = text.splitlines(keepends=True)
+        kept_lines = kept.splitlines()
+        blanked_lines = blanked.splitlines()
+        spans = method_spans(blanked)
+        try:
+            where = path.relative_to(ROOT).as_posix()
+        except ValueError:
+            where = path.name
+        offset = 0
+        for i, raw in enumerate(raw_lines):
+            line_kept = kept_lines[i] if i < len(kept_lines) else ""
+            line_blanked = blanked_lines[i] if i < len(blanked_lines) else ""
+            stripped_blanked = line_blanked.strip()
+            if stripped_blanked and not stripped_blanked.startswith("import "):
+                probe = offset + max(0, len(raw.rstrip("\r\n")) - 1)
+                mk, mb, ck, cb = enclosing_method(spans, probe, kept, blanked)
+                yield where, i + 1, raw.strip(), line_kept, line_blanked, mk, mb, ck, cb
+            offset += len(raw)
+
+
 def sites(source=SOURCE):
     """[(kind, "path:line", code, note)] of every place in [source]."""
     found = []
-    for path in sorted(source.rglob("*.java")):
-        lines = path.read_text(encoding="utf-8").splitlines()
-        where = path.relative_to(ROOT).as_posix()
-        for i, line in enumerate(lines):
-            code = line.strip()
-            if code.startswith(("//", "*", "/*")):
-                continue
-            if STATIC.match(line):
-                found.append(("static", f"{where}:{i + 1}", code, static_note(line)))
-            for kind, pattern in FINDERS.items():
-                if pattern.search(line):
-                    found.append((kind, f"{where}:{i + 1}", code, network_note(lines, i) if kind == "network" else ""))
+    for where, line_no, code, line_kept, line_blanked, mk, mb, ck, cb in _scan_java(source):
+        place = f"{where}:{line_no}"
+        if STATIC.match(line_kept):
+            found.append(("static", place, code, static_note(line_kept)))
+        for kind, pattern in FINDERS.items():
+            target = line_kept if kind == "json" else line_blanked
+            if pattern.search(target):
+                if kind == "network":
+                    notes = [note for note, _ in evaluate_network(line_blanked, mk, mb, ck, cb)]
+                    found.append((kind, place, code, "; ".join(notes)))
+                else:
+                    found.append((kind, place, code, ""))
     return found
 
 
@@ -76,33 +179,19 @@ def table(found):
     return "\n".join(rows) + "\n"
 
 
-LEAKY_VIEW_REF = re.compile(
-    r"\bstatic (?!final [A-Z0-9_]+ ?=)(?:volatile )?(?:final )?(?:\w+\.)*"
-    r"(View|ViewGroup|Activity|Fragment|TextView|ImageView|FrameLayout|LinearLayout|RecyclerView|Window|Dialog)\s+\w+\s*[;=]"
-)
-
-
 def check_problems(source=SOURCE):
     """Static safety invariants enforced by SITES check:
     1. No static field holding a View/Activity/Fragment/Window/Dialog (non-Context leak).
-    2. Every openConnection() sets both connect and read timeouts."""
+    2. Every openConnection() sets both connect and read timeouts in its enclosing method (or direct helper).
+    3. Every SSLSocket/createSocket configures HTTPS endpoint identification and setSSLParameters in its method."""
     found = []
-    for path in sorted(pathlib.Path(source).rglob("*.java")):
-        lines = path.read_text(encoding="utf-8").splitlines()
-        try:
-            where = path.relative_to(ROOT).as_posix()
-        except ValueError:
-            where = path.name
-        for i, line in enumerate(lines):
-            code = line.strip()
-            if code.startswith(("//", "*", "/*")):
-                continue
+    for where, line_no, code, line, line_blanked, mk, mb, ck, cb in _scan_java(source):
+        if line:
             if LEAKY_VIEW_REF.search(line):
-                found.append(f"{where}:{i + 1}: static view/activity reference ({code[:100]})")
-            if NETWORK.search(line):
-                note = network_note(lines, i)
-                if "timeouts NO" in note:
-                    found.append(f"{where}:{i + 1}: openConnection without both connect and read timeouts")
+                found.append(f"{where}:{line_no}: static view/activity reference ({code[:100]})")
+        for _, problem in evaluate_network(line_blanked, mk, mb, ck, cb):
+            if problem is not None:
+                found.append(f"{where}:{line_no}: {problem}")
     return found
 
 

@@ -149,12 +149,20 @@ object NestedScrollInteropFingerprint : Fingerprint(
     ),
 )
 
+internal const val STAGGERED_GRID_STATE_TYPE = "Landroidx/compose/foundation/lazy/staggeredgrid/b;"
+
 object GridScrollConnectionFingerprint : Fingerprint(
     name = "invoke",
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
     custom = { method, classDef ->
-        classDef.fields.any { it.type == "Landroidx/compose/foundation/lazy/staggeredgrid/b;" } &&
+        val hasStaggeredGridState =
+            classDef.fields.any { it.type == STAGGERED_GRID_STATE_TYPE } ||
+                classDef.methods.any { ctor ->
+                    ctor.name == "<init>" &&
+                        ctor.parameterTypes.any { it.toString() == STAGGERED_GRID_STATE_TYPE }
+                }
+        hasStaggeredGridState &&
             method.implementation?.instructions?.any { inst ->
                 val ref = (inst as? ReferenceInstruction)?.reference as? MethodReference
                 ref != null &&

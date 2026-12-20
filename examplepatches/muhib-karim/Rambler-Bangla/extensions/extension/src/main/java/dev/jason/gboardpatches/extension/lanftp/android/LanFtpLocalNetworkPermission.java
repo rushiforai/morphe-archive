@@ -4,20 +4,15 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
-/** Compatibility boundary for Android 17 local-network runtime permission enforcement. */
 public final class LanFtpLocalNetworkPermission {
     public static final String NAME = "android.permission.ACCESS_LOCAL_NETWORK";
     private static final int ANDROID_17_API = 37;
 
-    private LanFtpLocalNetworkPermission() {
-    }
+    private LanFtpLocalNetworkPermission() {}
 
     public static boolean isGranted(Context context) {
-        if (context == null) {
-            return false;
-        }
-        int targetSdk = context.getApplicationInfo().targetSdkVersion;
-        if (!isRuntimePermissionRequired(Build.VERSION.SDK_INT, targetSdk)) {
+        if (context == null) return false;
+        if (!isRuntimePermissionRequired(Build.VERSION.SDK_INT, context.getApplicationInfo().targetSdkVersion)) {
             return true;
         }
         return context.checkSelfPermission(NAME) == PackageManager.PERMISSION_GRANTED;

@@ -9,7 +9,7 @@ morphe-cli = "2.7.1-dev.6"
 morphe-api = "1.18.0"
 kotlin = "2.4.0"
 r8 = "8.12.22"
-gson = "2.14.0"
+gson = "2.15.0"
 terser = "5.44.0"
 acorn = "8.15.0"
 # Discord 358.15 runs HBC98; this hermesc is the one that emits it.

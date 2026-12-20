@@ -338,3 +338,402 @@ object OkHttpDataSourceOpenFingerprint : Fingerprint(
         string("User-Agent"),
     ),
 )
+
+// ── Block telemetry & tracking (40.0) ─────────────────────────────────────────
+
+/** `TuneInReportingConfigProvider.isReportingEnabled()` (`Lip/f;`) — unified event bus gate. */
+object TuneInReportingEnabledFingerprint : Fingerprint(
+    definingClass = "Lip/f;",
+    name = "isReportingEnabled",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/** `TuneInReportingConfigProvider.isSendingOnStorageFailureEnabled()` (`Lip/f;`). */
+object TuneInReportingStorageFailureFingerprint : Fingerprint(
+    definingClass = "Lip/f;",
+    name = "isSendingOnStorageFailureEnabled",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/** `TuneInUnifiedEventReporter.report(Function1)` (`Lwp/a;`) — queues events for `event.platform.tunein.com`. */
+object UnifiedEventReporterReportFingerprint : Fingerprint(
+    definingClass = "Lwp/a;",
+    name = "report",
+    parameters = listOf("Lnm/l;"),
+    returnType = "V",
+)
+
+/** `SendEventsUseCase.sendEvent(Event, Continuation)` (`Lzp/e;`) — direct event POST. */
+object SendEventsUseCaseSendEventFingerprint : Fingerprint(
+    definingClass = "Lzp/e;",
+    name = "sendEvent",
+    parameters = listOf("Lup/a;", "Lcm/f;"),
+    returnType = "Ljava/lang/Object;",
+)
+
+/** `SendEventsUseCase.sendSavedEvents(Continuation)` (`Lzp/e;`) — flushes persisted events. */
+object SendEventsUseCaseSendSavedFingerprint : Fingerprint(
+    definingClass = "Lzp/e;",
+    name = "sendSavedEvents",
+    parameters = listOf("Lcm/f;"),
+    returnType = "Ljava/lang/Object;",
+)
+
+/** `AnalyticsSettings.isMetricsReportingEnabled()` (`Ldp/g;`). */
+object MetricsReportingEnabledFingerprint : Fingerprint(
+    definingClass = "Ldp/g;",
+    name = "isMetricsReportingEnabled",
+    isStatic = true,
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/** `BufferedMetricCollector.collectMetric(...)` (`Lnp/a;`). */
+object BufferedMetricCollectFingerprint : Fingerprint(
+    definingClass = "Lnp/a;",
+    name = "collectMetric",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "J"),
+    returnType = "V",
+)
+
+/** `MetricConsolidationController.flush(Context)` (`Lnp/e;`). */
+object MetricConsolidationFlushFingerprint : Fingerprint(
+    definingClass = "Lnp/e;",
+    name = "flush",
+    isStatic = true,
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+)
+
+/** `LegacyEventReporter.reportEvent(Event)` (`Ltunein/analytics/c;`) — `Report.ashx`. */
+object LegacyEventReportFingerprint : Fingerprint(
+    definingClass = "Ltunein/analytics/c;",
+    name = "reportEvent",
+    parameters = listOf("Lop/a;"),
+    returnType = "V",
+)
+
+/** `TuneInApiListeningReporter.reportListening(...)` (`Lyk/A;`) — listening time reports. */
+object TuneInApiListeningReportFingerprint : Fingerprint(
+    definingClass = "Lyk/A;",
+    name = "reportListening",
+    parameters = listOf("J", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "J", "Ljava/lang/String;", "Lgp/a;"),
+    returnType = "V",
+)
+
+/** `WorkManagerListeningReporter.reportListening(...)` — durable listening time worker. */
+object WorkManagerListeningReportFingerprint : Fingerprint(
+    definingClass = "Lcom/tunein/player/reporting/WorkManagerListeningReporter;",
+    name = "reportListening",
+    parameters = listOf("J", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "J", "Ljava/lang/String;", "Lgp/a;"),
+    returnType = "V",
+)
+
+/** `StreamReporter.reportBufferEvent(...)` (`Lyk/x$c;`). */
+object StreamBufferReportFingerprint : Fingerprint(
+    definingClass = "Lyk/x\$c;",
+    name = "reportBufferEvent",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "J", "Ljava/lang/String;", "J"),
+    returnType = "V",
+)
+
+/** `StreamReporter.reportStatusEvent(...)` (`Lyk/x$c;`). */
+object StreamStatusReportFingerprint : Fingerprint(
+    definingClass = "Lyk/x\$c;",
+    name = "reportStatusEvent",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "J", "Ljava/lang/String;", "LUj/N0;", "J", "Ljava/lang/String;"),
+    returnType = "V",
+)
+
+/** `DurableAttributionReporter.a(String, Referral)` — enqueues GAID and referral attribution jobs. */
+object DurableAttributionEnqueueFingerprint : Fingerprint(
+    definingClass = "Ltunein/analytics/attribution/DurableAttributionReporter;",
+    name = "a",
+    parameters = listOf("Ljava/lang/String;", "Lfp/c;"),
+    returnType = "V",
+)
+
+/** `AnalyticsSettings.isComScoreAllowed()` (`Ldp/g;`). */
+object ComScoreAllowedFingerprint : Fingerprint(
+    definingClass = "Ldp/g;",
+    name = "isComScoreAllowed",
+    isStatic = true,
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/** `ComscoreTracker.init(Context, boolean)` (`Lhp/a;`). */
+object ComScoreInitFingerprint : Fingerprint(
+    definingClass = "Lhp/a;",
+    name = "init",
+    parameters = listOf("Landroid/content/Context;", "Z"),
+    returnType = "V",
+)
+
+/** `CrashReporter.Companion.init(Set, Context, String, boolean)` (`Ltunein/analytics/b$a;`) — Bugsnag + Crashlytics. */
+object CrashReporterInitFingerprint : Fingerprint(
+    definingClass = "Ltunein/analytics/b\$a;",
+    name = "init",
+    parameters = listOf("Ljava/util/Set;", "Landroid/content/Context;", "Ljava/lang/String;", "Z"),
+    returnType = "V",
+)
+
+/** `BrazeUserManager.initializeSDK()` (`Ldp/k;`). */
+object BrazeInitSdkFingerprint : Fingerprint(
+    definingClass = "Ldp/k;",
+    name = "initializeSDK",
+    parameters = listOf(),
+    returnType = "V",
+)
+
+/** `BrazeUserManager.identifyAnonymousUser()` (`Ldp/k;`). */
+object BrazeIdentifyAnonymousFingerprint : Fingerprint(
+    definingClass = "Ldp/k;",
+    name = "identifyAnonymousUser",
+    parameters = listOf(),
+    returnType = "V",
+)
+
+/** `BrazeUserManager.identifyUser(...)` (`Ldp/k;`). */
+object BrazeIdentifyUserFingerprint : Fingerprint(
+    definingClass = "Ldp/k;",
+    name = "identifyUser",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+    ),
+    returnType = "V",
+)
+
+/** `BrazeUserManager.login()` (`Ldp/k;`). */
+object BrazeLoginFingerprint : Fingerprint(
+    definingClass = "Ldp/k;",
+    name = "login",
+    parameters = listOf(),
+    returnType = "V",
+)
+
+/** `BrazeEventLoggerImpl.a(String, Map)` (`Lkj/b;`) — custom Braze event dispatch. */
+object BrazeLogCustomEventFingerprint : Fingerprint(
+    definingClass = "Lkj/b;",
+    name = "a",
+    parameters = listOf("Ljava/lang/String;", "Ljava/util/Map;"),
+    returnType = "V",
+)
+
+/** `BrazeEventLoggerImpl.initLocationAttributes(String)` (`Lkj/b;`). */
+object BrazeInitLocationAttributesFingerprint : Fingerprint(
+    definingClass = "Lkj/b;",
+    name = "initLocationAttributes",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+)
+
+/** `BrazeEventLoggerImpl.setLocationAttributes()` (`Lkj/b;`). */
+object BrazeSetLocationAttributesFingerprint : Fingerprint(
+    definingClass = "Lkj/b;",
+    name = "setLocationAttributes",
+    parameters = listOf(),
+    returnType = "V",
+)
+
+/** `IncreaseEmailsTriggerLoggerImpl.a(String)` (`Llj/b;`) — Braze email-trigger logging. */
+object BrazeTriggerLoggerFingerprint : Fingerprint(
+    definingClass = "Llj/b;",
+    name = "a",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+)
+
+/** `BrazeConsentPropertyWorker.doWork(Continuation)` — WorkManager Braze consent uploader. */
+object BrazeConsentWorkerDoWorkFingerprint : Fingerprint(
+    definingClass = "Ltunein/features/eula/BrazeConsentPropertyWorker;",
+    name = "doWork",
+    parameters = listOf("Lcm/f;"),
+    returnType = "Ljava/lang/Object;",
+)
+
+/** `BranchLoader.doAction(Activity, Action)` (`LVs/c;`) — Branch.io attribution init. */
+object BranchLoaderDoActionFingerprint : Fingerprint(
+    definingClass = "LVs/c;",
+    name = "doAction",
+    parameters = listOf("Landroid/app/Activity;", "LVs/a;"),
+    returnType = "V",
+)
+
+/** `BranchTrackerImpl.trackEvent(String)` (`Ljj/d;`). */
+object BranchTrackEventFingerprint : Fingerprint(
+    definingClass = "Ljj/d;",
+    name = "trackEvent",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+)
+
+/** `BranchTrackerImpl.trackListeningEvent(long)` (`Ljj/d;`). */
+object BranchTrackListeningFingerprint : Fingerprint(
+    definingClass = "Ljj/d;",
+    name = "trackListeningEvent",
+    parameters = listOf("J"),
+    returnType = "V",
+)
+
+/** `LotameManager.sendLotameRequest(Context)` (`LXo/e;`) — `ad.crwdcntrl.net`. */
+object LotameSendRequestFingerprint : Fingerprint(
+    definingClass = "LXo/e;",
+    name = "sendLotameRequest",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+)
+
+/** `LotameManager.makeRequests(String, String)` (`LXo/e;`). */
+object LotameMakeRequestsFingerprint : Fingerprint(
+    definingClass = "LXo/e;",
+    name = "makeRequests",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+    returnType = "V",
+)
+
+/** `LotameManager.requestDataCollection(String, Callback)` (`LXo/e;`). */
+object LotameDataCollectionFingerprint : Fingerprint(
+    definingClass = "LXo/e;",
+    name = "requestDataCollection",
+    parameters = listOf("Ljava/lang/String;", "LMp/c;"),
+    returnType = "V",
+)
+
+/** `AdswizzWrapper.init(Function0)` (`LDp/b;`). */
+object AdswizzInitFingerprint : Fingerprint(
+    definingClass = "LDp/b;",
+    name = "init",
+    parameters = listOf("Lnm/a;"),
+    returnType = "V",
+)
+
+/** `AdswizzWrapper.requestAds(...)` (`LDp/b;`). */
+object AdswizzRequestAdsFingerprint : Fingerprint(
+    definingClass = "LDp/b;",
+    name = "requestAds",
+    parameters = listOf("LNp/a;", "Ljava/lang/String;", "Ljava/util/List;", "Ljava/lang/String;", "I", "Ljava/lang/Long;", "Z"),
+    returnType = "V",
+)
+
+/** `AmazonSdkWrapper.init(Context, boolean, DTBAdNetwork)` (`LDi/d;`). */
+object AmazonSdkInitFingerprint : Fingerprint(
+    definingClass = "LDi/d;",
+    name = "init",
+    parameters = listOf("Landroid/content/Context;", "Z", "Lcom/amazon/device/ads/DTBAdNetwork;"),
+    returnType = "V",
+)
+
+/** `MaxSdkWrapper.start(AdConfig, Continuation)` (`LHi/b;`) — AppLovin MAX. */
+object MaxSdkStartFingerprint : Fingerprint(
+    definingClass = "LHi/b;",
+    name = "start",
+    parameters = listOf("Lvj/a;", "Lcm/f;"),
+    returnType = "Ljava/lang/Object;",
+)
+
+/** `MaxSdkWrapper.update(AdConfig)` (`LHi/b;`). */
+object MaxSdkUpdateFingerprint : Fingerprint(
+    definingClass = "LHi/b;",
+    name = "update",
+    parameters = listOf("Lvj/a;"),
+    returnType = "V",
+)
+
+/** `GamSdk.start(AdConfig, String, Continuation)` (`Lzi/c;`) — Google Mobile Ads. */
+object GamSdkStartFingerprint : Fingerprint(
+    definingClass = "Lzi/c;",
+    name = "start",
+    parameters = listOf("Lvj/a;", "Ljava/lang/String;", "Lcm/f;"),
+    returnType = "Ljava/lang/Object;",
+)
+
+/** `GamSdk.update(AdConfig)` (`Lzi/c;`). */
+object GamSdkUpdateFingerprint : Fingerprint(
+    definingClass = "Lzi/c;",
+    name = "update",
+    parameters = listOf("Lvj/a;"),
+    returnType = "V",
+)
+
+/** `AdsSettings.getAdvertisingId()` (`Lft/b;`) — GAID (`gaid` / `idfa` params). */
+object AdsSettingsGetAdIdFingerprint : Fingerprint(
+    definingClass = "Lft/b;",
+    name = "getAdvertisingId",
+    isStatic = true,
+    parameters = listOf(),
+    returnType = "Ljava/lang/String;",
+)
+
+/** `AdsSettings.isLimitAdTrackingEnabled()` (`Lft/b;`) — `is_lat` param. */
+object AdsSettingsLimitAdTrackingFingerprint : Fingerprint(
+    definingClass = "Lft/b;",
+    name = "isLimitAdTrackingEnabled",
+    isStatic = true,
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/** `AdsSettings.getNonce()` (`Lft/b;`) — Google PAL nonce (`paln` param). */
+object AdsSettingsGetNonceFingerprint : Fingerprint(
+    definingClass = "Lft/b;",
+    name = "getNonce",
+    isStatic = true,
+    parameters = listOf(),
+    returnType = "Ljava/lang/String;",
+)
+
+/** `AdsSettings.getPpid()` (`Lft/b;`) — Publisher-Provided ID (`ppid` param). */
+object AdsSettingsGetPpidFingerprint : Fingerprint(
+    definingClass = "Lft/b;",
+    name = "getPpid",
+    isStatic = true,
+    parameters = listOf(),
+    returnType = "Ljava/lang/String;",
+)
+
+/** `AdsSettings.getAdsTargetingIdl()` (`Lft/b;`) — LiveRamp IDL (`ads.targeting.idl`). */
+object AdsSettingsGetTargetingIdlFingerprint : Fingerprint(
+    definingClass = "Lft/b;",
+    name = "getAdsTargetingIdl",
+    isStatic = true,
+    parameters = listOf(),
+    returnType = "Ljava/lang/String;",
+)
+
+/** `NonceController.fetchNonce(Continuation)` (`Lck/b;`) — skips Google PAL nonce generation. */
+object NonceControllerFetchFingerprint : Fingerprint(
+    definingClass = "Lck/b;",
+    name = "fetchNonce",
+    parameters = listOf("Lcm/f;"),
+    returnType = "Ljava/lang/Object;",
+)
+
+// ── Unlock developer settings (40.0) ──────────────────────────────────────────
+
+/**
+ * `DeveloperSettings.getEnableDevPrefs()` in 40.0 (`Lft/o;`).
+ *
+ * TuneIn's Settings screen (`Lrt/s;->onCreatePreferences`) inflates and wires
+ * `dev_preferences.xml` (AB Test Settings, Scrollable Now Playing, HTTP/Chucker
+ * API monitor, partner-setting overrides, and stream/device diagnostics) only when
+ * this returns true. Forcing it to true unlocks Developer Settings without altering
+ * `isDev()` or production endpoints.
+ */
+object EnableDevPrefsFingerprint : Fingerprint(
+    definingClass = "Lft/o;",
+    name = "getEnableDevPrefs",
+    isStatic = true,
+    parameters = listOf(),
+    returnType = "Z",
+    filters = listOf(
+        string("enableDevPrefs"),
+    ),
+)

@@ -203,7 +203,19 @@ public final class TwitchSettingsUi {
         proxyCard.addView(cardDivider(ctx));
         proxyCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_AUTO_FALLBACK),
                 TwitchI18n.t(TwitchI18n.OPT_AUTO_FALLBACK_DESC), TwitchSettings.isAutoFallbackEnabled(),
-                prefToggle(TwitchSettings.KEY_AUTO_FALLBACK)));
+                new SwitchListener() {
+                    @Override
+                    public void onChanged(boolean checked) {
+                        TwitchSettings.setEnabled(TwitchSettings.KEY_AUTO_FALLBACK, checked);
+                        TwitchTurboProxy.checkHealthAsync(new TwitchTurboProxy.HealthCallback() {
+                            @Override
+                            public void onResult(int status, int httpCode, long latencyMs) {
+                                updateStatusViews(ctx, statusViews);
+                            }
+                        });
+                        updateStatusViews(ctx, statusViews);
+                    }
+                }));
         proxyCard.addView(cardDivider(ctx));
         final TextView[] serverValueHolder = new TextView[1];
         proxyCard.addView(actionRow(ctx, TwitchI18n.t(TwitchI18n.OPT_SERVER_URL),
@@ -319,9 +331,53 @@ public final class TwitchSettingsUi {
                                 });
                     }
                 }));
+        navCard.addView(cardDivider(ctx));
+        navCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_NATIVE_PLAYER),
+                TwitchI18n.t(TwitchI18n.OPT_NATIVE_PLAYER_DESC), TwitchSettings.isNativePlayerEnabled(),
+                prefToggle(TwitchSettings.KEY_NATIVE_PLAYER)));
+        navCard.addView(cardDivider(ctx));
+        navCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HOLD_2X_SPEED),
+                TwitchI18n.t(TwitchI18n.OPT_HOLD_2X_SPEED_DESC), TwitchSettings.isHold2xSpeedEnabled(),
+                prefToggle(TwitchSettings.KEY_HOLD_2X_SPEED)));
         body.addView(navCard);
 
-        // 6. Interface & Theme
+        // 6. Stream Buttons & Overlays (per-button visibility controls)
+        body.addView(sectionHeader(ctx, TwitchI18n.t(TwitchI18n.SEC_STREAM_BUTTONS)));
+        LinearLayout btnCard = cardContainer(ctx);
+        btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_RELOAD_BUTTON),
+                TwitchI18n.t(TwitchI18n.OPT_RELOAD_BUTTON_DESC), TwitchSettings.isReloadButtonEnabled(),
+                prefToggle(TwitchSettings.KEY_RELOAD_BUTTON)));
+        btnCard.addView(cardDivider(ctx));
+        btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_SHARE),
+                TwitchI18n.t(TwitchI18n.OPT_HIDE_SHARE_DESC), TwitchSettings.isHideShareButtonEnabled(),
+                prefToggle(TwitchSettings.KEY_HIDE_SHARE_BUTTON)));
+        btnCard.addView(cardDivider(ctx));
+        btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_CLIP),
+                TwitchI18n.t(TwitchI18n.OPT_HIDE_CLIP_DESC), TwitchSettings.isHideClipButtonEnabled(),
+                prefToggle(TwitchSettings.KEY_HIDE_CLIP_BUTTON)));
+        btnCard.addView(cardDivider(ctx));
+        btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_CAST),
+                TwitchI18n.t(TwitchI18n.OPT_HIDE_CAST_DESC), TwitchSettings.isHideCastButtonEnabled(),
+                prefToggle(TwitchSettings.KEY_HIDE_CAST_BUTTON)));
+        btnCard.addView(cardDivider(ctx));
+        btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_CONTENT_LABEL),
+                TwitchI18n.t(TwitchI18n.OPT_HIDE_CONTENT_LABEL_DESC), TwitchSettings.isHideContentLabelEnabled(),
+                prefToggle(TwitchSettings.KEY_HIDE_CONTENT_LABEL)));
+        btnCard.addView(cardDivider(ctx));
+        btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_PROMOTIONS),
+                TwitchI18n.t(TwitchI18n.OPT_HIDE_PROMOTIONS_DESC), TwitchSettings.isHidePromotionsEnabled(),
+                prefToggle(TwitchSettings.KEY_HIDE_PROMOTIONS)));
+        btnCard.addView(cardDivider(ctx));
+        btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_BITS),
+                TwitchI18n.t(TwitchI18n.OPT_HIDE_BITS_DESC), TwitchSettings.isHideBitsEnabled(),
+                prefToggle(TwitchSettings.KEY_HIDE_BITS)));
+        btnCard.addView(cardDivider(ctx));
+        btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_LEADERBOARDS),
+                TwitchI18n.t(TwitchI18n.OPT_HIDE_LEADERBOARDS_DESC), TwitchSettings.isHideLeaderboardsEnabled(),
+                prefToggle(TwitchSettings.KEY_HIDE_LEADERBOARDS)));
+        body.addView(btnCard);
+
+        // 7. Interface & Theme
         body.addView(sectionHeader(ctx, TwitchI18n.t(TwitchI18n.SEC_INTERFACE_THEME)));
         LinearLayout uiCard = cardContainer(ctx);
         uiCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_AMOLED),
@@ -406,8 +462,10 @@ public final class TwitchSettingsUi {
         View dot;
         TextView statusBadge;
         TextView hostLabel;
+        TextView routeDetail;
         TextView latencyValue;
         TextView redirectedValue;
+        TextView fallbackValue;
     }
 
     private static View buildHeroStatusCard(final Context ctx, final StatusViews views) {
@@ -473,9 +531,16 @@ public final class TwitchSettingsUi {
         hostView.setTextColor(TEXT_PRIMARY);
         hostView.setSingleLine(true);
         hostView.setEllipsize(TextUtils.TruncateAt.END);
-        hostView.setPadding(0, dp(ctx, 10), 0, dp(ctx, 12));
+        hostView.setPadding(0, dp(ctx, 10), 0, dp(ctx, 2));
         views.hostLabel = hostView;
         hero.addView(hostView);
+
+        TextView routeDetailView = new TextView(ctx);
+        routeDetailView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        routeDetailView.setTextColor(TEXT_SECONDARY);
+        routeDetailView.setPadding(0, 0, 0, dp(ctx, 12));
+        views.routeDetail = routeDetailView;
+        hero.addView(routeDetailView);
 
         LinearLayout statsRow = new LinearLayout(ctx);
         statsRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -490,7 +555,14 @@ public final class TwitchSettingsUi {
         TextView[] redirectedOut = new TextView[1];
         View redirectedTile = statTile(ctx, TwitchI18n.t(TwitchI18n.STAT_REDIRECTED), "0", redirectedOut);
         views.redirectedValue = redirectedOut[0];
-        statsRow.addView(redirectedTile, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams midTileLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        midTileLp.rightMargin = dp(ctx, 8);
+        statsRow.addView(redirectedTile, midTileLp);
+
+        TextView[] fallbackOut = new TextView[1];
+        View fallbackTile = statTile(ctx, TwitchI18n.t(TwitchI18n.STAT_FALLBACK), "0", fallbackOut);
+        views.fallbackValue = fallbackOut[0];
+        statsRow.addView(fallbackTile, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         hero.addView(statsRow);
         return hero;
@@ -522,30 +594,39 @@ public final class TwitchSettingsUi {
     private static void updateStatusViews(Context ctx, StatusViews views) {
         if (views == null || views.dot == null) return;
         boolean enabled = TwitchSettings.isProxyEnabled();
+        boolean autoFallback = TwitchSettings.isAutoFallbackEnabled();
+        int status = TwitchTurboProxy.getHealthStatus();
+        int route = TwitchTurboProxy.getActiveRoute();
+        int ttvStatus = TwitchTurboProxy.getTtvStatus();
+        String serverUrl = TwitchSettings.getServerUrl();
+
         int color;
         String text;
         if (!enabled) {
             color = COLOR_PAUSED;
             text = TwitchI18n.t(TwitchI18n.STATUS_PAUSED);
+        } else if (route == TwitchTurboProxy.ROUTE_TTV_FALLBACK) {
+            color = COLOR_WARN;
+            text = TwitchI18n.t(TwitchI18n.STATUS_FALLBACK);
+        } else if (route == TwitchTurboProxy.ROUTE_DIRECT) {
+            color = COLOR_ERROR;
+            text = TwitchI18n.t(TwitchI18n.STATUS_DIRECT);
+        } else if (status == TwitchTurboProxy.STATUS_ACTIVE) {
+            color = COLOR_ACTIVE;
+            text = TwitchI18n.t(TwitchI18n.STATUS_ACTIVE);
+        } else if (status == TwitchTurboProxy.STATUS_CHECKING) {
+            color = COLOR_CHECKING;
+            text = TwitchI18n.t(TwitchI18n.STATUS_CHECKING);
+        } else if (status == TwitchTurboProxy.STATUS_UNHEALTHY) {
+            color = COLOR_WARN;
+            int code = TwitchTurboProxy.getLastHttpCode();
+            text = TwitchI18n.t(TwitchI18n.STATUS_UNHEALTHY) + (code > 0 ? " (" + code + ")" : "");
+        } else if (status == TwitchTurboProxy.STATUS_UNREACHABLE) {
+            color = COLOR_ERROR;
+            text = TwitchI18n.t(TwitchI18n.STATUS_UNREACHABLE);
         } else {
-            int status = TwitchTurboProxy.getHealthStatus();
-            if (status == TwitchTurboProxy.STATUS_ACTIVE) {
-                color = COLOR_ACTIVE;
-                text = TwitchI18n.t(TwitchI18n.STATUS_ACTIVE);
-            } else if (status == TwitchTurboProxy.STATUS_CHECKING) {
-                color = COLOR_CHECKING;
-                text = TwitchI18n.t(TwitchI18n.STATUS_CHECKING);
-            } else if (status == TwitchTurboProxy.STATUS_UNHEALTHY) {
-                color = COLOR_WARN;
-                int code = TwitchTurboProxy.getLastHttpCode();
-                text = TwitchI18n.t(TwitchI18n.STATUS_UNHEALTHY) + (code > 0 ? " (" + code + ")" : "");
-            } else if (status == TwitchTurboProxy.STATUS_UNREACHABLE) {
-                color = COLOR_ERROR;
-                text = TwitchI18n.t(TwitchI18n.STATUS_UNREACHABLE);
-            } else {
-                color = COLOR_PAUSED;
-                text = TwitchI18n.t(TwitchI18n.STATUS_UNKNOWN);
-            }
+            color = COLOR_PAUSED;
+            text = TwitchI18n.t(TwitchI18n.STATUS_UNKNOWN);
         }
 
         GradientDrawable dotBg = new GradientDrawable();
@@ -555,11 +636,118 @@ public final class TwitchSettingsUi {
 
         views.statusBadge.setText(text);
         views.statusBadge.setTextColor(color);
-        views.hostLabel.setText(TwitchSettings.getServerUrl());
+
+        if (!enabled) {
+            views.hostLabel.setText(serverUrl);
+        } else if (route == TwitchTurboProxy.ROUTE_TTV_FALLBACK) {
+            String endpoint = TwitchTurboProxy.getTtvEndpoint();
+            if (endpoint == null || endpoint.isEmpty()) endpoint = TwitchI18n.t(TwitchI18n.ROUTE_TTV);
+            views.hostLabel.setText(endpoint);
+        } else if (route == TwitchTurboProxy.ROUTE_DIRECT) {
+            views.hostLabel.setText(TwitchI18n.t(TwitchI18n.ROUTE_DIRECT));
+        } else {
+            views.hostLabel.setText(serverUrl);
+        }
+
+        String primaryShort = primaryShortStatus();
+        String ttvShort = ttvShortStatus();
+
+        StringBuilder detail = new StringBuilder();
+        detail.append(TwitchI18n.t(TwitchI18n.LBL_PRIMARY)).append(": ").append(primaryShort);
+        detail.append(" · ").append(TwitchI18n.t(TwitchI18n.LBL_TTV)).append(": ").append(ttvShort);
+        String channel = TwitchTurboProxy.getLastRouteChannel();
+        if (enabled && route == TwitchTurboProxy.ROUTE_TTV_FALLBACK && channel != null && !channel.isEmpty()) {
+            detail.append(" · #").append(channel);
+        } else if (enabled && route == TwitchTurboProxy.ROUTE_DIRECT) {
+            String reason = TwitchTurboProxy.getLastFallbackReason();
+            if (reason != null && !reason.isEmpty()) detail.append(" · ").append(reason);
+        }
+        views.routeDetail.setText(detail.toString());
 
         long latency = TwitchTurboProxy.getLastLatencyMs();
         views.latencyValue.setText(latency >= 0 ? (latency + " ms") : "--");
         views.redirectedValue.setText(String.valueOf(TwitchTurboProxy.getRedirectedCount()));
+        views.fallbackValue.setText(String.valueOf(TwitchTurboProxy.getFallbackCount()));
+    }
+
+    public static String primaryShortStatus() {
+        int status = TwitchTurboProxy.getHealthStatus();
+        if (status == TwitchTurboProxy.STATUS_ACTIVE) {
+            return TwitchI18n.t(TwitchI18n.SHORT_OK);
+        } else if (status == TwitchTurboProxy.STATUS_CHECKING) {
+            return TwitchI18n.t(TwitchI18n.SHORT_CHECKING);
+        } else if (status == TwitchTurboProxy.STATUS_UNHEALTHY) {
+            int code = TwitchTurboProxy.getLastHttpCode();
+            return TwitchI18n.t(TwitchI18n.SHORT_WARN) + (code > 0 ? " " + code : "");
+        } else if (status == TwitchTurboProxy.STATUS_UNREACHABLE) {
+            return TwitchI18n.t(TwitchI18n.SHORT_UNREACHABLE);
+        }
+        return TwitchI18n.t(TwitchI18n.SHORT_UNKNOWN);
+    }
+
+    public static String ttvShortStatus() {
+        boolean autoFallback = TwitchSettings.isAutoFallbackEnabled();
+        int ttvStatus = TwitchTurboProxy.getTtvStatus();
+        int status = TwitchTurboProxy.getHealthStatus();
+        if (!autoFallback) {
+            return TwitchI18n.t(TwitchI18n.SHORT_OFF);
+        } else if (ttvStatus == TwitchTurboProxy.TTV_ACTIVE) {
+            long ttvLatency = TwitchTurboProxy.getTtvLatencyMs();
+            return TwitchI18n.t(TwitchI18n.SHORT_OK)
+                    + (ttvLatency >= 0 ? " " + ttvLatency + " ms" : "");
+        } else if (ttvStatus == TwitchTurboProxy.TTV_UNREACHABLE) {
+            return TwitchI18n.t(TwitchI18n.SHORT_UNREACHABLE);
+        } else if (ttvStatus == TwitchTurboProxy.TTV_DISABLED) {
+            return TwitchI18n.t(TwitchI18n.SHORT_OFF);
+        } else if (autoFallback && status == TwitchTurboProxy.STATUS_ACTIVE) {
+            return TwitchI18n.t(TwitchI18n.SHORT_STANDBY);
+        }
+        return TwitchI18n.t(TwitchI18n.SHORT_UNKNOWN);
+    }
+
+    /** Compact current-route summary used by the player's reload-button long press. */
+    public static String statusSummary() {
+        if (!TwitchSettings.isProxyEnabled()) {
+            return TwitchI18n.t(TwitchI18n.STATUS_PAUSED);
+        }
+        int route = TwitchTurboProxy.getActiveRoute();
+        StringBuilder sb = new StringBuilder();
+        String endpoint = null;
+        if (route == TwitchTurboProxy.ROUTE_TTV_FALLBACK) {
+            sb.append(TwitchI18n.t(TwitchI18n.STATUS_FALLBACK));
+            endpoint = TwitchTurboProxy.getTtvEndpoint();
+        } else if (route == TwitchTurboProxy.ROUTE_DIRECT) {
+            sb.append(TwitchI18n.t(TwitchI18n.STATUS_DIRECT));
+        } else {
+            int status = TwitchTurboProxy.getHealthStatus();
+            if (status == TwitchTurboProxy.STATUS_ACTIVE) {
+                sb.append(TwitchI18n.t(TwitchI18n.STATUS_ACTIVE));
+            } else if (status == TwitchTurboProxy.STATUS_CHECKING) {
+                sb.append(TwitchI18n.t(TwitchI18n.STATUS_CHECKING));
+            } else if (status == TwitchTurboProxy.STATUS_UNHEALTHY) {
+                int code = TwitchTurboProxy.getLastHttpCode();
+                sb.append(TwitchI18n.t(TwitchI18n.STATUS_UNHEALTHY)).append(code > 0 ? " (" + code + ")" : "");
+            } else if (status == TwitchTurboProxy.STATUS_UNREACHABLE) {
+                sb.append(TwitchI18n.t(TwitchI18n.STATUS_UNREACHABLE));
+            } else {
+                sb.append(TwitchI18n.t(TwitchI18n.ROUTE_PRIMARY));
+            }
+            endpoint = TwitchSettings.getServerUrl();
+        }
+        if (endpoint != null && !endpoint.isEmpty()) {
+            sb.append("\n").append(endpoint);
+        }
+        sb.append("\n").append(TwitchI18n.t(TwitchI18n.LBL_PRIMARY)).append(": ").append(primaryShortStatus());
+        sb.append(" · ").append(TwitchI18n.t(TwitchI18n.LBL_TTV)).append(": ").append(ttvShortStatus());
+        String channel = TwitchTurboProxy.getLastRouteChannel();
+        if (route != TwitchTurboProxy.ROUTE_NONE && channel != null && !channel.isEmpty()) {
+            sb.append(" · #").append(channel);
+        }
+        int fallbacks = TwitchTurboProxy.getFallbackCount();
+        if (fallbacks > 0) {
+            sb.append("\n").append(TwitchI18n.t(TwitchI18n.STAT_FALLBACK)).append(": ").append(fallbacks);
+        }
+        return sb.toString();
     }
 
     private static View sectionHeader(Context ctx, String title) {

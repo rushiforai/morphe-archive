@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.8
+
+Add Imou Life 10.10.0 (500601) patch support. Six patches: Enable Imou premium (VAS rights), Lock main stream and UHD quality, Disable trackers (SensorsData/Facebook), Block telemetry and promo pushes (FCM alarm/ring/SOS preserved), Disable tracker providers and register evidence receiver, and Capture raw .dav evidence (pre-combine hook and DUMP-protected trigger). Bundle ships extensions/imou-evidence.mpe. VPN Gate patches unchanged.
+
 ## 1.0.7
 
 Support VPN Gate 20270101 (supersedes 1.0.6). Only this app version is offered: the 20262028 target is obsolete now that the app has updated, and older APKs are skipped as incompatible.

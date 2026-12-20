@@ -11,7 +11,6 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     LANGUAGE_MODELS_RUNTIME_AFTER_ENGINE_ADDED("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->afterEngineAdded(Ljava/lang/Object;Ljava/lang/Object;)V"),
     LANGUAGE_MODELS_RUNTIME_AFTER_ENGINE_REMOVED("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->afterEngineRemoved(Ljava/lang/Object;Ljava/lang/Object;)V"),
     LANGUAGE_MODELS_RUNTIME_BEFORE_DECODER_RESET("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->beforeDecoderReset(Ljava/lang/Object;)V"),
-
     CLIPBOARD_RUNTIME_ABORT_ITEM_BIND("Ldev/jason/gboardpatches/extension/clipboard/GboardClipboardRuntime;->abortItemBind()V"),
     CLIPBOARD_RUNTIME_RESOLVE_COLUMN_COUNT("Ldev/jason/gboardpatches/extension/clipboard/GboardClipboardRuntime;->resolveColumnCount(Ljava/lang/Object;I)I"),
     CLIPBOARD_RUNTIME_AFTER_LAYOUT("Ldev/jason/gboardpatches/extension/clipboard/GboardClipboardRuntime;->afterLayout(Ljava/lang/Object;)V"),
@@ -184,55 +183,29 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     ZHUYIN_TRADITIONAL_SIMPLIFIED_TOGGLE_RUNTIME_PATCH_POPUP_ACTION("Ldev/jason/gboardpatches/extension/zhuyintoggle/GboardZhuyinTraditionalSimplifiedToggleRuntime;->patchPopupAction(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
 }
 
-internal data class RuntimeAbi(
-    val owner: String,
-    val name: String,
-    val parameters: List<String>,
-    val returnType: String,
-    val isStatic: Boolean,
-) {
-    val descriptor: String
-        get() = parameters.joinToString(prefix = "(", postfix = ")$returnType", separator = "")
-
-    val reference: String
-        get() = "$owner->$name$descriptor"
+internal data class RuntimeAbi(val owner: String, val name: String, val parameters: List<String>, val returnType: String, val isStatic: Boolean) {
+    val descriptor: String get() = parameters.joinToString(prefix = "(", postfix = ")$returnType", separator = "")
+    val reference: String get() = "$owner->$name$descriptor"
 
     companion object {
         fun decode(encoded: String): RuntimeAbi {
-            val owner = encoded.substringBefore("->")
             val method = encoded.substringAfter("->")
-            val name = method.substringBefore('(')
-            val parametersDescriptor = method.substringAfter('(').substringBefore(')')
-            return RuntimeAbi(
-                owner = owner,
-                name = name,
-                parameters = decodeTypes(parametersDescriptor),
-                returnType = method.substringAfter(')'),
-                isStatic = true,
-            )
+            return RuntimeAbi(encoded.substringBefore("->"), method.substringBefore('('), decodeTypes(method.substringAfter('(').substringBefore(')')), method.substringAfter(')'), true)
         }
 
         private fun decodeTypes(descriptor: String): List<String> = buildList {
-            var index = 0
-            while (index < descriptor.length) {
-                val start = index
-                while (descriptor[index] == '[') index++
-                if (descriptor[index] == 'L') {
-                    index = descriptor.indexOf(';', index) + 1
-                    require(index > 0) { "Malformed object type in runtime ABI: $descriptor" }
-                } else {
-                    index++
-                }
-                add(descriptor.substring(start, index))
+            var i = 0
+            while (i < descriptor.length) {
+                val start = i
+                while (descriptor[i] == '[') i++
+                i = if (descriptor[i] == 'L') (descriptor.indexOf(';', i) + 1).also { require(it > 0) { "Malformed object type in runtime ABI: $descriptor" } } else i + 1
+                add(descriptor.substring(start, i))
             }
         }
     }
 }
 
 internal object RuntimeAbiCatalog {
-    private val abiByCall = RuntimeCallId.entries.associateWith { call ->
-        RuntimeAbi.decode(call.encodedAbi)
-    }
-
+    private val abiByCall = RuntimeCallId.entries.associateWith { RuntimeAbi.decode(it.encodedAbi) }
     fun abi(call: RuntimeCallId): RuntimeAbi = abiByCall.getValue(call)
 }

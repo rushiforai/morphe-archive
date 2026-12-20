@@ -1,25 +1,17 @@
 package dev.abotmaker.ramblerenhancements;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.*;
 
 import android.content.Context;
 import android.view.inputmethod.EditorInfo;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.*;
 import org.junit.runner.RunWith;
-import org.robolectric.RobolectricTestRunner;
-import org.robolectric.RuntimeEnvironment;
-import org.robolectric.annotation.Config;
-import org.robolectric.annotation.ConscryptMode;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
 
-import java.util.List;
+import java.util.Collections;
 
-/** Unit tests for {@link HexVocabularyStore} (.hexwords + undo) & {@link HexLearnedFixesStore} (2-strike & privacy). */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33, manifest = Config.NONE)
 @ConscryptMode(ConscryptMode.Mode.OFF)
@@ -35,57 +27,33 @@ public final class HexVocabularyAndLearnedFixesTest {
     @Test
     public void hexWordsImportExportAndUndoRoundTripCleanly() {
         assertTrue(HexVocabularyStore.addWord(ctx, "InitialWord"));
-        String importJson = """
-                {
-                  "version": 2,
-                  "words": ["Shobdo", "Sylhet"],
-                  "replacements": [{"from": "ai bar", "to": "AI Bar"}]
-                }
-                """;
-        HexVocabularyStore.ImportSummary summary = HexVocabularyStore.importHexWordsJson(ctx, importJson);
-        assertTrue(summary.ok);
-        assertEquals(2, summary.wordsAdded);
-        assertEquals(1, summary.replacementsAdded);
+        HexVocabularyStore.ImportSummary summary = HexVocabularyStore.importHexWordsJson(
+                ctx, "{\"version\":2,\"words\":[\"Shobdo\",\"Sylhet\"],\"replacements\":[{\"from\":\"ai bar\",\"to\":\"AI Bar\"}]}");
+        assertTrue(summary.ok); assertEquals(2, summary.wordsAdded); assertEquals(1, summary.replacementsAdded);
         assertTrue(HexVocabularyStore.canUndoLastImport(ctx));
 
         HexVocabularyStore.VocabSnapshot snap = HexVocabularyStore.snapshot(ctx);
-        assertEquals(3, snap.words.size());
-        assertEquals("AI Bar", snap.replacements.get(0).to);
-
+        assertEquals(3, snap.words.size()); assertEquals("AI Bar", snap.replacements.get(0).to);
         String exported = HexVocabularyStore.exportHexWordsJson(snap);
-        assertTrue(exported.contains("\"Sylhet\""));
-        assertTrue(exported.contains("\"ai bar\""));
+        assertTrue(exported.contains("\"Sylhet\"") && exported.contains("\"ai bar\""));
 
-        assertTrue(HexVocabularyStore.undoLastImport(ctx));
-        assertFalse(HexVocabularyStore.canUndoLastImport(ctx));
+        assertTrue(HexVocabularyStore.undoLastImport(ctx)); assertFalse(HexVocabularyStore.canUndoLastImport(ctx));
         HexVocabularyStore.VocabSnapshot reverted = HexVocabularyStore.snapshot(ctx);
-        assertEquals(List.of("InitialWord"), reverted.words);
+        assertEquals(Collections.singletonList("InitialWord"), reverted.words);
         assertTrue(reverted.replacements.isEmpty());
     }
 
     @Test
     public void learnedFixesPromoteOnSecondStrikeAndBlockContradictionsAndPasswords() {
-        EditorInfo normal = new EditorInfo();
-        normal.inputType = EditorInfo.TYPE_CLASS_TEXT;
+        EditorInfo normal = new EditorInfo(); normal.inputType = EditorInfo.TYPE_CLASS_TEXT;
+        HexLearnedFixesStore.FixRule s1 = HexLearnedFixesStore.recordCorrection(ctx, normal, "muhib", "Muhib", 1000L);
+        assertNotNull(s1); assertFalse(s1.promoted);
+        HexLearnedFixesStore.FixRule s2 = HexLearnedFixesStore.recordCorrection(ctx, normal, "muhib", "Muhib", 2000L);
+        assertNotNull(s2); assertTrue(s2.promoted); assertEquals(1, HexLearnedFixesStore.readActivePromoted(ctx).size());
 
-        HexLearnedFixesStore.FixRule strike1 = HexLearnedFixesStore.recordCorrection(
-                ctx, normal, "muhib", "Muhib", 1000L);
-        assertNotNull(strike1);
-        assertFalse(strike1.promoted);
-
-        HexLearnedFixesStore.FixRule strike2 = HexLearnedFixesStore.recordCorrection(
-                ctx, normal, "muhib", "Muhib", 2000L);
-        assertNotNull(strike2);
-        assertTrue(strike2.promoted);
-        assertEquals(1, HexLearnedFixesStore.readActivePromoted(ctx).size());
-
-        // Contradiction demotes prior conflicting rule
         HexLearnedFixesStore.recordCorrection(ctx, normal, "muhib", "Mohib", 3000L);
         assertEquals(0, HexLearnedFixesStore.readActivePromoted(ctx).size());
-
-        // Password field must fail closed
-        EditorInfo pwd = new EditorInfo();
-        pwd.inputType = EditorInfo.TYPE_CLASS_TEXT | EditorInfo.TYPE_TEXT_VARIATION_PASSWORD;
+        EditorInfo pwd = new EditorInfo(); pwd.inputType = EditorInfo.TYPE_CLASS_TEXT | EditorInfo.TYPE_TEXT_VARIATION_PASSWORD;
         assertNull(HexLearnedFixesStore.recordCorrection(ctx, pwd, "foo", "Bar", 4000L));
     }
 }

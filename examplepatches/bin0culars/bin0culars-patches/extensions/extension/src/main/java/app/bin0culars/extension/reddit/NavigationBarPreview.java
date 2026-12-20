@@ -398,7 +398,7 @@ public final class NavigationBarPreview extends View {
     }
 
     private static int dynamicColor(int argb) {
-        return (int) (DynamicColorsPatch.color(argb & 0xFFFFFFFFL) >>> 32);
+        return (int) (ThemePatch.color(argb & 0xFFFFFFFFL) >>> 32);
     }
 
     @Override
@@ -816,7 +816,7 @@ public final class NavigationBarPreview extends View {
     }
 
     private void drawPlainBar(Canvas canvas) {
-        int surface = DynamicColorsPatch.surfaceArgb(themeDark);
+        int surface = ThemePatch.getGlassColor(0, themeDark);
         capsulePaint.setColor(surface != 0 ? surface : pageColor);
         canvas.drawRect(capsuleRect, capsulePaint);
         if (!isTablet) {

@@ -1721,8 +1721,6 @@
 • Кольори можуть виглядати неправильно, якщо дисплей насправді не підтримує HDR
 • Відтворення може не вдатися, якщо декодер не може обробити HDR
 • HDR все ще залежить від клієнта підробки відеопотоків"</string>
-    <string name="revanced_force_system_font_summary">Використовувати системний шрифт пристрою замість YouTube Sans</string>
-    <string name="revanced_force_system_font_title">Системний шрифт</string>
     <string name="revanced_fullscreen_ads_closed_toast">Повноекранну рекламу закрито</string>
     <string name="revanced_gemini_cancelled">Скасовано</string>
     <string name="revanced_gemini_chat_input_hint">Запитати про відео</string>

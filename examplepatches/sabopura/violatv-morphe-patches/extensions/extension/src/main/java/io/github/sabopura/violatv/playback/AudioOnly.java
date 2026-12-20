@@ -50,6 +50,7 @@ final class AudioOnly {
     static final String AUDIO_ONLY = "audio_only";
     static final String AUTO = "auto";
     static final String MOBILE = "the network is metered";
+    static final String MANUAL = "chosen by the viewer";
     /** How often, and how many times, a load is looked at until it plays. */
     static final long LOAD_POLL_MILLIS = 500;
     static final int LOAD_POLLS = 40;
@@ -66,10 +67,16 @@ final class AudioOnly {
     /** The IVS player whose video this feature dropped, and what it played before (a quality's name, or auto). */
     private static WeakReference<Object> dropped = new WeakReference<>(null);
     private static String before;
+    /** Manual 1-tap audio-only override bound to the current stream's presenter, and whether IVS reached audio yet. */
+    private static WeakReference<Object> manualPresenter = new WeakReference<>(null);
+    private static boolean manualSeenAudio;
+    /** Automatic rule suppression bound to the current stream's presenter when the viewer taps Off while auto holds. */
+    private static WeakReference<Object> suppressedPresenter = new WeakReference<>(null);
     /** Whether a moment held at the last look, and whether its drop still waits for the player to know its qualities. */
     private static boolean wanted;
     private static boolean pending;
     private static boolean watching;
+    private static boolean hasLifecycle;
     /** The app's started screens (identity hashes), so the app is out of sight when there are none. */
     private static final Set<Integer> STARTED = new HashSet<>();
     private static SensorManager sensors;
@@ -87,7 +94,8 @@ final class AudioOnly {
     /** A player took its view on the stream screen (the player's shared hooks): the watch starts with the first. */
     static void attached(View shown) {
         try {
-            if (!on()) return;
+            syncManual(OnScreen.last(), OnScreen.media(OnScreen.last()));
+            if (!on() && !manualHolding()) return;
             Context context = shown.getContext();
             Activity activity = activity(context);
             if (activity != null && shown.getWindowVisibility() == View.VISIBLE) STARTED.add(System.identityHashCode(activity));
@@ -107,7 +115,7 @@ final class AudioOnly {
     /** The native player is about to load: while a moment holds, its video is dropped again once it plays. */
     static void loading(Object player) {
         try {
-            if (!wanted || !on()) return;
+            if (!wanted || (!on() && !manualHolding())) return;
             Object media = PlayerEvents.mediaOf(player);
             if (media != null && media == OnScreen.media(OnScreen.last())) follow();
         } catch (Throwable error) {
@@ -128,9 +136,16 @@ final class AudioOnly {
     static void poll() {
         try {
             Object media = OnScreen.media(OnScreen.last());
-            if (!wanted || !on() || media == null || polls-- <= 0) return;
-            if ("PLAYING".equals(String.valueOf(PlayerEvents.stateOf(media))) && !onAudio(media)) drop(media, "Twitch played video again");
-            else OnScreen.main().postDelayed(POLL, LOAD_POLL_MILLIS);
+            if (!wanted || (!on() && !manualHolding()) || media == null || polls-- <= 0) {
+                polls = 0;
+                return;
+            }
+            if ("PLAYING".equals(String.valueOf(PlayerEvents.stateOf(media))) && !onAudio(media)) {
+                polls = 0;
+                drop(media, "Twitch played video again");
+            } else {
+                OnScreen.main().postDelayed(POLL, LOAD_POLL_MILLIS);
+            }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
@@ -141,7 +156,10 @@ final class AudioOnly {
     static void watch(Context app) {
         if (watching) return;
         watching = true;
-        ((Application) app).registerActivityLifecycleCallbacks(new Screens());
+        if (app instanceof Application) {
+            ((Application) app).registerActivityLifecycleCallbacks(new Screens());
+            hasLifecycle = true;
+        }
         ConnectivityManager connectivity = (ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
         if (connectivity != null) connectivity.registerDefaultNetworkCallback(new Networks());
         sensors = (SensorManager) app.getSystemService(Context.SENSOR_SERVICE);
@@ -151,17 +169,26 @@ final class AudioOnly {
     static void look() {
         try {
             boolean on = on();
+            Object current = OnScreen.last();
+            Object media = OnScreen.media(current);
+            syncManual(current, media);
+            boolean manual = manualHolding();
             // A screen of the app is started while it shows: not with the screen off or locked, nor out of sight.
-            boolean seen = !STARTED.isEmpty();
-            sense(on && seen && Settings.checked(Features.CHECK_PLAYBACK_AUDIO_ONLY_FACE_DOWN) && OnScreen.presenter() != null);
-            String why = !on || !seen ? null
+            View shownView = OnScreen.view();
+            boolean seen = hasLifecycle ? !STARTED.isEmpty() : (shownView != null && shownView.getWindowVisibility() == View.VISIBLE);
+            sense(on && !STARTED.isEmpty() && Settings.checked(Features.CHECK_PLAYBACK_AUDIO_ONLY_FACE_DOWN) && OnScreen.presenter() != null);
+            String autoWhy = !on ? null
                     : Settings.checked(Features.CHECK_PLAYBACK_AUDIO_ONLY_MOBILE) && DefaultQuality.metered() ? MOBILE
                     : faceDown() ? "the phone is face down"
                     : null;
+            if (seen && autoWhy == null) suppressedPresenter = new WeakReference<>(null);
+            String why = !seen ? null
+                    : manual ? MANUAL
+                    : suppressedHolding() ? null
+                    : autoWhy;
             boolean want = why != null;
-            Object media = OnScreen.media(OnScreen.last());
             if (want) {
-                if (!wanted || pending) {
+                if (!wanted || pending || (manual && media != null && dropped.get() != media && !onAudio(media))) {
                     boolean waited = pending;
                     // Already on audio only as the app shows again: Twitch's own, which it ends by playing video.
                     if (!wanted && media != null && onAudio(media)) follow();
@@ -170,7 +197,7 @@ final class AudioOnly {
                 }
             } else {
                 pending = false;
-                if (dropped.get() != null && (seen || !on)) restore();
+                if (dropped.get() != null && (seen || (!on && !manual))) restore();
             }
             wanted = want;
         } catch (Throwable error) {
@@ -198,6 +225,7 @@ final class AudioOnly {
         dropped = new WeakReference<>(media);
         setAutoQuality(media, false);
         setQuality(media, audio, SMOOTH_DROP);
+        manualSeenAudio = onAudio(media);
         note("audio only, as " + why + " (it played " + before + ")");
         // The picture stands still meanwhile: on mobile data the viewer is told why, and how to get it back.
         Context context = App.context();
@@ -215,8 +243,11 @@ final class AudioOnly {
     static void restore() {
         Object media = dropped.get();
         dropped = new WeakReference<>(null);
+        boolean reached = manualSeenAudio;
+        manualSeenAudio = false;
+        polls = 0;
         OnScreen.main().removeCallbacks(POLL);
-        if (media != OnScreen.media(OnScreen.last()) || !onAudio(media)) return;
+        if (media != OnScreen.media(OnScreen.last()) || (!onAudio(media) && (reached || autoQuality(media)))) return;
         Collection<?> qualities = qualities(media);
         // The list can be gone for a moment (a reload): then auto brings the picture back rather than nothing.
         Object back = AUTO.equals(before) || qualities == null ? null : named(qualities, before);
@@ -298,9 +329,147 @@ final class AudioOnly {
         return Settings.enabled(FEATURE) && !Guard.failed(FEATURE);
     }
 
-    /** Whether one of this feature's moments holds now, so the player plays audio only for it (another feature leaves it so). */
+    static boolean manualAllowed() {
+        return !Settings.paused() && !Guard.failed(FEATURE);
+    }
+
+    /** Whether one of this feature's moments or a viewer's manual toggle holds now (another feature leaves it so). */
     static boolean holding() {
-        return wanted && on();
+        return wanted && (on() || manualHolding());
+    }
+
+    private static boolean manualHolding() {
+        Object held = manualPresenter.get();
+        return held != null && held == OnScreen.last() && manualAllowed();
+    }
+
+    private static boolean suppressedHolding() {
+        Object held = suppressedPresenter.get();
+        return held != null && held == OnScreen.last() && manualAllowed();
+    }
+
+    private static void clearManual() {
+        manualPresenter = new WeakReference<>(null);
+    }
+
+    private static void syncManual(Object presenter, Object media) {
+        if (!manualAllowed()) {
+            clearManual();
+            suppressedPresenter = new WeakReference<>(null);
+            return;
+        }
+        Object suppressed = suppressedPresenter.get();
+        if (suppressed != null && presenter != suppressed) {
+            suppressedPresenter = new WeakReference<>(null);
+        }
+        if (media != null && dropped.get() == media && onAudio(media)) {
+            manualSeenAudio = true;
+        }
+        Object held = manualPresenter.get();
+        if (held == null) return;
+        if (presenter == null || presenter != held) {
+            clearManual();
+            if (!on()) {
+                dropped = new WeakReference<>(null);
+                wanted = false;
+                pending = false;
+            }
+            return;
+        }
+        if (media == null) return;
+        Collection<?> qualities = qualities(media);
+        if (qualities == null || qualities.isEmpty()) return;
+        if (audioOf(qualities) == null) {
+            clearManual();
+        } else if (onAudio(media)) {
+            manualSeenAudio = true;
+        } else if (dropped.get() == media && manualSeenAudio && wanted && !pending && polls <= 0) {
+            clearManual();
+            dropped = new WeakReference<>(null);
+            wanted = false;
+        }
+    }
+
+    /** Whether the player menu and Clear Stage can offer the 1-tap audio-only toggle on the active stream. */
+    static boolean menuShown() {
+        try {
+            if (!manualAllowed()) return false;
+            Object media = OnScreen.media(OnScreen.presenter());
+            if (media == null) return false;
+            Collection<?> qualities = qualities(media);
+            return qualities == null || qualities.isEmpty() || audioOf(qualities) != null;
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+            return false;
+        }
+    }
+
+    /** Whether the player on screen is currently in audio-only mode (manual toggle, automatic rule, or IVS rendition). */
+    static boolean active() {
+        try {
+            if (!manualAllowed()) return false;
+            Object presenter = OnScreen.presenter();
+            Object media = OnScreen.media(presenter);
+            if (media == null) return false;
+            syncManual(presenter, media);
+            return holding() || manualHolding() || onAudio(media);
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+            return false;
+        }
+    }
+
+    static String menuLabel() {
+        return active()
+                ? Notice.text("Audio only: On", "音声のみ：オン")
+                : Notice.text("Audio only: Off", "音声のみ：オフ");
+    }
+
+    /** Flips 1-tap manual audio-only mode on the current stream's player, even when automatic mobile/face-down is off. */
+    static void manualToggle() {
+        try {
+            if (!manualAllowed()) return;
+            Object presenter = OnScreen.presenter();
+            Object media = OnScreen.media(presenter);
+            if (presenter == null || media == null) return;
+            View shown = OnScreen.view();
+            if (shown != null) {
+                Context context = shown.getContext();
+                Activity activity = activity(context);
+                if (activity != null && shown.getWindowVisibility() == View.VISIBLE) {
+                    STARTED.add(System.identityHashCode(activity));
+                }
+                watch(context.getApplicationContext());
+            }
+            syncManual(presenter, media);
+            if (manualHolding()) {
+                clearManual();
+                look();
+                if (wanted) {
+                    suppressedPresenter = new WeakReference<>(presenter);
+                    look();
+                }
+            } else if (wanted) {
+                suppressedPresenter = new WeakReference<>(presenter);
+                look();
+            } else if (onAudio(media)) {
+                suppressedPresenter = new WeakReference<>(null);
+                setAutoQuality(media, true);
+            } else {
+                boolean wasSuppressed = suppressedHolding();
+                suppressedPresenter = new WeakReference<>(null);
+                if (wasSuppressed) look();
+                if (!wanted) {
+                    manualPresenter = new WeakReference<>(presenter);
+                    manualSeenAudio = false;
+                    dropped = new WeakReference<>(null);
+                    look();
+                }
+            }
+            PlayerMenu.refresh();
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
     }
 
     private static void note(String message) {

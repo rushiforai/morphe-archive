@@ -14,6 +14,7 @@ private const val ONLINE = "Loto/online/OnlineSearch;"
 private const val METADATA = "Loto/online/OnlineMetadata;"
 private const val AUDIO = "Loto/online/OnlineAudio;"
 private const val SYSTEM_PLAYER = "Lι͟;"
+private const val FFMPEG_PLAYER = "Lе͜;"
 private const val MEDIA_PLAYER = "Landroid/media/MediaPlayer;"
 private const val DATA_SOURCE = "$MEDIA_PLAYER->setDataSource(Landroid/content/Context;Landroid/net/Uri;)V"
 private const val PREPARE = "$MEDIA_PLAYER->prepare()V"
@@ -133,6 +134,22 @@ val onlineMusicPatch = patch(
             if-eqz v0, :local
             return-object v0
         """, ExternalLabel("local", uri.implementation!!.instructions.first()))
+        val systemPreload = method("precaricamento Android", SYSTEM_PLAYER, "å($SONG)V",
+            "$MEDIA_PLAYER->setNextMediaPlayer($MEDIA_PLAYER)V",
+            "$SYSTEM_PLAYER->ã($MEDIA_PLAYER$SONG)Z")
+        val ffmpegPreload = method("precaricamento FFmpeg", FFMPEG_PLAYER, "å($SONG)V",
+            "$FFMPEG_PLAYER->a̅:Landroid/os/Handler;", "Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z")
+        for (preload in listOf(systemPreload, ffmpegPreload)) {
+            preload.addInstructions(0, """
+                if-eqz p1, :original
+                invoke-virtual {p1}, $SONG->getPath()Ljava/lang/String;
+                move-result-object v0
+                invoke-static {v0}, $AUDIO->warmIfOnline(Ljava/lang/String;)Z
+                move-result v0
+                if-eqz v0, :original
+                const/4 p1, 0x0
+            """, ExternalLabel("original", preload.implementation!!.instructions.first()))
+        }
         val system = method("buffer del player Android per lo streaming", SYSTEM_PLAYER,
             "ã($MEDIA_PLAYER$SONG)Z", DATA_SOURCE, PREPARE,
             "$SYSTEM_PLAYER->a̋:Lօܳ;", "Lօܳ;->getValue()Ljava/lang/Object;")

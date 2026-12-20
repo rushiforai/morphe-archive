@@ -10,21 +10,19 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.CompoundButton;
 
 /**
- * Pure Android-View Material 3 Switch (52x32dp capsule track, 2dp outline when off,
- * smooth 16dp -> 24dp expanding thumb when on, zero external Material library dependencies).
+ * Smooth ColorOS 17-styled pill switch (48x28dp borderless capsule track,
+ * 22dp soft-shadowed circular white thumb, smooth slide animation).
  */
 public final class MaterialSwitch extends CompoundButton {
-    private static final float TRACK_W_DP = 52f;
-    private static final float TRACK_H_DP = 32f;
-    private static final float THUMB_OFF_DP = 16f;
-    private static final float THUMB_ON_DP = 24f;
-    private static final float STROKE_DP = 2f;
+    private static final float TRACK_W_DP = 48f;
+    private static final float TRACK_H_DP = 28f;
+    private static final float THUMB_DP = 22f;
+    private static final float THUMB_INSET_DP = 3f;
 
     private final float density;
     private final boolean dark;
     private final int accentColor;
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF trackRect = new RectF();
 
@@ -40,8 +38,9 @@ public final class MaterialSwitch extends CompoundButton {
         setBackground(null);
         setClickable(true);
         setFocusable(true);
-        strokePaint.setStyle(Paint.Style.STROKE);
-        strokePaint.setStrokeWidth(STROKE_DP * density);
+        thumbPaint.setColor(Color.WHITE);
+        thumbPaint.setShadowLayer(4f * density, 0f, 1.5f * density, 0x2A000000);
+        setLayerType(LAYER_TYPE_SOFTWARE, null);
     }
 
     @Override
@@ -64,8 +63,8 @@ public final class MaterialSwitch extends CompoundButton {
         }
         if (animator != null) animator.cancel();
         animator = ValueAnimator.ofFloat(progress, target);
-        animator.setDuration(160L);
-        animator.setInterpolator(new DecelerateInterpolator());
+        animator.setDuration(190L);
+        animator.setInterpolator(new DecelerateInterpolator(1.6f));
         animator.addUpdateListener(a -> {
             progress = (Float) a.getAnimatedValue();
             invalidate();
@@ -85,34 +84,23 @@ public final class MaterialSwitch extends CompoundButton {
         float top = (h - trackH) * 0.5f;
         float radius = trackH * 0.5f;
 
-        int trackOff = dark ? 0xFF36343B : 0xFFE6E0E9;
-        int outlineOff = dark ? 0xFF938F99 : 0xFF79747E;
-        int thumbOff = dark ? 0xFF938F99 : 0xFF79747E;
-        int thumbOn = Color.WHITE;
+        int trackOff = dark ? 0x3DFFFFFF : 0x26000000;
 
-        // Track fill
+        // Borderless pill track
         trackPaint.setColor(blend(trackOff, accentColor, progress));
         trackRect.set(left, top, left + trackW, top + trackH);
         canvas.drawRoundRect(trackRect, radius, radius, trackPaint);
 
-        // Unchecked 2dp outline fades out as switch turns on
-        if (progress < 0.99f) {
-            int strokeAlpha = Math.round(Color.alpha(outlineOff) * (1f - progress));
-            strokePaint.setColor((outlineOff & 0x00FFFFFF) | (strokeAlpha << 24));
-            float halfStroke = (STROKE_DP * density) * 0.5f;
-            trackRect.inset(halfStroke, halfStroke);
-            canvas.drawRoundRect(trackRect, radius - halfStroke, radius - halfStroke, strokePaint);
-        }
-
-        // Thumb expands smoothly from 16dp (off) to 24dp (on)
-        float thumbD = (THUMB_OFF_DP + (THUMB_ON_DP - THUMB_OFF_DP) * progress) * density;
+        // Smooth circular white thumb
+        float thumbD = THUMB_DP * density;
         float thumbR = thumbD * 0.5f;
-        float startCx = left + radius;
-        float endCx = left + trackW - radius;
+        float inset = THUMB_INSET_DP * density;
+        float startCx = left + inset + thumbR;
+        float endCx = left + trackW - inset - thumbR;
         float cx = startCx + (endCx - startCx) * progress;
-        float cy = top + radius;
+        float cy = top + trackH * 0.5f;
 
-        thumbPaint.setColor(blend(thumbOff, thumbOn, progress));
+        thumbPaint.setColor(Color.WHITE);
         canvas.drawCircle(cx, cy, thumbR, thumbPaint);
     }
 

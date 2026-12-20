@@ -47,12 +47,11 @@ public class FocusLockDurationPreference extends Preference {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(
-                InstagramPreferenceStyle.dp(context, 15),
+                InstagramPreferenceStyle.dp(context, 32),
                 InstagramPreferenceStyle.dp(context, 14),
-                InstagramPreferenceStyle.dp(context, 15),
+                InstagramPreferenceStyle.dp(context, 32),
                 InstagramPreferenceStyle.dp(context, 14)
         );
-        row.setBackgroundColor(InstagramPreferenceStyle.backgroundColor());
         row.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -67,7 +66,7 @@ public class FocusLockDurationPreference extends Preference {
         ));
 
         titleView = new TextView(context);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         header.addView(titleView, new LinearLayout.LayoutParams(
                 0,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -128,6 +127,7 @@ public class FocusLockDurationPreference extends Preference {
     protected void onBindView(View view) {
         super.onBindView(view);
 
+        InstagramPreferenceStyle.applyCardBackground(this, view);
         boolean enabled = isEnabled();
         int titleColor = enabled
                 ? InstagramPreferenceStyle.primaryTextColor()

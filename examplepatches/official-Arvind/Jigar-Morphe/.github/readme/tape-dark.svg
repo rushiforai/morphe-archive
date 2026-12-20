@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 40" width="680" height="40" role="img" aria-label="Latest Jigar Morphe highlights">
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14.5px; font-weight: 500; }
+      .n { font-weight: 700; fill: #f0f6fc; }
+      .l { font-weight: 700; fill: #22d3ee; }
+      .m { fill: #94a3b8; }
+      .s { fill: #14b8a6; }
+      @keyframes run {
+        from { transform: translateX(0); }
+        to { transform: translateX(-2620px); }
+      }
+      .run { animation: run 42s linear infinite; }
+      @media (prefers-reduced-motion: reduce) { .run { animation: none; } }
+    </style>
+    <linearGradient id="accent" x1="0" x2="1">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="50%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" x2="1">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="7%" stop-color="#fff"/>
+      <stop offset="93%" stop-color="#fff"/>
+      <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="edges" maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="40">
+      <rect x="0" y="0" width="680" height="40" fill="url(#fade)"/>
+    </mask>
+  </defs>
+  <rect x="0" y="0" width="680" height="2" fill="url(#accent)" opacity="0.85"/>
+  <rect x="0" y="38" width="680" height="2" fill="url(#accent)" opacity="0.85"/>
+  <g mask="url(#edges)">
+    <g class="run">
+      <text x="0" y="25" xml:space="preserve"><tspan class="l">New </tspan><tspan class="n">Chess.com</tspan><tspan class="m"> Live Stockfish 19 HUD &amp; arrows</tspan><tspan class="s">   •   </tspan><tspan class="l">New </tspan><tspan class="n">Voidcaller</tspan><tspan class="m"> Premium unlocked &amp; Play check bypassed</tspan><tspan class="s">   •   </tspan><tspan class="l">New </tspan><tspan class="n">Gboard</tspan><tspan class="m"> 1,000-clip history &amp; clipboard search</tspan><tspan class="s">   •   </tspan><tspan class="l">Improved </tspan><tspan class="n">Google Photos</tspan><tspan class="m"> Unlimited backup &amp; smart free-up queue</tspan><tspan class="s">   •   </tspan><tspan class="l">Featured </tspan><tspan class="n">LinkedIn</tspan><tspan class="m"> Ad-free feed, downloads &amp; ghost chat</tspan><tspan class="s">   •   </tspan><tspan class="l">Featured </tspan><tspan class="n">Splitwise</tspan><tspan class="m"> Pro unlocked &amp; AMOLED black</tspan><tspan class="s">   •   </tspan><tspan class="l">Featured </tspan><tspan class="n">Truecaller</tspan><tspan class="m"> Premium &amp; no after-call screen</tspan><tspan class="s">   •   </tspan><tspan class="l">Featured </tspan><tspan class="n">ChatGPT</tspan><tspan class="m"> Ad-free, clean UI &amp; Markdown export</tspan><tspan class="s">   •   </tspan><tspan class="l">Improved </tspan><tspan class="n">Root Mount</tspan><tspan class="m"> Full Jigar menu on root &amp; non-root</tspan><tspan class="s">   •   </tspan></text>
+      <text x="2620" y="25" xml:space="preserve"><tspan class="l">New </tspan><tspan class="n">Chess.com</tspan><tspan class="m"> Live Stockfish 19 HUD &amp; arrows</tspan><tspan class="s">   •   </tspan><tspan class="l">New </tspan><tspan class="n">Voidcaller</tspan><tspan class="m"> Premium unlocked &amp; Play check bypassed</tspan><tspan class="s">   •   </tspan><tspan class="l">New </tspan><tspan class="n">Gboard</tspan><tspan class="m"> 1,000-clip history &amp; clipboard search</tspan><tspan class="s">   •   </tspan><tspan class="l">Improved </tspan><tspan class="n">Google Photos</tspan><tspan class="m"> Unlimited backup &amp; smart free-up queue</tspan><tspan class="s">   •   </tspan><tspan class="l">Featured </tspan><tspan class="n">LinkedIn</tspan><tspan class="m"> Ad-free feed, downloads &amp; ghost chat</tspan><tspan class="s">   •   </tspan><tspan class="l">Featured </tspan><tspan class="n">Splitwise</tspan><tspan class="m"> Pro unlocked &amp; AMOLED black</tspan><tspan class="s">   •   </tspan><tspan class="l">Featured </tspan><tspan class="n">Truecaller</tspan><tspan class="m"> Premium &amp; no after-call screen</tspan><tspan class="s">   •   </tspan><tspan class="l">Featured </tspan><tspan class="n">ChatGPT</tspan><tspan class="m"> Ad-free, clean UI &amp; Markdown export</tspan><tspan class="s">   •   </tspan><tspan class="l">Improved </tspan><tspan class="n">Root Mount</tspan><tspan class="m"> Full Jigar menu on root &amp; non-root</tspan><tspan class="s">   •   </tspan></text>
+    </g>
+  </g>
+</svg>

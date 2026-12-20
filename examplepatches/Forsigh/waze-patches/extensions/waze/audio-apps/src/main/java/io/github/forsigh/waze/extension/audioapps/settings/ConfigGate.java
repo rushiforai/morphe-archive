@@ -41,10 +41,16 @@ public final class ConfigGate {
             // no driving assistant in this build
         }
         try {
-            return ForsighSettings.flag("cfg_" + key, true);
+            return ForsighSettings.flag("cfg_" + key, defaultOn(key));
         } catch (Throwable ignored) {
             return true;
         }
+    }
+
+    /** Whether [key]'s row applies before the user has touched its switch. */
+    public static boolean defaultOn(String key) {
+        String[] row = row(key);
+        return row == null || row.length < 3 || !"0".equals(row[2]);
     }
 
     public static Boolean boolOrNull(String key) {
@@ -229,7 +235,8 @@ public final class ConfigGate {
                                 continue;
                             }
                             parsed.put(entry.optString("key"),
-                                    new String[]{entry.optString("type"), entry.optString("value")});
+                                    new String[]{entry.optString("type"), entry.optString("value"),
+                                            row.optBoolean("default", true) ? "1" : "0"});
                         }
                     }
                 }

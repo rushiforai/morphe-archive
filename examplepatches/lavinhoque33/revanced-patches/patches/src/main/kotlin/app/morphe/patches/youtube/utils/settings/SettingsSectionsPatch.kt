@@ -80,8 +80,9 @@ internal fun arrangeYouTubeSettings(root: Element) {
     general?.movePreferencesTo(
         appearance,
         "morphe_glass_menus_screen", "revanced_enable_gradient_loading_screen", "revanced_hide_visual_spacer",
-        "${SETTINGS_SCREEN_PREFIX}snack_bar", "revanced_settings_disable_bold_icons", "revanced_force_system_font",
-        "morphe_force_animations", "revanced_hide_status_bar", "morphe_fix_status_bar_layout",
+        "${SETTINGS_SCREEN_PREFIX}snack_bar", "revanced_settings_disable_bold_icons", "revanced_font_source",
+        "revanced_custom_font_file", "revanced_custom_font_reset", "morphe_force_animations",
+        "revanced_hide_status_bar", "morphe_fix_status_bar_layout",
         "revanced_fix_hype_button_icon", "revanced_change_form_factor",
     )
 
@@ -109,6 +110,7 @@ internal fun arrangeYouTubeSettings(root: Element) {
     misc?.movePreferencesTo(
         backup,
         "revanced_language", "revanced_translations", "morphe_settings_new_indicator_days",
+        "morphe_settings_new_indicator_clear",
         "revanced_patches_update_notice", "revanced_patches_update_check", "revanced_default_app_settings",
         prepend = true,
     )

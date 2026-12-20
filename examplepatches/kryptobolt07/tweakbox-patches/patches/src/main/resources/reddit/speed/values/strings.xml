@@ -11,6 +11,4 @@
     <string name="tweakbox_reddit_settings_speed_timeout">Sync timeout</string>
     <string name="tweakbox_reddit_settings_speed_default">Reddit default</string>
     <string name="tweakbox_reddit_settings_speed_seconds">%s seconds</string>
-    <string name="tweakbox_reddit_settings_speed_log">Log chat timings</string>
-    <string name="tweakbox_reddit_settings_speed_log_summary">Log timing, request status and counts on this device. Excludes names and chat content</string>
 </resources>

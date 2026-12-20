@@ -1,3 +1,31 @@
+# Stage 92 — tablet subtitle panel and playback overlay cleanup
+
+Requires Stage91. CC and player settings use the compact left anchored subtitle
+panel; actual native builders provide toggle, language, font size and From File
+action. Original sheet remains fallback and modern player preference still works.
+Seek HUD renders an animated chevron and signed requested interval; original
+seek animation callback and native seek timing are unchanged. Native episode
+open/close hooks hide only overlapping controls, restoring prior states on
+close/detach. No server, playback engine, download, image or theme table changes.
+APK anchors verified on original 5.3.3 and user's v1.54.0; Java syntax and
+visual accumulation tests passed. Full Gradle and Android device verification
+required. Test Arabic/English, theme accents, toggle/language/font size/file,
+episode list opening/closing, skip intro restoration, 3/5/10s and reduced motion.
+
+# Stage 91 — player seek choices follow Stage90 settings
+
+Requires Stage90. Audit of user's v1.54.0 APK shows jb.Z patched correctly but
+ld3.invoke still builds the eight original seek rows. Stage91 guards exact
+5.3.3 list builder and row flag, uses saved choices through player's own
+context, retains active value until changed, invokes the original native
+ed3.e row creator and callback. Native and modern menus now share choices.
+Selected row marked via q10.n; native seeking uses same getter. Locale fixes
+for menu/shortcut/HUD; remove stale player menu keepalive when detached.
+Test 3/5/10 in both menus and select 3, measure ±3 s; verify selection after
+reopen, reset/restore, native fallback by disabling modern menu, language,
+12 choices scrolling. No server changes. JVM tests and APK structural checks
+passed; CI/device build not performed locally.
+
 # Stage 90 — settings icons and custom seek intervals
 
 Requires Stage89. Settings categories and chevrons share AccountLayout69
@@ -1065,3 +1093,9 @@ localplayr zip (and, if he has them, the WekDrama and Cinemana-website screensho
 Read the latest "After Stage 34" entry in STATUS.md for the user's reported initial layout jump, collapsed/expandable
 two-line story design and the agreed future Cloudflare Workers + KV shared TMDb cache. External caching is on hold until
 the user approves after the UI fixes. The original Cinemana app cache must remain untouched.
+
+## Stage 106 — Astra toolbar correction
+The Stage 105 screenshot showed Astra text/accent working, but the owner wants
+the top bar corners and side alignment to match the account profile card.
+See [ASTRA_TOOLBAR_STAGE106.md](ASTRA_TOOLBAR_STAGE106.md). Only the existing
+branded toolbar's presentation changes; no new patch or navigation logic.

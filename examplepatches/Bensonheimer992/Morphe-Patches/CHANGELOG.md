@@ -1,3 +1,21 @@
+## [1.4.2](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.4.1...v1.4.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* School Planner 9.1.0 – WebDAV-Eingabefelder bei geöffneter Tastatur sichtbar halten ([103a389](https://github.com/Bensonheimer992/Morphe-Patches/commit/103a3891bc16cf4d71551042b75ef7ea612de172))
+
+## [1.4.1](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.4.0...v1.4.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* School Planner 9.1.0 – lokale und WebDAV-Sicherungen in die originale Oberfläche integrieren ([890443f](https://github.com/Bensonheimer992/Morphe-Patches/commit/890443f1bafbd42fc320539aa588456517ababbb))
+
+## [1.4.0](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.3.1...v1.4.0) (2026-12-19)
+
+### ✨ New Features
+
+* School Planner 9.1.0 – lokale Sicherungen und manuelle WebDAV-Übertragung ([96d4fee](https://github.com/Bensonheimer992/Morphe-Patches/commit/96d4fee29ef654a81f62f9655f2dedded6b54216))
+
 ## [1.3.1](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.3.0...v1.3.1) (2026-12-18)
 
 ### 🐛 Bug Fixes

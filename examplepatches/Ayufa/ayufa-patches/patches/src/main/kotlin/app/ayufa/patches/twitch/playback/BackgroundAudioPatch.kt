@@ -24,6 +24,7 @@ val backgroundAudioPatch = bytecodePatch(
     description = "Changes the default background audio playback mode when leaving a stream (Always, Headphones/Speaker, or Never).",
     default = true,
 ) {
+    category("Twitch")
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
 

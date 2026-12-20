@@ -13,7 +13,7 @@ final class Restart88 {
         Option.ANIMATION,Option.FLOATING_NAV,Option.SHOW_QUALITY,
         Option.SHOW_SUBTITLES,Option.SHOW_SPEED,Option.SHOW_LOCK,Option.MODERN_PLAYER,
         Option.MODERN_QUALITY,Option.LOGO_LANGUAGE,Option.SHOW_BACKDROP,Option.SHOW_LOGO,
-        Option.SHOW_STILLS,Option.HOME_CONTINUE
+        Option.SHOW_STILLS,Option.HOME_CONTINUE,Option.CONTINUE_SIZE
     };
     private static EnumMap<Option,Integer> initial;
     private static boolean offered,partiallyApplied;

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavin33, 2026-12-04.
+ * Modified by lavin33, 2026-12-19.
  */
 
 package app.morphe.extension.youtube.patches.feed;
@@ -37,6 +38,10 @@ public final class ChannelHeaderLayoutPatch {
     private static final int PART_COMMAND = 5;
     private static final int PART_LEADING_ICON = 6;
     private static final int TEXT_CONTENT = 1;
+    private static final int TEXT_ATTACHMENT_RUN = 8;
+    private static final int ATTACHMENT_START_INDEX = 1;
+    /** Placeholder character that marks an inline image in text. */
+    private static final char OBJECT_REPLACEMENT = '\uFFFC';
     private static final int TEXT_COMMAND_RUN = 5;
 
     private ChannelHeaderLayoutPatch() {
@@ -44,10 +49,10 @@ public final class ChannelHeaderLayoutPatch {
 
     /** Injection point: rewrites the native header before its Elements template is evaluated. */
     public static byte[] onElementLoaded(byte[] bytes) {
-        return rewrite(bytes, Settings.CLASSIC_CHANNEL_HEADER.get());
+        return rewrite(bytes, Settings.CLASSIC_CHANNEL_HEADER.get(), ChannelCountLabels.appPatterns());
     }
 
-    static byte[] rewrite(byte[] bytes, boolean enabled) {
+    static byte[] rewrite(byte[] bytes, boolean enabled, ChannelCountLabels.Patterns labels) {
         if (!enabled || !HEADER_MARKER.check(bytes).isFiltered()) {
             return bytes;
         }
@@ -70,7 +75,7 @@ public final class ChannelHeaderLayoutPatch {
         }
 
         try {
-            if (!moveCountsToSecondRow(metadata)) {
+            if (!moveCountsToSecondRow(metadata, labels)) {
                 return bytes;
             }
 
@@ -89,8 +94,9 @@ public final class ChannelHeaderLayoutPatch {
         }
     }
 
-    private static boolean moveCountsToSecondRow(ProtoNode metadata) throws IOException {
-        ProtoNode row = singleRow(metadata.children);
+    private static boolean moveCountsToSecondRow(ProtoNode metadata, ChannelCountLabels.Patterns labels)
+            throws IOException {
+        ProtoNode row = singleField(metadata.children, METADATA_ROW);
         if (row == null || row.children == null) {
             return false;
         }
@@ -123,10 +129,13 @@ public final class ChannelHeaderLayoutPatch {
             return false;
         }
 
-        // Reuse YouTube's complete localized count label without splitting digits, abbreviations or plurals.
+        // Show YouTube's own compact counts ("7.19K", "539") with the app's localized labels. If the counts
+        // cannot be told apart or the app has no label for them, reuse the complete localized count label.
         // Keep the original handle row and its copy-handle command intact. Only the new count row is plain text.
+        String compactLine = compactCountLine(countText, labels);
+        String displayText = compactLine != null ? compactLine : countLabel;
         byte[] countPart = ProtoNode.encode(out -> {
-            out.writeByteArray(PART_TEXT, ProtoNode.encodeString(TEXT_CONTENT, countLabel));
+            out.writeByteArray(PART_TEXT, ProtoNode.encodeString(TEXT_CONTENT, displayText));
             out.writeString(PART_ACCESSIBILITY_LABEL, countLabel);
         });
         byte[] countRow = ProtoNode.encodeMessage(METADATA_PART, countPart);
@@ -142,18 +151,50 @@ public final class ChannelHeaderLayoutPatch {
         return true;
     }
 
+    /**
+     * The stock count text is the subscriber count and the video count, split by one inline image.
+     *
+     * @return "7.19K subscribers • 539 videos", or null if the text is not in that form.
+     */
     @Nullable
-    private static ProtoNode singleRow(List<ProtoNode> metadata) {
-        ProtoNode row = null;
-        for (ProtoNode field : metadata) {
-            if (field.getFieldNumber() == METADATA_ROW) {
-                if (row != null) {
+    private static String compactCountLine(List<ProtoNode> countText, ChannelCountLabels.Patterns labels) {
+        String text = text(countText, TEXT_CONTENT);
+        ProtoNode attachment = singleField(countText, TEXT_ATTACHMENT_RUN);
+        if (text == null || attachment == null || attachment.children == null) {
+            return null;
+        }
+
+        ProtoNode startIndex = ProtoNode.field(attachment.children, ATTACHMENT_START_INDEX);
+        Long split = startIndex == null ? null : startIndex.getVarint();
+        if (split == null || split <= 0 || split >= text.length()) {
+            return null;
+        }
+
+        String subscribers = stripCountText(text.substring(0, split.intValue()));
+        String videos = stripCountText(text.substring(split.intValue()));
+        if (subscribers.isEmpty() || videos.isEmpty()) {
+            return null;
+        }
+
+        return ChannelCountLabels.join(labels, subscribers, videos);
+    }
+
+    private static String stripCountText(String text) {
+        return text.replace(String.valueOf(OBJECT_REPLACEMENT), "").trim();
+    }
+
+    @Nullable
+    private static ProtoNode singleField(List<ProtoNode> fields, int number) {
+        ProtoNode single = null;
+        for (ProtoNode field : fields) {
+            if (field.getFieldNumber() == number) {
+                if (single != null) {
                     return null;
                 }
-                row = field;
+                single = field;
             }
         }
-        return row;
+        return single;
     }
 
     @Nullable

@@ -51,6 +51,16 @@
     <string name="morphe_glass_menus_video_rate_entry_2">Smooth (default)</string>
     <string name="morphe_glass_menus_video_rate_entry_3">Battery saver (every few seconds)</string>
     <string name="morphe_glass_menus_video_rate_entry_4">Static (once, when the menu opens)</string>
+    <string name="revanced_custom_font_failed_to_load">The custom font could not be loaded, so the app font is used</string>
+    <string name="revanced_custom_font_file_invalid">The selected file is not a TTF or OTF font that can be used</string>
+    <string name="revanced_custom_font_file_summary">Select a TTF or OTF font file from device storage</string>
+    <string name="revanced_custom_font_file_title">Font file</string>
+    <string name="revanced_custom_font_reset_summary">Shows the YouTube font again and removes the stored font file</string>
+    <string name="revanced_custom_font_reset_title">Reset font</string>
+    <string name="revanced_font_source_entry_custom">Custom font file</string>
+    <string name="revanced_font_source_entry_default">YouTube font</string>
+    <string name="revanced_font_source_entry_system">Device font</string>
+    <string name="revanced_font_source_title">Font</string>
     <string name="revanced_patches_update_notice_title">Patches update notice</string>
     <string name="revanced_patches_update_check_title">Check now</string>
     <string name="revanced_patches_update_check_summary">Check for newer patches now, including skipped versions. When notices are off, use the installed patches channel.</string>
@@ -209,6 +219,9 @@ Tap the continue button and allow optimization changes"</string>
     <string name="gms_core_settings_summary">To receive notifications in RVX, enable Cloud Messaging</string>
     <string name="gms_core_settings_title">Open GmsCore settings</string>
     <string name="gms_core_toast_not_installed_message">GmsCore is not installed. Install it</string>
+    <string name="morphe_gms_core_remote_auth_not_available">Requires updating to the latest MicroG-RE</string>
+    <string name="morphe_gms_core_remote_auth_summary">Allows signing in to other Google apps, such as Android VR, with the account that is signed in to GmsCore</string>
+    <string name="morphe_gms_core_remote_auth_title">Sign in to Google apps</string>
     <string name="morphe_ads_channel_whitelist_title">Channel ad whitelist</string>
     <string name="morphe_aislist_submit_already_blocklisted">This channel is already on the AiSList blocklist</string>
     <string name="morphe_aislist_submit_already_warnlisted">This channel is already on the AiSList warnlist</string>
@@ -884,6 +897,10 @@ Not used while Unlock queue or Premium-style queue is on"</string>
     <string name="morphe_enable_shorts_incognito_scrolling_summary">Shows more Shorts while incognito without
         using your watch history. Shorts ads may still appear even with Hide video ads on</string>
     <string name="morphe_enable_shorts_incognito_scrolling_title">Enable scrolling in incognito</string>
+    <string name="morphe_settings_new_indicator_clear_dialog_message">The dot is removed from all new settings and options. Settings added by future updates are still highlighted.</string>
+    <string name="morphe_settings_new_indicator_clear_dialog_title">Mark all settings as seen?</string>
+    <string name="morphe_settings_new_indicator_clear_summary">Remove the dot from all new settings and options</string>
+    <string name="morphe_settings_new_indicator_clear_title">Mark all settings as seen</string>
     <string name="morphe_settings_new_indicator_days_summary">Maximum number of days new settings and options are highlighted. Dots fade after viewing</string>
     <string name="morphe_settings_new_indicator_days_title">Highlight new settings</string>
     <string name="morphe_shorts_download_flyout_title">Download</string>
@@ -946,6 +963,9 @@ Install it to fix video playback</string>
     <string name="morphe_spoof_video_streams_screen_title">Spoof video streams</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">Android VR requires a separate sign-in. Tap here to continue</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">To use this feature, change \'Default client\' to Android VR</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Controlled by GmsCore
+
+To use the device code sign in, turn off \'Sign in to Google apps\'"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Currently signed into Android VR</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_about_title">Android VR sign in</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_activation_code_dialog_message">"Activation code: %s
@@ -1420,6 +1440,8 @@ Settings → Autoplay / Playback → Autoplay next video"</string>
     <string name="revanced_disable_auto_switch_mix_playlists_summary_on">Auto switch mix playlists is disabled</string>
     <string name="revanced_disable_auto_switch_mix_playlists_title">Disable auto switch mix playlists</string>
     <string name="revanced_disable_auto_switch_mix_playlists_user_dialog_message">Enabling this feature will disable automatic switching to YouTube Mix when playing music while autoplay is turned on</string>
+    <string name="revanced_disable_avatar_zoom_transition_summary">Opens a channel from the avatar of a feed video without zooming the avatar into the channel page, and closes it without the reverse zoom. Other cards that zoom a picture into the page they open do the same</string>
+    <string name="revanced_disable_avatar_zoom_transition_title">Disable avatar zoom transition</string>
     <string name="revanced_disable_chapter_skip_double_tap_summary_off">Double tap can occasionally trigger a skip to the next / previous chapter</string>
     <string name="revanced_disable_chapter_skip_double_tap_summary_on">Double tap can never trigger a skip to the next / previous chapter</string>
     <string name="revanced_disable_chapter_skip_double_tap_title">Disable double tap chapter skip</string>
@@ -1680,9 +1702,6 @@ Limitations:
 • Colors may look wrong if the display cannot actually show HDR
 • Playback may fail if the decoder cannot handle HDR
 • HDR still depends on the spoof video streams client"</string>
-    <!-- modified by lavinhoque33, 2026-10-15: Force system font strings. -->
-    <string name="revanced_force_system_font_summary">Shows the app with the device font instead of YouTube Sans</string>
-    <string name="revanced_force_system_font_title">Force system font</string>
     <string name="revanced_fullscreen_ads_closed_toast">Fullscreen ads are closed</string>
     <string name="revanced_gemini_cancelled">Canceled</string>
     <string name="revanced_gemini_chat_input_hint">Ask about this video</string>
@@ -3790,6 +3809,11 @@ Tap it to download the Short with the downloader chosen in the download settings
 
 Tap it to change the video quality of the Short, the same as Quality in the Shorts menu"</string>
     <string name="revanced_shorts_quality_button_title">Quality button</string>
+    <string name="revanced_shorts_view_count_summary_off">View count is not shown in the Shorts buttons</string>
+    <string name="revanced_shorts_view_count_summary_on">"View count of the Short is shown above the Like button
+
+It is not shown for a Short that has none"</string>
+    <string name="revanced_shorts_view_count_title">Show view count</string>
     <string name="revanced_show_search_button_summary_off">Search button is not shown</string>
     <string name="revanced_show_search_button_title">Show Search</string>
     <string name="revanced_show_settings_button_summary_off">Settings button is not shown</string>

@@ -1,191 +1,61 @@
 package dev.jason.gboardpatches.extension.symbolfooter;
 
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
+import android.graphics.*;
 import android.util.Log;
-import android.view.View;
-import android.view.ViewGroup;
+import android.view.*;
 import android.view.animation.PathInterpolator;
 import android.widget.ImageView;
 
 public final class GboardSymbolFooterOrderDragOverlay {
     private static final String TAG = "GboardPatches";
-    private static final PathInterpolator EASE_OUT =
-            new PathInterpolator(0.22f, 1f, 0.36f, 1f);
+    private static final PathInterpolator EASE_OUT = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
+    private final ViewGroup host; private final ImageView overlayView; private final Bitmap bitmap;
+    private final float touchOffsetY; private final int height;
 
-    private final ViewGroup host;
-    private final ImageView overlayView;
-    private final Bitmap bitmap;
-    private final float touchOffsetY;
-    private final int height;
-
-    private GboardSymbolFooterOrderDragOverlay(ViewGroup host,
-            ImageView overlayView,
-            Bitmap bitmap,
-            float touchOffsetY,
-            int height) {
-        this.host = host;
-        this.overlayView = overlayView;
-        this.bitmap = bitmap;
-        this.touchOffsetY = touchOffsetY;
-        this.height = height;
+    private GboardSymbolFooterOrderDragOverlay(ViewGroup h, ImageView iv, Bitmap b, float o, int ht) {
+        host = h; overlayView = iv; bitmap = b; touchOffsetY = o; height = ht;
     }
 
     public static GboardSymbolFooterOrderDragOverlay attach(ViewGroup host, View source, float rawY) {
         try {
-            if (host == null || source == null || source.getWidth() <= 0 || source.getHeight() <= 0) {
-                return null;
-            }
-            Bitmap bitmap = Bitmap.createBitmap(
-                    source.getWidth(),
-                    source.getHeight(),
-                    Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(bitmap);
-            source.draw(canvas);
-
-            ImageView overlayView = new ImageView(source.getContext());
-            overlayView.setImageBitmap(bitmap);
-            overlayView.setScaleType(ImageView.ScaleType.FIT_XY);
-            overlayView.measure(
-                    View.MeasureSpec.makeMeasureSpec(source.getWidth(), View.MeasureSpec.EXACTLY),
+            if (host == null || source == null || source.getWidth() <= 0 || source.getHeight() <= 0) return null;
+            Bitmap bitmap = Bitmap.createBitmap(source.getWidth(), source.getHeight(), Bitmap.Config.ARGB_8888);
+            source.draw(new Canvas(bitmap));
+            ImageView iv = new ImageView(source.getContext()); iv.setImageBitmap(bitmap); iv.setScaleType(ImageView.ScaleType.FIT_XY);
+            iv.measure(View.MeasureSpec.makeMeasureSpec(source.getWidth(), View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(source.getHeight(), View.MeasureSpec.EXACTLY));
-            overlayView.layout(0, 0, source.getWidth(), source.getHeight());
-            overlayView.setX(resolveLeftInHost(host, source));
-            overlayView.setY(resolveTopInHost(host, source));
-            overlayView.setScaleX(1.02f);
-            overlayView.setScaleY(1.02f);
-            overlayView.setAlpha(0.98f);
-            host.getOverlay().add(overlayView);
-
-            return new GboardSymbolFooterOrderDragOverlay(
-                    host,
-                    overlayView,
-                    bitmap,
-                    rawY - resolveSourceTopOnScreen(source),
-                    source.getHeight());
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to attach expression footer drag overlay", throwable);
-            return null;
-        }
+            iv.layout(0, 0, source.getWidth(), source.getHeight());
+            int[] hostLoc = screenLoc(host), srcLoc = screenLoc(source);
+            iv.setX(srcLoc[0] - hostLoc[0]); iv.setY(srcLoc[1] - hostLoc[1]);
+            iv.setScaleX(1.02f); iv.setScaleY(1.02f); iv.setAlpha(0.98f);
+            host.getOverlay().add(iv);
+            return new GboardSymbolFooterOrderDragOverlay(host, iv, bitmap, rawY - srcLoc[1], source.getHeight());
+        } catch (Throwable t) { Log.w(TAG, "Failed to attach expression footer drag overlay", t); return null; }
     }
 
     public void updateRawY(float rawY) {
-        try {
-            if (overlayView == null) {
-                return;
-            }
-            overlayView.setY(rawY - resolveHostTopOnScreen(host) - touchOffsetY);
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to update expression footer drag overlay", throwable);
-        }
+        try { if (overlayView != null) overlayView.setY(rawY - screenLoc(host)[1] - touchOffsetY); }
+        catch (Throwable t) { Log.w(TAG, "Failed to update expression footer drag overlay", t); }
     }
-
-    public float topInHost() {
-        return overlayView != null ? overlayView.getY() : 0f;
-    }
-
-    public float bottomInHost() {
-        return topInHost() + height;
-    }
+    public float topInHost() { return overlayView != null ? overlayView.getY() : 0f; }
+    public float bottomInHost() { return topInHost() + height; }
 
     public void animateTo(View targetView, Runnable endAction) {
         try {
-            if (overlayView == null || targetView == null) {
-                remove();
-                if (endAction != null) {
-                    endAction.run();
-                }
-                return;
-            }
-            float targetY = resolveTopInHost(host, targetView) + targetView.getTranslationY();
-            overlayView.animate()
-                    .y(targetY)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .alpha(1f)
-                    .setDuration(resolveSnapDuration(targetY))
-                    .setInterpolator(EASE_OUT)
-                    .withEndAction(new EndAction(removeAction(endAction)))
-                    .start();
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to animate expression footer drag overlay", throwable);
-            remove();
-            if (endAction != null) {
-                endAction.run();
-            }
-        }
+            if (overlayView == null || targetView == null) { remove(); if (endAction != null) endAction.run(); return; }
+            float targetY = (screenLoc(targetView)[1] - screenLoc(host)[1]) + targetView.getTranslationY();
+            long duration = Math.max(180L, Math.min(360L, 190L + Math.round(Math.abs(targetY - overlayView.getY()) * 0.35f)));
+            overlayView.animate().y(targetY).scaleX(1f).scaleY(1f).alpha(1f).setDuration(duration).setInterpolator(EASE_OUT)
+                    .withEndAction(() -> { remove(); if (endAction != null) endAction.run(); }).start();
+        } catch (Throwable t) { Log.w(TAG, "Failed to animate expression footer drag overlay", t); remove(); if (endAction != null) endAction.run(); }
     }
 
     public void remove() {
         try {
-            if (host != null && overlayView != null) {
-                host.getOverlay().remove(overlayView);
-                overlayView.setImageBitmap(null);
-            }
-            if (bitmap != null && !bitmap.isRecycled()) {
-                bitmap.recycle();
-            }
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to remove expression footer drag overlay", throwable);
-        }
+            if (host != null && overlayView != null) { host.getOverlay().remove(overlayView); overlayView.setImageBitmap(null); }
+            if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
+        } catch (Throwable t) { Log.w(TAG, "Failed to remove expression footer drag overlay", t); }
     }
 
-    private Runnable removeAction(final Runnable endAction) {
-        return new Runnable() {
-            @Override
-            public void run() {
-                remove();
-                if (endAction != null) {
-                    endAction.run();
-                }
-            }
-        };
-    }
-
-    private long resolveSnapDuration(float targetY) {
-        if (overlayView == null) {
-            return 220L;
-        }
-        float distance = Math.abs(targetY - overlayView.getY());
-        return Math.max(180L, Math.min(360L, 190L + Math.round(distance * 0.35f)));
-    }
-
-    private static float resolveLeftInHost(ViewGroup host, View source) {
-        int[] hostLocation = new int[2];
-        int[] sourceLocation = new int[2];
-        host.getLocationOnScreen(hostLocation);
-        source.getLocationOnScreen(sourceLocation);
-        return sourceLocation[0] - hostLocation[0];
-    }
-
-    private static float resolveTopInHost(ViewGroup host, View source) {
-        return resolveSourceTopOnScreen(source) - resolveHostTopOnScreen(host);
-    }
-
-    private static float resolveHostTopOnScreen(View host) {
-        int[] hostLocation = new int[2];
-        host.getLocationOnScreen(hostLocation);
-        return hostLocation[1];
-    }
-
-    private static float resolveSourceTopOnScreen(View source) {
-        int[] sourceLocation = new int[2];
-        source.getLocationOnScreen(sourceLocation);
-        return sourceLocation[1];
-    }
-
-    private static final class EndAction implements Runnable {
-        private final Runnable delegate;
-
-        EndAction(Runnable delegate) {
-            this.delegate = delegate;
-        }
-
-        @Override
-        public void run() {
-            if (delegate != null) {
-                delegate.run();
-            }
-        }
-    }
+    private static int[] screenLoc(View view) { int[] loc = new int[2]; view.getLocationOnScreen(loc); return loc; }
 }

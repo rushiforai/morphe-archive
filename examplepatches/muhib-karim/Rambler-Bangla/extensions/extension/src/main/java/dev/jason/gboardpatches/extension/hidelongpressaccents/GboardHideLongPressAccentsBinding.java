@@ -1,581 +1,247 @@
 package dev.jason.gboardpatches.extension.hidelongpressaccents;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.lang.reflect.*;
+import java.util.*;
 
-/**
- * Shape-based reflection adapter that filters accented Latin variants out of a soft key's
- * {@code LONG_PRESS} action without hardcoding any obfuscated class, field, or method name.
- *
- * <p>Every member is resolved structurally from {@code SoftKeyDef} and {@code ActionDef} and
- * verified with distinct probe instances. Any ambiguity or shape drift throws during resolution,
- * allowing the runtime to fail closed and leave stock keyboard behavior intact.
- */
 public final class GboardHideLongPressAccentsBinding {
-    private static final String ACTION_DEF_CLASS =
-            "com.google.android.libraries.inputmethod.metadata.ActionDef";
+    private static final String ACTION_DEF_CLASS = "com.google.android.libraries.inputmethod.metadata.ActionDef";
+    private static final int SOFT_KEY_PARAM_COUNT = 10, SOFT_KEY_ACTIONS_PARAM_INDEX = 3;
+    private static final int ACTION_PARAM_COUNT = 14, ACTION_TYPE_IDX = 0, ACTION_KEY_DATAS_IDX = 1, ACTION_POPUP_LABELS_IDX = 11, ACTION_POPUP_ICONS_IDX = 12;
+    private static final int[] ACTION_BOOLEAN_INDICES = {2, 3, 5, 6, 7, 13};
 
-    private static final int SOFT_KEY_PARAM_COUNT = 10;
-    private static final int SOFT_KEY_ACTIONS_PARAM_INDEX = 3;
-
-    private static final int ACTION_PARAM_COUNT = 14;
-    private static final int ACTION_TYPE_PARAM_INDEX = 0;
-    private static final int ACTION_KEY_DATAS_PARAM_INDEX = 1;
-    private static final int ACTION_POPUP_LABELS_PARAM_INDEX = 11;
-    private static final int ACTION_POPUP_ICONS_PARAM_INDEX = 12;
-    private static final int[] ACTION_BOOLEAN_PARAM_INDICES = {2, 3, 5, 6, 7, 13};
-
-    private final Class<?> softKeyDefClass;
-    private final Class<?> actionDefClass;
-    private final Constructor<?> softKeyConstructor;
-    private final Field[] softKeyFields;
-    private final Field softKeyActionDefsField;
-
-    private final Constructor<?> actionConstructor;
-    private final Field[] actionFields;
-    private final Field actionTypeField;
-    private final Field actionKeyDatasField;
-    private final Field actionPopupLabelsField;
-    private final Field actionPopupIconsField;
-
+    private final Class<?> softKeyDefClass, actionDefClass;
+    private final Constructor<?> softKeyConstructor, actionConstructor;
+    private final Field[] softKeyFields, actionFields;
+    private final Field softKeyActionDefsField, actionTypeField, actionKeyDatasField, actionPopupLabelsField, actionPopupIconsField, entryPayloadField;
     private final Method immutableListCopyOf;
-    private final Field entryPayloadField;
-    private final Object pressActionType;
-    private final Object longPressActionType;
+    private final Object pressActionType, longPressActionType;
 
-    private GboardHideLongPressAccentsBinding(Class<?> softKeyDefClass)
-            throws ReflectiveOperationException {
+    private GboardHideLongPressAccentsBinding(Class<?> softKeyDefClass) throws ReflectiveOperationException {
         this.softKeyDefClass = softKeyDefClass;
-        this.softKeyConstructor = resolveSoftKeyConstructor(softKeyDefClass);
-        Class<?>[] softKeyParamTypes = softKeyConstructor.getParameterTypes();
-        Class<?> composeType = softKeyParamTypes[0];
-        Class<?> immutableListType = softKeyParamTypes[SOFT_KEY_ACTIONS_PARAM_INDEX];
-        this.immutableListCopyOf = resolveImmutableListCopyOf(immutableListType);
-
-        this.softKeyFields = resolveSoftKeyFields(
-                softKeyDefClass, softKeyConstructor, composeType);
-        this.softKeyActionDefsField = softKeyFields[SOFT_KEY_ACTIONS_PARAM_INDEX];
-
-        this.actionDefClass = resolveActionDefClass(softKeyDefClass, immutableListType);
-        this.actionConstructor = resolveActionConstructor(actionDefClass, immutableListType);
-        Class<?> actionTypeClass = actionConstructor.getParameterTypes()[ACTION_TYPE_PARAM_INDEX];
-        this.pressActionType = enumValue(actionTypeClass, "PRESS");
-        this.longPressActionType = enumValue(actionTypeClass, "LONG_PRESS");
-
-        this.actionFields = resolveActionFields(
-                actionDefClass, actionConstructor, longPressActionType);
-        this.actionTypeField = actionFields[ACTION_TYPE_PARAM_INDEX];
-        this.actionKeyDatasField = actionFields[ACTION_KEY_DATAS_PARAM_INDEX];
-        this.actionPopupLabelsField = actionFields[ACTION_POPUP_LABELS_PARAM_INDEX];
-        this.actionPopupIconsField = actionFields[ACTION_POPUP_ICONS_PARAM_INDEX];
-
-        Class<?> entryType = resolveEntryType(actionDefClass);
-        this.entryPayloadField = uniqueInstanceField(
-                entryType, "entry payload", field -> field.getType() == Object.class);
+        softKeyConstructor = resolveSoftKeyConstructor(softKeyDefClass);
+        Class<?>[] skParams = softKeyConstructor.getParameterTypes();
+        Class<?> composeType = skParams[0], listType = skParams[SOFT_KEY_ACTIONS_PARAM_INDEX];
+        immutableListCopyOf = resolveImmutableListCopyOf(listType);
+        softKeyFields = resolveSoftKeyFields(softKeyDefClass, softKeyConstructor, composeType);
+        softKeyActionDefsField = softKeyFields[SOFT_KEY_ACTIONS_PARAM_INDEX];
+        actionDefClass = resolveActionDefClass(softKeyDefClass, listType);
+        actionConstructor = findActionConstructorOrNull(actionDefClass, listType);
+        if (actionConstructor == null) throw new NoSuchMethodException("ActionDef primary constructor missing in " + actionDefClass.getName());
+        actionConstructor.setAccessible(true);
+        Class<?> actionTypeClass = actionConstructor.getParameterTypes()[ACTION_TYPE_IDX];
+        pressActionType = enumValue(actionTypeClass, "PRESS"); longPressActionType = enumValue(actionTypeClass, "LONG_PRESS");
+        actionFields = resolveActionFields(actionDefClass, actionConstructor, longPressActionType);
+        actionTypeField = actionFields[ACTION_TYPE_IDX]; actionKeyDatasField = actionFields[ACTION_KEY_DATAS_IDX];
+        actionPopupLabelsField = actionFields[ACTION_POPUP_LABELS_IDX]; actionPopupIconsField = actionFields[ACTION_POPUP_ICONS_IDX];
+        entryPayloadField = uniqueField(resolveEntryType(actionDefClass), "entry payload", false, f -> f.getType() == Object.class);
     }
 
-    public static GboardHideLongPressAccentsBinding resolve(Class<?> softKeyDefClass)
-            throws ReflectiveOperationException {
-        return new GboardHideLongPressAccentsBinding(softKeyDefClass);
-    }
+    public static GboardHideLongPressAccentsBinding resolve(Class<?> cls) throws ReflectiveOperationException { return new GboardHideLongPressAccentsBinding(cls); }
+    public Class<?> softKeyDefClass() { return softKeyDefClass; }
+    public Object filterAccents(Object metadata) throws ReflectiveOperationException { return filterAccents(metadata, Collections.emptySet()); }
 
-    public Class<?> softKeyDefClass() {
-        return softKeyDefClass;
-    }
-
-    /**
-     * Returns a new {@code SoftKeyDef} with accented Latin variants removed from its
-     * {@code LONG_PRESS} action, or the original {@code metadata} instance when nothing changes.
-     */
-    public Object filterAccents(Object metadata) throws ReflectiveOperationException {
-        return filterAccents(metadata, Collections.emptySet());
-    }
-
-    /**
-     * Returns a new {@code SoftKeyDef} with accented Latin variants not present in {@code keptKeys}
-     * removed from its {@code LONG_PRESS} action, or the original {@code metadata} instance when
-     * nothing changes.
-     */
-    public Object filterAccents(Object metadata, Set<String> keptKeys)
-            throws ReflectiveOperationException {
-        if (metadata == null || !softKeyDefClass.isInstance(metadata)) {
-            return metadata;
+    public Object filterAccents(Object metadata, Set<String> keptKeys) throws ReflectiveOperationException {
+        if (metadata == null || !softKeyDefClass.isInstance(metadata)) return metadata;
+        if (!(softKeyActionDefsField.get(metadata) instanceof List<?> actions) || actions.isEmpty()) return metadata;
+        Object pressAction = null, longPressAction = null; int longPressIndex = -1;
+        for (int i = 0; i < actions.size(); i++) {
+            Object a = actions.get(i); if (a == null || !actionDefClass.isInstance(a)) continue;
+            Object t = actionTypeField.get(a);
+            if (t == pressActionType && pressAction == null) pressAction = a;
+            else if (t == longPressActionType && longPressAction == null) { longPressAction = a; longPressIndex = i; }
         }
-        Object rawActions = softKeyActionDefsField.get(metadata);
-        if (!(rawActions instanceof List<?> actions) || actions.isEmpty()) {
-            return metadata;
-        }
-
-        Object pressAction = null;
-        Object longPressAction = null;
-        int longPressIndex = -1;
-        for (int index = 0; index < actions.size(); index++) {
-            Object action = actions.get(index);
-            if (action == null || !actionDefClass.isInstance(action)) {
-                continue;
-            }
-            Object type = actionTypeField.get(action);
-            if (type == pressActionType && pressAction == null) {
-                pressAction = action;
-            } else if (type == longPressActionType && longPressAction == null) {
-                longPressAction = action;
-                longPressIndex = index;
-            }
-        }
-        if (pressAction == null || longPressAction == null || longPressIndex < 0) {
-            return metadata;
-        }
-
-        Object pressPayload = extractFirstPayload(pressAction);
-        if (!GboardHideLongPressAccentsPolicy.isLatinLetterKey(pressPayload)) {
-            return metadata;
-        }
-
-        Object rawEntries = actionKeyDatasField.get(longPressAction);
-        if (!(rawEntries instanceof List<?> entries) || entries.isEmpty()) {
-            return metadata;
-        }
+        if (pressAction == null || longPressAction == null) return metadata;
+        if (!(actionKeyDatasField.get(pressAction) instanceof List<?> pressEntries) || pressEntries.isEmpty()) return metadata;
+        Object firstEntry = pressEntries.get(0);
+        if (!GboardHideLongPressAccentsPolicy.isLatinLetterKey(firstEntry == null ? null : entryPayloadField.get(firstEntry))) return metadata;
+        if (!(actionKeyDatasField.get(longPressAction) instanceof List<?> entries) || entries.isEmpty()) return metadata;
 
         List<Integer> keptIndices = new ArrayList<>(entries.size());
-        for (int index = 0; index < entries.size(); index++) {
-            Object entry = entries.get(index);
-            Object payload = entry == null ? null : entryPayloadField.get(entry);
-            if (!GboardHideLongPressAccentsPolicy.shouldHideVariant(payload, keptKeys)) {
-                keptIndices.add(index);
-            }
+        for (int i = 0; i < entries.size(); i++) {
+            Object entry = entries.get(i);
+            if (!GboardHideLongPressAccentsPolicy.shouldHideVariant(entry == null ? null : entryPayloadField.get(entry), keptKeys)) keptIndices.add(i);
         }
-        if (keptIndices.size() == entries.size()) {
-            return metadata;
-        }
-
+        if (keptIndices.size() == entries.size()) return metadata;
         List<Object> rebuiltActions = new ArrayList<>(actions.size());
-        for (int index = 0; index < actions.size(); index++) {
-            if (index != longPressIndex) {
-                rebuiltActions.add(actions.get(index));
-            } else if (!keptIndices.isEmpty()) {
-                rebuiltActions.add(rebuildFilteredAction(longPressAction, entries, keptIndices));
-            }
+        for (int i = 0; i < actions.size(); i++) {
+            if (i != longPressIndex) rebuiltActions.add(actions.get(i));
+            else if (!keptIndices.isEmpty()) rebuiltActions.add(rebuildFilteredAction(longPressAction, entries, keptIndices));
         }
-
-        Object[] softKeyArgs = new Object[SOFT_KEY_PARAM_COUNT];
-        for (int index = 0; index < SOFT_KEY_PARAM_COUNT; index++) {
-            softKeyArgs[index] = index == SOFT_KEY_ACTIONS_PARAM_INDEX
-                    ? toImmutableList(rebuiltActions)
-                    : softKeyFields[index].get(metadata);
-        }
-        Object rebuilt = softKeyConstructor.newInstance(softKeyArgs);
+        Object[] args = new Object[SOFT_KEY_PARAM_COUNT];
+        for (int i = 0; i < SOFT_KEY_PARAM_COUNT; i++) args[i] = i == SOFT_KEY_ACTIONS_PARAM_INDEX ? toImmutableList(rebuiltActions) : softKeyFields[i].get(metadata);
+        Object rebuilt = softKeyConstructor.newInstance(args);
         return softKeyDefClass.isInstance(rebuilt) ? rebuilt : metadata;
     }
 
-    private Object extractFirstPayload(Object action) throws ReflectiveOperationException {
-        Object rawEntries = actionKeyDatasField.get(action);
-        if (!(rawEntries instanceof List<?> entries) || entries.isEmpty()) {
-            return null;
-        }
-        Object firstEntry = entries.get(0);
-        return firstEntry == null ? null : entryPayloadField.get(firstEntry);
-    }
-
-    private Object rebuildFilteredAction(Object originalAction, List<?> originalEntries,
-            List<Integer> keptIndices) throws ReflectiveOperationException {
+    private Object rebuildFilteredAction(Object originalAction, List<?> originalEntries, List<Integer> keptIndices) throws ReflectiveOperationException {
         int keptCount = keptIndices.size();
         List<Object> keptEntries = new ArrayList<>(keptCount);
-        for (int index : keptIndices) {
-            keptEntries.add(originalEntries.get(index));
-        }
-
-        Object rawLabels = actionPopupLabelsField.get(originalAction);
-        List<?> originalLabels = rawLabels instanceof List<?> list ? list : Collections.emptyList();
-        Object rebuiltLabels;
-        if (originalLabels.isEmpty()) {
-            rebuiltLabels = rawLabels;
-        } else {
-            List<Object> keptLabels = new ArrayList<>(keptCount);
-            boolean singleSharedLabel = originalLabels.size() == 1 && originalEntries.size() > 1;
-            for (int index : keptIndices) {
-                if (singleSharedLabel) {
-                    keptLabels.add(originalLabels.get(0));
-                } else if (index < originalLabels.size()) {
-                    keptLabels.add(originalLabels.get(index));
-                } else {
-                    keptLabels.add("");
-                }
-            }
+        for (int idx : keptIndices) keptEntries.add(originalEntries.get(idx));
+        Object rawLabels = actionPopupLabelsField.get(originalAction), rebuiltLabels = rawLabels;
+        if (rawLabels instanceof List<?> origLabels && !origLabels.isEmpty()) {
+            List<Object> keptLabels = new ArrayList<>(keptCount); boolean shared = origLabels.size() == 1 && originalEntries.size() > 1;
+            for (int idx : keptIndices) keptLabels.add(shared ? origLabels.get(0) : (idx < origLabels.size() ? origLabels.get(idx) : ""));
             rebuiltLabels = toImmutableList(keptLabels);
         }
-
-        int[] originalIcons = (int[]) actionPopupIconsField.get(originalAction);
-        int[] rebuiltIcons = new int[keptCount];
-        if (originalIcons != null && originalIcons.length > 0) {
-            boolean singleSharedIcon = originalIcons.length == 1 && originalEntries.size() > 1;
+        int[] origIcons = (int[]) actionPopupIconsField.get(originalAction), rebuiltIcons = new int[keptCount];
+        if (origIcons != null && origIcons.length > 0) {
+            boolean shared = origIcons.length == 1 && originalEntries.size() > 1;
             for (int i = 0; i < keptCount; i++) {
-                int sourceIndex = keptIndices.get(i);
-                if (singleSharedIcon) {
-                    rebuiltIcons[i] = originalIcons[0];
-                } else if (sourceIndex < originalIcons.length) {
-                    rebuiltIcons[i] = originalIcons[sourceIndex];
-                }
+                int src = keptIndices.get(i);
+                if (shared) rebuiltIcons[i] = origIcons[0]; else if (src < origIcons.length) rebuiltIcons[i] = origIcons[src];
             }
         }
-
         Object[] args = new Object[ACTION_PARAM_COUNT];
-        for (int index = 0; index < ACTION_PARAM_COUNT; index++) {
-            if (index == ACTION_KEY_DATAS_PARAM_INDEX) {
-                args[index] = toImmutableList(keptEntries);
-            } else if (index == ACTION_POPUP_LABELS_PARAM_INDEX) {
-                args[index] = rebuiltLabels;
-            } else if (index == ACTION_POPUP_ICONS_PARAM_INDEX) {
-                args[index] = rebuiltIcons;
-            } else {
-                args[index] = actionFields[index].get(originalAction);
-            }
+        for (int i = 0; i < ACTION_PARAM_COUNT; i++) {
+            args[i] = i == ACTION_KEY_DATAS_IDX ? toImmutableList(keptEntries)
+                    : i == ACTION_POPUP_LABELS_IDX ? rebuiltLabels : i == ACTION_POPUP_ICONS_IDX ? rebuiltIcons : actionFields[i].get(originalAction);
         }
         return actionConstructor.newInstance(args);
     }
 
-    private Object toImmutableList(Collection<?> items) throws ReflectiveOperationException {
-        return immutableListCopyOf.invoke(null, items);
-    }
+    private Object toImmutableList(Collection<?> items) throws ReflectiveOperationException { return immutableListCopyOf.invoke(null, items); }
 
-    private static Constructor<?> resolveSoftKeyConstructor(Class<?> softKeyDefClass)
-            throws ReflectiveOperationException {
+    private static Constructor<?> resolveSoftKeyConstructor(Class<?> cls) throws ReflectiveOperationException {
         Constructor<?> found = null;
-        for (Constructor<?> candidate : softKeyDefClass.getDeclaredConstructors()) {
-            if (candidate.isSynthetic()) {
-                continue;
-            }
-            Class<?>[] p = candidate.getParameterTypes();
-            if (p.length == SOFT_KEY_PARAM_COUNT
-                    && !p[0].isPrimitive() && !p[0].isArray() && p[0] != String.class
-                    && p[1] == int.class && p[2] == int.class
-                    && List.class.isAssignableFrom(p[3])
-                    && p[4] == p[3]
-                    && p[5] == int[].class
-                    && p[6] == p[3]
-                    && p[7] == int[].class
-                    && p[8] == String.class
-                    && p[9] == String.class) {
-                if (found != null) {
-                    throw new NoSuchMethodException("Ambiguous SoftKeyDef primary constructor");
-                }
-                found = candidate;
+        for (Constructor<?> c : cls.getDeclaredConstructors()) {
+            if (c.isSynthetic()) continue; Class<?>[] p = c.getParameterTypes();
+            if (p.length == SOFT_KEY_PARAM_COUNT && !p[0].isPrimitive() && !p[0].isArray() && p[0] != String.class
+                    && p[1] == int.class && p[2] == int.class && List.class.isAssignableFrom(p[3])
+                    && p[4] == p[3] && p[5] == int[].class && p[6] == p[3] && p[7] == int[].class && p[8] == String.class && p[9] == String.class) {
+                if (found != null) throw new NoSuchMethodException("Ambiguous SoftKeyDef primary constructor"); found = c;
             }
         }
-        if (found == null) {
-            throw new NoSuchMethodException("SoftKeyDef primary constructor missing");
-        }
-        found.setAccessible(true);
-        return found;
+        if (found == null) throw new NoSuchMethodException("SoftKeyDef primary constructor missing");
+        found.setAccessible(true); return found;
     }
 
-    private static Method resolveImmutableListCopyOf(Class<?> listClass)
-            throws ReflectiveOperationException {
+    private static Method resolveImmutableListCopyOf(Class<?> listClass) throws ReflectiveOperationException {
         Method found = null;
-        for (Method method : listClass.getDeclaredMethods()) {
-            if (!Modifier.isStatic(method.getModifiers())
-                    || !Modifier.isPublic(method.getModifiers())
-                    || method.getReturnType() != listClass) {
-                continue;
-            }
-            Class<?>[] p = method.getParameterTypes();
-            if (p.length == 1 && p[0] == Collection.class) {
-                if (found != null) {
-                    throw new NoSuchMethodException("Ambiguous ImmutableList copyOf(Collection)");
-                }
-                found = method;
+        for (Method m : listClass.getDeclaredMethods()) {
+            if (Modifier.isStatic(m.getModifiers()) && Modifier.isPublic(m.getModifiers()) && m.getReturnType() == listClass
+                    && m.getParameterCount() == 1 && m.getParameterTypes()[0] == Collection.class) {
+                if (found != null) throw new NoSuchMethodException("Ambiguous ImmutableList copyOf(Collection)"); found = m;
             }
         }
-        if (found == null) {
-            throw new NoSuchMethodException("ImmutableList copyOf(Collection) missing in "
-                    + listClass.getName());
-        }
-        found.setAccessible(true);
-        return found;
+        if (found == null) throw new NoSuchMethodException("ImmutableList copyOf(Collection) missing in " + listClass.getName());
+        found.setAccessible(true); return found;
     }
 
-    private Field[] resolveSoftKeyFields(Class<?> softKeyDefClass,
-            Constructor<?> constructor, Class<?> composeType)
-            throws ReflectiveOperationException {
-        Field composeStatic = uniqueStaticField(
-                softKeyDefClass, "SoftKeyDef$Compose constant",
-                field -> field.getType() == composeType);
-        Object composeProbe = composeStatic.get(null);
-        if (composeProbe == null) {
-            throw new IllegalStateException("SoftKeyDef$Compose constant is null");
-        }
-        Object probeActions = toImmutableList(Collections.singletonList(new Object()));
-        Object probeLabels = toImmutableList(Collections.singletonList(new Object()));
-        int[] probeLabelLocs = new int[] {0x3311};
-        Object probeIcons = toImmutableList(Collections.singletonList(new Object()));
-        int[] probeIconLocs = new int[] {0x4422};
-        String probeM = new String("probe_m");
-        String probeN = new String("probe_n");
-        int probeKeyId = 0x1101;
-        int probeLayoutId = 0x2202;
-
-        Object probe = constructor.newInstance(
-                composeProbe, probeKeyId, probeLayoutId,
-                probeActions, probeLabels, probeLabelLocs,
-                probeIcons, probeIconLocs, probeM, probeN);
-
+    private Field[] resolveSoftKeyFields(Class<?> cls, Constructor<?> ctor, Class<?> composeType) throws ReflectiveOperationException {
+        Object composeProbe = uniqueField(cls, "SoftKeyDef$Compose constant", true, f -> f.getType() == composeType).get(null);
+        if (composeProbe == null) throw new IllegalStateException("SoftKeyDef$Compose constant is null");
+        Object[] args = {composeProbe, 0x1101, 0x2202, toImmutableList(Collections.singletonList(new Object())),
+                toImmutableList(Collections.singletonList(new Object())), new int[] {0x3311},
+                toImmutableList(Collections.singletonList(new Object())), new int[] {0x4422}, new String("probe_m"), new String("probe_n")};
+        Object probe = ctor.newInstance(args);
+        String[] roles = {"compose", "keyId", "layoutId", "actionDefs", "labels", "labelLocations", "icons", "iconLocations", "contentDescription", "additionalDescription"};
         Field[] mapped = new Field[SOFT_KEY_PARAM_COUNT];
-        mapped[0] = uniqueInstanceField(softKeyDefClass, "compose",
-                f -> f.getType() == composeType && f.get(probe) == composeProbe);
-        mapped[1] = uniqueInstanceField(softKeyDefClass, "keyId",
-                f -> f.getType() == int.class && f.getInt(probe) == probeKeyId);
-        mapped[2] = uniqueInstanceField(softKeyDefClass, "layoutId",
-                f -> f.getType() == int.class && f.getInt(probe) == probeLayoutId);
-        mapped[3] = uniqueInstanceField(softKeyDefClass, "actionDefs",
-                f -> f.get(probe) == probeActions);
-        mapped[4] = uniqueInstanceField(softKeyDefClass, "labels",
-                f -> f.get(probe) == probeLabels);
-        mapped[5] = uniqueInstanceField(softKeyDefClass, "labelLocations",
-                f -> f.get(probe) == probeLabelLocs);
-        mapped[6] = uniqueInstanceField(softKeyDefClass, "icons",
-                f -> f.get(probe) == probeIcons);
-        mapped[7] = uniqueInstanceField(softKeyDefClass, "iconLocations",
-                f -> f.get(probe) == probeIconLocs);
-        mapped[8] = uniqueInstanceField(softKeyDefClass, "contentDescription",
-                f -> f.get(probe) == probeM);
-        mapped[9] = uniqueInstanceField(softKeyDefClass, "additionalDescription",
-                f -> f.get(probe) == probeN);
-        requireAllDistinct(mapped, "SoftKeyDef");
-        return mapped;
+        for (int i = 0; i < SOFT_KEY_PARAM_COUNT; i++) {
+            final int idx = i; final boolean isInt = i == 1 || i == 2;
+            mapped[i] = uniqueField(cls, roles[i], false, f -> isInt ? f.getType() == int.class && f.getInt(probe) == (Integer) args[idx]
+                    : (idx != 0 || f.getType() == composeType) && f.get(probe) == args[idx]);
+        }
+        requireAllDistinct(mapped, "SoftKeyDef"); return mapped;
     }
 
-    private static Class<?> resolveActionDefClass(Class<?> softKeyDefClass,
-            Class<?> immutableListType) throws ReflectiveOperationException {
+    private static Class<?> resolveActionDefClass(Class<?> cls, Class<?> listType) throws ReflectiveOperationException {
         Class<?> discovered = null;
-        for (Method method : softKeyDefClass.getDeclaredMethods()) {
-            if (Modifier.isStatic(method.getModifiers())) {
-                continue;
-            }
-            Class<?> returnType = method.getReturnType();
-            if (returnType.isPrimitive() || returnType.isArray()
-                    || returnType == Object.class || returnType == String.class) {
-                continue;
-            }
-            if (findActionConstructorOrNull(returnType, immutableListType) != null) {
-                if (discovered != null && discovered != returnType) {
-                    throw new NoSuchMethodException("Ambiguous ActionDef type on "
-                            + softKeyDefClass.getName());
-                }
-                discovered = returnType;
+        for (Method m : cls.getDeclaredMethods()) {
+            if (Modifier.isStatic(m.getModifiers())) continue; Class<?> r = m.getReturnType();
+            if (r.isPrimitive() || r.isArray() || r == Object.class || r == String.class) continue;
+            if (findActionConstructorOrNull(r, listType) != null) {
+                if (discovered != null && discovered != r) throw new NoSuchMethodException("Ambiguous ActionDef type on " + cls.getName());
+                discovered = r;
             }
         }
-        if (discovered != null) {
-            return discovered;
-        }
-        return Class.forName(ACTION_DEF_CLASS, false, softKeyDefClass.getClassLoader());
+        return discovered != null ? discovered : Class.forName(ACTION_DEF_CLASS, false, cls.getClassLoader());
     }
 
-    private static Constructor<?> resolveActionConstructor(Class<?> actionDefClass,
-            Class<?> immutableListType) throws ReflectiveOperationException {
-        Constructor<?> found = findActionConstructorOrNull(actionDefClass, immutableListType);
-        if (found == null) {
-            throw new NoSuchMethodException("ActionDef primary constructor missing in "
-                    + actionDefClass.getName());
-        }
-        found.setAccessible(true);
-        return found;
-    }
-
-    private static Constructor<?> findActionConstructorOrNull(Class<?> actionDefClass,
-            Class<?> immutableListType) throws NoSuchMethodException {
+    private static Constructor<?> findActionConstructorOrNull(Class<?> cls, Class<?> listType) throws NoSuchMethodException {
         Constructor<?> found = null;
-        for (Constructor<?> candidate : actionDefClass.getDeclaredConstructors()) {
-            if (candidate.isSynthetic()) {
-                continue;
-            }
-            Class<?>[] p = candidate.getParameterTypes();
-            if (p.length == ACTION_PARAM_COUNT
-                    && hasRequiredActionNames(p[0])
-                    && p[1] == immutableListType
-                    && p[2] == boolean.class && p[3] == boolean.class
-                    && p[4] == int.class
+        for (Constructor<?> c : cls.getDeclaredConstructors()) {
+            if (c.isSynthetic()) continue; Class<?>[] p = c.getParameterTypes();
+            if (p.length == ACTION_PARAM_COUNT && hasRequiredActionNames(p[0]) && p[1] == listType
+                    && p[2] == boolean.class && p[3] == boolean.class && p[4] == int.class
                     && p[5] == boolean.class && p[6] == boolean.class && p[7] == boolean.class
-                    && p[8] == int.class && p[9] == int.class
-                    && p[10] == String.class
-                    && p[11] == immutableListType
-                    && p[12] == int[].class
-                    && p[13] == boolean.class) {
-                if (found != null) {
-                    throw new NoSuchMethodException("Ambiguous ActionDef primary constructor");
-                }
-                found = candidate;
+                    && p[8] == int.class && p[9] == int.class && p[10] == String.class
+                    && p[11] == listType && p[12] == int[].class && p[13] == boolean.class) {
+                if (found != null) throw new NoSuchMethodException("Ambiguous ActionDef primary constructor"); found = c;
             }
         }
         return found;
     }
 
-    private Field[] resolveActionFields(Class<?> actionDefClass,
-            Constructor<?> constructor, Object actionTypeProbe)
-            throws ReflectiveOperationException {
-        Object probeKeyDatas = toImmutableList(Collections.singletonList(new Object()));
-        Object probeLabels = toImmutableList(Collections.singletonList(new Object()));
-        int[] probeIcons = new int[] {0x4404};
-        String probeString = new String("probe_o");
-        int probeI = 0x1101;
-        int probeM = 0x2202;
-        int probeN = 0x3303;
-
-        Object baseProbe = constructor.newInstance(
-                actionTypeProbe, probeKeyDatas,
-                false, false, probeI, false, false, false,
-                probeM, probeN, probeString, probeLabels, probeIcons, false);
-
+    private Field[] resolveActionFields(Class<?> cls, Constructor<?> ctor, Object actionTypeProbe) throws ReflectiveOperationException {
+        Object[] baseArgs = {actionTypeProbe, toImmutableList(Collections.singletonList(new Object())),
+                false, false, 0x1101, false, false, false, 0x2202, 0x3303, new String("probe_o"),
+                toImmutableList(Collections.singletonList(new Object())), new int[] {0x4404}, false};
+        Object baseProbe = ctor.newInstance(baseArgs);
         Field[] mapped = new Field[ACTION_PARAM_COUNT];
-        mapped[0] = uniqueInstanceField(actionDefClass, "actionType",
-                f -> f.get(baseProbe) == actionTypeProbe);
-        mapped[1] = uniqueInstanceField(actionDefClass, "keyDatas",
-                f -> f.get(baseProbe) == probeKeyDatas);
-        mapped[4] = uniqueInstanceField(actionDefClass, "popupLayoutId",
-                f -> f.getType() == int.class && f.getInt(baseProbe) == probeI);
-        mapped[8] = uniqueInstanceField(actionDefClass, "intParam8",
-                f -> f.getType() == int.class && f.getInt(baseProbe) == probeM);
-        mapped[9] = uniqueInstanceField(actionDefClass, "intParam9",
-                f -> f.getType() == int.class && f.getInt(baseProbe) == probeN);
-        mapped[10] = uniqueInstanceField(actionDefClass, "stringParam10",
-                f -> f.get(baseProbe) == probeString);
-        mapped[11] = uniqueInstanceField(actionDefClass, "popupLabels",
-                f -> f.get(baseProbe) == probeLabels);
-        mapped[12] = uniqueInstanceField(actionDefClass, "popupIcons",
-                f -> f.get(baseProbe) == probeIcons);
-
-        for (int boolIndex : ACTION_BOOLEAN_PARAM_INDICES) {
-            Object[] args = {
-                    actionTypeProbe, probeKeyDatas,
-                    boolIndex == 2, boolIndex == 3, probeI,
-                    boolIndex == 5, boolIndex == 6, boolIndex == 7,
-                    probeM, probeN, probeString, probeLabels, probeIcons, boolIndex == 13
-            };
-            Object boolProbe = constructor.newInstance(args);
-            mapped[boolIndex] = uniqueInstanceField(actionDefClass, "boolParam" + boolIndex,
-                    f -> f.getType() == boolean.class && f.getBoolean(boolProbe));
+        int[] indices = {0, 1, 4, 8, 9, 10, 11, 12};
+        String[] roles = {"actionType", "keyDatas", "popupLayoutId", "intParam8", "intParam9", "stringParam10", "popupLabels", "popupIcons"};
+        for (int k = 0; k < indices.length; k++) {
+            final int idx = indices[k]; final boolean isInt = idx == 4 || idx == 8 || idx == 9;
+            mapped[idx] = uniqueField(cls, roles[k], false, f -> isInt ? f.getType() == int.class && f.getInt(baseProbe) == (Integer) baseArgs[idx]
+                    : f.get(baseProbe) == baseArgs[idx]);
         }
-        requireAllDistinct(mapped, "ActionDef");
-        return mapped;
+        for (int b : ACTION_BOOLEAN_INDICES) {
+            Object[] args = baseArgs.clone(); args[b] = Boolean.TRUE;
+            Object boolProbe = ctor.newInstance(args);
+            mapped[b] = uniqueField(cls, "boolParam" + b, false, f -> f.getType() == boolean.class && f.getBoolean(boolProbe));
+        }
+        requireAllDistinct(mapped, "ActionDef"); return mapped;
     }
 
-    private static Class<?> resolveEntryType(Class<?> actionDefClass)
-            throws ReflectiveOperationException {
+    private static Class<?> resolveEntryType(Class<?> actionDefClass) throws ReflectiveOperationException {
         Class<?> found = null;
-        for (Method method : actionDefClass.getDeclaredMethods()) {
-            if (Modifier.isStatic(method.getModifiers()) || method.getParameterCount() != 0) {
-                continue;
-            }
-            Class<?> candidate = method.getReturnType();
-            if (candidate.isPrimitive() || candidate.isArray() || candidate == String.class
-                    || !hasKeyDataConstructor(candidate)) {
-                continue;
-            }
-            if (found != null && found != candidate) {
-                throw new NoSuchMethodException("Ambiguous ActionDef KeyData accessor");
-            }
-            found = candidate;
+        for (Method m : actionDefClass.getDeclaredMethods()) {
+            if (Modifier.isStatic(m.getModifiers()) || m.getParameterCount() != 0) continue; Class<?> c = m.getReturnType();
+            if (c.isPrimitive() || c.isArray() || c == String.class || !hasKeyDataConstructor(c)) continue;
+            if (found != null && found != c) throw new NoSuchMethodException("Ambiguous ActionDef KeyData accessor"); found = c;
         }
-        if (found == null) {
-            throw new NoSuchMethodException("ActionDef KeyData accessor missing");
-        }
+        if (found == null) throw new NoSuchMethodException("ActionDef KeyData accessor missing");
         return found;
     }
 
     private static boolean hasKeyDataConstructor(Class<?> type) {
         int matches = 0;
-        for (Constructor<?> candidate : type.getDeclaredConstructors()) {
-            Class<?>[] p = candidate.getParameterTypes();
-            if (p.length == 4 && p[0] == int.class && p[1].isEnum()
-                    && p[2] == Object.class && p[3] == int.class) {
-                matches++;
-            }
+        for (Constructor<?> c : type.getDeclaredConstructors()) {
+            Class<?>[] p = c.getParameterTypes();
+            if (p.length == 4 && p[0] == int.class && p[1].isEnum() && p[2] == Object.class && p[3] == int.class) matches++;
         }
         return matches == 1;
     }
 
     private static boolean hasRequiredActionNames(Class<?> type) {
-        if (!type.isEnum()) {
-            return false;
-        }
+        if (!type.isEnum()) return false;
         Set<String> names = new HashSet<>();
-        for (Object constant : type.getEnumConstants()) {
-            names.add(((Enum<?>) constant).name());
-        }
+        for (Object c : type.getEnumConstants()) names.add(((Enum<?>) c).name());
         return names.contains("PRESS") && names.contains("LONG_PRESS");
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static Object enumValue(Class<?> enumClass, String name) {
-        return Enum.valueOf((Class<? extends Enum>) enumClass.asSubclass(Enum.class), name);
-    }
+    private static Object enumValue(Class<?> enumClass, String name) { return Enum.valueOf((Class<? extends Enum>) enumClass.asSubclass(Enum.class), name); }
 
-    private static void requireAllDistinct(Field[] fields, String owner)
-            throws NoSuchFieldException {
+    private static void requireAllDistinct(Field[] fields, String owner) throws NoSuchFieldException {
         Set<Field> seen = new HashSet<>();
-        for (Field field : fields) {
-            if (field == null || !seen.add(field)) {
-                throw new NoSuchFieldException("Duplicate or missing mapped field in " + owner);
-            }
-        }
+        for (Field f : fields) if (f == null || !seen.add(f)) throw new NoSuchFieldException("Duplicate or missing mapped field in " + owner);
     }
 
-    private interface FieldPredicate {
-        boolean matches(Field field) throws ReflectiveOperationException;
-    }
+    private interface FieldPredicate { boolean matches(Field field) throws ReflectiveOperationException; }
 
-    private static Field uniqueInstanceField(Class<?> owner, String role, FieldPredicate predicate)
-            throws ReflectiveOperationException {
+    private static Field uniqueField(Class<?> owner, String role, boolean isStatic, FieldPredicate predicate) throws ReflectiveOperationException {
         Field found = null;
-        for (Field field : owner.getDeclaredFields()) {
-            int mods = field.getModifiers();
-            if (Modifier.isStatic(mods) || Modifier.isTransient(mods)) {
-                continue;
-            }
-            field.setAccessible(true);
-            if (!predicate.matches(field)) {
-                continue;
-            }
-            if (found != null) {
-                throw new NoSuchFieldException("Hide accents " + role + " is ambiguous in "
-                        + owner.getName() + ": " + found.getName() + ", " + field.getName());
-            }
-            found = field;
+        for (Field f : owner.getDeclaredFields()) {
+            int mods = f.getModifiers();
+            if (isStatic ? !Modifier.isStatic(mods) : (Modifier.isStatic(mods) || Modifier.isTransient(mods))) continue;
+            f.setAccessible(true);
+            if (!predicate.matches(f)) continue;
+            if (found != null) throw new NoSuchFieldException("Hide accents " + role + " is ambiguous in " + owner.getName()
+                    + (isStatic ? "" : ": " + found.getName() + ", " + f.getName()));
+            found = f;
         }
-        if (found == null) {
-            throw new NoSuchFieldException("Hide accents " + role + " missing in "
-                    + owner.getName());
-        }
-        return found;
-    }
-
-    private static Field uniqueStaticField(Class<?> owner, String role, FieldPredicate predicate)
-            throws ReflectiveOperationException {
-        Field found = null;
-        for (Field field : owner.getDeclaredFields()) {
-            if (!Modifier.isStatic(field.getModifiers())) {
-                continue;
-            }
-            field.setAccessible(true);
-            if (!predicate.matches(field)) {
-                continue;
-            }
-            if (found != null) {
-                throw new NoSuchFieldException("Hide accents " + role + " is ambiguous in "
-                        + owner.getName());
-            }
-            found = field;
-        }
-        if (found == null) {
-            throw new NoSuchFieldException("Hide accents " + role + " missing in "
-                    + owner.getName());
-        }
+        if (found == null) throw new NoSuchFieldException("Hide accents " + role + " missing in " + owner.getName());
         return found;
     }
 }

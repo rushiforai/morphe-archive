@@ -10,7 +10,6 @@ import android.os.SystemClock;
 
 import java.util.Objects;
 
-/** Visible-page-only observer for FTP runtime events; it owns no polling timer. */
 public final class LanFtpRuntimeObserver implements AutoCloseable {
     static final long PROGRESS_REFRESH_MIN_INTERVAL_MS = 1_000L;
 
@@ -18,30 +17,25 @@ public final class LanFtpRuntimeObserver implements AutoCloseable {
     private final Uri statusUri;
     private final Handler handler;
     private final Runnable refresh;
-    private final Runnable delayedProgressRefresh = this::runDelayedProgressRefresh;
+    private final Runnable delayedProgressRefresh = () -> { progressRefreshPosted = false; dispatchRefresh(); };
     private final ContentObserver observer;
     private boolean registered;
     private boolean progressRefreshPosted;
     private long lastRefreshElapsedMs = Long.MIN_VALUE;
 
     public LanFtpRuntimeObserver(Context context, Runnable refresh) {
-        Context safeContext = Objects.requireNonNull(context, "context");
+        Context safe = Objects.requireNonNull(context, "context");
         this.refresh = Objects.requireNonNull(refresh, "refresh");
-        resolver = safeContext.getContentResolver();
-        statusUri = LanFtpStatusProvider.contentUri(safeContext);
-        handler = new Handler(Looper.getMainLooper());
-        observer = new ContentObserver(handler) {
-            @Override
-            public void onChange(boolean selfChange, Uri uri) {
-                handleChange(uri);
-            }
+        this.resolver = safe.getContentResolver();
+        this.statusUri = LanFtpStatusProvider.contentUri(safe);
+        this.handler = new Handler(Looper.getMainLooper());
+        this.observer = new ContentObserver(handler) {
+            @Override public void onChange(boolean selfChange, Uri uri) { handleChange(uri); }
         };
     }
 
     public void start() {
-        if (registered) {
-            return;
-        }
+        if (registered) return;
         resolver.registerContentObserver(statusUri, true, observer);
         registered = true;
     }
@@ -49,28 +43,19 @@ public final class LanFtpRuntimeObserver implements AutoCloseable {
     @Override
     public void close() {
         cancelProgressRefresh();
-        if (!registered) {
-            return;
-        }
+        if (!registered) return;
         registered = false;
-        try {
-            resolver.unregisterContentObserver(observer);
-        } catch (Throwable ignored) {
-            // Lifecycle cleanup remains idempotent if an OEM already removed the observer.
-        }
+        try { resolver.unregisterContentObserver(observer); } catch (Throwable ignored) {}
     }
 
     private void handleChange(Uri uri) {
-        if (!registered) {
-            return;
-        }
+        if (!registered) return;
         if (!LanFtpStatusProvider.isProgressUri(uri)) {
             cancelProgressRefresh();
             dispatchRefresh();
             return;
         }
-        long now = SystemClock.elapsedRealtime();
-        long delay = progressDelayMillis(lastRefreshElapsedMs, now);
+        long delay = progressDelayMillis(lastRefreshElapsedMs, SystemClock.elapsedRealtime());
         if (delay == 0L) {
             cancelProgressRefresh();
             dispatchRefresh();
@@ -79,33 +64,19 @@ public final class LanFtpRuntimeObserver implements AutoCloseable {
         }
     }
 
-    private void runDelayedProgressRefresh() {
-        progressRefreshPosted = false;
-        dispatchRefresh();
-    }
-
     private void cancelProgressRefresh() {
         handler.removeCallbacks(delayedProgressRefresh);
         progressRefreshPosted = false;
     }
 
     private void dispatchRefresh() {
-        if (!registered) {
-            return;
-        }
+        if (!registered) return;
         lastRefreshElapsedMs = SystemClock.elapsedRealtime();
-        try {
-            refresh.run();
-        } catch (Throwable ignored) {
-            // A failed UI refresh must not unregister future runtime events.
-        }
+        try { refresh.run(); } catch (Throwable ignored) {}
     }
 
     static long progressDelayMillis(long lastRefreshElapsedMs, long nowElapsedMs) {
-        if (lastRefreshElapsedMs == Long.MIN_VALUE) {
-            return 0L;
-        }
-        long elapsed = Math.max(0L, nowElapsedMs - lastRefreshElapsedMs);
-        return Math.max(0L, PROGRESS_REFRESH_MIN_INTERVAL_MS - elapsed);
+        if (lastRefreshElapsedMs == Long.MIN_VALUE) return 0L;
+        return Math.max(0L, PROGRESS_REFRESH_MIN_INTERVAL_MS - Math.max(0L, nowElapsedMs - lastRefreshElapsedMs));
     }
 }

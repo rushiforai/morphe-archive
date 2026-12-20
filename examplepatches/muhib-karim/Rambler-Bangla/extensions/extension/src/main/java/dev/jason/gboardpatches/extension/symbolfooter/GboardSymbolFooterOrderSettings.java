@@ -1,212 +1,79 @@
 package dev.jason.gboardpatches.extension.symbolfooter;
 
-import android.content.Context;
-import android.content.SharedPreferences;
+import android.content.*;
 import android.util.Log;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.List;
+import java.util.*;
 
 public final class GboardSymbolFooterOrderSettings {
-    private static final String TAG = "GboardPatches";
-    private static final String LOG_LABEL = "expression footer tab order";
-    public static final String PREF_FILE = "gboard_symbol_footer_order";
-    public static final String PREF_KEY_SYMBOL_FOOTER_ORDER = "pref_symbol_footer_order";
+    private static final String TAG = "GboardPatches", LOG_LABEL = "expression footer tab order", ORDER_DELIMITER = ",";
+    public static final String PREF_FILE = "gboard_symbol_footer_order", PREF_KEY_SYMBOL_FOOTER_ORDER = "pref_symbol_footer_order",
+            SYMBOL_FOOTER_TAB_EMOJI = "smiley", SYMBOL_FOOTER_TAB_CUSTOM_SYMBOLS = "jasondev_symbol",
+            SYMBOL_FOOTER_TAB_EMOTICON = "emoticon", SYMBOL_FOOTER_TAB_GIF = "gif_search_result",
+            SYMBOL_FOOTER_TAB_STICKER = "sticker_search_result";
+    public static final List<String> DEFAULT_SYMBOL_FOOTER_ORDER = Collections.unmodifiableList(Arrays.asList(
+            SYMBOL_FOOTER_TAB_EMOJI, SYMBOL_FOOTER_TAB_GIF, SYMBOL_FOOTER_TAB_STICKER,
+            SYMBOL_FOOTER_TAB_EMOTICON, SYMBOL_FOOTER_TAB_CUSTOM_SYMBOLS));
 
-    public static final String SYMBOL_FOOTER_TAB_EMOJI = "smiley";
-    public static final String SYMBOL_FOOTER_TAB_CUSTOM_SYMBOLS = "jasondev_symbol";
-    public static final String SYMBOL_FOOTER_TAB_EMOTICON = "emoticon";
-    public static final String SYMBOL_FOOTER_TAB_GIF = "gif_search_result";
-    public static final String SYMBOL_FOOTER_TAB_STICKER = "sticker_search_result";
-
-    public static final List<String> DEFAULT_SYMBOL_FOOTER_ORDER =
-            Collections.unmodifiableList(Arrays.asList(
-                    SYMBOL_FOOTER_TAB_EMOJI,
-                    SYMBOL_FOOTER_TAB_GIF,
-                    SYMBOL_FOOTER_TAB_STICKER,
-                    SYMBOL_FOOTER_TAB_EMOTICON,
-                    SYMBOL_FOOTER_TAB_CUSTOM_SYMBOLS));
-
-    private static final String ORDER_DELIMITER = ",";
-
-    private GboardSymbolFooterOrderSettings() {
-    }
+    private GboardSymbolFooterOrderSettings() {}
 
     public static SharedPreferences preferences(Context context) {
-        Context applicationContext = context != null ? context.getApplicationContext() : null;
-        Context lookupContext = applicationContext != null ? applicationContext : context;
-        if (lookupContext == null) {
-            return null;
-        }
+        Context app = context != null ? context.getApplicationContext() : null, lookup = app != null ? app : context;
+        if (lookup == null) return null;
+        try { return lookup.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE); }
+        catch (Throwable t) { Log.w(TAG, "Failed to resolve preferences for " + LOG_LABEL, t); return null; }
+    }
+
+    public static void ensureDefaults(Context c) { if (c != null) ensureDefaults(preferences(c)); }
+    public static void ensureDefaults(SharedPreferences prefs) {
+        if (prefs == null) return;
         try {
-            return lookupContext.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to resolve preferences for " + LOG_LABEL, throwable);
-            return null;
-        }
+            String stored = readStringPreference(prefs, PREF_KEY_SYMBOL_FOOTER_ORDER, null);
+            String normalized = String.join(ORDER_DELIMITER, sanitizeOrder(stored));
+            if (!normalized.equals(stored)) prefs.edit().putString(PREF_KEY_SYMBOL_FOOTER_ORDER, normalized).apply();
+        } catch (Throwable t) { Log.w(TAG, "Failed to normalize " + LOG_LABEL + " defaults", t); }
     }
 
-    public static void ensureDefaults(Context context) {
-        if (context == null) {
-            return;
-        }
-        ensureDefaults(preferences(context));
-    }
-
-    public static void ensureDefaults(SharedPreferences preferences) {
-        if (preferences == null) {
-            return;
-        }
+    public static List<String> readSymbolFooterOrder(Context c) { return readSymbolFooterOrder(preferences(c)); }
+    public static List<String> readSymbolFooterOrder(SharedPreferences prefs) {
+        if (prefs == null) return new ArrayList<>(DEFAULT_SYMBOL_FOOTER_ORDER);
+        ensureDefaults(prefs);
         try {
-            String storedValue = readStringPreference(preferences, PREF_KEY_SYMBOL_FOOTER_ORDER, null);
-            String normalizedValue = normalizeStoredSymbolFooterOrder(preferences);
-            if (!normalizedValue.equals(storedValue)) {
-                preferences.edit()
-                        .putString(PREF_KEY_SYMBOL_FOOTER_ORDER, normalizedValue)
-                        .apply();
-            }
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to normalize " + LOG_LABEL + " defaults", throwable);
-        }
+            return sanitizeOrder(readStringPreference(prefs, PREF_KEY_SYMBOL_FOOTER_ORDER,
+                    String.join(ORDER_DELIMITER, DEFAULT_SYMBOL_FOOTER_ORDER)));
+        } catch (Throwable t) { Log.w(TAG, "Failed to read " + LOG_LABEL + "; using defaults", t); return new ArrayList<>(DEFAULT_SYMBOL_FOOTER_ORDER); }
     }
 
-    public static List<String> readSymbolFooterOrder(Context context) {
-        SharedPreferences preferences = preferences(context);
-        if (preferences == null) {
-            return defaultOrderCopy();
-        }
-        ensureDefaults(preferences);
-        return readSymbolFooterOrder(preferences);
-    }
-
-    public static List<String> readSymbolFooterOrder(SharedPreferences preferences) {
-        if (preferences == null) {
-            return defaultOrderCopy();
-        }
-        ensureDefaults(preferences);
+    public static void writeSymbolFooterOrder(Context c, List<String> order) { if (c != null) writeSymbolFooterOrder(preferences(c), order); }
+    public static void writeSymbolFooterOrder(SharedPreferences prefs, List<String> order) {
+        if (prefs == null) return;
+        String persisted = String.join(ORDER_DELIMITER, sanitizeOrder(order));
         try {
-            String storedValue = readStringPreference(
-                    preferences,
-                    PREF_KEY_SYMBOL_FOOTER_ORDER,
-                    joinSymbolFooterOrder(DEFAULT_SYMBOL_FOOTER_ORDER));
-            return sanitizeSymbolFooterOrder(storedValue);
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to read " + LOG_LABEL + "; using defaults", throwable);
-            return defaultOrderCopy();
-        }
+            if (!prefs.edit().putString(PREF_KEY_SYMBOL_FOOTER_ORDER, persisted).commit()) {
+                Log.w(TAG, "Commit returned false while persisting " + LOG_LABEL + ": " + persisted);
+            } else Log.i(TAG, "Persisted " + LOG_LABEL + ": " + persisted);
+        } catch (Throwable t) { Log.w(TAG, "Failed to persist " + LOG_LABEL, t); }
+        finally { GboardSymbolFooterOrderRuntime.invalidateCachedSettings(); }
     }
 
-    public static void writeSymbolFooterOrder(Context context, List<String> order) {
-        if (context == null) {
-            return;
-        }
-        writeSymbolFooterOrder(preferences(context), order);
+    private static String readStringPreference(SharedPreferences prefs, String key, String fallback) {
+        if (prefs == null) return fallback;
+        try { return prefs.getString(key, fallback); } catch (Throwable ignored) {}
+        try { if (prefs.getAll().get(key) instanceof String s) return s; }
+        catch (Throwable t) { Log.w(TAG, "Failed to read " + LOG_LABEL + " preference=" + key, t); }
+        return fallback;
     }
 
-    public static void writeSymbolFooterOrder(SharedPreferences preferences, List<String> order) {
-        if (preferences == null) {
-            return;
-        }
-        String persistedValue = joinSymbolFooterOrder(order);
-        try {
-            boolean committed = preferences.edit()
-                    .putString(PREF_KEY_SYMBOL_FOOTER_ORDER, persistedValue)
-                    .commit();
-            if (!committed) {
-                Log.w(TAG, "Commit returned false while persisting " + LOG_LABEL
-                        + ": " + persistedValue);
-            } else {
-                Log.i(TAG, "Persisted " + LOG_LABEL + ": " + persistedValue);
-            }
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to persist " + LOG_LABEL, throwable);
-        } finally {
-            GboardSymbolFooterOrderRuntime.invalidateCachedSettings();
-        }
+    private static List<String> sanitizeOrder(String storedValue) {
+        return storedValue == null || storedValue.trim().isEmpty()
+                ? new ArrayList<>(DEFAULT_SYMBOL_FOOTER_ORDER) : sanitizeOrder(Arrays.asList(storedValue.split(ORDER_DELIMITER)));
     }
-
-    private static String readStringPreference(SharedPreferences preferences, String key,
-            String defaultValue) {
-        if (preferences == null) {
-            return defaultValue;
+    private static List<String> sanitizeOrder(List<String> storedOrder) {
+        LinkedHashSet<String> normalized = new LinkedHashSet<>();
+        if (storedOrder != null) for (String v : storedOrder) {
+            String t = v == null ? null : v.trim();
+            if (t != null && DEFAULT_SYMBOL_FOOTER_ORDER.contains(t)) normalized.add(t);
         }
-        try {
-            return preferences.getString(key, defaultValue);
-        } catch (Throwable ignored) {
-            // Fall through to the raw map lookup below.
-        }
-        try {
-            Object value = preferences.getAll().get(key);
-            if (value instanceof String) {
-                return (String) value;
-            }
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to read " + LOG_LABEL + " preference=" + key, throwable);
-        }
-        return defaultValue;
-    }
-
-    private static String normalizeStoredSymbolFooterOrder(SharedPreferences preferences) {
-        return joinSymbolFooterOrder(sanitizeSymbolFooterOrder(readStringPreference(
-                preferences,
-                PREF_KEY_SYMBOL_FOOTER_ORDER,
-                joinSymbolFooterOrder(DEFAULT_SYMBOL_FOOTER_ORDER))));
-    }
-
-    private static List<String> sanitizeSymbolFooterOrder(String storedValue) {
-        if (storedValue == null || storedValue.trim().isEmpty()) {
-            return new ArrayList<String>(DEFAULT_SYMBOL_FOOTER_ORDER);
-        }
-        return sanitizeSymbolFooterOrder(Arrays.asList(storedValue.split(ORDER_DELIMITER)));
-    }
-
-    private static List<String> sanitizeSymbolFooterOrder(List<String> storedOrder) {
-        LinkedHashSet<String> normalized = new LinkedHashSet<String>();
-        if (storedOrder != null) {
-            for (String value : storedOrder) {
-                String sanitizedValue = sanitizeSymbolFooterTabType(value);
-                if (sanitizedValue != null) {
-                    normalized.add(sanitizedValue);
-                }
-            }
-        }
-        for (String defaultValue : DEFAULT_SYMBOL_FOOTER_ORDER) {
-            normalized.add(defaultValue);
-        }
-        return new ArrayList<String>(normalized);
-    }
-
-    private static String sanitizeSymbolFooterTabType(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        if (SYMBOL_FOOTER_TAB_EMOJI.equals(trimmed)
-                || SYMBOL_FOOTER_TAB_CUSTOM_SYMBOLS.equals(trimmed)
-                || SYMBOL_FOOTER_TAB_EMOTICON.equals(trimmed)
-                || SYMBOL_FOOTER_TAB_GIF.equals(trimmed)
-                || SYMBOL_FOOTER_TAB_STICKER.equals(trimmed)) {
-            return trimmed;
-        }
-        return null;
-    }
-
-    private static String joinSymbolFooterOrder(List<String> order) {
-        List<String> sanitizedOrder = sanitizeSymbolFooterOrder(order);
-        StringBuilder builder = new StringBuilder();
-        for (int index = 0; index < sanitizedOrder.size(); index++) {
-            if (index > 0) {
-                builder.append(ORDER_DELIMITER);
-            }
-            builder.append(sanitizedOrder.get(index));
-        }
-        return builder.toString();
-    }
-
-    private static List<String> defaultOrderCopy() {
-        return new ArrayList<String>(DEFAULT_SYMBOL_FOOTER_ORDER);
+        normalized.addAll(DEFAULT_SYMBOL_FOOTER_ORDER);
+        return new ArrayList<>(normalized);
     }
 }

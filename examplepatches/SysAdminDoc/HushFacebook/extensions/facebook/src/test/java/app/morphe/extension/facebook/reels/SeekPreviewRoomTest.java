@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import com.facebook.litho.ComponentHost;
 import com.facebook.litho.LithoView;
@@ -31,6 +32,7 @@ import org.robolectric.annotation.Config;
 
 import java.time.Duration;
 
+import app.morphe.extension.facebook.media.ProgressBar;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -89,8 +91,120 @@ public class SeekPreviewRoomTest {
     @After
     public void tearDown() {
         Settings.KEEP_REEL_OVERLAY.resetToDefault();
+        Settings.KEEP_PROGRESS_BAR.resetToDefault();
+        Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
         SeekPreviewRoom.reset();
         HookStatus.clear();
+    }
+
+    /** #706: the caption ends exactly where the elapsed digits begin, with 140 px to the bar. */
+    @Test
+    public void aTallTimeClearsTheCaptionEvenWhenOnlyShownDuringSeeking() {
+        Settings.KEEP_REEL_OVERLAY.save(false);
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        View bar = frame.getChildAt(1);
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) overlay.getLayoutParams();
+        params.topMargin += 13; // Footer bottom 2003. Scrubber label top 2003.
+        overlay.setLayoutParams(params);
+        place(label, new TextView(activity), 0, 0, 133, 60);
+        place(label, new TextView(activity), 145, 0, 285, 60);
+        FrameLayout.LayoutParams barParams = (FrameLayout.LayoutParams) bar.getLayoutParams();
+        barParams.topMargin = 1036;
+        barParams.height = 44;
+        bar.setLayoutParams(barParams);
+        layOut();
+        ProgressBar.refreshesTime(label, bar);
+        frame();
+        float gap = 8 * activity.getResources().getDisplayMetrics().density;
+        assertEquals(gap, label.getTranslationY(), 0f);
+        frame();
+        assertEquals("no drift", gap, label.getTranslationY(), 0f);
+        overlay.setTranslationY(30);
+        frame();
+        assertEquals("translated caption", gap + 30, label.getTranslationY(), 0f);
+        overlay.setTranslationY(0);
+        frame();
+        assertEquals("caption returned", gap, label.getTranslationY(), 0f);
+        label.setVisibility(View.INVISIBLE);
+        frame();
+        assertEquals("Facebook hid the time", 0f, label.getTranslationY(), 0f);
+        label.setVisibility(View.VISIBLE);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(true);
+        frame();
+        assertEquals("also when the time stays up", gap, label.getTranslationY(), 0f);
+        params.topMargin -= 90;
+        overlay.setLayoutParams(params);
+        layOut();
+        frame();
+        assertEquals("the incoming reel has room", 0f, label.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void movingBelowOneBlockCannotPutTheTimeInsideTheNextOne() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        place(label, new TextView(activity), 0, 0, 133, 16);
+        place(label, new TextView(activity), 145, 0, 285, 16);
+        overlay.setTranslationY(13);
+        ComponentHost second = new ComponentHost(activity);
+        place((ViewGroup) overlay.getParent(), second, 0, 1990, 1080, 2105);
+        ComponentHost holder = new ComponentHost(activity);
+        place(second, holder, 0, 32, 945, 44);
+        place(holder, new ComponentHost(activity), 0, 0, 945, 18);
+        second.setTranslationX(300);
+        layOut();
+        ProgressBar.refreshesTime(label, frame.getChildAt(1));
+        float gap = 8 * activity.getResources().getDisplayMetrics().density;
+        frame();
+        assertEquals(gap, label.getTranslationY(), 0f);
+        second.setTranslationX(0);
+        frame();
+        assertEquals("clear the second block too", 37 + gap, label.getTranslationY(), 0f);
+        frame();
+        assertEquals("no drift", 37 + gap, label.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void aCaptionCanSlideUnderTheTimeWithoutALayoutOrAVerticalMove() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        place(label, new TextView(activity), 0, 0, 133, 60);
+        place(label, new TextView(activity), 145, 0, 285, 60);
+        overlay.setTranslationY(13); // Caption bottom and time top are both 2003.
+        overlay.setTranslationX(300);
+        layOut();
+        ProgressBar.refreshesTime(label, frame.getChildAt(1));
+        frame();
+        assertEquals("caption starts beside the digits", 0f, label.getTranslationY(), 0f);
+        float gap = 8 * activity.getResources().getDisplayMetrics().density;
+        overlay.setTranslationX(0);
+        frame();
+        assertEquals("caption slid under the digits", gap, label.getTranslationY(), 0f);
+        label.setTranslationX(960);
+        frame();
+        assertEquals("time moved past the caption", 0f, label.getTranslationY(), 0f);
+        label.setTranslationX(0);
+        frame();
+        assertEquals("time returned", gap, label.getTranslationY(), 0f);
+        overlay.setTranslationX(300);
+        frame();
+        assertEquals("caption slid away", 0f, label.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void theTimeNeverMovesOntoTheThumbAndGivesBackFacebooksTranslation() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        View bar = frame.getChildAt(1);
+        place(label, new TextView(activity), 0, 0, 133, 100);
+        place(label, new TextView(activity), 145, 0, 285, 100);
+        label.setTranslationY(-15);
+        layOut();
+        ProgressBar.refreshesTime(label, bar);
+        frame();
+        // Bar center 2117. Label ends at 2088, leaving 5 px to move before its 24 px gap.
+        assertEquals(-10f, label.getTranslationY(), 0f);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        frame();
+        assertEquals(-15f, label.getTranslationY(), 0f);
     }
 
     @Test

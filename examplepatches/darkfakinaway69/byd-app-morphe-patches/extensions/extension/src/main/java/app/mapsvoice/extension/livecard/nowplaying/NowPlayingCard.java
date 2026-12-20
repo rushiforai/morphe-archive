@@ -9,7 +9,6 @@ import app.mapsvoice.extension.livecard.PullBar;
 import app.mapsvoice.extension.livecard.SkipMotion;
 import app.mapsvoice.extension.livecard.Spring;
 import app.mapsvoice.extension.livecard.nowplaying.youtubemusic.YouTubeLyrics;
-import app.mapsvoice.extension.livecard.nowplaying.youtubemusic.YouTubeMusicSupport;
 
 import android.animation.ArgbEvaluator;
 import android.annotation.SuppressLint;
@@ -298,8 +297,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             carSetting();
             return;
         }
-        if (key != null && key.startsWith(NowPlayingSettings.LiveApps.KEY_PREFIX)) {
-            refreshApps();   // Cards shown changed
+        if (key != null && (key.startsWith(NowPlayingSettings.LiveApps.KEY_PREFIX)
+                || key.startsWith(MusicApps.CHOICE_PREFIX))) {
+            refreshApps();   // Cards shown, or the copy of an app, changed
             return;
         }
         if (NowPlayingSettings.Lyrics.KEY.equals(key)) {
@@ -829,7 +829,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
         // Morphe's lyrics can show the sung line as the session's title ("lyrics in media session"): YouTube Music
         // then also sends the real title and artist.
-        String realTitle = extra(YouTubeMusicSupport.KEY_TITLE), realArtist = extra(YouTubeMusicSupport.KEY_ARTIST);
+        String realTitle = extra(SessionExtras.KEY_TITLE), realArtist = extra(SessionExtras.KEY_ARTIST);
         if (!TextUtils.isEmpty(realTitle)) {
             songTitle = realTitle;
             songArtist = realArtist;
@@ -1358,13 +1358,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // Lyrics the music app sends (YouTube Music: Morphe's Third-party lyrics; Spotify: its own lyrics). The source
         // choice is YouTube Music's.
         if (!NowPlayingSettings.Lyrics.YOUTUBE.equals(source) || !isYouTubeMusic()) {
-            String state = extra(YouTubeMusicSupport.KEY_STATE);
-            synced = YouTubeMusicSupport.SYNCED.equals(state);
-            if (synced || YouTubeMusicSupport.UNSYNCED.equals(state)) {
-                lines = stringArray(YouTubeMusicSupport.KEY_LINES);
-                times = longArray(YouTubeMusicSupport.KEY_TIMES);
-                id = extra(YouTubeMusicSupport.KEY_LYRICS_ID);
-                index = intExtra(YouTubeMusicSupport.KEY_INDEX);
+            String state = extra(SessionExtras.KEY_STATE);
+            synced = SessionExtras.SYNCED.equals(state);
+            if (synced || SessionExtras.UNSYNCED.equals(state)) {
+                lines = stringArray(SessionExtras.KEY_LINES);
+                times = longArray(SessionExtras.KEY_TIMES);
+                id = extra(SessionExtras.KEY_LYRICS_ID);
+                index = intExtra(SessionExtras.KEY_INDEX);
             }
         }
         if ((lines == null || lines.length == 0) && !NowPlayingSettings.Lyrics.THIRD_PARTY.equals(source)
@@ -1395,7 +1395,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private boolean isYouTubeMusic() {
         String pkg = player.connectedPackage();
-        return pkg != null && pkg.contains("youtube.music");
+        return NowPlayingSettings.LiveApps.YOUTUBE_MUSIC.equals(MusicApps.of(pkg));
     }
 
     /** Lyrics on the card: the patch option, the card's lyrics button, and room for them on this screen. */

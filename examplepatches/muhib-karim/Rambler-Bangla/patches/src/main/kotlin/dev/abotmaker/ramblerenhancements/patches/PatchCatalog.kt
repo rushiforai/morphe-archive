@@ -5,27 +5,13 @@ import com.google.gson.GsonBuilder
 
 object PatchCatalog {
     val morpheRegistrations: List<Patch> = listOf(
-        ramblerBanglaLiteScriptPatch,
-        ramblerBanglaPhoneticEnginePatch,
-        gboardAmoledDarkKeyboardPatch,
-        gboardClipboardReorderPatch,
-        ramblerToolbarExtrasPatch,
-        gboardHiddenFlagsOverridePatch,
-        ramblerAtMentionSuggestionsPatch,
-        ramblerWaveformAnimationPatch,
-        ramblerCustomInstructionsPatch,
-        ramblerPersonalDictionaryPatch,
-        ramblerContactNamesPatch,
-        ramblerCursorEditingPatch,
-        ramblerAppContextPatch,
-        ramblerProductivityToolsPatch,
-        ramblerVoiceOrbPatch,
-        gboardRowSwipeUndoPatch,
-        gboardUnlimitedUndoPatch,
-        gboardUnlimitedTranslatePatch,
-        gboardSpellCheckerChipsPatch,
-        gboardFeaturesMenuAccessibilityPatch,
-        ramblerBanglaAkkhorLayoutPatch,
+        ramblerBanglaLiteScriptPatch, ramblerBanglaPhoneticEnginePatch, gboardAmoledDarkKeyboardPatch,
+        gboardClipboardReorderPatch, ramblerToolbarExtrasPatch, gboardHiddenFlagsOverridePatch,
+        ramblerAtMentionSuggestionsPatch, ramblerWaveformAnimationPatch, ramblerCustomInstructionsPatch,
+        ramblerPersonalDictionaryPatch, ramblerContactNamesPatch, ramblerCursorEditingPatch,
+        ramblerAppContextPatch, ramblerProductivityToolsPatch, ramblerVoiceOrbPatch,
+        gboardRowSwipeUndoPatch, gboardUnlimitedUndoPatch, gboardUnlimitedTranslatePatch,
+        gboardSpellCheckerChipsPatch, gboardFeaturesMenuAccessibilityPatch, ramblerBanglaAkkhorLayoutPatch,
     )
 
     fun publishedInventory(version: String): String {
@@ -37,12 +23,9 @@ object PatchCatalog {
                 compatMap[pkg] = if (hasWildcard) null else compat.targets.mapNotNull { it.version }
             }
             linkedMapOf(
-                "name" to patch.name,
-                "description" to patch.description,
-                "use" to patch.default,
+                "name" to patch.name, "description" to patch.description, "use" to patch.default,
                 "dependencies" to patch.dependencies.mapNotNull { it.name }.distinct().sorted(),
-                "compatiblePackages" to compatMap,
-                "options" to emptyList<Any>(),
+                "compatiblePackages" to compatMap, "options" to emptyList<Any>(),
             )
         }
         return GsonBuilder().serializeNulls().setPrettyPrinting().create()

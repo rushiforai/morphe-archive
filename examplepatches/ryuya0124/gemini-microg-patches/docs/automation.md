@@ -13,12 +13,11 @@
 | Secret | 対応ファイル |
 | --- | --- |
 | `GOOGLE_BASE_APK_URL` | `inputs/google-base.apk` |
-| `GOOGLE_SPLIT_APK_URL` | `inputs/google-xxhdpi.apk` |
 | `GEMINI_BASE_APK_URL` | `inputs/gemini-base.apk` |
 
 URLはダウンロード可能なものを使う。期限付きURLなら実行前に更新する。元APKのハッシュが異なる場合、ビルド前に停止する。設定前に手動実行すると不足するSecret名を表示して停止する。
 
-Actions画面から実行すると、未署名APK3つ、パッチJAR、パッチ結果JSONを7日間保存する。Artifactを展開してファイルをローカルの `build/` に配置し、`scripts/sign-apks.sh` を実行する。署名キーはローカルに保持する。
+Actions画面から実行すると、未署名APK2つ、パッチJAR、パッチ結果JSONを7日間保存する。Artifactを展開してファイルをローカルの `build/` に配置し、`scripts/sign-apks.sh` を実行する。署名キーはローカルに保持する。
 
 ## リリース
 

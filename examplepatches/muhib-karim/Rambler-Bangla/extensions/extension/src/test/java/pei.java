@@ -1,2 +1,1 @@
-public final class pei {
-}
+public final class pei { }

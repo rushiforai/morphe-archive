@@ -195,8 +195,19 @@ val syncQuickJsNativeResources = tasks.register<Sync>("syncQuickJsNativeResource
     into(generatedQuickJsResourcesDir.map { it.dir("quickjs-native") })
 }
 
+val skipNativeOfflineBuild = providers.gradleProperty("skipNativeOfflineBuild")
+    .map(String::toBoolean)
+    .orElse(false)
+    .get()
+
 val syncOfflineVoiceNativeResources = tasks.register<Sync>("syncOfflineVoiceNativeResources") {
-    dependsOn(":extensions:rambler-enhancements:prepareOfflineNativePayloads")
+    dependsOn(
+        if (skipNativeOfflineBuild) {
+            ":extensions:rambler-enhancements:generateOfflineNativeManifestStub"
+        } else {
+            ":extensions:rambler-enhancements:prepareOfflineNativePayloads"
+        }
+    )
     from(extensionOfflineNativeAssetsDir) {
         include("arm64-v8a/*.so.gz")
     }
@@ -320,6 +331,7 @@ tasks {
     }
 
     named<Test>("test") {
+        maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
         val builtMpp = mppJar.flatMap { task -> task.archiveFile }
         dependsOn(mppJar)
         dependsOn(syncExtensionTasks)
@@ -415,6 +427,14 @@ tasks {
 
     named("generatePatchesList") {
         finalizedBy("normalizePatchMetadataEncoding")
+    }
+    // Fail-closed release gate: never package Android/release artifacts with stub native payloads.
+    matching { it.name in setOf("buildAndroid", "generatePatchesList", "publish", "publishToMavenLocal") }.configureEach {
+        doFirst {
+            check(!skipNativeOfflineBuild) {
+                "Release/packaging task $name cannot run with -PskipNativeOfflineBuild=true"
+            }
+        }
     }
     // Used by gradle-semantic-release-plugin.
     publish {

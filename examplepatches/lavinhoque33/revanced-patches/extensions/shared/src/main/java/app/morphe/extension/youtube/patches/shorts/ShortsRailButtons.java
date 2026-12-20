@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-12-10.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.shorts;
@@ -12,8 +13,10 @@ import static app.morphe.extension.shared.utils.StringRef.str;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
@@ -26,6 +29,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import androidx.annotation.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -46,13 +51,19 @@ import app.morphe.extension.youtube.settings.Settings;
 
 /**
  * Buttons that this fork adds to the Shorts action buttons, above the Like button: Quality, Description,
- * Download and Clear screen, from the top. Each one has its own setting, and only the ones that are on are added.
+ * Download and Clear screen, from the top, and the view count of the Short with a play icon right above the
+ * Like button. Each one has its own setting, and only the ones that are on are added.
  * <p>
  * Quality opens the quality menu, Description opens the description panel of the Short with the command router
  * of the app, Download starts the download of the Short with the downloader the user chose, and Clear screen
  * runs the command that the Clear screen row of the Shorts menu runs. Each one works on the Short that is open,
  * which is the one the app has selected in the pager of the Shorts, so a button of an earlier Short never acts on
  * the Short that is open now.
+ * <p>
+ * The view count is not a button. The Shorts player keeps the pages of the Shorts next to the one shown and
+ * reuses them, so the count of a page is of the Short that the page showed when it was shown in full, see
+ * {@link ShortsViewCountBinding}. The count keeps its place while it is fetched, so the buttons above it do not
+ * move, and it is not shown at all for a Short that has no view count.
  * <p>
  * The app hides the controls, shows its own Restore screen button, and shows the controls again itself, so the
  * buttons hide while the app is in the clear mode. They are views of the overlay of the page, so they slide with
@@ -84,6 +95,8 @@ public final class ShortsRailButtons {
     private static final int LABEL_SHADOW_COLOR = 0x66000000;
     /** The progress bar and the icons above the Shorts player, which the buttons must not cover. */
     private static final int RESERVED_TOP_DIP = 112;
+    /** The view count is checked this often, as it is read from the views of the page and the app. */
+    private static final long VIEW_COUNT_CHECK_INTERVAL_MILLISECONDS = 50;
 
     /** If the clear mode of the app is active. It also hides the action buttons, that are Litho components. */
     private static volatile boolean clearModeActive;
@@ -110,7 +123,8 @@ public final class ShortsRailButtons {
             var layout = new FrameLayout.LayoutParams(
                     Utils.dipToPixels(BUTTON_WIDTH_DIP), Utils.dipToPixels(BUTTON_HEIGHT_DIP) * actions.size(),
                     Gravity.TOP | Gravity.END);
-            ((FrameLayout) container).addView(new ButtonColumn(overlay.getContext(), footer, actions), layout);
+            ((FrameLayout) container).addView(
+                    new ButtonColumn(overlay.getContext(), container, footer, actions), layout);
         } catch (Exception ex) {
             Logger.printException(() -> "install failure", ex);
         }
@@ -170,7 +184,14 @@ public final class ShortsRailButtons {
     }
 
     /**
-     * The buttons, from the top to the bottom.
+     * The view count needs the Short that is open, which only the native source of the app tells.
+     */
+    private static boolean isViewCountEnabled() {
+        return Settings.SHORTS_VIEW_COUNT.get() && ShortsDownloadTarget.usesNativeSource();
+    }
+
+    /**
+     * The buttons, from the top to the bottom, and the view count at the bottom.
      */
     private enum Action {
         QUALITY("revanced_shorts_quality_button_label", Settings.SHORTS_QUALITY_BUTTON::get,
@@ -184,15 +205,21 @@ public final class ShortsRailButtons {
                 ShortsRailButtons::downloadShort),
         CLEAR_SCREEN("revanced_shorts_clear_screen_button_label", Settings.SHORTS_CLEAR_SCREEN_BUTTON::get,
                 ShortsRailButtons::clearScreenIcon,
-                ShortsRailButtons::clearScreen);
+                ShortsRailButtons::clearScreen),
+        /** Not a button: it has no label text of its own and does nothing when tapped. */
+        VIEW_COUNT(null, ShortsRailButtons::isViewCountEnabled,
+                context -> ShortsIconDrawable.createRailIcon(context, RailIcon.VIEW_COUNT),
+                null);
 
+        @Nullable
         final String labelKey;
         final BooleanSupplier enabled;
         final Function<Context, Drawable> icon;
+        @Nullable
         final Consumer<View> onClick;
 
-        Action(String labelKey, BooleanSupplier enabled, Function<Context, Drawable> icon,
-               Consumer<View> onClick) {
+        Action(@Nullable String labelKey, BooleanSupplier enabled, Function<Context, Drawable> icon,
+               @Nullable Consumer<View> onClick) {
             this.labelKey = labelKey;
             this.enabled = enabled;
             this.icon = icon;
@@ -210,28 +237,53 @@ public final class ShortsRailButtons {
      */
     @SuppressLint("ViewConstructor")
     private static final class ButtonColumn extends LinearLayout implements ViewTreeObserver.OnPreDrawListener {
+        private final View container;
         private final View footer;
         private final int buttonHeight = Utils.dipToPixels(BUTTON_HEIGHT_DIP);
         private final int reservedTop = Utils.dipToPixels(RESERVED_TOP_DIP);
         /** The number of buttons that are shown, from the bottom, or -1 before the first layout. */
         private int shownCount = -1;
+        /** If the view count took no place when the buttons were shown. */
+        private boolean shownWithoutViewCount;
 
-        ButtonColumn(Context context, View footer, List<Action> actions) {
+        /** The view count at the bottom of the column, or null if it is not shown. */
+        @Nullable
+        private final ButtonView viewCountView;
+        private final ShortsViewCountBinding viewCountBinding = new ShortsViewCountBinding();
+        private final Rect visibleRect = new Rect();
+        @Nullable
+        private String viewCountVideoId;
+        /** If the Short has no view count, so the view count takes no place in the column. */
+        private boolean viewCountUnavailable;
+        private long nextViewCountCheck;
+
+        ButtonColumn(Context context, View container, View footer, List<Action> actions) {
             super(context);
+            this.container = container;
             this.footer = footer;
 
             setOrientation(VERTICAL);
             setVisibility(INVISIBLE);
+
+            ButtonView countView = null;
             for (Action action : actions) {
-                addView(new ButtonView(context, action), new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                        buttonHeight));
+                ButtonView view = new ButtonView(context, action);
+                if (action == Action.VIEW_COUNT) countView = view;
+
+                addView(view, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, buttonHeight));
             }
+            viewCountView = countView;
         }
 
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             getViewTreeObserver().addOnPreDrawListener(this);
+
+            // The player attaches a page when it builds it for a Short, which may not be the Short it showed.
+            viewCountBinding.reset();
+            viewCountVideoId = null;
+            nextViewCountCheck = 0;
             sync();
         }
 
@@ -250,34 +302,76 @@ public final class ShortsRailButtons {
         }
 
         private void sync() {
+            if (viewCountView != null) updateViewCount(viewCountView);
+
             float alpha = footer.getAlpha();
             boolean show = ShortsRailLayout.shouldShow(
                     footer.getVisibility(), footer.getHeight(), alpha, clearModeActive);
             int footerTop = Math.round(footer.getTop() + footer.getTranslationY());
+            int places = viewCountUnavailable ? getChildCount() - 1 : getChildCount();
             int count = show
-                    ? ShortsRailLayout.visibleCount(footerTop, buttonHeight, reservedTop, getChildCount())
+                    ? ShortsRailLayout.visibleCount(footerTop, buttonHeight, reservedTop, places)
                     : 0;
 
             int visibility = count > 0 ? VISIBLE : INVISIBLE;
             if (getVisibility() != visibility) setVisibility(visibility);
             if (count == 0) return;
 
-            if (count != shownCount) showLast(count);
+            if (count != shownCount || viewCountUnavailable != shownWithoutViewCount) showLast(count);
             setAlpha(alpha);
             // The column is placed at the top of the container, then moved to end right above the footer.
             setTranslationY(ShortsRailLayout.stackTop(footerTop, count * buttonHeight));
         }
 
-        /** Shows the buttons from the bottom of the stack, and gives the column the height of the shown ones. */
+        /**
+         * Shows the buttons from the bottom of the stack, and gives the column the height of the shown ones.
+         * The view count takes no place while the Short has none.
+         */
         private void showLast(int count) {
-            int firstShown = getChildCount() - count;
-            for (int index = 0; index < getChildCount(); index++) {
-                getChildAt(index).setVisibility(index >= firstShown ? VISIBLE : GONE);
+            int remaining = count;
+            for (int index = getChildCount() - 1; index >= 0; index--) {
+                View child = getChildAt(index);
+                boolean takesPlace = !(viewCountUnavailable && child == viewCountView);
+                boolean shown = takesPlace && remaining > 0;
+                if (shown) remaining--;
+
+                child.setVisibility(shown ? VISIBLE : GONE);
             }
 
             getLayoutParams().height = count * buttonHeight;
             shownCount = count;
+            shownWithoutViewCount = viewCountUnavailable;
             requestLayout();
+        }
+
+        /**
+         * Shows the view count of the Short that this page shows, which is blank while it is fetched or while
+         * the Short of the page is not known, and keeps its place.
+         */
+        private void updateViewCount(ButtonView countView) {
+            long now = SystemClock.uptimeMillis();
+            if (now < nextViewCountCheck) return;
+
+            nextViewCountCheck = now + VIEW_COUNT_CHECK_INTERVAL_MILLISECONDS;
+
+            boolean shownInFull = container.getGlobalVisibleRect(visibleRect)
+                    && ShortsViewCountBinding.isShownInFull(
+                    visibleRect.width(), visibleRect.height(), container.getWidth(), container.getHeight());
+            String openVideoId = shownInFull ? ShortsDownloadTarget.getActiveShortId() : null;
+            String videoId = viewCountBinding.update(openVideoId, shownInFull, ShortsViewCount.getFooterKey(footer));
+
+            if (videoId != null && !videoId.equals(viewCountVideoId)) {
+                ShortsViewCount.retryIfUnavailable(videoId);
+                Logger.printDebug(() -> "Shorts view count page shows: " + videoId);
+            }
+            viewCountVideoId = videoId;
+
+            String count = videoId == null ? ShortsViewCount.LOADING : ShortsViewCount.get(videoId, () -> {
+                nextViewCountCheck = 0;
+                sync();
+            });
+            viewCountUnavailable = count.equals(ShortsViewCount.UNAVAILABLE);
+            countView.setCount(viewCountUnavailable ? ShortsViewCount.LOADING : count);
         }
     }
 
@@ -294,13 +388,18 @@ public final class ShortsRailButtons {
         ButtonView(Context context, Action action) {
             super(context);
 
-            String labelText = str(action.labelKey);
+            String labelText = action.labelKey == null ? "" : str(action.labelKey);
             setOrientation(VERTICAL);
             setGravity(Gravity.CENTER_HORIZONTAL);
-            setClickable(true);
-            setFocusable(true);
-            setContentDescription(labelText);
-            setOnClickListener(action.onClick::accept);
+            if (action.onClick != null) {
+                setClickable(true);
+                setFocusable(true);
+                setContentDescription(labelText);
+                setOnClickListener(action.onClick::accept);
+            } else {
+                // The view count is blank until its Short is known, but it keeps its place.
+                setAlpha(0);
+            }
 
             var icon = new ImageView(context);
             icon.setImageDrawable(action.icon.apply(context));
@@ -322,6 +421,19 @@ public final class ShortsRailButtons {
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             textLayout.topMargin = Utils.dipToPixels(LABEL_TOP_MARGIN_DIP);
             addView(label, textLayout);
+        }
+
+        /**
+         * Sets the text of the view count. It is not shown while it is empty.
+         */
+        void setCount(String count) {
+            if (count.contentEquals(label.getText())) return;
+
+            label.setText(count);
+            setContentDescription(count);
+            setAlpha(count.isEmpty() ? 0 : 1);
+            // The new text can be longer than the one the label was fitted for.
+            fittedWidth = -1;
         }
 
         @Override

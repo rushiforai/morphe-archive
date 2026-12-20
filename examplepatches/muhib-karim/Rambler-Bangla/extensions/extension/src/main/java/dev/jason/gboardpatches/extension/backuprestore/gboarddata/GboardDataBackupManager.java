@@ -1,490 +1,221 @@
 package dev.jason.gboardpatches.extension.backuprestore.gboarddata;
 
-import android.content.Context;
-import android.content.SharedPreferences;
+import android.content.*;
 import android.content.pm.PackageInfo;
 import android.os.Build;
-
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.*;
 import java.lang.reflect.InvocationTargetException;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.Enumeration;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
-import java.util.zip.ZipOutputStream;
+import java.util.*;
+import java.util.zip.*;
 
-/**
- * Target-context export and restore of Gboard's personal data through Gboard's own backup
- * providers. Every call blocks and must run off the main thread.
- */
+/** Target-context export and restore of Gboard's personal data through Gboard's own backup providers. */
 public final class GboardDataBackupManager {
     private static final String WORK_DIRECTORY = "gboard-data-backup-work";
     private static final long UNLIMITED_COLLECTOR_QUOTA = Long.MAX_VALUE / 4L;
     private static final int MAX_SETTINGS_BYTES = 8 * 1024 * 1024;
-    static final long MAX_RESTORE_ARCHIVE_BYTES = 192L * 1024L * 1024L;
-    static final long MAX_RESTORE_DECOMPRESSED_BYTES = 256L * 1024L * 1024L;
-    static final long MAX_RESTORE_ENTRY_BYTES = 128L * 1024L * 1024L;
+    static final long MAX_RESTORE_ARCHIVE_BYTES = 192L * 1024L * 1024L, MAX_RESTORE_DECOMPRESSED_BYTES = 256L * 1024L * 1024L, MAX_RESTORE_ENTRY_BYTES = 128L * 1024L * 1024L;
 
-    private GboardDataBackupManager() {
-    }
+    private GboardDataBackupManager() { }
 
-    public static GboardDataBackupResults.Inspection inspect(Context context,
-            GboardDataBackupBinding binding) throws Exception {
-        Context appContext = applicationContext(context);
+    public static GboardDataBackupResults.Inspection inspect(Context context, GboardDataBackupBinding binding) throws Exception {
+        Context app = applicationContext(context);
         List<GboardDataBackupResults.Provider> providers = new ArrayList<>();
-        for (Object provider : providers(appContext, binding)) {
-            providers.add(new GboardDataBackupResults.Provider(
-                    id(binding, provider), category(binding, provider)));
-        }
-        return new GboardDataBackupResults.Inspection(versionName(appContext),
-                versionCode(appContext), providers);
+        for (Object p : providers(app, binding)) providers.add(new GboardDataBackupResults.Provider(id(binding, p), category(binding, p)));
+        return new GboardDataBackupResults.Inspection(versionName(app), versionCode(app), providers);
     }
 
-    /**
-     * Writes a complete archive to {@code output}. Providers are selected by id; {@code null}
-     * selects every provider and the Gboard settings.
-     */
-    public static GboardDataBackupResults.Export export(Context context,
-            GboardDataBackupBinding binding, OutputStream output, Set<String> selectedIds)
-            throws Exception {
-        Context appContext = applicationContext(context);
-        File work = createWorkDirectory(appContext);
-        List<GboardDataBackupArchive.ProviderEntry> entries = new ArrayList<>();
-        List<String> failures = new ArrayList<>();
+    public static GboardDataBackupResults.Export export(Context context, GboardDataBackupBinding binding, OutputStream output, Set<String> selectedIds) throws Exception {
+        Context app = applicationContext(context); File work = createWorkDirectory(app);
+        List<GboardDataBackupArchive.ProviderEntry> entries = new ArrayList<>(); List<String> failures = new ArrayList<>();
         int settingsCount = -1;
         try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(output))) {
-            int index = 0;
-            for (Object provider : providers(appContext, binding)) {
-                String id = id(binding, provider);
-                if (!GboardDataBackupArchive.isSafeName(id)
-                        || GboardDataBackupArchive.SETTINGS_ID.equals(id)
-                        || (selectedIds != null && !selectedIds.contains(id))) {
-                    continue;
-                }
-                String category = category(binding, provider);
-                File collected = new File(work, "provider-" + index++ + ".zip");
-                try {
-                    collect(binding, provider, collected);
-                    entries.add(new GboardDataBackupArchive.ProviderEntry(id, category,
-                            copyProviderEntries(id, collected, zip)));
-                } catch (Throwable failure) {
-                    failures.add(id + ": " + describe(failure));
-                } finally {
-                    deleteRecursively(collected);
-                }
+            int idx = 0;
+            for (Object p : providers(app, binding)) {
+                String id = id(binding, p);
+                if (!GboardDataBackupArchive.isSafeName(id) || GboardDataBackupArchive.SETTINGS_ID.equals(id) || (selectedIds != null && !selectedIds.contains(id))) continue;
+                String cat = category(binding, p); File collected = new File(work, "provider-" + idx++ + ".zip");
+                try { collect(binding, p, collected); entries.add(new GboardDataBackupArchive.ProviderEntry(id, cat, copyProviderEntries(id, collected, zip))); }
+                catch (Throwable f) { failures.add(id + ": " + describe(f)); }
+                finally { deleteRecursively(collected); }
             }
             if (selectedIds == null || selectedIds.contains(GboardDataBackupArchive.SETTINGS_ID)) {
                 try {
                     Map<String, Map<String, ?>> stores = new LinkedHashMap<>();
-                    for (Map.Entry<String, SharedPreferences> store
-                            : settingsStores(appContext).entrySet()) {
-                        Map<String, ?> values = store.getValue().getAll();
-                        if (!values.isEmpty()) {
-                            stores.put(store.getKey(), values);
-                        }
-                    }
+                    for (Map.Entry<String, SharedPreferences> s : settingsStores(app).entrySet()) { Map<String, ?> vals = s.getValue().getAll(); if (!vals.isEmpty()) stores.put(s.getKey(), vals); }
                     byte[] settings = GboardDataBackupArchive.Preferences.toJson(stores);
-                    zip.putNextEntry(new ZipEntry(GboardDataBackupArchive.SETTINGS_ENTRY));
-                    zip.write(settings);
-                    zip.closeEntry();
+                    zip.putNextEntry(new ZipEntry(GboardDataBackupArchive.SETTINGS_ENTRY)); zip.write(settings); zip.closeEntry();
                     settingsCount = GboardDataBackupArchive.Preferences.count(settings);
-                } catch (Throwable failure) {
-                    failures.add(GboardDataBackupArchive.SETTINGS_ID + ": " + describe(failure));
-                }
+                } catch (Throwable f) { failures.add(GboardDataBackupArchive.SETTINGS_ID + ": " + describe(f)); }
             }
-            GboardDataBackupArchive.Manifest manifest = new GboardDataBackupArchive.Manifest(
-                    versionName(appContext), versionCode(appContext),
-                    System.currentTimeMillis(), entries, settingsCount);
-            zip.putNextEntry(new ZipEntry(GboardDataBackupArchive.MANIFEST_ENTRY));
-            zip.write(manifest.toJson());
-            zip.closeEntry();
-            zip.finish();
+            GboardDataBackupArchive.Manifest manifest = new GboardDataBackupArchive.Manifest(versionName(app), versionCode(app), System.currentTimeMillis(), entries, settingsCount);
+            zip.putNextEntry(new ZipEntry(GboardDataBackupArchive.MANIFEST_ENTRY)); zip.write(manifest.toJson()); zip.closeEntry(); zip.finish();
             return new GboardDataBackupResults.Export(manifest, failures);
-        } finally {
-            deleteRecursively(work);
-        }
+        } finally { deleteRecursively(work); }
     }
 
-    /** Restores the selected entries of an archive; {@code null} selects all of them. */
-    public static GboardDataBackupResults.Restore restore(Context context,
-            GboardDataBackupBinding binding, InputStream input, Set<String> selectedIds)
-            throws Exception {
-        Context appContext = applicationContext(context);
-        File work = createWorkDirectory(appContext);
+    public static GboardDataBackupResults.Restore restore(Context context, GboardDataBackupBinding binding, InputStream input, Set<String> selectedIds) throws Exception {
+        Context app = applicationContext(context); File work = createWorkDirectory(app);
         try {
-            File archiveFile = new File(work, "archive.zip");
-            copyBounded(input, archiveFile, MAX_RESTORE_ARCHIVE_BYTES);
+            File archiveFile = new File(work, "archive.zip"); copyBounded(input, archiveFile, MAX_RESTORE_ARCHIVE_BYTES);
             try (ZipFile archive = new ZipFile(archiveFile)) {
-                GboardDataBackupArchive.Manifest manifest =
-                        GboardDataBackupArchive.readManifest(archive);
-                long currentVersion = versionCode(appContext);
-                if (currentVersion > 0L && manifest.getGboardVersionCode() > currentVersion) {
-                    throw new IllegalStateException(
-                            GboardDataBackupResults.ERROR_NEWER_GBOARD);
-                }
-                return restoreProviders(appContext, binding, archive, manifest, work,
-                        selectedIds);
+                GboardDataBackupArchive.Manifest manifest = GboardDataBackupArchive.readManifest(archive);
+                long curVer = versionCode(app);
+                if (curVer > 0L && manifest.getGboardVersionCode() > curVer) throw new IllegalStateException(GboardDataBackupResults.ERROR_NEWER_GBOARD);
+                return restoreProviders(app, binding, archive, manifest, work, selectedIds);
             }
-        } finally {
-            deleteRecursively(work);
-        }
+        } finally { deleteRecursively(work); }
     }
 
-    private static GboardDataBackupResults.Restore restoreProviders(Context context,
-            GboardDataBackupBinding binding, ZipFile archive,
-            GboardDataBackupArchive.Manifest manifest, File work, Set<String> selectedIds)
-            throws Exception {
+    private static GboardDataBackupResults.Restore restoreProviders(Context context, GboardDataBackupBinding binding,
+            ZipFile archive, GboardDataBackupArchive.Manifest manifest, File work, Set<String> selectedIds) throws Exception {
         Map<String, Object> registered = new LinkedHashMap<>();
-        for (Object provider : providers(context, binding)) {
-            registered.put(id(binding, provider), provider);
-        }
+        for (Object p : providers(context, binding)) registered.put(id(binding, p), p);
         List<GboardDataBackupResults.Outcome> outcomes = new ArrayList<>();
-        Map<String, Object> request = new LinkedHashMap<>();
-        Map<String, Map<String, File>> requestedFiles = new LinkedHashMap<>();
-        Map<String, List<String>> missingKeys = new LinkedHashMap<>();
-        int fileIndex = 0;
-        long totalDecompressedBytes = 0L;
+        Map<String, Object> request = new LinkedHashMap<>(); Map<String, Map<String, File>> requestedFiles = new LinkedHashMap<>(); Map<String, List<String>> missingKeys = new LinkedHashMap<>();
+        int fileIndex = 0; long totalBytes = 0L;
         for (GboardDataBackupArchive.ProviderEntry entry : manifest.getProviders()) {
             String id = entry.getId();
-            if (selectedIds != null && !selectedIds.contains(id)) {
-                continue;
-            }
-            if (!registered.containsKey(id)) {
-                outcomes.add(GboardDataBackupResults.Outcome.unsupported(id,
-                        entry.getCategory(), entry.getKeys()));
-                continue;
-            }
-            Map<String, File> files = new LinkedHashMap<>();
-            List<String> missing = new ArrayList<>();
+            if (selectedIds != null && !selectedIds.contains(id)) continue;
+            if (!registered.containsKey(id)) { outcomes.add(GboardDataBackupResults.Outcome.unsupported(id, entry.getCategory(), entry.getKeys())); continue; }
+            Map<String, File> files = new LinkedHashMap<>(); List<String> missing = new ArrayList<>();
             for (String key : entry.getKeys()) {
-                ZipEntry zipEntry = archive.getEntry(
-                        GboardDataBackupArchive.providerEntryName(id, key));
-                if (zipEntry == null) {
-                    missing.add(key);
-                    continue;
-                }
-                long remainingBudget = MAX_RESTORE_DECOMPRESSED_BYTES - totalDecompressedBytes;
-                long entryBudget = Math.min(MAX_RESTORE_ENTRY_BYTES, remainingBudget);
-                if (entryBudget < 0L) {
-                    throw new IOException("Backup decompressed size exceeded limit");
-                }
-                File file = new File(work, "restore-" + fileIndex++);
-                try (InputStream input = archive.getInputStream(zipEntry)) {
-                    totalDecompressedBytes += copyBounded(input, file, entryBudget);
-                }
-                files.put(key, file);
+                ZipEntry ze = archive.getEntry(GboardDataBackupArchive.providerEntryName(id, key));
+                if (ze == null) { missing.add(key); continue; }
+                long budget = Math.min(MAX_RESTORE_ENTRY_BYTES, MAX_RESTORE_DECOMPRESSED_BYTES - totalBytes);
+                if (budget < 0L) throw new IOException("Backup decompressed size exceeded limit");
+                File f = new File(work, "restore-" + fileIndex++);
+                try (InputStream in = archive.getInputStream(ze)) { totalBytes += copyBounded(in, f, budget); }
+                files.put(key, f);
             }
             missingKeys.put(id, missing);
-            if (files.isEmpty()) {
-                outcomes.add(GboardDataBackupResults.Outcome.of(id, entry.getCategory(),
-                        List.of(), missing, null));
-                continue;
-            }
+            if (files.isEmpty()) { outcomes.add(GboardDataBackupResults.Outcome.of(id, entry.getCategory(), Collections.emptyList(), missing, null)); continue; }
             requestedFiles.put(id, files);
             request.put(id, binding.immutableMapCopy.invoke(null, files));
         }
-
         String dispatchError = null;
-        if (!request.isEmpty()) {
-            try {
-                binding.dispatcher.invoke(null, context, request);
-            } catch (Throwable failure) {
-                dispatchError = describe(failure);
-            }
+        if (!request.isEmpty()) { try { binding.dispatcher.invoke(null, context, request); } catch (Throwable f) { dispatchError = describe(f); } }
+        for (Map.Entry<String, Map<String, File>> p : requestedFiles.entrySet()) {
+            List<String> restored = new ArrayList<>(), failed = new ArrayList<>(missingKeys.get(p.getKey()));
+            for (Map.Entry<String, File> f : p.getValue().entrySet()) (f.getValue().exists() ? failed : restored).add(f.getKey());
+            outcomes.add(GboardDataBackupResults.Outcome.of(p.getKey(), category(binding, registered.get(p.getKey())), restored, failed, dispatchError));
         }
-        for (Map.Entry<String, Map<String, File>> provider : requestedFiles.entrySet()) {
-            List<String> restored = new ArrayList<>();
-            List<String> failed = new ArrayList<>(missingKeys.get(provider.getKey()));
-            for (Map.Entry<String, File> file : provider.getValue().entrySet()) {
-                // The dispatcher deletes or moves exactly the files a provider consumed.
-                (file.getValue().exists() ? failed : restored).add(file.getKey());
-            }
-            outcomes.add(GboardDataBackupResults.Outcome.of(provider.getKey(),
-                    category(binding, registered.get(provider.getKey())), restored, failed,
-                    dispatchError));
-        }
-
-        if (manifest.hasSettings() && (selectedIds == null
-                || selectedIds.contains(GboardDataBackupArchive.SETTINGS_ID))) {
-            outcomes.add(restoreSettings(context, archive));
-        }
+        if (manifest.hasSettings() && (selectedIds == null || selectedIds.contains(GboardDataBackupArchive.SETTINGS_ID))) outcomes.add(restoreSettings(context, archive));
         outcomes.sort(Comparator.comparing(GboardDataBackupResults.Outcome::getId));
         return new GboardDataBackupResults.Restore(manifest.getGboardVersionName(), outcomes);
     }
 
-    private static GboardDataBackupResults.Outcome restoreSettings(Context context,
-            ZipFile archive) {
-        List<String> keys = List.of(GboardDataBackupArchive.SETTINGS_ENTRY);
+    private static GboardDataBackupResults.Outcome restoreSettings(Context context, ZipFile archive) {
+        List<String> keys = Collections.singletonList(GboardDataBackupArchive.SETTINGS_ENTRY);
         ZipEntry entry = archive.getEntry(GboardDataBackupArchive.SETTINGS_ENTRY);
-        if (entry == null) {
-            return GboardDataBackupResults.Outcome.of(GboardDataBackupArchive.SETTINGS_ID,
-                    GboardDataBackupArchive.SETTINGS_CATEGORY, List.of(), keys, null);
-        }
-        try (InputStream input = archive.getInputStream(entry)) {
-            byte[] json = GboardDataBackupArchive.readBounded(input, MAX_SETTINGS_BYTES);
+        if (entry == null) return GboardDataBackupResults.Outcome.of(GboardDataBackupArchive.SETTINGS_ID, GboardDataBackupArchive.SETTINGS_CATEGORY, Collections.emptyList(), keys, null);
+        try (InputStream in = archive.getInputStream(entry)) {
+            byte[] json = GboardDataBackupArchive.readBounded(in, MAX_SETTINGS_BYTES);
             Map<String, SharedPreferences> stores = settingsStores(context);
-            for (SharedPreferences.Editor editor : GboardDataBackupArchive.Preferences.apply(
-                    json, storage -> stores.containsKey(storage)
-                            ? stores.get(storage).edit() : null)) {
-                if (!editor.commit()) {
-                    throw new IOException("SharedPreferences commit failed");
-                }
+            for (SharedPreferences.Editor ed : GboardDataBackupArchive.Preferences.apply(json, s -> stores.containsKey(s) ? stores.get(s).edit() : null)) {
+                if (!ed.commit()) throw new IOException("SharedPreferences commit failed");
             }
-            return GboardDataBackupResults.Outcome.of(GboardDataBackupArchive.SETTINGS_ID,
-                    GboardDataBackupArchive.SETTINGS_CATEGORY, keys, List.of(), null);
-        } catch (Throwable failure) {
-            return GboardDataBackupResults.Outcome.of(GboardDataBackupArchive.SETTINGS_ID,
-                    GboardDataBackupArchive.SETTINGS_CATEGORY, List.of(), keys,
-                    describe(failure));
-        }
+            return GboardDataBackupResults.Outcome.of(GboardDataBackupArchive.SETTINGS_ID, GboardDataBackupArchive.SETTINGS_CATEGORY, keys, Collections.emptyList(), null);
+        } catch (Throwable f) { return GboardDataBackupResults.Outcome.of(GboardDataBackupArchive.SETTINGS_ID, GboardDataBackupArchive.SETTINGS_CATEGORY, Collections.emptyList(), keys, describe(f)); }
     }
 
-    private static void collect(GboardDataBackupBinding binding, Object provider, File target)
-            throws Exception {
-        FileOutputStream output = new FileOutputStream(target);
-        Object collector;
+    private static void collect(GboardDataBackupBinding binding, Object provider, File target) throws Exception {
+        FileOutputStream output = new FileOutputStream(target); Object collector;
+        try { collector = binding.collectorConstructor.newInstance(output); }
+        catch (Throwable f) { try { output.close(); } catch (Throwable cf) { f.addSuppressed(cf); } throw f; }
         try {
-            collector = binding.collectorConstructor.newInstance(output);
-        } catch (Throwable failure) {
-            try {
-                output.close();
-            } catch (Throwable closeFailure) {
-                failure.addSuppressed(closeFailure);
-            }
-            throw failure;
-        }
-        try {
-            if (binding.collectorQuota != null) {
-                binding.collectorQuota.setLong(collector, UNLIMITED_COLLECTOR_QUOTA);
-            }
+            if (binding.collectorQuota != null) binding.collectorQuota.setLong(collector, UNLIMITED_COLLECTOR_QUOTA);
             binding.backup.invoke(provider, collector);
-        } finally {
-            try {
-                binding.collectorClose.invoke(collector);
-            } finally {
-                try {
-                    output.close();
-                } catch (Throwable ignored) {
-                }
-            }
-        }
+        } finally { try { binding.collectorClose.invoke(collector); } finally { try { output.close(); } catch (Throwable ignored) { } } }
     }
 
-    /** The collector names entries {@code <providerId>_<key>}. */
-    private static List<String> copyProviderEntries(String id, File collected,
-            ZipOutputStream zip) throws IOException {
-        List<String> keys = new ArrayList<>();
-        if (!collected.isFile() || collected.length() == 0L) {
-            return keys;
-        }
+    private static List<String> copyProviderEntries(String id, File collected, ZipOutputStream zip) throws IOException {
+        List<String> keys = new ArrayList<>(); if (!collected.isFile() || collected.length() == 0L) return keys;
         String prefix = id + "_";
         try (ZipFile source = new ZipFile(collected)) {
-            Enumeration<? extends ZipEntry> entries = source.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
-                String name = entry.getName();
-                if (entry.isDirectory() || !name.startsWith(prefix)) {
-                    throw new IOException("Unexpected provider entry " + name);
-                }
+            for (Enumeration<? extends ZipEntry> entries = source.entries(); entries.hasMoreElements();) {
+                ZipEntry e = entries.nextElement(); String name = e.getName();
+                if (e.isDirectory() || !name.startsWith(prefix)) throw new IOException("Unexpected provider entry " + name);
                 String key = name.substring(prefix.length());
-                zip.putNextEntry(new ZipEntry(
-                        GboardDataBackupArchive.providerEntryName(id, key)));
-                try (InputStream input = source.getInputStream(entry)) {
-                    pump(input, zip);
-                }
-                zip.closeEntry();
-                keys.add(key);
+                zip.putNextEntry(new ZipEntry(GboardDataBackupArchive.providerEntryName(id, key)));
+                try (InputStream in = source.getInputStream(e)) { pumpBounded(in, zip, Long.MAX_VALUE); }
+                zip.closeEntry(); keys.add(key);
             }
         }
         return keys;
     }
 
-    private static List<Object> providers(Context context, GboardDataBackupBinding binding)
-            throws Exception {
+    private static List<Object> providers(Context context, GboardDataBackupBinding binding) throws Exception {
         Object result = invoke(binding.registry, null, context, binding.providerType);
-        if (!(result instanceof Map<?, ?> map)) {
-            throw new IllegalStateException("Provider registry returned no map");
-        }
-        List<Object> providers = new ArrayList<>();
-        for (Object provider : ((Collection<?>) map.values())) {
-            if (binding.providerType.isInstance(provider)) {
-                providers.add(provider);
-            }
-        }
-        providers.sort(Comparator.comparing(provider -> {
-            try {
-                return id(binding, provider);
-            } catch (Exception failure) {
-                return "";
-            }
-        }));
-        return providers;
+        if (!(result instanceof Map<?, ?> map)) throw new IllegalStateException("Provider registry returned no map");
+        List<Object> list = new ArrayList<>();
+        for (Object p : map.values()) if (binding.providerType.isInstance(p)) list.add(p);
+        list.sort(Comparator.comparing(p -> { try { return id(binding, p); } catch (Exception f) { return ""; } }));
+        return list;
     }
 
-    private static String id(GboardDataBackupBinding binding, Object provider) throws Exception {
-        return String.valueOf(invoke(binding.id, provider));
+    private static String id(GboardDataBackupBinding b, Object p) throws Exception { return String.valueOf(invoke(b.id, p)); }
+    private static String category(GboardDataBackupBinding b, Object p) throws Exception { return String.valueOf(invoke(b.category, p)); }
+
+    private static Object invoke(java.lang.reflect.Method m, Object r, Object... args) throws Exception {
+        try { return m.invoke(r, args); } catch (InvocationTargetException f) { if (f.getCause() instanceof Exception ex) throw ex; throw f; }
     }
 
-    private static String category(GboardDataBackupBinding binding, Object provider)
-            throws Exception {
-        return String.valueOf(invoke(binding.category, provider));
-    }
-
-    private static Object invoke(java.lang.reflect.Method method, Object receiver,
-            Object... arguments) throws Exception {
-        try {
-            return method.invoke(receiver, arguments);
-        } catch (InvocationTargetException failure) {
-            Throwable cause = failure.getCause();
-            if (cause instanceof Exception exception) {
-                throw exception;
-            }
-            throw failure;
-        }
-    }
-
-    /**
-     * Gboard's default preferences by storage. Gboard reads them from device-protected storage.
-     * SharedPreferences instances are cached per file, so these are the instances Gboard uses.
-     */
     static Map<String, SharedPreferences> settingsStores(Context context) {
         String name = context.getPackageName() + "_preferences";
         Map<String, SharedPreferences> stores = new LinkedHashMap<>();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             try {
-                Context deviceContext = context.createDeviceProtectedStorageContext();
-                if (deviceContext != null && !deviceContext.getDataDir().getAbsoluteFile()
-                        .equals(context.getDataDir().getAbsoluteFile())) {
-                    stores.put(GboardDataBackupArchive.Preferences.DEVICE_PROTECTED,
-                            deviceContext.getSharedPreferences(name, Context.MODE_PRIVATE));
+                Context dev = context.createDeviceProtectedStorageContext();
+                if (dev != null && !dev.getDataDir().getAbsoluteFile().equals(context.getDataDir().getAbsoluteFile())) {
+                    stores.put(GboardDataBackupArchive.Preferences.DEVICE_PROTECTED, dev.getSharedPreferences(name, Context.MODE_PRIVATE));
                 }
-            } catch (Throwable unavailable) {
-                // Credential-protected storage alone is still exported.
-            }
+            } catch (Throwable unavailable) { }
         }
-        stores.put(GboardDataBackupArchive.Preferences.CREDENTIAL,
-                context.getSharedPreferences(name, Context.MODE_PRIVATE));
+        stores.put(GboardDataBackupArchive.Preferences.CREDENTIAL, context.getSharedPreferences(name, Context.MODE_PRIVATE));
         return stores;
     }
 
-    private static String versionName(Context context) {
-        PackageInfo info = packageInfo(context);
-        return info == null || info.versionName == null ? "" : info.versionName;
-    }
-
-    private static long versionCode(Context context) {
-        PackageInfo info = packageInfo(context);
-        if (info == null) {
-            return 0L;
-        }
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-                ? info.getLongVersionCode() : info.versionCode;
-    }
-
-    private static PackageInfo packageInfo(Context context) {
-        try {
-            return context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-        } catch (Throwable unavailable) {
-            return null;
-        }
-    }
+    private static String versionName(Context ctx) { PackageInfo i = packageInfo(ctx); return i == null || i.versionName == null ? "" : i.versionName; }
+    private static long versionCode(Context ctx) { PackageInfo i = packageInfo(ctx); return i == null ? 0L : (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? i.getLongVersionCode() : i.versionCode); }
+    private static PackageInfo packageInfo(Context ctx) { try { return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0); } catch (Throwable ignored) { return null; } }
 
     private static File createWorkDirectory(Context context) throws IOException {
-        // Providers move restored files into place. Files created under the cache directory
-        // keep the cache group and would be counted as cache, so work in no-backup storage.
-        File root = new File(context.getNoBackupFilesDir(), WORK_DIRECTORY);
-        File[] stale = root.listFiles();
-        if (stale != null) {
-            long cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
-            for (File file : stale) {
-                if (file.lastModified() < cutoff) {
-                    deleteRecursively(file);
-                }
-            }
-        }
+        File root = new File(context.getNoBackupFilesDir(), WORK_DIRECTORY); File[] stale = root.listFiles();
+        if (stale != null) { long cutoff = System.currentTimeMillis() - 86_400_000L; for (File f : stale) if (f.lastModified() < cutoff) deleteRecursively(f); }
         File work = new File(root, UUID.randomUUID().toString());
-        if (!work.mkdirs()) {
-            throw new IOException("Unable to create backup work directory");
-        }
+        if (!work.mkdirs()) throw new IOException("Unable to create backup work directory");
         return work;
     }
 
     static long copyBounded(InputStream input, File target, long maxBytes) throws IOException {
-        if (maxBytes < 0L) {
-            throw new IOException("Backup stream exceeded maximum allowed size");
-        }
-        try (InputStream buffered = new BufferedInputStream(input);
-                OutputStream output = new BufferedOutputStream(new FileOutputStream(target))) {
-            return pumpBounded(buffered, output, maxBytes);
-        } catch (IOException failure) {
-            deleteRecursively(target);
-            throw failure;
-        }
+        if (maxBytes < 0L) throw new IOException("Backup stream exceeded maximum allowed size");
+        try (InputStream buffered = new BufferedInputStream(input); OutputStream out = new BufferedOutputStream(new FileOutputStream(target))) { return pumpBounded(buffered, out, maxBytes); }
+        catch (IOException f) { deleteRecursively(target); throw f; }
     }
 
-    private static long pumpBounded(InputStream input, OutputStream output, long maxBytes)
-            throws IOException {
-        byte[] buffer = new byte[64 * 1024];
-        long total = 0L;
-        for (int read; (read = input.read(buffer)) > 0;) {
-            total += read;
-            if (total > maxBytes) {
-                throw new IOException("Backup stream exceeded maximum allowed size ("
-                        + maxBytes + " bytes)");
-            }
-            output.write(buffer, 0, read);
+    private static long pumpBounded(InputStream in, OutputStream out, long maxBytes) throws IOException {
+        byte[] buf = new byte[64 * 1024]; long total = 0L;
+        for (int n; (n = in.read(buf)) > 0;) {
+            if (maxBytes != Long.MAX_VALUE && n > maxBytes - total) throw new IOException("Backup stream exceeded maximum allowed size (" + maxBytes + " bytes)");
+            total += n; out.write(buf, 0, n);
         }
         return total;
     }
 
-    private static void pump(InputStream input, OutputStream output) throws IOException {
-        byte[] buffer = new byte[64 * 1024];
-        for (int read; (read = input.read(buffer)) > 0;) {
-            output.write(buffer, 0, read);
-        }
-    }
-
     static void deleteRecursively(File file) {
-        if (file == null || !file.exists()) {
-            return;
-        }
+        if (file == null || !file.exists()) return;
         File[] children = file.listFiles();
-        if (children != null) {
-            for (File child : children) {
-                deleteRecursively(child);
-            }
-        }
-        //noinspection ResultOfMethodCallIgnored
+        if (children != null) for (File c : children) deleteRecursively(c);
         file.delete();
     }
 
     static String describe(Throwable failure) {
-        Throwable cause = failure;
-        while (cause instanceof InvocationTargetException && cause.getCause() != null) {
-            cause = cause.getCause();
-        }
-        String message = cause.getMessage();
-        return cause.getClass().getSimpleName() + (message == null ? "" : ": " + message);
+        Throwable c = failure; while (c instanceof InvocationTargetException && c.getCause() != null) c = c.getCause();
+        String msg = c.getMessage(); return c.getClass().getSimpleName() + (msg == null ? "" : ": " + msg);
     }
 
     private static Context applicationContext(Context context) {
-        if (context == null) {
-            throw new IllegalArgumentException("Context is required");
-        }
-        Context appContext = context.getApplicationContext();
-        return appContext != null ? appContext : context;
+        if (context == null) throw new IllegalArgumentException("Context is required");
+        Context app = context.getApplicationContext(); return app != null ? app : context;
     }
 }

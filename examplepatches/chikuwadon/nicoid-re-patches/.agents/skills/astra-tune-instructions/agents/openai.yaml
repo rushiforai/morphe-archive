@@ -1,0 +1,5 @@
+interface:
+  display_name: "Astra: tune instructions"
+  short_description: "Trim AGENTS.md and prompts for GPT-6.3 Astra, with backup and diff"
+policy:
+  allow_implicit_invocation: false

@@ -20,7 +20,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Quality and subtitles buttons for the bottom row of the player.
@@ -43,6 +42,7 @@ public final class PlayerSheets {
     }
 
     private static void tryAttach(final Activity activity, final int attempt) {
+        if(activity==null||activity.isFinishing()||activity.isDestroyed())return;
         boolean quality = false;
         boolean subtitles = false;
         try {
@@ -52,12 +52,8 @@ public final class PlayerSheets {
         }
         if (quality && subtitles) return;
         if (attempt < MAX_ATTEMPTS) {
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    tryAttach(activity, attempt + 1);
-                }
-            }, 250L);
+            final java.lang.ref.WeakReference<Activity> pending = new java.lang.ref.WeakReference<>(activity);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> tryAttach(pending.get(), attempt + 1), 250L);
         }
     }
 
@@ -81,6 +77,7 @@ public final class PlayerSheets {
         try {
             View controller = findController(button);
             if (kind == QUALITY && controller != null && Appearance85.get(Preferences84.Option.MODERN_QUALITY)==1 && QualityMenu.show(activity, button, controller)) return;
+            if (kind == SUBTITLES && controller != null && PlayerSettingsMenu.showSubtitles(activity, controller, button)) return;
             Object action = null;
             if (controller != null) {
                 String title = titleOf(activity, kind);
@@ -182,7 +179,7 @@ public final class PlayerSheets {
 
     private static void toast(Activity activity, int kind) {
         try {
-            boolean arabic = "ar".equals(Locale.getDefault().getLanguage());
+            boolean arabic = "ar".equals(activity.getResources().getConfiguration().getLocales().get(0).getLanguage());
             String text;
             if (kind == SUBTITLES) {
                 text = arabic

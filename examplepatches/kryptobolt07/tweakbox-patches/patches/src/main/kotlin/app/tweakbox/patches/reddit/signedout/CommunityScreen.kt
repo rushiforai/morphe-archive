@@ -3,6 +3,7 @@ package app.tweakbox.patches.reddit.signedout
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
@@ -33,7 +34,8 @@ private object CommunityVisitWarningFingerprint : Fingerprint(
         methodCall(definingClass = SUBREDDIT, name = "getOver18", location = MatchAfterImmediately()),
         methodCall(definingClass = SUBREDDIT, name = "getHasBeenVisited"),
         opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
-        opcode(Opcode.IF_NEZ, location = MatchAfterImmediately()),
+        // Morphe's "Remove subreddit dialog" rewrites the visit flag before this branch.
+        opcode(Opcode.IF_NEZ, location = MatchAfterWithin(8)),
         fieldAccess(opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
     ),
 )
@@ -63,7 +65,7 @@ private fun wireVisitNotice() {
     val steps = match.instructionMatches
     val preference = steps[1].instruction.registersUsed.first()
     val subreddit = steps[3].instruction.registersUsed.first()
-    val visited = steps[4].instruction.registersUsed.first()
+    val visited = steps[5].instruction.registersUsed.first()
     val scratch = match.method.findFreeRegister(steps[3].index)
     check(scratch !in listOf(preference, subreddit, visited))
     match.method.addInstruction(steps[5].index, "or-int/2addr v$visited, v$scratch")

@@ -171,7 +171,7 @@ fun main(args: Array<String>) {
         }
     }
     check(abiErrors.isEmpty()) { abiErrors.joinToString("\n") }
-    // Quest Completer: Discord's User-Agent interceptor lets a Windows desktop agent through, and only that.
+    // Complete badges: Discord's User-Agent interceptor lets a Windows desktop agent through, and only that.
     val interceptors = classList.flatMap { c -> c.methods.filter { app.venus.patches.isUserAgentInterceptor(it, c) } }
     check(interceptors.size == 1) { "Expected one User-Agent interceptor, got ${interceptors.size}" }
     val interceptCode = interceptors.single().implementation!!.instructions.toList()

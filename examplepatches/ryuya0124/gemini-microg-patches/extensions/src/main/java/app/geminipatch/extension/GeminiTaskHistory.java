@@ -51,6 +51,7 @@ public final class GeminiTaskHistory {
         final Object service;
         final Object suspended;
         final Method listGoals;
+        final boolean singlePage;
         final Method resume;
         final Class<?> continuationType;
         final String filter;
@@ -67,8 +68,11 @@ public final class GeminiTaskHistory {
             resume = continuationType.getMethod("resumeWith", Object.class);
             suspended = binding.type("suspendedClass").getField(binding.name("suspendedField")).get(null);
             service = field(fetcher, binding.name("serviceField"));
-            listGoals = binding.type("serviceClass").getDeclaredMethod(binding.name("goalsMethod"), int.class, String.class,
-                    int.class, String.class, String.class, continuationType);
+            singlePage = "true".equals(binding.name("singleGoalsPage"));
+            Class<?>[] parameters = singlePage
+                    ? new Class<?>[] { int.class, continuationType }
+                    : new Class<?>[] { int.class, String.class, int.class, String.class, String.class, continuationType };
+            listGoals = binding.type("serviceClass").getDeclaredMethod(binding.name("goalsMethod"), parameters);
             listGoals.setAccessible(true);
         }
 
@@ -107,10 +111,11 @@ public final class GeminiTaskHistory {
         Object request(String token, int pageIndex) throws Throwable {
             Object outcome;
             try {
-                outcome = call(listGoals, service, PAGE_SIZE, token, 0, null, null,
-                        continuation(new Receive() {
-                            @Override public void accept(Object value) throws Throwable { deliver(receiveGoals(value, pageIndex)); }
-                        }));
+                Object callback = continuation(new Receive() {
+                    @Override public void accept(Object value) throws Throwable { deliver(receiveGoals(value, pageIndex)); }
+                });
+                outcome = singlePage ? call(listGoals, service, PAGE_SIZE, callback)
+                        : call(listGoals, service, PAGE_SIZE, token, 0, null, null, callback);
             } catch (CancellationException cancelled) {
                 throw cancelled;
             } catch (Exception | LinkageError unavailable) {
@@ -127,7 +132,7 @@ public final class GeminiTaskHistory {
                     if (error instanceof CancellationException) return outcome;
                 } else if (binding.type("goalsPageClass").isInstance(outcome)) {
                     goals.addAll(asList(field(outcome, binding.name("goalsField"))));
-                    next = field(outcome, binding.name("goalsTokenField"));
+                    if (!singlePage) next = field(outcome, binding.name("goalsTokenField"));
                 }
             } catch (ReflectiveOperationException | RuntimeException | LinkageError changed) {
                 return historyPage;

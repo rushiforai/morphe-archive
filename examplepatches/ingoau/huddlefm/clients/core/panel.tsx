@@ -1675,7 +1675,7 @@ function Settings(props: {
 /**
  * Ending, as End session's dialog in Slack asks it: whether to save the
  * queue and settings for a later session, to this channel or the user's
- * account.
+ * account, and whether to keep HuddleFM out of the rest of this huddle.
  */
 function EndSession(props: { platform: Platform; back: () => void }) {
   const { platform } = props;
@@ -1683,6 +1683,7 @@ function EndSession(props: { platform: Platform; back: () => void }) {
   const ours = Boolean(platform.client.state.use()?.session.communism);
   const [save, setSave] = React.useState("none");
   const [name, setName] = React.useState("");
+  const [block, setBlock] = React.useState(false);
   const options = [
     { value: "none", label: "Don't save" },
     { value: "channel", label: "Save to this channel" },
@@ -1725,6 +1726,18 @@ function EndSession(props: { platform: Platform; back: () => void }) {
           </kit.Hint>
         </div>
       )}
+      <div className="huddlefm-field">
+        <div className="huddlefm-field__label">Rest of this huddle</div>
+        <kit.Checkbox
+          checked={block}
+          onChange={setBlock}
+          label="Keep HuddleFM out of this huddle"
+        />
+        <kit.Hint>
+          Until this huddle ends, only channel managers can bring HuddleFM back.
+          Your next huddle here can have it again.
+        </kit.Hint>
+      </div>
       <div className="huddlefm-settings__footer">
         <kit.Button type="outline" size="small" onClick={props.back}>
           Cancel
@@ -1737,6 +1750,7 @@ function EndSession(props: { platform: Platform; back: () => void }) {
               type: "end",
               save,
               ...(save !== "none" && name.trim() ? { name: name.trim() } : {}),
+              ...(block ? { block: true } : {}),
             })
           }
         >

@@ -1,0 +1,2 @@
+# Files adapted from third-party GPL-3.0 sources whose original attribution headers are preserved intact.
+extensions/extension/src/main/java/app/jigar/extension/PhotosDedupBreaker.java

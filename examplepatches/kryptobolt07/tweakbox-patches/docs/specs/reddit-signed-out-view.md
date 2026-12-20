@@ -1,7 +1,7 @@
 # Reddit — Signed-Out View
 
 - **Status:** `in-progress`
-- **Updated:** `2026-12-18`
+- **Updated:** `2026-12-19`
 - **Verified:** `2026.50.0`
 - **App:** `com.reddit.frontpage`
 - **Summary:** Use public read-only replies for eligible withheld posts, communities and profiles inside their native screens.
@@ -75,7 +75,7 @@ A signal belongs to the requested object. Check each supported union at its defi
 | Reply bar | `SignedOutSession.replyBarNotice` runs where Reddit builds the bar's state. It sets the disabled flag Reddit uses for promoted posts and the label, matched by post id. |
 | Cache | Calls for a signed-out post use `NetworkOnly` and `doNotStore`. `updateCachedLink` is skipped for it. |
 | Theming & accessibility | Reddit renders the post. The pill and toggle use Reddit's own Compose components through `RedditComposeView`. The toggle lives in Reddit's Settings › *Extra features*, a row of Reddit's own settings list shared with the chat features. |
-| Morphe coexistence | Morphe's 84 Reddit patches do not route Post Detail through anonymous tokens (S7). |
+| Morphe coexistence | Morphe's 84 Reddit patches do not route Post Detail through anonymous tokens (S7). Morphe's *Remove subreddit dialog* may rewrite the community visit flag before the branch; the visit-notice fingerprint tolerates that graft in either patch order. |
 
 ## Data, protocol & privacy
 
@@ -94,7 +94,7 @@ A signal belongs to the requested object. Check each supported union at its defi
 
 ## Target
 
-| App | Package | APK type | Experimental pin | Device targets |
+| App | Package | APK type | Pinned versions | Device targets |
 |---|---|---|---|---|
 | Reddit | `com.reddit.frontpage` | APKMirror APKM | `2026.50.0` (2650001), `2026.49.0` (2649050), min SDK 32 | Universal input for x86_64, arm64-v8a input for the phone |
 
@@ -112,9 +112,9 @@ A signal belongs to the requested object. Check each supported union at its defi
 | `ApolloCreateCallFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/network/Fingerprints.kt:48` | `string("android_trace_seq_network_sample_rate")`, `string("memory-cache-only")`, `string("__REQUEST_TAG_")`; returns `Lcom/apollographql/apollo/a;` |
 | `RequestBodyWriteToFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/network/Fingerprints.kt:55` | `class(Lokhttp3/RequestBody;)`, `name(writeTo)`; returns `V` |
 | `ResponseBodyCreateStringFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/network/Fingerprints.kt:63` | `class(Lokhttp3/ResponseBody$Companion;)`, `name(create)`, `call(okhttp3.ResponseBody$Companion.create)`; returns `Lokhttp3/ResponseBody;` |
-| `CommunityPagerFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:18` | `class(Lcom/reddit/screens/pager/v2/SubredditPagerV2Screen;)`, `name(<init>)` |
-| `CommunityNameFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:22` | `class(Lcom/reddit/screens/pager/v2/SubredditPagerV2Screen;)`, `string("subreddit_name")`; returns `Ljava/lang/String;` |
-| `CommunityVisitWarningFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:27` | `class(Lcom/reddit/screens/pager/v2/SubredditPagerViewModel;)`, `string("nsfwAlertDelegate")`, `call(com.reddit.domain.model.Subreddit.getOver18)`, `call(com.reddit.domain.model.Subreddit.getHasBeenVisited)` |
+| `CommunityPagerFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:19` | `class(Lcom/reddit/screens/pager/v2/SubredditPagerV2Screen;)`, `name(<init>)` |
+| `CommunityNameFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:23` | `class(Lcom/reddit/screens/pager/v2/SubredditPagerV2Screen;)`, `string("subreddit_name")`; returns `Ljava/lang/String;` |
+| `CommunityVisitWarningFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:28` | `class(Lcom/reddit/screens/pager/v2/SubredditPagerViewModel;)`, `string("nsfwAlertDelegate")`, `call(com.reddit.domain.model.Subreddit.getOver18)`, `call(com.reddit.domain.model.Subreddit.getHasBeenVisited)` |
 | `ResultsQueryFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunitySearch.kt:13` | `class(Lcom/reddit/search/combined/ui/CombinedSearchResultsScreen;)`; returns `Lcom/reddit/domain/model/search/Query;` |
 | `CommunitySearchFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunitySearch.kt:17` | `name(toString)`, `string("DynamicSearchQuery(includeRepostInnerPostType=")`, `string(", filters=")`, `string(", options=")`, `field(Ljava/lang/String;)`, `field(Ljava/util/List;)` |
 | `SearchFilterInputFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunitySearch.kt:28` | `name(toString)`, `string("FilterInput(key=")`, `string(", value=")` |
@@ -136,9 +136,9 @@ A signal belongs to the requested object. Check each supported union at its defi
 
 | Fingerprint | Source | Extension calls |
 |---|---|---|
-| `CommunityVisitWarningFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:45` | `SignedOutCommunity.created(Ljava/lang/Object;Landroid/os/Bundle;)V` |
-| `CommunityVisitWarningFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:69` | — |
-| `CommunityVisitWarningFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:70` | `SignedOutCommunity.skipVisitNotice(Ljava/lang/Object;Ljava/lang/Object;Z)Z` |
+| `CommunityVisitWarningFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:47` | `SignedOutCommunity.created(Ljava/lang/Object;Landroid/os/Bundle;)V` |
+| `CommunityVisitWarningFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:71` | — |
+| `CommunityVisitWarningFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:72` | `SignedOutCommunity.skipVisitNotice(Ljava/lang/Object;Ljava/lang/Object;Z)Z` |
 | `match` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/SignedOutPatch.kt:58` | `SignedOutProfile.created(Ljava/lang/Object;Landroid/os/Bundle;)V` |
 | `UpdateCachedLinkFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/SignedOutPatch.kt:74` | `SignedOutSession.skipsCache(Ljava/lang/Object;)Z` |
 | `match` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/SignedOutPatch.kt:100` | `SignedOutSession.onScreenAttached(Ljava/lang/Object;Landroid/view/View;)V` |
@@ -152,10 +152,10 @@ A signal belongs to the requested object. Check each supported union at its defi
 | ID | Must be true | Level | Evidence | Result |
 |---|---|---|---|---|
 | X1 | Opt-in (`default = false`) pinned to `COMPATIBILITY_REDDIT` | L1–L2 | `--validate` build `20261213-235111-6bmgRc` | Pass |
-| X2 | A withheld mature post opens with its comments and no Oops frame | L3 | `Withheld post` then `Signed-out API` log lines | Pass (`20261214-032701-Tvrp3R`) |
+| X2 | A withheld mature post opens with its comments and no Oops frame | L3 | Check the rendered post, badge and comments. Historical logs retired | Pass (`20261214-032701-Tvrp3R`) |
 | X3 | Feed, inbox, ordinary profiles and other posts stay signed in, also right after Back | L3 | No `Signed-out API` line for them | Pending |
 | X4 | A mature post the account can open stays signed in, without the banner | L3 | Vote state and reply box present | Pending |
-| X5 | Writes on a signed-out post are stopped. Back restores them elsewhere | L3 | `Blocked signed-out write` log line | Pending |
+| X5 | Writes on a signed-out post are stopped. Back restores them elsewhere | L3 | Use interceptor fixtures without sending a real write | Pending |
 | X6 | A post the public view also withholds keeps Reddit's own error. Option off changes nothing | L3 | Device pass | Pending |
 | X7 | Settings › Extra features opens, and the toggle works and persists | L3 | Device pass | Pending |
 | X8 | The reply bar is disabled on a signed-out post only, and works again elsewhere | L3 | Device pass | Pending |
@@ -179,6 +179,8 @@ A signal belongs to the requested object. Check each supported union at its defi
 - **Calling `RedditAccessTokenOrchestrator.getLoIdAccessToken` via custom `ContinuationImpl` (`@v2026.49.0`):** Hooking `RedditAccessTokenOrchestrator.<init>` at `lastIndex` hit R8's `p0` reuse (`const/4 p0, 0x1`) causing ART `VerifyError` app-wide; even after fixing the hook and extending `ContinuationImpl`, invoking the orchestrator from a raw Java thread timed out after 15s waiting on coroutine/attestation machinery. Calling Reddit's own `POST https://www.reddit.com/auth/v2/oauth/access-token/loid` directly with `R.string.oauth_client_id` returns a fresh 24-hour `loid` JWT in ~180ms with zero session or coroutine side effects.
 
 ## Verification record
+
+- **2026-12-19** Patch coexistence on Reddit 2026.50.0 with MightyMich's 1.21.1, Nai's Extra 1.2.1, Morphe 2.7.0-dev.6 and Tweakbox 1.3.0-dev.1. Tweakbox 1.2.1 failed at `CommunityVisitWarningFingerprint` when Morphe's *Remove subreddit dialog* ran first. After widening the flag branch match, `--validate` applied all default patches plus *Remove subreddit dialog* and *View posts signed out* in either bundle order (97-patch run and two-patch runs). Patch-time check only; no device pass.
 
 - 2026-12-18 · 2026.50.0 `20261219-010736-61MSr3`. I16 on API 35. The setting displayed the public eligibility, age verification, read-only and signed-in account wording without changing the toggle. All seven patches validated on the new universal input and both previous inputs.
 

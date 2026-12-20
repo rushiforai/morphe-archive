@@ -23,7 +23,6 @@ private const val SETTINGS_GROUP = "Lcom/waze/settings/tree/g;"
 private const val SETTINGS_NODE = "Lcom/waze/settings/tree/f;"
 private const val PLAIN_ROW = "Lcom/waze/settings/tree/d/i;"
 private const val PAGE = "Lcom/waze/settings/tree/d/o;"
-private const val PAGE_TYPE = "Lcom/waze/settings/bi;"
 private const val ICON = "Lcom/waze/settings/tree/d;"
 private const val DRAWABLE_ICON = "Lcom/waze/settings/tree/b;"
 private const val NO_ICON = "Lcom/waze/settings/tree/c;"
@@ -34,7 +33,11 @@ private const val TEXT = "Lcom/waze/ui/aa/n;"
  * moved letter-for-letter in the 5.29.5.0 build; the shape is the same, so try each and take the one
  * whose method matches instead of pinning a name that a release can re-letter.
  */
-private val TEXT_FACTORIES = listOf("Lcom/waze/ui/x/bh;", "Lcom/waze/ui/ab/b;")
+private val TEXT_FACTORIES = listOf(
+    "Lcom/waze/ui/t/h;",
+    "Lcom/waze/ui/x/bh;",
+    "Lcom/waze/ui/ab/b;",
+)
 
 /** `static (String) -> n`: a raw string as Waze's settings text. */
 private fun BytecodePatchContext.textFactory(): String {
@@ -86,13 +89,19 @@ internal fun BytecodePatchContext.writeRowStub(extension: MutableClass) {
  */
 internal fun BytecodePatchContext.writePageStub(extension: MutableClass, analytic: String) {
     val text = textFactory()
-    val pageParameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", TEXT, ICON, PAGE_TYPE, "Ljava/util/List;")
+    val pageConstructor = mutableClassDefBy(PAGE).methods.firstOrNull {
+        it.name == "<init>" && it.parameterTypes.size == 6 &&
+            it.parameterTypes.firstOrNull()?.toString() == "Ljava/lang/String;" &&
+            it.parameterTypes.lastOrNull()?.toString() == "Ljava/util/List;"
+    } ?: throw PatchException("settings tree: $PAGE has no (id, ..., rows) constructor")
+    val pageType = pageConstructor.parameterTypes[4].toString()
+    val pageParameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", TEXT, ICON, pageType, "Ljava/util/List;")
     requireConstructor(PAGE, pageParameters)
     requireConstructor(DRAWABLE_ICON, listOf("Landroid/graphics/drawable/Drawable;"))
     mutableClassDefBy(NO_ICON).fields.firstOrNull { it.name == "a" && it.type == NO_ICON }
         ?: throw PatchException("settings tree: $NO_ICON.a (no icon) is gone")
-    mutableClassDefBy(PAGE_TYPE).fields.firstOrNull { it.name == "a" && it.type == PAGE_TYPE }
-        ?: throw PatchException("settings tree: $PAGE_TYPE.a (plain page type) is gone")
+    mutableClassDefBy(pageType).fields.firstOrNull { it.name == "a" && it.type == pageType }
+        ?: throw PatchException("settings tree: $pageType.a (plain page type) is gone")
     extension.replaceStub(
         "newPage", 7,
         """
@@ -108,7 +117,7 @@ internal fun BytecodePatchContext.writePageStub(extension: MutableClass, analyti
             :no_icon
             sget-object v4, $NO_ICON->a:$NO_ICON
             :typed
-            sget-object v5, $PAGE_TYPE->a:$PAGE_TYPE
+            sget-object v5, $pageType->a:$pageType
             move-object v6, p3
             invoke-direct/range {v0 .. v6}, $PAGE-><init>(${pageParameters.joinToString("")})V
             return-object v0

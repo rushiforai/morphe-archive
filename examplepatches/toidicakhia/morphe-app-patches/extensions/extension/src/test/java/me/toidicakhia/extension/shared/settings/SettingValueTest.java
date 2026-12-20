@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 
 class SettingValueTest {
@@ -64,7 +65,7 @@ class SettingValueTest {
         assertEquals(50, setting.get(prefs));
 
         // A stored out-of-range value is clamped on read too.
-        prefs.data.put("k_int", 500);
+        prefs.edit().putInt("k_int", 500).apply();
         assertEquals(100, setting.get(prefs));
 
         assertEquals(50, setting.clamp(-1));
@@ -94,7 +95,7 @@ class SettingValueTest {
         setting.set(prefs, 7);
         assertEquals(3, setting.get(prefs));
 
-        prefs.data.put("k_choice", 42);
+        prefs.edit().putInt("k_choice", 42).apply();
         assertEquals(3, setting.get(prefs));
     }
 
@@ -238,128 +239,5 @@ class SettingValueTest {
         LocketSettings.markApplied(null);
         LocketSettings.unmarkApplied(null);
         assertFalse(LocketSettings.isApplied(null));
-    }
-
-    private static final class InMemorySharedPreferences implements SharedPreferences {
-        private final Map<String, Object> data = new HashMap<>();
-
-        @Override
-        public Map<String, ?> getAll() {
-            return new HashMap<>(data);
-        }
-
-        @Override
-        public String getString(String key, String defValue) {
-            Object v = data.get(key);
-            return v instanceof String ? (String) v : defValue;
-        }
-
-        @Override
-        public boolean getBoolean(String key, boolean defValue) {
-            Object v = data.get(key);
-            return v instanceof Boolean ? (Boolean) v : defValue;
-        }
-
-        @Override
-        public int getInt(String key, int defValue) {
-            Object v = data.get(key);
-            return v instanceof Integer ? (Integer) v : defValue;
-        }
-
-        @Override
-        public long getLong(String key, long defValue) {
-            Object v = data.get(key);
-            return v instanceof Long ? (Long) v : defValue;
-        }
-
-        @Override
-        public float getFloat(String key, float defValue) {
-            Object v = data.get(key);
-            return v instanceof Float ? (Float) v : defValue;
-        }
-
-        @Override
-        @SuppressWarnings("unchecked")
-        public Set<String> getStringSet(String key, Set<String> defValues) {
-            Object v = data.get(key);
-            return v instanceof Set ? (Set<String>) v : defValues;
-        }
-
-        @Override
-        public boolean contains(String key) {
-            return data.containsKey(key);
-        }
-
-        @Override
-        public Editor edit() {
-            return new Editor() {
-                @Override
-                public Editor putString(String key, String value) {
-                    data.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor putStringSet(String key, Set<String> values) {
-                    data.put(key, values);
-                    return this;
-                }
-
-                @Override
-                public Editor putInt(String key, int value) {
-                    data.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor putLong(String key, long value) {
-                    data.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor putFloat(String key, float value) {
-                    data.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor putBoolean(String key, boolean value) {
-                    data.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor remove(String key) {
-                    data.remove(key);
-                    return this;
-                }
-
-                @Override
-                public Editor clear() {
-                    data.clear();
-                    return this;
-                }
-
-                @Override
-                public boolean commit() {
-                    return true;
-                }
-
-                @Override
-                public void apply() {
-                }
-            };
-        }
-
-        @Override
-        public void registerOnSharedPreferenceChangeListener(
-                OnSharedPreferenceChangeListener listener) {
-        }
-
-        @Override
-        public void unregisterOnSharedPreferenceChangeListener(
-                OnSharedPreferenceChangeListener listener) {
-        }
     }
 }

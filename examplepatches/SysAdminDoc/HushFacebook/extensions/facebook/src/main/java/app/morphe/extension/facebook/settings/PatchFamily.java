@@ -19,6 +19,7 @@ import app.morphe.extension.facebook.misc.AppLock;
 import app.morphe.extension.facebook.notifications.PushDiagnostics;
 import app.morphe.extension.facebook.reels.BurnInGuard;
 import app.morphe.extension.facebook.reels.BurnInMode;
+import app.morphe.extension.facebook.reels.ReelLikes;
 import app.morphe.extension.facebook.theme.MaterialYouTheme;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
@@ -112,6 +113,7 @@ public enum PatchFamily {
             Settings.HIDE_SUGGESTED_STORIES, Settings.HIDE_CONTACT_IMPORT_CARD, Settings.HIDE_STORY_PROMPTS,
             Settings.HIDE_CREATE_STORY, Settings.HIDE_PAGE_STORIES, Settings.HIDE_PEOPLE_STORIES,
             Settings.HIDE_SEEN_STORIES, Settings.SEEN_STORIES_LAST,
+            Settings.KEEP_STORY_ORDER,
             Settings.SHOW_ONLY_WATCHED_STORIES, Settings.HIDE_PASSED_STORIES, Settings.GRAY_WATCHED_STORIES),
     STORY_AUTO_ADVANCE(FamilyNames.STORY_AUTO_ADVANCE, "storyAutoAdvance", null,
             Settings.BLOCK_STORY_AUTO_ADVANCE, Settings.LOOP_STORIES),
@@ -175,6 +177,7 @@ public enum PatchFamily {
             Settings.ORIGINAL_AUDIO, Settings.HIDE_REEL_SEARCH_PILL, Settings.HIDE_VIEWER_TOP_BUTTONS, Settings.HIDE_REELS_TAB_TITLE,
             Settings.HIDE_VIEWER_BACK_BUTTON, Settings.BURN_IN_STAY_DIM, Settings.BURN_IN_TAP_BACK, Settings.BURN_IN_FADE,
             Settings.GRAY_REELS, Settings.REELS_MINUTES, Settings.HIDE_REEL_COUNTS,
+            Settings.REEL_BUTTON_ROW, Settings.REEL_BUTTON_ACCENT,
             Settings.HIDE_REEL_SAVE_BUTTON, Settings.HIDE_REEL_WHATSAPP_BUTTON, Settings.HIDE_REEL_LIKE_BUTTON,
             Settings.HIDE_REEL_COMMENT_BUTTON, Settings.HIDE_REEL_REPOST_BUTTON, Settings.HIDE_REEL_SHARE_BUTTON,
             Settings.SHOW_REEL_COMMENT_BUTTON, Settings.LONG_VIDEO_BUTTONS,
@@ -186,7 +189,8 @@ public enum PatchFamily {
             Settings.HIDE_SLOW_CONNECTION_MESSAGE, Settings.HIDE_UP_NEXT, Settings.HIDE_REEL_FULLSCREEN_PILL, Settings.HIDE_FEED_VIDEO_BUTTONS,
             Settings.FEED_VIDEOS_ALONE, Settings.SHARED_REELS_ALONE, Settings.HIDE_SHARED_REEL_FRIEND_SHEET,
             Settings.WATCH_AGAIN_IN_PLACE,
-            Settings.SAVED_VIDEOS_IN_PLAYER, Settings.SAVED_VIDEOS_IN_ORDER, Settings.SAVED_VIDEOS_STAY_ON_END,
+            Settings.SAVED_VIDEOS_IN_PLAYER, Settings.SAVED_COLLECTIONS_AZ,
+            Settings.SAVED_VIDEOS_IN_ORDER, Settings.SAVED_VIDEOS_STAY_ON_END,
             Settings.SAVED_POSTS_IN_ROW, Settings.FEED_REELS_ROW_IN_ORDER, Settings.SKIP_STILL_WATCHING,
             Settings.FILL_REELS, Settings.FILL_EVERY_REEL, Settings.PLAY_FEED_REELS_WHOLE,
             Settings.UNCROPPED_FEED_REELS),
@@ -289,7 +293,7 @@ public enum PatchFamily {
     CARRIER_BANNERS(FamilyNames.CARRIER_BANNERS, "carrierBanners", null,
             Settings.HIDE_DATA_MODE_BANNER, Settings.HIDE_FREE_MODE_BANNER),
     SCREEN_TRANSITIONS(FamilyNames.SCREEN_TRANSITIONS, "turnOffScreenTransitions", null,
-            Settings.TURN_OFF_SCREEN_TRANSITIONS),
+            Settings.TURN_OFF_SCREEN_TRANSITIONS, Settings.BLACK_AROUND_PHOTOS),
     // No switch: the typed text is the choice, and Pause makes it read blank, Facebook's wordmark.
     HEADER_TEXT(FamilyNames.HEADER_TEXT, "headerText", Settings.HEADER_TEXT),
     // A pause leaves the home screen icon as it was picked, like the one Morphe drew; App icon in
@@ -311,6 +315,7 @@ public enum PatchFamily {
             Settings.OPEN_IN_ANOTHER_APP),
     PHOTO_DOWNLOAD(FamilyNames.PHOTO_DOWNLOAD, "photoDownload", null,
             Settings.DOWNLOAD_PHOTOS, Settings.POST_MENU_PHOTO_SAVE, Settings.POST_MENU_PHOTO_SEARCH,
+            Settings.COPY_TEXT_LENS,
             Settings.MARKETPLACE_PHOTO_SAVE, Settings.COPY_FEED_PHOTOS),
     // Not a media download: it only picks the folder Facebook's own file download goes to, so it
     // reads none of DOWNLOAD_SWITCHES and stays out of DOWNLOADS.
@@ -344,7 +349,7 @@ public enum PatchFamily {
             Settings.BOTTOM_TAB_BAR, Settings.TOP_TAB_BAR, Settings.TAB_BAR_SCROLL_AWAY, Settings.KEEP_TAB_BAR,
             Settings.KEEP_TOP_BAR,
             Settings.PHONE_LAYOUT_ON_BIG_SCREENS, Settings.TRANSLUCENT_BARS, Settings.FEED_BEHIND_STATUS_BAR,
-            Settings.ROUNDED_TAB_BAR, Settings.GLASS_TAB_BAR,
+            Settings.ROUNDED_TAB_BAR, Settings.GLASS_TAB_BAR, Settings.SLIDE_TAB_BAR,
             Settings.HIDE_STATUS_BAR, Settings.REELS_BELOW_CAMERA,
             Settings.CENTER_FEED_ON_BIG_SCREENS, Settings.LIGHT_REELS_TAB_BARS, Settings.LIGHT_TAB_BAR_IN_DARK_MODE,
             Settings.HIDE_REELS_TAB_BAR, Settings.HIDE_TAB_BAR_LINE,
@@ -489,7 +494,9 @@ public enum PatchFamily {
                     Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,
                     Settings.SAVE_CRASH_FILE, Settings.CLOSE_WHEN_LEFT, Settings.OPENING_PAUSE,
-                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.HIDE_BLOCKED_LIST_PICTURES));
+                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.HIDE_BLOCKED_LIST_PICTURES,
+                    Settings.CANCEL_SENT_REQUESTS,
+                    Settings.BLOCKED_LIST_COUNT));
 
     /**
      * The switches the download patches share and none of them owns: each shapes what every
@@ -705,7 +712,9 @@ public enum PatchFamily {
         // Burn-in guard runs by its list; Stay dim when I tap, Tap the video to bring them back and Smooth fade
         // do nothing with the guard off (#288, #523).
         if (this == REEL_DECLUTTER) {
-            anyOn = Settings.BURN_IN_GUARD.savedValue() != BurnInMode.OFF;
+            anyOn = Settings.BURN_IN_GUARD.savedValue() != BurnInMode.OFF
+                    || ReelLikes.optionalFloor(Settings.REEL_VIEW_FLOOR.savedValue()) > 0
+                    || ReelLikes.optionalFloor(Settings.REEL_COMMENT_FLOOR.savedValue()) > 0;
             for (BooleanSetting setting : switches) {
                 if (setting != Settings.BURN_IN_STAY_DIM && setting != Settings.BURN_IN_TAP_BACK
                         && setting != Settings.BURN_IN_FADE) {

@@ -130,7 +130,7 @@ internal val changePackageAndAppNameResourcePatch = resourcePatch(
             val pkgUtf8 = SBROWSER_PACKAGE_NAME.toByteArray(Charsets.UTF_8)
             val pkgUtf16 = SBROWSER_PACKAGE_NAME.toByteArray(Charsets.UTF_16LE)
             val candidateRelPaths = linkedSetOf(
-                // AAPT2 path-shortened launcher shortcuts XML in Samsung Internet 31.0.2.41
+                // AAPT2 path-shortened launcher shortcuts XML in Samsung Internet 31.0.2.41 / 31.0.2.62
                 "res/HUM.xml",
                 "res/xml/launchershortcuts.xml",
             )

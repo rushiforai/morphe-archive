@@ -18,7 +18,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * No-oping it keeps that screen unreachable for this build.
  */
 private object RequireUpdateFingerprint : Fingerprint(
-    definingClass = "Lg75/b0;",
+    definingClass = "Lg81/b0;",
     name = "Q",
     parameters = listOf("Ljava/lang/String;"),
     returnType = "V",

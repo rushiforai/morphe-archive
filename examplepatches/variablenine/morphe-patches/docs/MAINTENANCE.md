@@ -6,16 +6,19 @@ task that looks after it, and readable by a person.
 ## What this repository is
 
 A small, standalone Morphe patch bundle. It is **not** a fork of the official patches and must
-never contain code copied from them. It holds two patches, both for Reddit:
+never contain code copied from them. It holds four patches, all for Reddit:
 
 | Patch | App | Package | What the patch does |
 |---|---|---|---|
 | `Profile archive` | Reddit | `com.reddit.frontpage` | merges the extension, adds a provider, adds one call to the app's network library, and one at the end of every constructor of the app's keeper of settings. Not selected by default. |
 | `Thread archive` | Reddit | `com.reddit.frontpage` | the same extension and the same changes as `Profile archive`, each made once whichever of the two is chosen; switches on another part of the extension. Not selected by default. |
+| `Subreddit archive` | Reddit | `com.reddit.frontpage` | the same extension and the same shared changes again; switches on a third part of the extension. Not selected by default. |
+| `Markdown preview` | Reddit | `com.reddit.frontpage` | the same extension and the provider, none of the other shared changes; adds one call where Compose makes a text ready to be laid out, and calls in the app's code for writing a comment. Asks nobody anything. Not selected by default. |
 
-Both depend on the Reddit app itself, so an update of the app can break them, and so can a change
+All depend on the Reddit app itself, so an update of the app can break them, and so can a change
 on the Morphe side. What they depend on, what can break them and how that shows is written down
-under [Profile archive](#profile-archive) below. The upstream check is for the Morphe side.
+under [Profile archive](#profile-archive) below, and for the preview under
+[Markdown preview](#markdown-preview). The upstream check is for the Morphe side.
 
 Until v2.1.1 the bundle also held `Duet reminders` for YouTube and Reddit. It was taken out because
 it did not work; its code is in the history of the repository.
@@ -50,9 +53,9 @@ Layout:
    every release ("Key changed"). That is what silently broke updates of the 1.x fork.
 7. Never force-push `main`, never rewrite or delete release commits or tags, never edit
    `patches-bundle.json`, `patches-list.json` or `CHANGELOG.md` by hand.
-8. **Profile archive and Thread archive stay off by default** (`default = false`), and their
-   descriptions keep saying where they send what. They tell a third party which profiles a person
-   looks at, and which posts a person reads. That is for each person to switch on, not for an
+8. **Profile archive, Thread archive and Subreddit archive stay off by default**
+   (`default = false`), and their descriptions keep saying where they send what. They tell a third
+   party which profiles a person looks at, which posts a person reads, and which communities. That is for each person to switch on, not for an
    update to switch on for them.
 9. **Profile archive shows nobody what their app would not show them.** What it adds keeps to the
    app's own answer about mature content and to Reddit's own answer about each post. Where one of
@@ -121,7 +124,7 @@ pre-releases). The scheduled task does this every day.
    `https://d.apkpure.net/b/APK/<package>?versionCode=<code>`. Never commit an app file.
    Without an app file the script still compares patcher versions and file names; say in the
    report that the combined run was skipped.
-   The script switches Profile archive and Thread archive on, so a Reddit version they no longer
+   The script switches Profile archive, Thread archive and Subreddit archive on, so a Reddit version they no longer
    fit shows here as a failed patch, with the reason in `<work dir>/reddit.log`. With the Reddit
    app file at hand also run `./gradlew :patches:test -Parchive.redditApk=<base.apk>` (an `.apkm` is a zip
    archive with the `base.apk` inside). It checks more than patching itself does: see
@@ -684,8 +687,8 @@ The second patch built on the extension of Profile archive. Everything under "Pr
 about the interceptor, the keeper of settings, the archive client and the rules holds here too.
 What is its own:
 
-- **One extension, two switches.** `core/Features.java` has one method per patch that says whether
-  its part is on (`profilePatch()`, `threadPatch()`), built to say no. Each patch, as the last
+- **One extension, a switch per patch.** `core/Features.java` has one method per patch that says whether
+  its part is on (`profilePatch()`, `threadPatch()`, `communityPatch()`), built to say no. Each patch, as the last
   thing it does, puts `const/4 v0, 1; return v0` in front of its method (`ProfileArchivePatch.kt`,
   `archivePatch()`). The interceptor asks before it hands a request to a part, so a part nobody
   chose does nothing and loads none of its classes. Each patch does all the shared changes itself
@@ -722,11 +725,58 @@ What is its own:
   not replace the text, which the mapper takes from `content` whatever the category
   (`GqlPostToLinkDomainModelMapper`). `PostsByIds` is not in the patch's list of requests the app
   must still make: without it the comments still work.
+- **The author of a post.** `PostText` also reads `authorInfo` of that answer. `DeletedRedditor`
+  on a post that has its text: the account is deleted, the archive is asked for the post, and
+  `Forest.name` writes a `Redditor` with the archive's name and "deleted account" into
+  `authorFlair`, the way it does for a comment. `UnavailableRedditor`: Reddit names the account
+  itself, `Forest.mark` adds "suspended account", and the archive is not asked
+  (`PostText.asks()`). Where the text is gone the author is left alone and the name stays in
+  front of the text ("Posted by u/name"): Reddit shows no author for a post its author deleted,
+  so `DeletedRedditor` says nothing about the account there. Which of the two forms Reddit's
+  servers use for a post by a deleted account is not seen; the app's parser read both written
+  answers (`thread-post-nameless.json`, `thread-post-suspended.json`) on 2026-12-19.
+- **The earlier text of an edited post.** The same answer to `PostsByIds`, where the post has its
+  text and an `editedAt`: `PostText` then reads it as `edited` and the archive is asked for the
+  post by id. Its text is put below Reddit's in `content.richtext` (a line, a note in italics,
+  the text), by the rule for an edited comment: only if the archive first looked
+  (`retrieved_on`) before `editedAt`, and only if the words differ. `markdown`, `html` and
+  `preview` stay Reddit's. Nothing is missing from such a post, so nothing is said when the
+  archive is late, gives no answer or has no earlier text. The cost: every edited post that is
+  opened is one question to the archive, and waits up to 3 s for it. The app's parser read such
+  an answer (`thread-post-edited.json`) on 2026-12-19; on a phone it is not seen yet.
+- **When the archive has nothing.** Comments are gone, the archive answered, and none of them
+  is in it; or a post's text is gone and the archive has no text for it. `PostPage` then shows
+  `Messages.nothingThere`, so that an empty place is not taken for a patch that does nothing. For
+  the reason it asks `ArcticShift.behind()`: the age of the archive's newest comment
+  (`/api/comments/search?limit=1&sort=desc&fields=created_utc`), asked on a thread of its own so
+  that no page waits for it, at most every ten minutes, and only after such a page. An hour or
+  more is said in the message.
+  Why this exists: on 2026-12-19 the owner reported from a phone that comment sections were not
+  filled, with a screenshot of r/news: two comments 5 and 6 hours old, author "[deleted]", text
+  "Comment deleted by user". On that day the archive's own status service
+  (`status.arctic-shift.photon-reddit.com/api`) reported its archiver as failed since 2026-12-18
+  09:47 UTC, and the newest post and comment its API returned were from 2026-12-17 18:11 UTC, so
+  it had nothing from the last 33 hours. When healthy it is minutes behind: its status page
+  counts more than three minutes as late. Whether the patch fills such comments on a phone once
+  the archive has them is still not seen.
+  The screenshot is also the first sight of how Reddit sends a deleted comment: it keeps its
+  place in the list, without author, and the app writes "Comment deleted by user", which is its
+  text for `removedByCategory` `DELETED` on a comment without author (`afa.a`, `hn90.a`). That is
+  the form `Forest` reads as `textless`, not the gap.
 - **Not filled: `DeletedSubredditPost` and `DeletedProfilePost`.** The app asks for those only
   where it sets `includeDeletedPosts`, they carry no author and no content, and the app builds
   the post for them itself with its own "[Deleted]" (`mapDeletedPost`). Filling one means writing
   a whole `SubredditPost` in its place, some 25 fields the app insists on, with the archive's word
-  for all of them. Not done until a report from a phone says that this is the form Reddit uses.
+  for all of them. Not done, and in 2026.40.0 there is nothing to fill: the app never sets
+  `includeDeletedPosts`. `PostsByIds` is built in two places (`data/remote/h.java` and
+  `data/remote/g.java`); one passes the value of a parameter whose only caller
+  (`RedditLinkRepository`, `getRemoteLinks`) passes false, the other leaves it out, and
+  `HomeFeedPostsByIds` passes false. Without it the app asks for no field of such a post, so at
+  most the bare `__typename` comes back, which the app cannot show at all ("Either
+  postContentFragment or deletedPostFragment must be present"). A deleted post that the app
+  shows with "[deleted]" where its text was is therefore the other form, a `SubredditPost`
+  without text, which is filled. Checked by reading the decompiled app on 2026-12-19; look again
+  when the app's version moves.
 - **Guards.** `RowCheck.kt` checks the `thread` lines of `gql/Written.java` against the app while
   patching: the reading code of a comment, of its text, of its author (read in two goes) and of
   the author's flair, and of a post's content. `ForestTest` and `PostTextTest` hold those lines
@@ -750,11 +800,291 @@ case); how the row for the author's flair looks with the patch's words in it; an
 comment written as archived looks different on screen from one that is not, beyond the missing
 buttons.
 
-Not built: comments that are gone and that nobody answered. Reddit sends nothing for those. It
-would take the archive's list of all comments of a post (`/api/comments/search?link_id=`, which
-was slow and often too busy when it was tried on 2026-12-13, or `/api/comments/tree`), a rule for
-which of them Reddit left out for good (only under a comment whose answers are all loaded, and not
-ones made in the last minutes, which Reddit's own list may not have yet), and a place to put them.
+**Comments that are gone and that nobody answered** (`net/Unlisted.java`). Reddit sends nothing
+for those, so there is no id to ask the archive about. What is done instead, and why:
+
+- **Never waited for.** `PostPage.merge` hands the app Reddit's answer at once. `Unlisted.look`
+  takes note of what the answer lists and starts a job on `Profile.Pool` unless one is running for
+  the post. What a job finds is kept per post for ten minutes (30 posts), a message says so, and
+  `Forest.write(things, leaves, first)` puts it into the next answer for that post.
+- **The archive is asked once per post**: `Records.under`, `/api/comments/search?link_id=…&limit=auto&sort=desc`,
+  which hands out its newest 100 to 1000 comments (measured 2026-12-19: 100 results in 1.6 to
+  1.8 s; one first try answered 422 and the repeat 200). Trouble there is not said and not kept:
+  the next comments that are loaded ask again, within what `ArcticShift` allows.
+- **Reddit decides what is gone.** A comment that is not in Reddit's list may just not be loaded.
+  So Reddit is asked by id, with the same question as for a profile's comments
+  (`LiveCommentsByIds`, through `Profile.askReddit`: a copy of the app's call, on a thread that
+  carries the request to send; `PostPage.load` begins with `Profile.ours()` for that reason). A
+  comment becomes a `Forest.Leaf` only if Reddit returns it as gone (`Fate.unlisted`), or leaves
+  it out of an answer that is all there (`LookupAnswer.open`). One Reddit shows, or of a kind not
+  known here, is left alone.
+- **Which ones Reddit is asked about** (`Forest.missing`): first the ones that would have to be
+  listed if Reddit showed them, because everything is listed under what they answered
+  (`Forest.complete`: no line for more answers under it, and Reddit counts no more answers than
+  are there; the post itself only at the start of its comments, with no further part to come).
+  Then the ones whose parent is listed but may have more answers than are loaded. Oldest first,
+  35 a question, two questions a load, 210 per post while it is kept. Nothing is asked twice.
+- **Where they go** (`Forest.add`): behind the last entry under what they answered, in front of a
+  line for more answers if there is one, with what of ours answers them right behind them. What
+  answered the post goes in only at the start of its comments. Two groups can end at the same
+  place, and then the deeper one is written first. The parent's `childCount` is left as Reddit
+  sent it.
+- **The switch** is `UNLISTED`. Off, `PostPage` does not read the request and nobody is asked.
+  On, the archive learns of every post whose comments are opened, which the description says.
+
+Not seen: what Reddit answers by id about a comment by somebody who blocked the person asking, or
+whom that person blocked. If it leaves such a comment out, it is taken for gone and shown, which
+it should not be. For a profile the same question has the same gap.
+
+## Subreddit archive
+
+The third patch on the same extension. Everything under "Profile archive" about the interceptor,
+the keeper of settings, the archive client and the rules holds here too; its switch is
+`communityPatch()` in `core/Features.java`, handled like the other two. What is its own:
+
+- **The request.** `SubredditFeedSdui`, the list of posts of a community. `gql/Community.java`
+  takes it only where the variable `sort` is `NEW`, `time` is not set and
+  `feedContextInput.feedFilters` is absent or empty; everything else goes to Reddit untouched.
+  The answer is `data.subredditV3.elements` with `edges` and `pageInfo.endCursor`. There is no
+  `hasNextPage`: the app goes on for as long as there is a cursor (`ListPage.read(..., true)`).
+  The rows are the same `FeedElementEdgeFragment` the profile's list of posts has, so
+  `gql/Posts.java` writes them; the one difference is `detailsString`, which in a community's
+  list is the author ("u/name"). The app compares it with `authorName` to decide between a row
+  of a person and a row that names a community (`qvu.w()` in 2026.40.0).
+- **The sign at the top of a profile.** Profile archive also takes `UserProfileDetails`
+  (`net/ProfileHead.java`, `gql/ProfileHeader.java`): where `isProfileContentFiltered` is true
+  it writes the sign behind `profileInfo.title`, or behind the user name where the title is
+  blank, because the header shows the title and falls back to the name
+  (`ProfileHeaderUiModelMapper` in 2026.40.0). Not for the person's own profile (`Own.is`), since
+  the page on which a profile is edited may be filled from the same answer and a sign in the
+  title could be saved to Reddit. The request is not in the patch's list of requests the app
+  must still make: without it the lists still work. The app's parser read a marked answer
+  (`profile-header-marked.json`) on 2026-12-19; on a phone it is not seen. Not done: a sign next
+  to names elsewhere (comments, rows), which would mean asking Reddit about every author on a
+  page.
+- **The sign in a post's row.** `Fate.mark` is one emoji for what the note says. `Posts.java`
+  writes it as `mediaDomain` of the `MetadataCell`, and the post's own address on Reddit
+  (`Posts.place`, taken only from a path the archive stores) as `mediaPath`. Why there: the row's
+  top line is drawn by the design system's credit bar (`qc6.X` in 2026.40.0), which takes its
+  signs from `statusIndicators` and knows four of them (REMOVED, LOCKED, PINNED, REPORTED; the
+  app's mapper `zuu` drops every other word). Nothing of the patch's own fits in there without
+  changing the app's drawing code. The one free text in that line is the "domain"
+  (`CreditBarDomain(displayName, destination)`), shown after the time when `mediaDomain` is not
+  blank. A tap on it sends `OnClickPostLink` with `mediaPath`, the way a link post's site does,
+  which is why the path is the post's own and never empty. Checked: the app's parser reads the
+  rows (`posts-mixed-first-page.json`, `community-new.json`, 2026-12-19). Never seen: the line
+  on a phone, and what the tap does for a post Reddit no longer returns.
+- **It is the profile's page loader.** `net/Profile.java` runs it with a `Feed` that says
+  `community()`: the archive is asked with `subreddit=` (`ArcticShift.community`), the waits are
+  `communityNs` (3 s) for the first page and every later one, and the viewer's own name plays no
+  part. `merge/Merger.java` and `merge/Cursor.java` are used unchanged.
+- **Only what is gone is added.** The archive lists every post of the community, most of which
+  Reddit lists too or leaves out for reasons of its own (a filter, a delay). `Feed.unwanted()`
+  drops a post from the archive unless Reddit answered about it by id and `Fate` reads that answer
+  as removed or deleted. No answer means no row.
+- **Names.** `ArcticShift.isCommunityName`: 2 to 30 letters, digits and underscores, not starting
+  with `u_` (a profile's own community is not a subreddit here).
+
+- **The entry "Removed" of the sort menu** (`core/SortMenu.java`, `SortMenuHook.kt`). The app
+  knows a fixed set of orders (`SortType`) and stops on one it does not know: the bar above the
+  list has a `when` over them without a branch for anything else, and the menu looks every order
+  up in a map. So the entry is no new order. It is a second entry for "New" with the label
+  "Removed", made by the extension from the app's own entry for "New" when the menu is built, and
+  the app goes on to load the list sorted by New. The patch adds two calls, each at the very start
+  of a constructor: the menu's (in 2026.40.0 `thf0`, found as the one class with a constructor
+  that takes a `Context`, an `ArrayList` and two entries) hands its list of entries to
+  `SortMenu.opened`, and a choice's (`kwf0`, found by the words `SortSelection(sortOption=`) hands
+  the chosen entry to `SortMenu.chosen`. An entry (`jwf0`) is found by the words
+  `SortOption(iconAttrResId=`, and the extension makes one by its constructor
+  `(Integer, int, Object, ?, Integer)`. The label is the app's own text `credit_bar_moderation_removed`
+  (or two others that say "Removed"), looked up by name under the package the app's resources
+  were built with, which stays the same when another patch renames the app. The picture is the
+  theme attribute `rdt_icon_history_sort_hidden`, taken only if the screen's theme has a picture
+  for it, because the menu stops the app on an attribute without one.
+  What was chosen is kept for 20 s and used by the first page of a community's list that is asked
+  for next (`SortMenu.firstPage`). The list is then known by the community's name and the
+  `navigationSessionId` of the request, and stays "Removed" for as long as first pages with that
+  pair are asked for. `Community(true)` reads such a page without Reddit's own posts and as the
+  end of Reddit's list, which makes the rest the page loader's ordinary work after the end of a
+  list: the archive alone, a hundred posts at a time, each asked of Reddit by id. Reddit is still
+  asked for the first page, so that a community this person may not read stays closed.
+  Only the menu that opens from the sort bar is changed. The app has a second one, the sheet
+  "Feed options" (`SubredditFeedOptionsBottomSheetScreen`), whose entries are view ids handled in
+  an if-chain; nothing is added there. If the menu is not found, or its constructor catches or
+  has no registers to spare, the patch logs a warning and applies without the entry: both calls
+  are added or neither.
+
+Checked on 2026-12-19: the archive answered `/api/posts/search?subreddit=AskReddit&sort=desc&limit=100`
+in 1.3 s with 100 posts of that community from 32 minutes, 17 of them with a
+`removed_by_category`. `CommunityTest` saves a merged page (`community-new.json`), which the
+app's parser read (`SubredditFeedSdui`, jvm variant).
+
+Never seen: any answer of Reddit's servers to `SubredditFeedSdui`; whether `detailsString` of a
+real row is the author as the app's code suggests; whether Reddit's own list ever contains a
+removed post for somebody who is not a moderator (it would then stand there twice only if its
+id differed, which the merge rules out); how a busy community's page of 100 archive posts sits
+against Reddit's page of 25; how the messages read in a list somebody scrolls quickly; the sort
+menu with the entry in it on a screen; whether the app loads the list again when "Removed" is
+chosen while "New" is in force (its code reloads on every choice, as far as it was read); what
+`navigationSessionId` is in a real request and when it changes; and which of the two sort menus a
+phone shows.
+
+## Markdown preview
+
+`patches/.../preview/` and `extensions/archive/.../editor/`. It shares the extension file, the
+provider and the settings page with the archive patches and nothing else: no request is made, the
+network hook is not added, and none of the archive's parts is switched on by it
+(`Features.preview()`).
+
+### How it works
+
+Reddit's box for writing a comment is drawn by Jetpack Compose, in two forms that are both in the
+app (2026.40.0): the newer one in `com.reddit.reply.moderncomposer`, the older one in
+`com.reddit.reply.composer.composables`. Neither can be handed styled text from outside, and
+Compose's classes have other names in every build (`ssi0`, `psi0`, `ci2` in 2026.40.0). The app's
+editor for posts (`com.reddit.rpl.extras.richtext.editor`) is a different thing and is not used
+for comments. So the preview works one step below the box:
+
+- **Where a text is made ready** (`EditorHook.kt`, `textLayouts`). Compose turns every text it
+  draws into a `CharSequence` for Android in the constructor of one class (in its sources
+  `AndroidParagraphIntrinsics`), stores it in a field and has it measured. The patch replaces the
+  storing instruction by a call to `Preview.styled(CharSequence)`, followed by the instruction
+  that takes the result and the storing instruction again, so that what is stored and measured
+  is what came back. The class is found by its form: a constructor
+  `(String, L, List, List, L, L)` that stores exactly one `CharSequence` in a field of its own
+  class and afterwards makes a call whose first parameter is a `CharSequence` and which also
+  takes a `TextPaint`. There has to be **exactly one** such constructor in the app.
+- **Where the editor says which text is its own** (`editorPlaces`). In classes under
+  `com/reddit/reply/` only: at the start of every static method that returns nothing, has exactly
+  one parameter of Compose's value of a text field and hands it on to a static method outside
+  `com/reddit/` (the field itself), a call to `Preview.value(Object)`; and behind every call
+  there that returns Compose's state of a text field, a call to `Preview.state(Object)`. The two
+  classes are found by the one class each that holds the text `TextFieldValue(text='` and
+  `TextFieldState(selection=` (the beginnings of what they say of themselves in `toString`).
+- **In the app** (`editor/Preview.java`), `styled` is called for every paragraph of text on every
+  screen. It hands the text back untouched unless an editor was seen, the switch is on, and the
+  text is letter for letter what that editor holds, which is read from the `toString()` of the
+  value or the state it was told about (the value is read once, the state each time, since its
+  text changes; the state is held weakly). Then `editor/Markdown.java` finds the signs and what
+  they stand around, and Android spans are put on a copy (or on the text itself if Compose
+  already made it one that takes spans). Not a letter is changed, so the positions Compose
+  counts in stay right.
+
+`Markdown.java` is plain Java with no Android in it. It follows CommonMark for emphasis (which
+rows of `*` and `_` may open or close, the rule of three), code, headings with `#`, quotes and
+escapes, and adds `~~`, `>!…!<`, `^`, and `r/…`, `u/…` and web addresses as links. It leaves out
+what the README lists. Whatever it is given, it never throws and every piece it reports lies
+inside the text (`MarkdownTest`, the last test tries 20,000 made-up texts).
+
+### What it holds itself to
+
+- Nothing here may break the drawing of text. `styled`, `value` and `state` catch everything and
+  hand back what they were given; `styled` returns the very same object for every text that is
+  not the editor's.
+- The patch looks for all its places before it changes anything, and refuses an app in which
+  there is not exactly one place of the first kind or none of the second. An app that is refused
+  comes out as it went in.
+- It adds no request and reads nothing but the text of the comment box.
+- The text an editor was last told about stays known after the box is closed. A text somewhere
+  else that is letter for letter the same and has markdown signs in it would be drawn styled.
+  That was judged harmless next to the alternative of guessing when a box is closed.
+
+### When it fails
+
+- **"makes its text ready to be drawn differently … Places that fit: N"** while patching: Compose
+  was changed (the constructor's parameters, or how it stores and measures). Read
+  `AndroidParagraphIntrinsics` in the Compose version the app has, find the class in the app
+  (it holds the field that `AndroidParagraph` reads its text from) and adjust `textLayouts`.
+  With N above 1 the message names the classes.
+- **"The editor for comments … is not built the way this patch was written for"**: the app's code
+  for comments moved out of `com/reddit/reply/`, or no longer uses Compose's value or state, or
+  Compose changed what those say of themselves. Search the app for `TextFieldValue(text='`.
+- **Patched fine, nothing is drawn differently:** `Preview.value`/`state` are not reached, or the
+  text they report is not the text that is laid out (a visual transformation that changes
+  letters), or `toString` changed its form. `OnAndroidPreviewTest` shows the two forms that are
+  understood.
+- **Text drawn wrong anywhere else in the app:** switch "Markdown while writing a comment" off
+  first. If that cures it, `styled` took a text for the editor's.
+
+Checked: `MarkdownTest`, `OnAndroidPreviewTest` (the spans, on a simulated Android, with
+stand-ins that say what Compose's classes say), `MarkdownPreviewPatchTest` (a stand-in app with
+the three places among things that look like them), `ProfileArchiveRealAppTest` (the real app:
+exactly one place of the first kind, and both forms of the editor), and
+`scripts/compat-check.sh` (`dex-diff.py --preview`, after patching with both bundles).
+
+Never seen: any of it on a phone. Whether Compose's text field draws spans that were put on its
+text at that place the way a plain Android text view would (bold, size, colour and background
+are drawn by Android's own layout, which is what Compose uses there, but nobody looked); whether
+the cursor, the selection handles and the magnifier sit right on lines with a larger heading or
+a quote's bar; how it behaves with an input method that underlines the word being composed; what
+it costs while typing a long comment on a slow phone. The syntax was not compared with what
+Reddit's servers make of the same text: Reddit's formatting page refuses automated readers.
+
+## The switches in Morphe's settings
+
+`core/Switches.java` holds what somebody switched off: one bit per switch, read once from a
+SharedPreferences file of its own (`variablenine_archive`), everything on where nothing was
+switched or nothing can be read. Each feature asks it where it starts:
+
+| Switch | Asked in |
+| --- | --- |
+| `PROFILE`, `COMMUNITY_NEW`, `COMMUNITY_REMOVED` | `Profile.Plan.of`, for the first page of a list only. A list that was started goes on as it was started: its cursors are ours or Reddit's, and the other side would not understand them. |
+| `PROFILE_MARK` | `ArchiveInterceptor` |
+| `COMMENTS`, `EDITS`, `NAMES` | `Forest.limit`, right after reading: what is off is not looked for, so not asked about, and nothing is said about it. With all of a page's switches off, `ArchiveInterceptor` does not read the answer at all. |
+| `UNLISTED` | `PostPage.merge`: off, the request is not read, nothing is noted and nobody is asked |
+| `POST_TEXT`, `EDITS`, `NAMES` | `PostText.read`, the same way |
+| `COMMUNITY_REMOVED` | `SortMenu.opened` as well: no entry |
+| `ROW_SIGNS` | `Posts`, where `mediaDomain` is written |
+| `MESSAGES` | `Notice.show` |
+| `PREVIEW` | `Preview.styled`, for every text, after the cheap checks |
+
+`Features` still says which patches were applied. A switch never turns on what was not patched in.
+
+**The screen.** The settings screen is the official Morphe patches', a `PreferenceFragment` of
+their extension (`app.morphe.extension.reddit.settings.preference.RedditPreferenceFragment`,
+read in their v2.6.0). Its entries are written out in its `initialize()`: there is no list a
+bundle could add itself to, and their settings are objects of their own `Setting` class, saved in
+their own file. So:
+
+- `SettingsHook.kt` adds one call to that `initialize()`: `SettingsScreen.add(Object)`, with the
+  fragment. It stands in place of the call `isModernStyle()`, which follows again right after
+  it: that is where their screen has all its entries and is about to give every page its top bar
+  (`addSubPageToolbars`) and to mark what is new, so the page added here gets both. Where no such
+  call is found, ours stands at every `return-void`. The fragment is handed over from the
+  register it arrived in, with a range call so that the register may lie anywhere; a method that
+  writes to that register anywhere is left alone.
+- It is done in the patch's `finalize` block. Patches of all bundles run in the order of their
+  names, so "Profile archive" runs before most official patches, and their extension, with that
+  class in it, is merged only when the first of them runs. Finalize blocks run after every
+  patch.
+- Nothing depends on it. No screen (`NO_SCREEN`, logged as information) or a screen that is not
+  as described (`UNKNOWN`, logged as a warning): the patch is applied without switches and
+  everything is on. A renamed class in a later official release looks like no screen.
+- `SettingsScreen` uses Android's preference classes only and calls nothing of theirs. Their
+  screen has two forms. With pages (a root made of `PreferenceScreen`s, Reddit 2026.30.0 and
+  later), ours is one more page, "Archive", with a heading for each applied patch ("Archive and
+  preview" with the Markdown preview among them, "Markdown preview" with that patch alone); the
+  page is made with a themed context because it opens as a window of its own. As one long list (headings
+  only), everything goes under one heading, since a heading cannot stand under another. Which
+  form it is, is read off the root: whether one of its entries is a `PreferenceScreen`.
+- The rows are plain `SwitchPreference`s, not persistent, with keys that start with
+  `variablenine_archive_`. Their fragment's code was read for what it does with rows it does not
+  know: `updatePreferenceScreen` looks up a `Setting` by key and skips a row that has none; its
+  listener hears only changes of their own file; search indexes any `SwitchPreference`; the row
+  styling works on views. The marks for new settings store the keys they see, ours included, in
+  their file. That is the one thing of ours that ends up there.
+- Their export, import and reset go over their `Setting`s and do not know ours.
+
+**A new switch** is an entry in `Switches.Switch` (the key is what it is saved under: never
+change one, and no more than 32 fit), a row in `SettingsScreen.fill`, the question where the
+feature starts, a line in the tables here and in the README, and a test that with it off nothing
+is asked and nothing changed. `OnAndroidSettingsScreenTest` fails for a switch without a row.
+
+Checked: the unit tests (`OnAndroidSettingsScreenTest` on a stand-in fragment in both forms, and
+the tests named "switched off" next to each feature), the patch tests on a stand-in class, and
+`scripts/compat-check.sh`, which looks for the call in the real fragment after patching the real
+app with both bundles. Never seen: the rows on a phone, in either form; whether the page's
+window looks like the official ones; a tap on a row as that screen delivers it.
 
 ## Local building
 

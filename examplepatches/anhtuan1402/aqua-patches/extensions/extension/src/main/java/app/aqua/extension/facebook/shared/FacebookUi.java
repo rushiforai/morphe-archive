@@ -68,44 +68,44 @@ public final class FacebookUi {
     }
 
     public static void addCategoryHeader(LinearLayout parent, Context context, String title, boolean dark) {
-        TextView header = label(context, title, 13f, accent(dark), true);
+        TextView header = label(context, title, 13f, dark ? 0x8AFFFFFF : 0x8A000000, false);
+        header.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        lp.topMargin = dp(context, 16);
-        lp.bottomMargin = dp(context, 6);
-        lp.leftMargin = dp(context, 6);
+        lp.topMargin = dp(context, 18);
+        lp.bottomMargin = dp(context, 8);
+        lp.leftMargin = dp(context, 16);
         parent.addView(header, lp);
     }
 
     public static LinearLayout makeCard(Context context, boolean dark) {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
+        // ColorOS 17 borderless squircle group card
         card.setBackground(roundedRect(
-            dark ? 0xFF242526 : 0xFFFFFFFF,
-            dark ? 0xFF3A3B3C : 0xFFE4E6EB,
-            Math.max(1, dp(context, 1) / 2),
-            dpF(context, 16f)
+            dark ? 0xFF1A1A1A : 0xFFFFFFFF,
+            dpF(context, 26f)
         ));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        lp.bottomMargin = dp(context, 6);
+        lp.bottomMargin = dp(context, 4);
         card.setLayoutParams(lp);
         return card;
     }
 
     public static void addDivider(LinearLayout card, Context context, boolean dark) {
         View divider = new View(context);
-        divider.setBackgroundColor(dark ? 0xFF3E4042 : 0xFFEBEDF0);
+        divider.setBackgroundColor(dark ? 0x1AFFFFFF : 0x12000000);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            Math.max(1, dp(context, 1) / 2)
+            Math.max(1, Math.round(dpF(context, 0.6f)))
         );
-        lp.leftMargin = dp(context, 16);
-        lp.rightMargin = dp(context, 16);
+        lp.leftMargin = dp(context, 20);
+        lp.rightMargin = dp(context, 20);
         card.addView(divider, lp);
     }
 
@@ -130,7 +130,7 @@ public final class FacebookUi {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(context, 16), dp(context, 13), dp(context, 14), dp(context, 13));
+        row.setPadding(dp(context, 20), dp(context, 16), dp(context, 20), dp(context, 16));
 
         LinearLayout textCol = new LinearLayout(context);
         textCol.setOrientation(LinearLayout.VERTICAL);
@@ -141,10 +141,10 @@ public final class FacebookUi {
         );
         textLp.rightMargin = dp(context, 12);
 
-        TextView titleView = label(context, title, 15f, dark ? 0xFFE4E6EB : 0xFF050505, false);
+        TextView titleView = label(context, title, 16f, dark ? 0xE6FFFFFF : 0xE6000000, false);
         textCol.addView(titleView);
         if (summary != null && !summary.isEmpty()) {
-            TextView subView = label(context, summary, 12.5f, dark ? 0xFFB0B3B8 : 0xFF65676B, false);
+            TextView subView = label(context, summary, 12.5f, dark ? 0x80FFFFFF : 0x80000000, false);
             LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT

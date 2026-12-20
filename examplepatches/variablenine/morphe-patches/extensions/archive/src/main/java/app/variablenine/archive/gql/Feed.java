@@ -13,6 +13,26 @@ public interface Feed {
     /** Whether the list holds posts. Otherwise comments. */
     boolean posts();
 
+    /** Whether the list is a community's, and not a person's. */
+    boolean community();
+
+    /**
+     * Whether the list shows nothing of Reddit's own posts, so that without the archive
+     * there is nothing to show at all.
+     */
+    boolean archiveOnly();
+
+    /**
+     * Whether a thing the archive has for the list is left out of it for what Reddit
+     * says of it today. A profile leaves nothing out this way.
+     *
+     * <p>A community's list is for what is gone. A post that Reddit still has and does
+     * not list is not listed for a reason of Reddit's or of the person who is looking:
+     * a blocked author, a hidden post, a list that is a moment old. And of a post that
+     * Reddit said nothing about, nobody knows which of the two it is.</p>
+     */
+    boolean unwanted(Thing thing, Notes notes);
+
     /**
      * @param variables the variables of the app's request
      * @return whose list is asked for, or null if this is not a list the archive can be

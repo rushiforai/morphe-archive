@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.layout.fullscreenreply
 
-import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.POSTS
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.COMMENTS_REPLYING
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.COMMENTS
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
@@ -25,7 +26,7 @@ val fullScreenReplyPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
-        category(PatchCategory.POSTS)
+        category(PatchCategory.COMMENTS)
         dependsOn(binocularsModsSettingsPatch)
         extendWith("extensions/extension.mpe")
 
@@ -33,12 +34,13 @@ val fullScreenReplyPatch =
             addBinocularsModsSetting(
                 BinocularsModsSetting(
                     key = "full_screen_reply",
-                    section = POSTS,
+                    section = COMMENTS,
                     title = "Full-screen reply",
                     summary =
                     "Replies open in the older full-screen editor that shows the comment you're replying to. Tap Quote under it to quote the whole comment, or select part of it and tap Quote. Image cropping isn't available there. Restart Reddit after changing this.",
                     aiHint = "Use the classic comment box to read parent text and quote lines while typing",
                     default = false,
+                    group = COMMENTS_REPLYING,
                 ),
             )
 

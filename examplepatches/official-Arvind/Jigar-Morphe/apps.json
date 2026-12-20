@@ -11,7 +11,13 @@
     "👯": "clone",
     "🔑": "Google sign-in",
     "🎞️": "codecs",
-    "💾": "backup"
+    "💾": "backup",
+    "♟️": "chess HUD",
+    "⚡": "engine",
+    "✨": "Pixel features",
+    "📋": "clipboard",
+    "📸": "screenshots",
+    "🕵️": "privacy"
   },
   "apps": {
     "com.linkedin.android": {
@@ -115,7 +121,7 @@
       "category": "Calls & messaging",
       "file": "APKM",
       "menu": "Settings page",
-      "highlights": "🚫📸🔑",
+      "highlights": "🚫 📸 🔑",
       "blurb": "IMO without ads, with screenshots allowed"
     },
     "com.openai.chatgpt": {
@@ -124,7 +130,7 @@
       "category": "AI assistants",
       "file": "APKM",
       "menu": "Settings",
-      "highlights": "🚫🕵️🧹",
+      "highlights": "🚫 🕵️ 🧹",
       "blurb": "ChatGPT without sponsored cards, tracking or upgrade nags"
     },
     "com.google.android.inputmethod.latin": {
@@ -133,8 +139,8 @@
       "category": "Keyboards",
       "file": "APKM",
       "menu": "Jigar Morphe in the app list",
-      "highlights": "✨🎨📋",
-      "blurb": "Pixel features and look on any phone, installs next to your Gboard"
+      "highlights": "✨ 🎨 📋",
+      "blurb": "Pixel features, 1,000-clip history & look on any phone"
     },
     "com.cricbuzz.android": {
       "name": "Cricbuzz",
@@ -142,7 +148,7 @@
       "category": "Sports",
       "file": "APK",
       "menu": "More tab",
-      "highlights": "🏏 🚫",
+      "highlights": "🚫",
       "blurb": "Ads removed from every screen, scores load faster"
     },
     "com.chess": {
@@ -152,7 +158,7 @@
       "file": "APKM",
       "menu": "HUD gear · App shortcut",
       "highlights": "♟️ ⚡ 🎨",
-      "blurb": "Live customizable Stockfish HUD with MultiPV arrows & eval bar"
+      "blurb": "Live Stockfish 19 arrows, best-move HUD & eval bar"
     },
     "com.voidware.voidcaller": {
       "name": "Voidcaller",
@@ -161,7 +167,7 @@
       "file": "APKM",
       "menu": "Settings · Premium",
       "highlights": "💎",
-      "blurb": "Client-side Premium flag bypass and auto-restore guard (server-side AI/cloud features may still require auth)"
+      "blurb": "Premium unlocked & Play Store check bypassed"
     }
   }
 }

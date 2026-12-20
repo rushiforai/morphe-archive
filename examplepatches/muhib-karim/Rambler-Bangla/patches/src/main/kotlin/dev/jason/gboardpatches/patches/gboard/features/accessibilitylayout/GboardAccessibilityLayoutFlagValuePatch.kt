@@ -1,7 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.features.accessibilitylayout
 
-import dev.jason.gboardpatches.patches.gboard.shared.GboardFlagFamilyFeature
-import dev.jason.gboardpatches.patches.gboard.shared.gboardFlagFamilyFeaturePatch
+import dev.jason.gboardpatches.patches.gboard.shared.*
 
 internal val gboardAccessibilityLayoutFlagValuePatch = gboardFlagFamilyFeaturePatch(
     description = "在 enable_pk_simulator 原始結果後套用使用者設定值",

@@ -316,14 +316,26 @@ public final class Downloads65 {
     }
     private static void highlight(LinearLayout capsule,int selected){for(int i=0;i<3;i++){View g=capsule.getChildAt(i);g.setSelected(i==selected);g.setBackground(i==selected?rounded(0xff344a57,dp(g,24)):null);g.invalidate();}}
     private static final class Nav {
-        final Object fragment;final ViewGroup root;final View pager,tabs,create,toolbar;final int toolbarHeight;final LinearLayout capsule;final ListView queue;final QueueAdapter adapter;int current=-1,lastSettled=-1;boolean active=true;long lastRepair,lastCheck;int repairs;
-        final Runnable refresh=new Runnable(){public void run(){if(!attached(root)||!active||current!=2)return;adapter.refresh();MAIN.postDelayed(this,1000);}};
+        final Object fragment;final ViewGroup root;final View pager,tabs,create,toolbar;final int toolbarHeight;final LinearLayout capsule;final View queue;final QueueDashboard103 adapter;int current=-1,lastSettled=-1;boolean active=true;long lastRepair,lastCheck;int repairs;
+        boolean refreshScheduled;
+        boolean queueVisible(){return active&&current==2&&VisibleWork96.visible(root)&&VisibleWork96.visible(queue);}
+        final Runnable refresh=new Runnable(){public void run(){
+            refreshScheduled=false;
+            if(!queueVisible())return;
+            adapter.refresh();
+            refreshScheduled=true;MAIN.postDelayed(this,1000);
+        }};
+        void stopRefresh(){MAIN.removeCallbacks(refresh);refreshScheduled=false;}
+        void syncRefresh(){
+            if(!queueVisible()){if(refreshScheduled)stopRefresh();return;}
+            if(!refreshScheduled){refreshScheduled=true;MAIN.post(refresh);}
+        }
         Nav(Object f,ViewGroup r,View p,View t,View c)throws Exception{fragment=f;root=r;pager=p;tabs=t;create=c;toolbar=find(root,"toolBar");toolbarHeight=toolbar==null?0:toolbar.getLayoutParams().height;root.setLayoutDirection(rtl(root)?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
-            queue=new ListView(root.getContext());queue.setBackgroundColor(0);queue.setTag(CLEARANCE,Boolean.TRUE);queue.setClipToPadding(false);queue.setPadding(dp(root,12),dp(root,8),dp(root,12),dp(root,174));queue.setDivider(null);adapter=new QueueAdapter(root);queue.setAdapter(adapter);
+            adapter=new QueueDashboard103(root);queue=adapter.view;
             ViewGroup.MarginLayoutParams lp=overlayParams(root,-1,-1,Gravity.TOP|Gravity.START,0);lp.topMargin=0;lp.setMarginStart(0);lp.setMarginEnd(0);root.addView(queue,lp);queue.setVisibility(View.GONE);
             capsule=capsule(root,n->select(n));tabs.setVisibility(View.INVISIBLE);call(pager,"setUserInputEnabled",false);
-            final ViewTreeObserver.OnPreDrawListener sync=()->{reconcile();return true;};
-            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){root.getViewTreeObserver().addOnPreDrawListener(sync);if(current==2&&active){MAIN.removeCallbacks(refresh);MAIN.post(refresh);}} public void onViewDetachedFromWindow(View v){MAIN.removeCallbacks(refresh);if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnPreDrawListener(sync);}});
+            final ViewTreeObserver.OnPreDrawListener sync=()->{syncRefresh();reconcile();return true;};
+            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){root.getViewTreeObserver().addOnPreDrawListener(sync);syncRefresh();} public void onViewDetachedFromWindow(View v){stopRefresh();if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnPreDrawListener(sync);}});
             if(attached(root))root.getViewTreeObserver().addOnPreDrawListener(sync);
             root.addOnLayoutChangeListener((v,l,tt,rr,b,ol,ot,or,ob)->{if(enabled(root)!=active){active=enabled(root);try{call(pager,"setUserInputEnabled",!active);}catch(Exception ignored){}capsule.setVisibility(active?View.VISIBLE:View.GONE);tabs.setVisibility(active?View.INVISIBLE:View.VISIBLE);select(current==2&&!active?0:current);}});
         }
@@ -344,12 +356,12 @@ public final class Downloads65 {
             }catch(Throwable e){if(repairs++==0)log("Stage67 reconcile "+e.getClass().getSimpleName());}
         }
         void select(int n){ui67c("select request="+n+" old="+current+" root="+identity(root));lastSettled=-1;current=Math.max(0,Math.min(n,active?2:1));repairs=0;lastRepair=0;lastCheck=0;applySelection();if(active)root.postDelayed(()->{reconcile();root.invalidate();},150);}
-        void applySelection(){int n=current;try{MAIN.removeCallbacks(refresh);
+        void applySelection(){int n=current;try{stopRefresh();
             if(active){capsule.setVisibility(View.VISIBLE);tabs.setVisibility(View.INVISIBLE);}
             highlight(capsule,n);
             if(toolbar!=null){ViewGroup.LayoutParams bar=toolbar.getLayoutParams();int height=active?(n==1?dp(root,40):0):toolbarHeight;if(bar.height!=height){bar.height=height;toolbar.setLayoutParams(bar);}}
             if(n<2){queue.setVisibility(View.GONE);pager.setVisibility(View.VISIBLE);selectNative(pager,tabs,n);create.animate().cancel();create.setVisibility(n==1?View.VISIBLE:View.INVISIBLE);create.setAlpha(n==1?1f:0f);}
-            else{pager.setVisibility(View.INVISIBLE);create.setVisibility(View.INVISIBLE);queue.setVisibility(View.VISIBLE);adapter.refresh();MAIN.postDelayed(refresh,1000);}
+            else{pager.setVisibility(View.INVISIBLE);create.setVisibility(View.INVISIBLE);queue.setVisibility(View.VISIBLE);syncRefresh();}
             ui67c("selection wanted="+n+" pager="+call(pager,"getCurrentItem")+" physical="+snappedPage(pager)+" tab="+call(tabs,"getSelectedTabPosition")+" root="+identity(root));
         }catch(Throwable e){log("Stage67 tab "+n+" "+e.getClass().getSimpleName()+" "+e.getMessage());
             // Do not discard the only way out of this tab on a transient native restore.
@@ -594,38 +606,47 @@ public final class Downloads65 {
         }catch(Throwable e){log("Stage67b cancel "+e.getClass().getSimpleName()+" "+e.getMessage());}
         final boolean ok=success;MAIN.post(()->{CANCELLING67.remove(id);if(ok)noteNativeGone67(id);done.accept(ok);if(!ok)Toast.makeText(c,"تعذر إلغاء التنزيل / Could not cancel download",Toast.LENGTH_SHORT).show();});});
     }
-    // Live queue view uses the current scheduler, not a second queue.
-    private static final class QueueAdapter extends BaseAdapter {
-        final View base; List<SeasonDownload.Queue65> jobs=Collections.emptyList(),nativeJobs=Collections.emptyList();boolean polling;String stamp="";long nativeSnapshot;
-        QueueAdapter(View v){base=v;}
-        void refresh(){
-            List<SeasonDownload.Queue65> current=SeasonDownload.queue65();Set<String> ids=new HashSet<>();
-            for(SeasonDownload.Queue65 j:current)ids.add(j.id);
-            for(SeasonDownload.Queue65 j:nativeJobs)if(!ids.contains(j.id)&&!stale67(j.id,nativeSnapshot))current.add(j);
-            jobs=current;StringBuilder hash=new StringBuilder();for(SeasonDownload.Queue65 j:jobs)hash.append(j.id).append(j.paused).append(j.cancelable).append(j.cancelling).append(cancelling67(j.id)).append(j.percent).append(j.description(rtl(base))).append("|");String fingerprint=hash.toString();if(!fingerprint.equals(stamp)){stamp=fingerprint;notifyDataSetChanged();}
-            if(polling)return;polling=true;final long snapshot=removalVersion67;Context c=base.getContext().getApplicationContext();
-            IO.execute(()->{List<SeasonDownload.Queue65> next=new ArrayList<>();try{
-                Map<String,Object> records=new HashMap<>();for(Object row:list(call(dao(c),"j"))){Object m=item(row);records.put(str(m,"id"),m);}
-                for(Object raw:list(suspended(manager(),"f"))){String id=str(raw,"s"),state=str(raw,"z");Object m=records.get(id);if(m==null||"COMPLETED".equals(state))continue;
-                    int task=num(raw,"r");if(task==0)continue;
-                    long bytes=longNum(raw,"t"),total=longNum(raw,"y");next.add(new SeasonDownload.Queue65(id,str(m,"title"),str(m,"season"),str(m,"episodeNumber"),state,task,bytes,total));
-                }
-            }catch(Throwable e){log("native queue "+e.getClass().getSimpleName());}
-            MAIN.post(()->{nativeJobs=next;nativeSnapshot=snapshot;polling=false;});});
-        }
-        void toggleAll(){boolean pause=false;for(SeasonDownload.Queue65 j:jobs)if(!j.paused){pause=true;break;}for(SeasonDownload.Queue65 j:jobs)if(j.paused==pause)j.toggle();refresh();}
-        @Override public int getCount(){return jobs.isEmpty()?1:jobs.size()+1;}
-        @Override public Object getItem(int position){return jobs.isEmpty()||position==0?null:jobs.get(position-1);}
-        @Override public long getItemId(int position){return position;}
-        @Override public View getView(int position,View convert,ViewGroup parent){
-            if(jobs.isEmpty()){TextView empty=label(base,tr(base,"\u0637\u0627\u0628\u0648\u0631 \u0627\u0644\u062a\u0646\u0632\u064a\u0644 \u0641\u0627\u0631\u063a","Download queue is empty"),16,SUB);empty.setPadding(dp(base,16),dp(base,32),dp(base,16),dp(base,32));return empty;}
-            if(position==0){TextView all=label(base,tr(base,"\u0625\u064a\u0642\u0627\u0641 / \u0627\u0633\u062a\u0626\u0646\u0627\u0641 \u0627\u0644\u0643\u0644","Pause / resume all"),15,FG);all.setPadding(dp(base,16),dp(base,12),dp(base,16),dp(base,12));all.setOnClickListener(v->toggleAll());return all;}
-            SeasonDownload.Queue65 j=jobs.get(position-1);LinearLayout row=new LinearLayout(base.getContext());row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(base,8),dp(base,8),dp(base,8),dp(base,8));
-            LinearLayout details=new LinearLayout(base.getContext());details.setOrientation(LinearLayout.VERTICAL);TextView title=label(base,j.title+(j.episode.isEmpty()||"0".equals(j.episode)?"":"  •  S"+j.season+" E"+j.episode),16,FG);title.setMaxLines(1);title.setEllipsize(TextUtils.TruncateAt.END);details.addView(title);
-            details.addView(label(base,j.description(rtl(base)),13,SUB));ProgressBar progress=new ProgressBar(base.getContext(),null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);progress.setProgress(j.percent);details.addView(progress,new LinearLayout.LayoutParams(-1,dp(base,5)));row.addView(details,new LinearLayout.LayoutParams(0,-2,1));
-            TextView toggle=label(base,j.paused?"▶":"Ⅱ",21,FG);toggle.setGravity(Gravity.CENTER);toggle.setContentDescription(j.paused?tr(base,"\u0627\u0633\u062a\u0626\u0646\u0627\u0641","Resume"):tr(base,"\u0625\u064a\u0642\u0627\u0641 \u0645\u0624\u0642\u062a","Pause"));toggle.setEnabled(!cancelling67(j.id)&&!j.cancelling);toggle.setOnClickListener(v->{if(!cancelling67(j.id))j.toggle();refresh();});row.addView(toggle,new LinearLayout.LayoutParams(dp(base,44),dp(base,44)));
-            if(j.cancelable&&!cancelling67(j.id)){TextView cancel=label(base,"×",24,SUB);cancel.setGravity(Gravity.CENTER);cancel.setOnClickListener(v->new AlertDialog.Builder(base.getContext()).setMessage(tr(base,"إلغاء التنزيل وحذف الجزء المحمّل؟","Cancel download and delete downloaded data?")).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,i)->{j.cancel(base.getContext(),()->{List<SeasonDownload.Queue65> remaining=new ArrayList<>(nativeJobs);remaining.removeIf(x->x.id.equals(j.id));nativeJobs=remaining;refresh();});refresh();}).show());row.addView(cancel,new LinearLayout.LayoutParams(dp(base,44),dp(base,44)));}
-            return row;
-        }
+    // Shared read-only native snapshot. Keep the last successful result on a
+    // transient DAO/service failure, and never schedule from a stale snapshot.
+    private static final ExecutorService QUEUE_IO101=Executors.newSingleThreadExecutor();
+    private static List<SeasonDownload.Queue65> native101=Collections.emptyList();
+    private static long nativeAt101=-1, attempted101=-2000, nativeVersion101;
+    private static boolean polling101, nativeFailed103;
+    static boolean freshNative101(){return nativeAt101>=0&&android.os.SystemClock.elapsedRealtime()-nativeAt101<=4000;}
+    static List<SeasonDownload.Queue65> nativeQueue101(){
+        List<SeasonDownload.Queue65> out=new ArrayList<>();
+        for(SeasonDownload.Queue65 row:native101)if(!stale67(row.id,nativeVersion101))out.add(row);
+        return out;
     }
+    static void requestNative101(Context context){
+        long now=android.os.SystemClock.elapsedRealtime();
+        if(polling101||now-attempted101<1200)return;
+        polling101=true;attempted101=now;final long snapshot=removalVersion67;
+        Context c=context.getApplicationContext();
+        QUEUE_IO101.execute(()->{
+            List<SeasonDownload.Queue65> next=new ArrayList<>();boolean success=false;
+            try{
+                Object items=call(dao(c),"j"),tasks=suspended(manager(),"f");
+                if(!(items instanceof List)||!(tasks instanceof List))throw new IllegalStateException("native queue unavailable");
+                Map<String,Object> records=new HashMap<>();
+                for(Object row:list(items)){Object m=item(row);String id=str(m,"id");if(!id.isEmpty())records.put(id,m);}
+                Set<String> ids=new HashSet<>();
+                for(Object raw:list(tasks)){
+                    String id=str(raw,"s"),state=str(raw,"z");Object m=records.get(id);
+                    if(m==null||"COMPLETED".equals(state)||!ids.add(id))continue;
+                    int task=num(raw,"r");if(task==0)continue;
+                    next.add(SeasonDownload.nativeRow101(id,str(m,"title"),str(m,"season"),str(m,"episodeNumber"),state,task,longNum(raw,"t"),longNum(raw,"y")));
+                }
+                success=true;
+            }catch(Throwable e){log("native queue "+e.getClass().getSimpleName());}
+            final boolean ok=success;MAIN.post(()->{
+                nativeFailed103=!ok;
+                if(ok){native101=next;nativeVersion101=snapshot;nativeAt101=now;}
+                polling101=false;
+            });
+        });
+    }
+    static boolean freshDisplay103(){return freshNative101()&&!nativeFailed103;}
+    static boolean nativeKnown103(){return nativeAt101>=0;}
+    static void queueClearance103(View v){v.setTag(CLEARANCE,Boolean.TRUE);}
 }

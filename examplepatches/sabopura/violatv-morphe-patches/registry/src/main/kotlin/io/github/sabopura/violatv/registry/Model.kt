@@ -46,10 +46,11 @@ data class Choice(
 /**
  * A setting that keeps a list of words or names, one per line, shown under its feature's switch while
  * the switch is on (and, with [onlyWhen], only while that choice of the same feature has that value).
- * [key] is the feature's id and one more part; the list starts empty. [hint] says what goes in it. Like an
+ * [key] is the feature's id and one more part; the list starts empty. [hint] says what goes in it.
+ * With [secret], its characters are masked on screen and left out of exported backups. Like an
  * id, a released key is never reused or renamed.
  */
-data class WordList(val key: String, val title: Text, val hint: Text, val onlyWhen: When? = null)
+data class WordList(val key: String, val title: Text, val hint: Text, val onlyWhen: When? = null, val secret: Boolean = false)
 
 /** A choice of the same feature ([choice], its key) and the [value] it must have for a setting to show. */
 data class When(val choice: String, val value: String)

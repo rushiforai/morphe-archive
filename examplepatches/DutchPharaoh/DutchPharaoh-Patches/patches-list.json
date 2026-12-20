@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "patches": [
     {
       "name": "Alerts bar in Android Auto",
@@ -258,6 +258,43 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Quiet chats",
+      "description": "Chats whose messages don't pop up on the car screen. They still go to the notifications list (and the bell). Fill in the chat names, such as a WhatsApp group's name, separated by commas.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.seb3thehacker.gearslip",
+          "name": "Gearslip",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1F1F1F",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.5.4-alpha",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "quietChats",
+          "title": "Chats",
+          "description": "Chat names, separated by commas, for example: Football team, Family. Case doesn't matter.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Sharper video",

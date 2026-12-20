@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 296 76" width="296" height="76" role="img" aria-label="Apps — 16 apps · 92 patches">
+  <defs>
+    <linearGradient id="g_apps" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <style>
+      .t { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="294" height="74" rx="16" fill="#0f172a" stroke="url(#g_apps)" stroke-width="1.5" stroke-opacity="0.65"/>
+  <rect x="14" y="14" width="48" height="48" rx="13" fill="url(#g_apps)"/>
+  <g transform="translate(26, 26)"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6" fill="#fff"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" fill="#fff" opacity="0.85"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" fill="#fff" opacity="0.85"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" fill="#fff"/></g>
+  <text x="76" y="36" class="t" font-size="19" font-weight="700" fill="#f8fafc">Apps</text>
+  <text x="76" y="56" class="t" font-size="13.5" font-weight="500" fill="#94a3b8">16 apps · 92 patches</text>
+</svg>

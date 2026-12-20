@@ -562,8 +562,10 @@ object KineticMediaOverlayController {
         if (!playerResolveAttempted) {
             playerResolveAttempted = true
             try {
-                val holderCls = Class.forName("X.037z")
-                playerSingletonMethod = holderCls.getMethod("LJLJJLL")
+                val holderName = LiquidGlassBootstrap.getResolvedPlayerHolderClass()
+                val getterName = LiquidGlassBootstrap.getResolvedPlayerGetterMethod()
+                val holderCls = Class.forName(holderName)
+                playerSingletonMethod = holderCls.getMethod(getterName)
             } catch (_: Throwable) {
                 playerSingletonMethod = null
             }

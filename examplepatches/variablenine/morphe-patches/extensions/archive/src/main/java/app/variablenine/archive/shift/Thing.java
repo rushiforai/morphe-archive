@@ -200,6 +200,11 @@ public final class Thing implements Merger.Archived {
     /** For tests: the time it is taken to be, in seconds since 1970 UTC. 0: what the clock says. */
     static volatile long clock;
 
+    /** The time, in seconds since 1970 UTC. */
+    static long clock() {
+        return clock != 0 ? clock : System.currentTimeMillis() / 1000;
+    }
+
     private static Thing of(JSONObject o, boolean post) {
         if (o == null) return null;
         String id = text(o, "id");
@@ -210,8 +215,7 @@ public final class Thing implements Merger.Archived {
         // visit. Past the year 9999 the app could not even read the time, and a time it
         // cannot read fails the whole page, Reddit's own rows included.
         if (created <= 0 || created > LAST_SECOND) return null;
-        long now = clock != 0 ? clock : System.currentTimeMillis() / 1000;
-        if (created > now + AHEAD_S) return null;
+        if (created > clock() + AHEAD_S) return null;
         Thing thing = new Thing(o, post, id, created);
         // A comment row cannot be shown, or opened, without the post it belongs to.
         if (!post && !isId(thing.linkId)) return null;

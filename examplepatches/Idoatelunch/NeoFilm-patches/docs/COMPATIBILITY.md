@@ -1,6 +1,19 @@
-# FilmCraft compatibility
+# Craft compatibility
 
-## Released targets
+## Unified v1.5.0 target matrix
+
+| Patch family | Package | Exact version | Build | Input | Minimum Android | Status |
+|---|---|---|---|---|---|---|
+| FilmCraft | `com.zerodev.neofilm` | 1.6.5 | 52 | XAPK | 8.0 / API 26 | Supported, non-experimental |
+| FilmCraft | `com.zerodev.neofilm` | 1.6.6 | 53 | XAPK | 8.0 / API 26 | Supported, non-experimental |
+| FilmCraft | `com.zerodev.neofilm` | 1.7.1 | 55 | XAPK | 8.0 / API 26 | Supported, non-experimental |
+| SongCraft | `com.spotify.music` | 9.2.4.2644 | 148916300 | APK (ARM64-v8a) | 7.0 / API 24 | Supported, non-experimental |
+
+The SongCraft native engine is ARM64-only. A universal APK must contain the supported ARM64 target. The Spotify reference APK SHA-256 is `997b1abe9c5f47df677d3d2d8ec05d5333e968fa89f51cc1cddfc03aad7ec82c`. The version code and input type are part of the target definition; no other Spotify version is claimed compatible. Android API 24 is a declared minimum, not a tested OS matrix. The optional clone changes the output package, not the required input package. See [SongCraft technical notes](../spotify/README.md).
+
+The [integration CI run](https://github.com/Idoatelunch/Craft/actions/runs/50514552177) passed, and the maintainer reports prior Galaxy A35 and Android 15 ARM64 emulator testing for SongCraft. The exact final unified Spotify APK launch and fresh NeoFilm patching regression were not recorded at the preparation checkpoint. Historical FilmCraft results below remain separate from the v1.5.0 integration verification.
+
+## Historical FilmCraft released targets
 
 FilmCraft **v1.4.0 was released December 6, 2026**, with the stable `patches-1.4.0.mpp` asset. It targets NeoFilm — Vintage Film Camera (`com.zerodev.neofilm`) on Android 8.0 (API 26) or newer.
 
@@ -11,7 +24,7 @@ FilmCraft **v1.4.0 was released December 6, 2026**, with the stable `patches-1.4
 | v1.4.0 | 1.6.6 | 53 | Supported; maintainer reported personal-device testing succeeded. |
 | v1.4.0 | 1.7.1 | 55 | Supported; maintainer reported the updated implementation working after UI compatibility fixes. |
 
-All eight user-facing photography patches in the [released v1.4.0 catalog](https://github.com/Idoatelunch/NeoFilm-patches/blob/v1.4.0/patches-list.json) declare these three exact targets, non-experimental, with minimum API 26. Other NeoFilm versions/builds are unsupported, including 1.7.0. The catalog declares version codes for its four architecture identifiers; this is not evidence of physical-device coverage on all architectures.
+All eight user-facing photography patches in the [released v1.4.0 catalog](https://github.com/Idoatelunch/Craft/blob/v1.4.0/patches-list.json) declare these three exact targets, non-experimental, with minimum API 26. Other NeoFilm versions/builds are unsupported, including 1.7.0. The catalog declares version codes for its four architecture identifiers; this is not evidence of physical-device coverage on all architectures.
 
 The runtime **Updates & Compatibility** panel reports Supported when the package, version name and build match an entry. An unmatched combination is Unverified. It does not certify APK integrity, licensing, feature behavior or device performance.
 
@@ -19,10 +32,10 @@ The runtime **Updates & Compatibility** panel reports Supported when the package
 
 | Evidence | What it establishes | What it does not establish |
 |---|---|---|
-| [Published v1.4.0 release](https://github.com/Idoatelunch/NeoFilm-patches/releases/tag/v1.4.0), Dec 6 | Released stable bundle and announced 1.6.6/1.7.1 compatibility | Every runtime path tested |
-| [Release catalog](https://github.com/Idoatelunch/NeoFilm-patches/blob/v1.4.0/patches-list.json) and [tagged source](https://github.com/Idoatelunch/NeoFilm-patches/tree/v1.4.0) | Declared targets, options, runtime defaults and version-specific hooks | OEM/Android-specific UI behavior, performance, purchase success |
-| [Dec 6 CI](https://github.com/Idoatelunch/NeoFilm-patches/actions/runs/47631088971) and [release workflow](https://github.com/Idoatelunch/NeoFilm-patches/actions/runs/47631155842) | Successful workflow runs on the compatibility-change commit `01d2d2c` | Physical-device execution of every feature or independent audit of the binary asset |
-| [Testing record](https://github.com/Idoatelunch/NeoFilm-patches/blob/v1.4.0/docs/TESTING.md) | Maintainer-reported personal-device results for all three v1.4.0 targets; historical v1.3.0 baseline checks | Individually logged v1.4.0 feature-by-feature or installation/purchase matrix |
+| [Published v1.4.0 release](https://github.com/Idoatelunch/Craft/releases/tag/v1.4.0), Dec 6 | Released stable bundle and announced 1.6.6/1.7.1 compatibility | Every runtime path tested |
+| [Release catalog](https://github.com/Idoatelunch/Craft/blob/v1.4.0/patches-list.json) and [tagged source](https://github.com/Idoatelunch/Craft/tree/v1.4.0) | Declared targets, options, runtime defaults and version-specific hooks | OEM/Android-specific UI behavior, performance, purchase success |
+| [Dec 6 CI](https://github.com/Idoatelunch/Craft/actions/runs/47631088971) and [release workflow](https://github.com/Idoatelunch/Craft/actions/runs/47631155842) | Successful workflow runs on the compatibility-change commit `01d2d2c` | Physical-device execution of every feature or independent audit of the binary asset |
+| [Testing record](https://github.com/Idoatelunch/Craft/blob/v1.4.0/docs/TESTING.md) | Maintainer-reported personal-device results for all three v1.4.0 targets; historical v1.3.0 baseline checks | Individually logged v1.4.0 feature-by-feature or installation/purchase matrix |
 
 The project documents host Color Lab/Analog tests, stable/candidate compilation and Android API 26 checks, and local stock-XAPK patch validation/dex audits. Host tests and synthetic render illustrations are not real-camera tests. The v1.4.0 source and catalog were reviewed for this documentation; the released binary was not independently rebuilt or run on a device during this review.
 
@@ -73,6 +86,6 @@ The public catalog contains exactly eight photography patches: Analog imperfecti
 
 ## Sources and related documentation
 
-- [v1.4.0 release](https://github.com/Idoatelunch/NeoFilm-patches/releases/tag/v1.4.0) and [release comparison](https://github.com/Idoatelunch/NeoFilm-patches/compare/v1.3.0...v1.4.0)
-- [v1.4.0 patch source](https://github.com/Idoatelunch/NeoFilm-patches/tree/v1.4.0/patches/src/main/kotlin/dev/filmcraft/patches/neofilm) and [runtime extension source](https://github.com/Idoatelunch/NeoFilm-patches/tree/v1.4.0/extensions/extension/src/main/java/dev/filmcraft/extension/neofilm)
+- [v1.4.0 release](https://github.com/Idoatelunch/Craft/releases/tag/v1.4.0) and [release comparison](https://github.com/Idoatelunch/Craft/compare/v1.3.0...v1.4.0)
+- [v1.4.0 patch source](https://github.com/Idoatelunch/Craft/tree/v1.4.0/patches/src/main/kotlin/dev/filmcraft/patches/neofilm) and [runtime extension source](https://github.com/Idoatelunch/Craft/tree/v1.4.0/extensions/extension/src/main/java/dev/filmcraft/extension/neofilm)
 - [User guide](USER_GUIDE.md), [installation](INSTALLATION.md), [testing](TESTING.md), [changelog](../CHANGELOG.md)

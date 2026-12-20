@@ -211,13 +211,13 @@ Does what one of the player's buttons or dialogs does, as the sender: the bot ru
 | `start_communism` |                                                                                               | Settings' Start communism mode, for whoever may change host settings |
 | `play_something`  |                                                                                               | Play something, in music mode                                        |
 | `keep`            | `trackId`, an autoplay pick                                                                   | queue's Add to queue                                                 |
-| `end`             | `save` (`none`, `channel` or `user`), and maybe `name`                                        | End session's dialog, saving the session if asked                    |
+| `end`             | `save` (`none`, `channel` or `user`), maybe `name` and `block: true`                          | End session's dialog, saving the session if asked                    |
 | `saves`           |                                                                                               | Load saved session's list                                            |
 | `load`            | `saveId`, and `forget: true` to delete it after                                               | Load saved session                                                   |
 | `lyrics`          | `trackId`, the song playing                                                                   | the video card's lyrics                                              |
 | `settings_tab`    | `tab`: `you`, `session`, `channel` or `host`                                                  | Settings' tabs, for its next opening in Slack                        |
 
-`end` is answered by the final `state` instead, since the bot stops answering once the session is over; how saving went is posted in Slack, as for the dialog.
+`end` with `block: true` keeps HuddleFM out of the rest of the huddle, as the dialog's box does. It is answered by the final `state` instead, since the bot stops answering once the session is over; how saving went is posted in Slack, as for the dialog.
 
 What some answer with, besides `ok`:
 

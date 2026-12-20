@@ -3,6 +3,7 @@ package app.bin0culars.patches.reddit.layout.quickbuttons
 import app.bin0culars.patches.reddit.misc.downloadall.LaunchDownloadActionFingerprint
 import app.bin0culars.patches.reddit.misc.downloadall.ShareSheetLoadLinkFingerprint
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsChoice
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.POSTS_BUTTONS
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.POSTS
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -130,10 +131,15 @@ private fun hookShareSheetViewModel() {
     ctor.addInstructions(lastReturnIndex, callSmali)
 }
 
-internal fun fillBridge(name: String, locals: Int, smali: String) {
-    val extClass = mutableClassDefBy(EXTENSION_CLASS)
+internal fun fillBridge(
+    name: String,
+    locals: Int,
+    smali: String,
+    extensionClass: String = EXTENSION_CLASS,
+) {
+    val extClass = mutableClassDefBy(extensionClass)
     val stub = extClass.methods.firstOrNull { it.name == name }
-        ?: throw PatchException("Could not find bridge stub $name in $EXTENSION_CLASS")
+        ?: throw PatchException("Could not find bridge stub $name in $extensionClass")
     val paramRegisters = stub.parameterTypes.sumOf { paramWidth(it.toString()) }
     val params = stub.parameterTypes.map { ImmutableMethodParameter(it.toString(), null, null) }
     val replacement = ImmutableMethod(
@@ -212,7 +218,7 @@ val quickButtonsPatch =
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
         category(PatchCategory.POSTS)
-        dependsOn(binocularsModsSettingsPatch)
+        dependsOn(binocularsModsSettingsPatch, feedMenuActionPatch)
         extendWith("extensions/extension.mpe")
 
         execute {
@@ -237,6 +243,7 @@ val quickButtonsPatch =
                     aiHint = "Replace or hide the left shortcut slot under every post, such as Repost",
                     choices = choices,
                     defaultChoice = "repost",
+                    group = POSTS_BUTTONS,
                 ),
             )
             addBinocularsModsSetting(
@@ -248,6 +255,7 @@ val quickButtonsPatch =
                     aiHint = "Replace or hide the far-right shortcut slot under every post, such as Share",
                     choices = choices,
                     defaultChoice = "share",
+                    group = POSTS_BUTTONS,
                 ),
             )
 

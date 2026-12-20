@@ -109,6 +109,23 @@ public final class StoryPicturePrompt {
         }
     }
 
+    /** The native profile header opens stories by bucket id without consulting a ring. */
+    public static boolean headerPrompt(@Nullable String bucket) {
+        HookStatus.invoked(FAMILY);
+        HookStatus.bound(FAMILY, HOOK);
+        if (!prompt(bucket)) {
+            opened(bucket);
+            return false;
+        }
+        // View story in the menu can create a new player without another header tap. Keep the
+        // previous player until a new hold arrives, in case the user only looked at the picture.
+        synchronized (LOCK) {
+            opening = bucket;
+            openedAt = SystemClock.uptimeMillis();
+        }
+        return true;
+    }
+
     /** The hook where a tap on [owner]'s picture opens its stories. */
     public static void opened(@Nullable String owner) {
         openedAt(owner, SystemClock.uptimeMillis());

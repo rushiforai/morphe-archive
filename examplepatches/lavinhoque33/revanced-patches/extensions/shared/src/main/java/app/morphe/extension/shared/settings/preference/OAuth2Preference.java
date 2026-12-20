@@ -22,6 +22,7 @@ import androidx.annotation.Nullable;
 import app.morphe.extension.shared.oauth2.object.AccessTokenData;
 import app.morphe.extension.shared.oauth2.object.ActivationCodeData;
 import app.morphe.extension.shared.oauth2.requests.OAuth2Requester;
+import app.morphe.extension.shared.patches.GmsCoreSupport;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.ui.CustomDialog;
@@ -157,7 +158,9 @@ public abstract class OAuth2Preference extends Preference implements Preference.
     }
 
     protected void updateUI(boolean currentlySignedIn) {
-        final boolean isSettingEnabled = isSettingEnabled();
+        // With 'Sign in to Google apps', GmsCore gives out the token instead.
+        final boolean remoteAuthEnabled = GmsCoreSupport.isRemoteAuthEnabled();
+        final boolean isSettingEnabled = !remoteAuthEnabled && isSettingEnabled();
         setEnabled(isSettingEnabled);
 
         String summaryKey;
@@ -165,6 +168,8 @@ public abstract class OAuth2Preference extends Preference implements Preference.
             summaryKey = currentlySignedIn
                     ? "morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in"
                     : "morphe_spoof_video_streams_sign_in_android_vr_about_summary";
+        } else if (remoteAuthEnabled) {
+            summaryKey = "morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote";
         } else {
             summaryKey = "morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled";
         }

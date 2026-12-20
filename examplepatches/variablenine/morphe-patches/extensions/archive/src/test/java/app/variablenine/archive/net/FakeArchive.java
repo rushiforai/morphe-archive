@@ -19,6 +19,8 @@ import mockwebserver3.SocketEffect;
 import okhttp3.Headers;
 import okhttp3.HttpUrl;
 
+import app.variablenine.archive.shift.ShiftTesting;
+
 /** Stands in for Arctic Shift, and answers the way Arctic Shift was seen to answer on 2026-12-09 and 2026-12-12. */
 final class FakeArchive extends Dispatcher implements AutoCloseable {
 
@@ -39,6 +41,8 @@ final class FakeArchive extends Dispatcher implements AutoCloseable {
      * "vast" (more than is taken in at once, however few things are asked for)
      */
     volatile String mode = "ok";
+    /** When the newest comment the archive has was written. 0: it has none. */
+    volatile long newest = ShiftTesting.NOW - 20;
     /** What the archive says is wrong, in the mode "words422". */
     volatile String words = "";
     /** How the next requests are answered, one entry each, before {@link #mode} counts again. */
@@ -243,15 +247,41 @@ final class FakeArchive extends Dispatcher implements AutoCloseable {
     }
 
     private String search(HttpUrl url, List<JSONObject> things) throws Exception {
+        // The newest comment of all: how far the archive has come.
+        if (url.queryParameter("author") == null && url.queryParameter("subreddit") == null
+                && "1".equals(url.queryParameter("limit")) && "desc".equals(url.queryParameter("sort"))) {
+            long at = newest;
+            return at == 0 ? "{\"data\":[]}" : "{\"data\":[{\"created_utc\":" + at + "}]}";
+        }
+        // The comments of one post: the newest first, and "auto" for as many as it hands out at once.
+        String under = url.queryParameter("link_id");
+        if (under != null) {
+            if (!"desc".equals(url.queryParameter("sort")) || !"auto".equals(url.queryParameter("limit"))) {
+                return "{\"data\":null,\"error\":\"bad request\"}";
+            }
+            List<JSONObject> found = new ArrayList<>();
+            for (JSONObject thing : things) {
+                if (("t3_" + under).equals(thing.optString("link_id"))) found.add(thing);
+            }
+            Collections.sort(found, (a, b) -> Long.compare(b.optLong("created_utc"), a.optLong("created_utc")));
+            JSONArray data = new JSONArray();
+            for (int i = 0; i < found.size() && i < 100; i++) data.put(found.get(i));
+            return new JSONObject().put("data", data).toString();
+        }
         String author = url.queryParameter("author");
+        // The posts of a community are asked for by its name, in place of a person's.
+        String community = url.queryParameter("subreddit");
         String sort = url.queryParameter("sort");
-        if (author == null || !"desc".equals(sort)) return "{\"data\":null,\"error\":\"bad request\"}";
+        if ((author == null) == (community == null) || !"desc".equals(sort)) {
+            return "{\"data\":null,\"error\":\"bad request\"}";
+        }
         int limit = Integer.parseInt(url.queryParameter("limit"));
         String before = url.queryParameter("before");
 
         List<JSONObject> found = new ArrayList<>();
         for (JSONObject thing : things) {
-            if (!anyAuthor && !author.equalsIgnoreCase(thing.optString("author"))) continue;
+            if (author != null && !anyAuthor && !author.equalsIgnoreCase(thing.optString("author"))) continue;
+            if (community != null && !anyAuthor && !community.equalsIgnoreCase(thing.optString("subreddit"))) continue;
             // "before" leaves the named second out.
             if (before != null && thing.getLong("created_utc") >= Long.parseLong(before)) continue;
             found.add(thing);

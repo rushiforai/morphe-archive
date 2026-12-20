@@ -25,6 +25,8 @@ public final class Written {
     public static final String PROFILE = "profile";
     /** The page of a post. */
     public static final String THREAD = "thread";
+    /** The list of posts of a community. */
+    public static final String COMMUNITY = "community";
 
     private static final String CELL_GROUP =
             "__typename id groupId payload adPayload groupRecommendationContext cells crosspostCells";
@@ -35,24 +37,52 @@ public final class Written {
     private static final String AUTHOR = "__typename id name isBlocked isCakeDayNow attributes iconSmall"
             + " snoovatarIcon profile accountType isPremiumAvatarTreatment";
 
-    public static final String[] KINDS = {
-            "profile | MetadataCell | isOverflowButtonHidden statusIndicators | __typename id createdAt authorName color"
+    // The row of a post in a list, cell by cell. A profile and a community are sent the
+    // same kinds, and the app reads them with the same code.
+    private static final String METADATA =
+            "MetadataCell | isOverflowButtonHidden statusIndicators | __typename id createdAt authorName color"
                     + " detailsString detailsLink iconPath iconShape isJoinButtonShown joinSubredditId"
                     + " isOverflowButtonHidden mediaPath mediaDomain isRecommended statusIndicators"
-                    + " isBrandAffiliate modUserNoteLabel trend",
-            "profile | TitleCell | title isVisited | __typename id title isVisited",
-            "profile | IndicatorsCell | indicators isShowDevPlatformPrivacyLink | __typename id appCategories indicators"
-                    + " isShowDevPlatformPrivacyLink",
-            "profile | PreviewTextCell | text isRead | __typename id text isRead",
-            "profile | ImageCell | media interestTags | __typename id media",
-            "profile | LinkCell | path domain media | __typename id path domain media",
-            "profile | ActionCell | isScoreHidden isShareButtonHidden | __typename id isScoreHidden isModeratable"
+                    + " isBrandAffiliate modUserNoteLabel trend";
+    private static final String TITLE = "TitleCell | title isVisited | __typename id title isVisited";
+    private static final String INDICATORS =
+            "IndicatorsCell | indicators isShowDevPlatformPrivacyLink | __typename id appCategories indicators"
+                    + " isShowDevPlatformPrivacyLink";
+    private static final String PREVIEW = "PreviewTextCell | text isRead | __typename id text isRead";
+    private static final String IMAGE = "ImageCell | media interestTags | __typename id media";
+    private static final String LINK = "LinkCell | path domain media | __typename id path domain media";
+    private static final String ACTION =
+            "ActionCell | isScoreHidden isShareButtonHidden | __typename id isScoreHidden isModeratable"
                     + " commentCount score voteState shareCount crosspostCount isCrosspostable isTranslatable"
-                    + " isTranslated goldenUpvoteInfo isShareButtonHidden",
-            "profile | CellMediaSource | isObfuscated obfuscatedPath | __typename path isObfuscated obfuscatedPath size",
-            // The app reads a group of cells in two goes.
-            "profile | CellGroup | groupId crosspostCells | " + CELL_GROUP,
-            "profile | CellGroup | adPayload cells | " + CELL_GROUP,
+                    + " isTranslated goldenUpvoteInfo isShareButtonHidden";
+    private static final String MEDIA =
+            "CellMediaSource | isObfuscated obfuscatedPath | __typename path isObfuscated obfuscatedPath size";
+    // The app reads a group of cells in two goes.
+    private static final String GROUP_ONE = "CellGroup | groupId crosspostCells | " + CELL_GROUP;
+    private static final String GROUP_TWO = "CellGroup | adPayload cells | " + CELL_GROUP;
+
+    // Every line is one text in the compiled class: the patches read them from there.
+    public static final String[] KINDS = {
+            "profile | " + METADATA,
+            "profile | " + TITLE,
+            "profile | " + INDICATORS,
+            "profile | " + PREVIEW,
+            "profile | " + IMAGE,
+            "profile | " + LINK,
+            "profile | " + ACTION,
+            "profile | " + MEDIA,
+            "profile | " + GROUP_ONE,
+            "profile | " + GROUP_TWO,
+            "community | " + METADATA,
+            "community | " + TITLE,
+            "community | " + INDICATORS,
+            "community | " + PREVIEW,
+            "community | " + IMAGE,
+            "community | " + LINK,
+            "community | " + ACTION,
+            "community | " + MEDIA,
+            "community | " + GROUP_ONE,
+            "community | " + GROUP_TWO,
             // And a comment as well.
             "profile | Comment | createdAt score content voteState | " + COMMENT,
             "profile | Comment | commentStats | " + COMMENT,

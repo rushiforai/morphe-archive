@@ -30,11 +30,11 @@ Apply this bundle **alongside official `MorpheApp/morphe-patches`** (`v2.5.0+` w
 
 - **Morphe Manager (Android, v2.11.0+):**
   1. Enable **Expert mode** in Morphe Manager settings.
-  2. Tap [**Add to Morphe**](https://morphe.software/add-source?github=Clascheurduturfu/yt-session-sync) or add this repository URL as a patch source:
+  2. Tap [**Add to Morphe**](https://morphe.software/add-source?github=barnabe-jouanard/yt-session-sync) or add this repository URL as a patch source:
      ```text
-     https://github.com/Clascheurduturfu/yt-session-sync
+     https://github.com/barnabe-jouanard/yt-session-sync
      ```
-     (or import `patches-0.1.4.mpp` manually from [Releases](https://github.com/Clascheurduturfu/yt-session-sync/releases)).
+     (or import `patches-0.1.4.mpp` manually from [Releases](https://github.com/barnabe-jouanard/yt-session-sync/releases)).
   3. Patch YouTube with both official Morphe patches and **Playback session sync** selected.
 
 - **Morphe CLI (Desktop):**

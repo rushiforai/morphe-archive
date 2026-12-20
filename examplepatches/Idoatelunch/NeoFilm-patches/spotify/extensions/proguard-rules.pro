@@ -1,0 +1,6 @@
+-dontobfuscate
+-dontoptimize
+-keepattributes *
+-dontwarn java.lang.invoke.**
+-keep class dev.filmcraft.extension.spotify.** { *; }
+-keepclassmembers class dev.filmcraft.extension.spotify.** { *; }

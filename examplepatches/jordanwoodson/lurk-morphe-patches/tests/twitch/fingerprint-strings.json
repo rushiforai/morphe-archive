@@ -1,7 +1,7 @@
 {
   "note": "Fingerprint strings that are whole dex strings of each target version. Written by tests/verify_fingerprint_strings.py --update, which reads the stored APK: don't edit by hand.",
   "versions": {
-    "32.4.0": [
+    "32.5.0": [
       " but no target-msg-id in tags found",
       " cannot be bound",
       "#EXT-X-TWITCH-INFO:",

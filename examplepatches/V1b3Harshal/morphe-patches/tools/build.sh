@@ -14,7 +14,8 @@ rm -rf "$BUILD_DIR/classes" "$BUILD_DIR/dex"
 mkdir -p "$BUILD_DIR/classes"
 "$KOTLINC" -nowarn -jvm-target 11 -classpath "$MORPHE_JAR" \
     -d "$BUILD_DIR/classes" \
-    patches/src/main/kotlin/app/v1b3harshal/patches/vpngate
+    patches/src/main/kotlin/app/v1b3harshal/patches/vpngate \
+    patches/src/main/kotlin/app/v1b3harshal/patches/imou
 
 # Keep a classes-only jar for tools/gen-list.sh, which runs on the desktop JVM.
 jar cf "$BUILD_DIR/patches-classes.jar" -C "$BUILD_DIR/classes" .
@@ -26,7 +27,7 @@ dex_classes "$BUILD_DIR/dex" "${CLASS_FILES[@]}"
 {
     echo "Manifest-Version: 1.0"
     echo "Name: V1b3Harshal Patches"
-    echo "Description: Custom Morphe patches: VPN Gate premium unlock and ad removal"
+    echo "Description: Custom Morphe patches for VPN Gate and Imou Life"
     echo "Version: $VERSION"
     echo "Timestamp: $(date +%s000)"
     echo "Source: https://github.com/V1b3Harshal/morphe-patches"
@@ -43,5 +44,8 @@ OUT="$DIST_DIR/patches-$VERSION.mpp"
 rm -f "$OUT"
 # Ship classes and classes.dex: Manager 2.8+ requires dex entries, while the
 # desktop CLI and older managers load the class files.
-jar cfm "$OUT" "$MANIFEST" -C "$BUILD_DIR/classes" . -C "$BUILD_DIR/dex" .
+jar cfm "$OUT" "$MANIFEST" \
+    -C "$BUILD_DIR/classes" . \
+    -C "$BUILD_DIR/dex" . \
+    -C "$ROOT" extensions/imou-evidence.mpe
 echo "Built $OUT"

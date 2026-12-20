@@ -20,7 +20,6 @@ public class ChatSpeedTest {
         assertNull(ChatSpeed.event("GET", root + "createRoom"));
         assertNull(ChatSpeed.event("POST", root + "join/room/other"));
         assertNull(ChatSpeed.event("POST", "/other/createRoom"));
-        assertFalse(ExtraFeatures.startsOn(ChatSpeed.LOG));
     }
 
     @Test public void wakeOnceAndKeepSdkZero() {

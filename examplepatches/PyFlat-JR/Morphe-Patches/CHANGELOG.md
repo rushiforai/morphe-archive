@@ -1,3 +1,15 @@
+## [1.3.2](https://github.com/PyFlat-JR/Morphe-Patches/compare/v1.3.1...v1.3.2) (2026-12-19)
+
+### 🚀 Updated App Support
+
+* ARD Mediathek 12.7.1, Disney+ 26.23.1+rc1-2026.12.17 and kicker 7.16.0 ([6168252](https://github.com/PyFlat-JR/Morphe-Patches/commit/61682522ae3c5ce2b4a7a2041ae28e3a15dd7cbd))
+
+## [1.3.2-dev.1](https://github.com/PyFlat-JR/Morphe-Patches/compare/v1.3.1...v1.3.2-dev.1) (2026-12-19)
+
+### 🚀 Updated App Support
+
+* ARD Mediathek 12.7.1, Disney+ 26.23.1+rc1-2026.12.17 and kicker 7.16.0 ([6168252](https://github.com/PyFlat-JR/Morphe-Patches/commit/61682522ae3c5ce2b4a7a2041ae28e3a15dd7cbd))
+
 ## [1.3.1](https://github.com/PyFlat-JR/Morphe-Patches/compare/v1.3.0...v1.3.1) (2026-12-06)
 
 ### 🐛 Bug Fixes

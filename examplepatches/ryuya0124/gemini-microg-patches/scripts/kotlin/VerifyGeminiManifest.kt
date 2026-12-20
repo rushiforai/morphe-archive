@@ -10,9 +10,9 @@ fun main(args: Array<String>) {
         val queries = manifest.manifestElement.getElements("queries").asSequence().toList()
         val packages = queries.flatMap { q -> (q as ResXmlElement).getElements("package").asSequence().toList() }
         val names = packages.map { (it as ResXmlElement).searchAttributeByName("name")?.dataAsString }
-        check(names.count { it == "com.google.android.googlequicksearchbox.morphe" } == 1) {
-            "Gemini must explicitly query the clone exactly once: $names"
+        for (target in listOf("com.google.android.googlequicksearchbox.morphe", "app.revanced.android.gms")) {
+            check(names.count { it == target } == 1) { "Gemini must explicitly query $target exactly once: $names" }
         }
-        println("Gemini manifest verified: clone package visible explicitly and exactly once")
+        println("Gemini manifest verified: Google clone and microG visible exactly once")
     } finally { apk.close() }
 }

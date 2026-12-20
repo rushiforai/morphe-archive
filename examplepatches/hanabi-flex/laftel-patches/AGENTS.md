@@ -16,7 +16,7 @@
 | 툴체인 | Gradle 9.9.4 wrapper, plugin `software.morphe.patches` 2.3.1, `morphe-patcher` 2.9.0, Morphe Desktop 2.7.0 |
 | 필수 환경 | **JDK 21**, **Android SDK** (`platforms;android-37.0`, `build-tools;36.0.0`). 확장 모듈이 AGP로 빌드되므로 SDK가 없으면 빌드 불가 |
 | 네임스페이스 | Gradle group / Kotlin 패키지 `app.laftel`, 확장 Java 패키지 `app.laftel.extension` |
-| 구현된 패치 | `Hide Loop`, `Patch settings`, `Library tab`, `Tab order`, `Playback speeds`, `Long press speed`, `Seek buttons`, `Quality and speed buttons`, `Subtitle button`, `Moment trim buttons`, `Playback bookmarks`, `Copy text`, `Player bottom buttons` (모두 `default = false`). 내부 패치: CodePush 고정, 런타임 번들, 플레이어 오버레이 |
+| 구현된 패치 | `Hide Loop`, `Patch settings`, `Library tab`, `Tab order`, `Playback speeds`, `Long press speed`, `Seek buttons`, `Quality and speed buttons`, `Subtitle button`, `Moment trim buttons`, `Playback bookmarks`, `Copy text`, `Player bottom buttons`, `Clone app` (모두 `default = false`). 내부 패치: CodePush 고정, 런타임 번들, 플레이어 오버레이 |
 | 저장소 | https://github.com/hanabi-flex/laftel-patches (Public), 작업 브랜치 `dev` (§7.1) |
 
 대상 앱의 상세 프로파일은 [docs/analysis/laftel-3.124.0.md](docs/analysis/laftel-3.124.0.md)에 있습니다. 패치 작업 전에 반드시 읽으세요.

@@ -30,6 +30,7 @@ import {
   type JellyfinPlayback,
 } from "./jellyfin.ts";
 import { timeoutSignal } from "./timeouts.ts";
+import { retryTransient } from "./network-retry.ts";
 
 const log = logger.child({ component: "tracks" });
 const maxEmbeddedArtworkBytes = 5 * 1024 * 1024;
@@ -890,6 +891,12 @@ export class TrackCatalog {
   async initialize() {
     const startedAt = Date.now();
     log.info({ event: "initialization_started" }, "Initializing track catalog");
+    // A step that fails ends YouTube Music's wait for the network with it.
+    const failing = new AbortController();
+    const fail = (error: unknown) => {
+      failing.abort(error);
+      throw error;
+    };
     // None of these wait on another, so they run at once.
     const steps = await Promise.allSettled([
       this.cache
@@ -909,15 +916,25 @@ export class TrackCatalog {
           ),
         ),
       // What a restart interrupted is never finished.
-      rm(this.videoStaging, { recursive: true, force: true }),
-      rm(this.warmingDirectory, { recursive: true, force: true }),
-      PublicNetworkProxy.start().then((proxy) => {
-        this.proxy = proxy;
-        // Extractions run without tokens until the server is up.
-        this.tokens?.start();
-      }),
-      this.cookies?.initialize(),
-      this.music.initialize(),
+      rm(this.videoStaging, { recursive: true, force: true }).catch(fail),
+      rm(this.warmingDirectory, { recursive: true, force: true }).catch(fail),
+      PublicNetworkProxy.start()
+        .then((proxy) => {
+          this.proxy = proxy;
+          // Extractions run without tokens until the server is up.
+          this.tokens?.start();
+        })
+        .catch(fail),
+      this.cookies?.initialize().catch(fail),
+      // YouTube Music's configuration is fetched once, so a start before the
+      // network is up waits for it rather than failing.
+      retryTransient(
+        "youtube_music_initialize",
+        () => this.music.initialize(),
+        {
+          signal: AbortSignal.any([failing.signal, this.closing.signal]),
+        },
+      ),
     ]);
     try {
       const failed = steps.find((step) => step.status === "rejected");

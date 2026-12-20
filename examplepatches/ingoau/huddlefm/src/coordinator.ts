@@ -944,6 +944,8 @@ export class Coordinator {
   // takes over as host. Once on, it lasts until the session ends, through a
   // restart, but a saved session never carries it.
   private communism = false;
+  // whether ending kept HuddleFM out of the rest of the huddle
+  private keptOut = false;
   private watchedSeconds = 0;
   // Other people's screen shares in the huddle, as media last counted them.
   private contentShares = 0;
@@ -3977,7 +3979,8 @@ export class Coordinator {
     );
   }
 
-  // End session's dialog, submitted: maybe saving the session first. Its
+  // End session's dialog, submitted: maybe saving the session first, and
+  // keeping HuddleFM out of the rest of the huddle if asked. Its
   // notice of how that went is posted as usual, since the session it would
   // answer over is over.
   private async pluginEnd(userId: string, command: PluginCommand) {
@@ -3996,6 +3999,12 @@ export class Coordinator {
         save_name: {
           value: {
             value: typeof command.name === "string" ? command.name : "",
+          },
+        },
+        block_huddle: {
+          enabled: {
+            selected_options:
+              command.block === true ? [{ value: "enabled" }] : [],
           },
         },
       },
@@ -9936,7 +9945,9 @@ export class Coordinator {
       ? ended
       : alreadyEnded
         ? `${session} had already ended, so ${owner ? "it was not saved and " : ""}HuddleFM wasn’t kept out of this huddle.`
-        : `${ended} HuddleFM won’t join this huddle again.`;
+        : this.keptOut
+          ? `${ended} HuddleFM won’t join this huddle again.`
+          : `${ended} HuddleFM couldn’t be kept out of this huddle.`;
     // Settings stays open under the dialog; say why its controls are gone.
     if (interaction.previousViewId)
       await this.slack
@@ -9951,15 +9962,25 @@ export class Coordinator {
             "Could not update Settings after ending the session",
           ),
         );
-    else if (owner) await this.notice(interaction.userId, text);
+    else if (owner || block) await this.notice(interaction.userId, text);
   }
 
   // Keeps HuddleFM out of this huddle until it ends: invitations to it are
   // declined, and mentions and restores in it are refused.
+  // A failed write leaves the huddle open rather than the ending half done.
   private blockHuddle(userId: string) {
     const callId = this.room.huddleCallId;
     const channelId = this.roomId;
-    this.store.setHuddleBlock(callId, { channelId, userId });
+    try {
+      this.store.setHuddleBlock(callId, { channelId, userId });
+    } catch (error) {
+      this.log.error(
+        { event: "huddle_block_failed", err: error, callId },
+        "Could not keep HuddleFM out of the huddle",
+      );
+      return;
+    }
+    this.keptOut = true;
     this.audit.record("huddle.blocked", userId, {
       sessionId: this.id,
       channelId,

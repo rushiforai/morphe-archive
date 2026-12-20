@@ -10,6 +10,9 @@
     <string name="piko_category_dev_options">Developer options</string>
     <string name="piko_enable_dev_options">Enable developer options</string>
     <string name="piko_enable_dev_options_desc">Unlocks developer option by long pressing home icon</string>
+    <string name="piko_category_local_plus">Local Plus</string>
+    <string name="piko_local_plus">Enable Local Plus</string>
+    <string name="piko_local_plus_desc">Turns on the Instagram Plus (Aura) client gates on this device. Restart Instagram after changing.</string>
     <string name="piko_directly_open_metaconfig">Directly opens MetaConfig overrides</string>
     <string name="piko_directly_open_metaconfig_desc">Directly opens MetaConfig overrides on long pressing home icon</string>
     <string name="piko_export_dev_overrides">Export overrides</string>
@@ -274,11 +277,11 @@
     <string name="piko_glass_story_bar_desc">Turns the Story reply field into blurred frosted glass and adds glass discs to Story buttons</string>
     <string name="piko_glass_feed_pills">Glass feed &amp; carousel badges</string>
     <string name="piko_glass_feed_pills_desc">Applies frosted glass styling to carousel counters and feed mute/tag circles</string>
-    <string name="piko_glass_ambient_light">Ambient light glow</string>
-    <string name="piko_glass_ambient_light_desc">Projects a soft YouTube-style ambient glow from active Reels and Story colors into surrounding dark bars and sheets</string>
+    <string name="piko_glass_ambient_light">Ambient sheet glow</string>
+    <string name="piko_glass_ambient_light_desc">Softly blends colors from the post or reel above into the top of dark glass Comments &amp; Share sheets</string>
     <string name="piko_glass_experimental_toggle">Experimental</string>
-    <string name="piko_glass_experimental_expand">Additional glass sheets, headers, Stories, DM &amp; ambient glow (tap to expand)</string>
-    <string name="piko_glass_experimental_collapse">Additional glass sheets, headers, Stories, DM &amp; ambient glow (tap to collapse)</string>
+    <string name="piko_glass_experimental_expand">Additional glass sheets, headers, Stories, DM &amp; sheet ambient glow (tap to expand)</string>
+    <string name="piko_glass_experimental_collapse">Additional glass sheets, headers, Stories, DM &amp; sheet ambient glow (tap to collapse)</string>
     <string name="piko_glass_blur_radius">Blur radius</string>
     <string name="piko_glass_blur_radius_desc">Blur applied to content behind the pill (Android 12+)</string>
     <string name="piko_glass_refraction">Refraction strength</string>
@@ -324,7 +327,8 @@
     <string name="piko_notes_bubble_color_title">Thought bubble color</string>
     <string name="piko_notes_preview_sample">Custom Note Preview</string>
     <string name="piko_enable_notes_custom_text_color">Custom color for Notes text &amp; bubble</string>
-    <string name="piko_enable_notes_custom_text_color_desc">Adds text and thought-bubble color buttons in Notes Bubble Editor (higher account risk — sends custom color payloads to Instagram)</string>
+    <string name="piko_enable_notes_custom_text_color_desc">Adds text and thought-bubble color buttons in Notes Bubble Editor (sends custom color payloads to Instagram)</string>
+    <string name="piko_account_risk_warning_line">Instagram servers can detect this. Using it may flag or ban your account.</string>
     <string name="piko_notes_risk_warning_title">Account risk warning</string>
     <string name="piko_notes_risk_warning_message">Custom color for Notes sends non-standard hex colors to Instagram\'s servers when posting a Note. Server-side checks may flag or restrict accounts using custom Note colors.\n\nUse this feature at your own risk (testing on a secondary account is recommended).</string>
     <string name="piko_notes_risk_enable">Enable anyway</string>
@@ -476,6 +480,7 @@
     <string name="piko_category_about">About</string>
     <string name="piko_export_pref">Export Melo settings</string>
     <string name="piko_import_pref">Import Melo settings</string>
+    <string name="piko_apply_restart">Apply and restart</string>
     <string name="piko_reset_pref">Reset Melo settings</string>
     <string name="piko_reset_pref_confirm">Reset Melo settings?</string>
     <string name="piko_reset_pref_success">Melo settings reset</string>
@@ -553,9 +558,14 @@
     <string name="piko_action_bar_button_create_icon">Create icon</string>
     <string name="piko_action_bar_button_notifications_icon">Notifications icon</string>
 
-    <string name="piko_settings_search_hint">Search</string>
+    <string name="piko_settings_search_hint">Search settings</string>
     <string name="piko_settings_search_clear">Clear search</string>
     <string name="piko_settings_search_no_results">No results found</string>
+    <string name="piko_section_instagram">Instagram</string>
+    <string name="piko_section_privacy">Privacy and control</string>
+    <string name="piko_section_appearance">Appearance</string>
+    <string name="piko_section_extras">Extras</string>
+    <string name="piko_section_app">App</string>
 
     <!-- Font Section -->
     <string name="piko_category_font">Font</string>

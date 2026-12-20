@@ -8,42 +8,23 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Bounded session executor whose submission and shutdown signals are strictly ordered. */
 final class LanFtpSessionExecutor extends ThreadPoolExecutor {
     private static final AtomicInteger THREAD_ID = new AtomicInteger();
 
     LanFtpSessionExecutor(int maxThreads) {
-        this(maxThreads, runnable -> {
-            Thread thread = new Thread(
-                    runnable, "LanFtpSession-" + THREAD_ID.incrementAndGet());
-            thread.setDaemon(true);
-            return thread;
+        this(maxThreads, r -> {
+            Thread t = new Thread(r, "LanFtpSession-" + THREAD_ID.incrementAndGet());
+            t.setDaemon(true);
+            return t;
         });
     }
 
     LanFtpSessionExecutor(int maxThreads, ThreadFactory threadFactory) {
-        super(
-                0,
-                Math.max(1, maxThreads),
-                30L,
-                TimeUnit.SECONDS,
-                new SynchronousQueue<>(),
-                Objects.requireNonNull(threadFactory, "threadFactory"),
-                new AbortPolicy());
+        super(0, Math.max(1, maxThreads), 30L, TimeUnit.SECONDS, new SynchronousQueue<>(),
+                Objects.requireNonNull(threadFactory, "threadFactory"), new AbortPolicy());
     }
 
-    @Override
-    public synchronized void execute(Runnable command) {
-        super.execute(command);
-    }
-
-    @Override
-    public synchronized void shutdown() {
-        super.shutdown();
-    }
-
-    @Override
-    public synchronized List<Runnable> shutdownNow() {
-        return super.shutdownNow();
-    }
+    @Override public synchronized void execute(Runnable command) { super.execute(command); }
+    @Override public synchronized void shutdown() { super.shutdown(); }
+    @Override public synchronized List<Runnable> shutdownNow() { return super.shutdownNow(); }
 }

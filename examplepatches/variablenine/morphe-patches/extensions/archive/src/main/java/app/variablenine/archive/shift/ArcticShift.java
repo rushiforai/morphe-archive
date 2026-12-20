@@ -257,7 +257,10 @@ public final class ArcticShift {
     public static final class Search {
         private final String key;
         private final boolean posts;
+        /** Whose things, or with {@link #community} the community whose posts. */
         private final String author;
+        /** Asked for the posts of a community, and not for a person's things. */
+        private final boolean community;
         private final long notNewerThan;
         private final long startedMs = now();
         private final Call call = new Call();
@@ -275,16 +278,17 @@ public final class ArcticShift {
         private int tries;
         private long keptUntilMs;
 
-        private Search(String key, boolean posts, String author, long notNewerThan) {
+        private Search(String key, boolean posts, String author, boolean community, long notNewerThan) {
             this.key = key;
             this.posts = posts;
             this.author = author;
+            this.community = community;
             this.notNewerThan = notNewerThan;
         }
 
         /** A search that is over before it began: the archive is not asked now. */
         private static Search notAsked(Trouble why) {
-            Search search = new Search(null, false, null, Cursor.NEWEST);
+            Search search = new Search(null, false, null, false, Cursor.NEWEST);
             search.claimed.set(true);
             search.done = true;
             search.trouble = why;
@@ -397,7 +401,7 @@ public final class ArcticShift {
                     // How long to wait before the next try. Negative: there is none.
                     long wait;
                     try {
-                        got = once(call, posts, author, notNewerThan, limit);
+                        got = once(call, posts, author, community, notNewerThan, limit);
                         break;
                     } catch (Rest e) {
                         // The archive said for how long. The top of the loop waits, if that is not too long.
@@ -512,7 +516,29 @@ public final class ArcticShift {
      */
     public static Search search(boolean posts, String author, long notNewerThan) {
         if (!isUserName(author)) return Search.notAsked(Trouble.GIVEN_UP);
-        String key = (posts ? "p:" : "c:") + author.toLowerCase(Locale.ROOT) + ":" + notNewerThan;
+        return search(posts, author, false, notNewerThan);
+    }
+
+    /**
+     * Whether a name can be the name of a community. A person's profile is a community
+     * to Reddit as well, by the name u_ and the person's name: that is not one for this.
+     */
+    public static boolean isCommunityName(String name) {
+        if (name == null || name.length() < 2 || name.length() > 30 || !isUserName(name)) return false;
+        return name.indexOf('-') < 0 && !name.toLowerCase(Locale.ROOT).startsWith("u_");
+    }
+
+    /**
+     * The search for the posts of a community, newest first. Everything said of
+     * {@link #search(boolean, String, long)} holds for it.
+     */
+    public static Search community(String name, long notNewerThan) {
+        if (!isCommunityName(name)) return Search.notAsked(Trouble.GIVEN_UP);
+        return search(true, name, true, notNewerThan);
+    }
+
+    private static Search search(boolean posts, String author, boolean community, long notNewerThan) {
+        String key = (community ? "s:" : posts ? "p:" : "c:") + author.toLowerCase(Locale.ROOT) + ":" + notNewerThan;
         synchronized (SEARCHES) {
             long nowMs = now();
             for (Iterator<Search> all = SEARCHES.values().iterator(); all.hasNext(); ) {
@@ -531,7 +557,7 @@ public final class ArcticShift {
                 // A shorter rest than that is waited out by the search itself.
                 if (left(restUntil, nowMs) > PATIENCE_MS) return Search.notAsked(Trouble.RESTING);
             }
-            search = new Search(key, posts, author, notNewerThan);
+            search = new Search(key, posts, author, community, notNewerThan);
             search.waiting = 1;
             SEARCHES.put(key, search);
             return search;
@@ -553,10 +579,11 @@ public final class ArcticShift {
     }
 
     /** One try of a search. */
-    private static Page once(Call call, boolean posts, String author, long notNewerThan, int limit)
-            throws IOException {
+    private static Page once(Call call, boolean posts, String author, boolean community, long notNewerThan,
+                             int limit) throws IOException {
         StringBuilder url = new StringBuilder(base).append("/api/").append(posts ? "posts" : "comments")
-                .append("/search?author=").append(URLEncoder.encode(author, "UTF-8"))
+                .append(community ? "/search?subreddit=" : "/search?author=")
+                .append(URLEncoder.encode(author, "UTF-8"))
                 .append("&sort=desc&limit=").append(limit);
         // The archive's "before" leaves the named second out (tried on 2026-12-09), so the
         // second after is named. Should that ever change, whoever merges drops the surplus.
@@ -568,7 +595,8 @@ public final class ArcticShift {
             JSONObject o = data.optJSONObject(i);
             Thing thing = posts ? Thing.post(o) : Thing.comment(o);
             // Asked for one person's things, and nothing else is ever put on that person's profile.
-            if (thing != null && author.equalsIgnoreCase(thing.author)) things.add(thing);
+            // The same goes for a community and its list.
+            if (thing != null && author.equalsIgnoreCase(community ? thing.subreddit : thing.author)) things.add(thing);
         }
         return new Page(things, data.length() >= limit);
     }
@@ -651,6 +679,46 @@ public final class ArcticShift {
         // An archive that answers is not one to be left alone.
         succeeded(call);
         return data;
+    }
+
+    /** How long what the archive says about its newest comment is taken to hold. */
+    private static final long BEHIND_FOR_MS = 10 * 60_000L;
+    private static final Object BEHIND = new Object();
+    private static boolean behindAsked;
+    private static long behindAskedAt;
+    private static long behindBy = -1;
+
+    /**
+     * How far the archive is behind: how long ago the newest comment it has was written,
+     * in seconds. The archive takes in what is written on Reddit as it is written, and
+     * now and then it stops for hours or days. What is newer than that is not in it,
+     * and whoever finds nothing there is better told why. Asked of the archive at most
+     * every ten minutes. Never throws.
+     *
+     * @return -1 where the archive does not say
+     */
+    public static long behind() {
+        long nowMs = now();
+        synchronized (BEHIND) {
+            if (behindAsked && nowMs - behindAskedAt < BEHIND_FOR_MS) return behindBy;
+        }
+        long seconds = -1;
+        try {
+            if (leftAlone() == null) {
+                JSONArray data = list(new Call(), base + "/api/comments/search?limit=1&sort=desc&fields=created_utc");
+                JSONObject newest = data.optJSONObject(0);
+                long created = newest == null ? 0 : newest.optLong("created_utc", 0);
+                if (created > 0) seconds = Math.max(0, Thing.clock() - created);
+            }
+        } catch (Throwable t) {
+            // It does not say.
+        }
+        synchronized (BEHIND) {
+            behindAsked = true;
+            behindAskedAt = nowMs;
+            behindBy = seconds;
+        }
+        return seconds;
     }
 
     /**
@@ -875,6 +943,10 @@ public final class ArcticShift {
 
     /** For tests: forget failures, rests, searches and what was kept, and wait as long as in the app again. */
     static void reset() {
+        synchronized (BEHIND) {
+            behindAsked = false;
+            behindBy = -1;
+        }
         synchronized (SEARCHES) {
             for (Search search : SEARCHES.values()) {
                 // Whatever is still on its way ends without a word to anybody.

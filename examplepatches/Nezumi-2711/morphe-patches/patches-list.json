@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.0.0-dev.6",
+  "version": "2.0.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -290,6 +290,33 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Confirm before calling",
+      "description": "Asks for confirmation before starting a voice, video or group call, so a mis-tap does not ring anyone.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Conversation labels",
@@ -630,6 +657,33 @@
       "name": "Fix video call volume",
       "description": "Fixes very low incoming voice volume on speaker in video calls. Only enable it if your video calls are too quiet.",
       "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Group notifications by conversation",
+      "description": "Shows every chat as its own notification instead of one shared \"Zalo\" bundle. Can be switched off in Nezumi Settings.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -1331,6 +1385,33 @@
     {
       "name": "Save media",
       "description": "Adds Save to Gallery for avatars, profile covers, Stories, Zalo Video, and feed and post photos and videos.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Send long text as file",
+      "description": "Sends a long text typed in a 1-1 chat as a .txt file instead of splitting it into many messages, and raises the input limit to 100000 characters.",
       "default": true,
       "category": null,
       "compatiblePackages": [

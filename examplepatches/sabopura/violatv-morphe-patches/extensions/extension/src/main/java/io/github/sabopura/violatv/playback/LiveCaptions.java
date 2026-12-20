@@ -1,5 +1,6 @@
 package io.github.sabopura.violatv.playback;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -7,8 +8,10 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.AudioTrack;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -32,6 +35,7 @@ import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 
 import io.github.sabopura.violatv.ads.StreamAds;
 import io.github.sabopura.violatv.chat.Translators;
@@ -44,12 +48,13 @@ import io.github.sabopura.violatv.core.Settings;
 
 /**
  * Live captions, translation, and "Transcribe last 30s" recap built directly into ViolaTV.
- * Supports on-device Cohere Transcribe 2.0 Nano (in an isolated :asr process) as well as
- * Deepgram Nova-3 and OpenAI cloud speech recognition, paired with ViolaTV's existing
+ * Supports on-device Cohere Transcribe 2.0 Nano (in an isolated :asr process with Silero VAD v6.2)
+ * as well as Deepgram Nova-3 and OpenAI cloud speech recognition, paired with ViolaTV's existing
  * [Translators] backends and a 2-tier rolling [CaptionLayer].
  *
- * When switched off (the default), hooks exit immediately with a single volatile read and nothing
- * is bound, started, drawn, or sent (gate G6).
+ * Automatically pauses ASR when the screen turns off or the window is hidden, and applies a built-in
+ * zero-toggle Thermal Guard on Android 10+. When switched off (the default), hooks exit immediately
+ * with a single volatile read and nothing is bound, started, drawn, or sent (gate G6).
  */
 public final class LiveCaptions {
     private static final int FEATURE = Features.PLAYBACK_LIVE_CAPTIONS;
@@ -58,6 +63,10 @@ public final class LiveCaptions {
     static final int MAX_CACHE = 200;
     static final long MIN_BACKOFF_MS = 5_000L;
     static final long MAX_BACKOFF_MS = 120_000L;
+
+    static final int THERMAL_MODERATE = 2;
+    static final int THERMAL_SEVERE = 3;
+    static final int THERMAL_CRITICAL = 4;
 
     interface TranslationBackend {
         Translators.Answer translate(Context context, String text, String from, String target, String service, String key) throws IOException;
@@ -89,10 +98,14 @@ public final class LiveCaptions {
     static final String PREFS = "violatv_captions";
     static final String KEY_MENU_OFF = "menu_off";
 
+    static int sdk = Build.VERSION.SDK_INT;
     static volatile boolean active;
     static volatile int activeSessionId;
     static volatile boolean menuOff;
     static volatile boolean menuOffLoaded;
+    static volatile int sessionTranslationOverride;
+    static volatile boolean thermalPaused;
+    static volatile boolean thermalThrottled;
 
     static volatile CaptionLayer layer;
     static volatile AsrClient client;
@@ -115,6 +128,8 @@ public final class LiveCaptions {
     static Predicate<Context> online = ctx -> ctx == null || Retry.online(ctx);
     static BiFunction<Context, String, String[]> detector = Translators::detect;
     static Supplier<String> phoneLang = Translators::phoneLanguage;
+    static Predicate<Context> screenInteractive = LiveCaptions::isScreenInteractive;
+    static ToIntFunction<Context> thermalStatus = LiveCaptions::readThermalStatus;
 
     private LiveCaptions() {
     }
@@ -134,6 +149,27 @@ public final class LiveCaptions {
         return Settings.enabled(FEATURE) && !Guard.failed(FEATURE);
     }
 
+    static boolean isViewerWatching(View shown) {
+        return shown != null
+                && shown.isAttachedToWindow()
+                && shown.getWindowVisibility() == View.VISIBLE
+                && shown.isShown()
+                && screenInteractive.test(shown.getContext());
+    }
+
+    static boolean isScreenInteractive(Context context) {
+        if (context == null) return false;
+        PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        return pm == null || pm.isInteractive();
+    }
+
+    @TargetApi(Build.VERSION_CODES.Q)
+    static int readThermalStatus(Context context) {
+        if (context == null || sdk < Build.VERSION_CODES.Q) return 0;
+        PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        return pm == null ? 0 : pm.getCurrentThermalStatus();
+    }
+
     static boolean isMenuOff(Context context) {
         if (!menuOffLoaded && context != null) {
             SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -142,6 +178,8 @@ public final class LiveCaptions {
                 menuOffLoaded = true;
             }
         }
+        int override = ChannelMemory.captionsOverride(context);
+        if (override != ChannelMemory.UNSET) return override == ChannelMemory.OFF;
         return menuOff;
     }
 
@@ -153,14 +191,19 @@ public final class LiveCaptions {
         if (sp != null) sp.edit().putBoolean(KEY_MENU_OFF, off).apply();
     }
 
-    private static boolean menuOffNow() {
+    static boolean menuOffNow() {
         View shown = OnScreen.view();
         return isMenuOff(shown == null ? null : shown.getContext());
+    }
+
+    static boolean captionsActive() {
+        return on() && !menuOffNow();
     }
 
     /** Called when the viewer explicitly turns Live captions on in ViolaTV Settings. */
     public static void resumeFromSettings(Context context) {
         setMenuOff(context, false);
+        sessionTranslationOverride = 0;
     }
 
     // ---- AudioTrackRenderer hooks ----
@@ -246,28 +289,46 @@ public final class LiveCaptions {
     static void attached(View player, ViewGroup theatre) {
         try {
             if (Guard.failed(FEATURE)) return;
+            syncStreamKey(OnScreen.presenter(), player);
             CaptionLayer old = layer;
             layer = new CaptionLayer(player, theatre);
             if (old != null) old.leave();
             lastSeq = 0;
+            thermalPaused = false;
+            thermalThrottled = false;
             generation.incrementAndGet();
-            if (on() && !isMenuOff(player.getContext())) ensureStarted(player.getContext());
+            if (on() && !isMenuOff(player.getContext()) && isViewerWatching(player)) ensureStarted(player.getContext());
+            else pauseSession();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
             shutdown();
         }
     }
 
+    static void resetSessionTranslationOverride() {
+        sessionTranslationOverride = ChannelMemory.UNSET;
+    }
+
+    private static void syncStreamKey(Object presenter, View player) {
+        CaptionHistorySheet.onStreamAttached(streamHistoryKey(presenter, player), clock.getAsLong());
+    }
+
+    private static String streamHistoryKey(Object presenter, View player) {
+        if (presenter != null) {
+            if (PlayerEvents.applied(Features.PLAYBACK_CHANNEL_MEMORY)) {
+                String ch = ChannelMemory.channelOf(presenter);
+                if (ch != null) return "ch:" + ch;
+            }
+            return "pr:" + System.identityHashCode(presenter);
+        }
+        return "vw:" + System.identityHashCode(player);
+    }
+
     static void tick(Object presenter, View shown) {
         try {
-            if (!on() || isMenuOff(shown.getContext())) {
-                if (active) {
-                    active = false;
-                    AsrClient c = client;
-                    if (c != null) c.stopSession();
-                    CaptionLayer l = layer;
-                    if (l != null) l.clearText();
-                }
+            if (shown != null && on()) syncStreamKey(presenter, shown);
+            if (shown == null || !on() || isMenuOff(shown.getContext()) || !isViewerWatching(shown)) {
+                pauseSession();
                 return;
             }
             Object media = OnScreen.media(presenter);
@@ -292,12 +353,32 @@ public final class LiveCaptions {
         }
     }
 
+    private static void pauseSession() {
+        boolean wasOpen = active || (client != null && client.isSessionOpen());
+        active = false;
+        thermalThrottled = false;
+        if (wasOpen) {
+            generation.incrementAndGet();
+            synchronized (RESAMPLER) {
+                RESAMPLER.reset();
+            }
+            AsrClient c = client;
+            if (c != null) c.stopSession();
+        }
+        CaptionLayer l = layer;
+        if (l != null) l.clearText();
+    }
+
     static void shutdown() {
         active = false;
         activeSessionId = 0;
         lastSeq = 0;
         lastAsrService = "";
+        sessionTranslationOverride = 0;
+        thermalPaused = false;
+        thermalThrottled = false;
         generation.incrementAndGet();
+        CaptionHistorySheet.clear();
         synchronized (RESAMPLER) {
             RESAMPLER.reset();
         }
@@ -315,7 +396,37 @@ public final class LiveCaptions {
         String svc = asrService();
         String lang = speechLanguage();
         boolean clean = cleanStyle();
-        boolean partials = emitPartials();
+        int thermal = thermalStatus.applyAsInt(app);
+
+        if (AsrClient.SVC_LOCAL.equals(svc)) {
+            if (thermal >= THERMAL_CRITICAL) {
+                if (!thermalPaused) {
+                    thermalPaused = true;
+                    pauseSession();
+                    CaptionLayer l = layer;
+                    if (l != null) {
+                        l.showHint(Notice.text(
+                                "Paused captions to let phone cool down",
+                                "本体の発熱を抑えるため自動字幕を一時停止しました"));
+                    }
+                }
+                return;
+            }
+            if (thermalPaused) {
+                if (thermal > THERMAL_MODERATE) return;
+                thermalPaused = false;
+            }
+            if (thermal >= THERMAL_SEVERE) {
+                thermalThrottled = true;
+            } else if (thermal < THERMAL_MODERATE) {
+                thermalThrottled = false;
+            }
+        } else {
+            thermalPaused = false;
+            thermalThrottled = false;
+        }
+
+        boolean partials = thermal < THERMAL_MODERATE && emitPartials();
 
         AsrClient c = client;
         if (c == null) {
@@ -325,7 +436,7 @@ public final class LiveCaptions {
 
         if (AsrClient.SVC_LOCAL.equals(svc)) {
             File modelFile = AsrModels.resolveActive(app, preferredModelId());
-            int threads = threadCount();
+            int threads = thermalThrottled ? Math.min(2, threadCount()) : threadCount();
             if (modelFile == null) {
                 active = false;
                 CaptionLayer l = layer;
@@ -337,6 +448,7 @@ public final class LiveCaptions {
                 }
                 return;
             }
+            AsrModels.ensureVadAsync(app);
             String modelKey = modelFile.getAbsolutePath();
             boolean needRestart = !AsrClient.SVC_LOCAL.equals(lastAsrService)
                     || !modelKey.equals(lastModelKey)
@@ -353,6 +465,9 @@ public final class LiveCaptions {
                     startLocalSession(c, modelFile, threads, lang, clean, partials);
                 }
             } else if (!c.isSessionOpen()) {
+                lastLang = lang;
+                lastClean = clean;
+                lastPartials = partials;
                 startLocalSession(c, modelFile, threads, lang, clean, partials);
             } else if (!lang.equals(lastLang) || clean != lastClean || partials != lastPartials) {
                 lastLang = lang;
@@ -399,7 +514,9 @@ public final class LiveCaptions {
         @Override
         public void onConnected() {
             main.accept(() -> {
-                if (!on() || menuOff) return;
+                if (!on() || menuOffNow()) return;
+                View shown = OnScreen.view();
+                if (shown != null && !isViewerWatching(shown)) return;
                 CaptionLayer l = layer;
                 if (l != null) ensureStarted(l.appContext());
             });
@@ -428,7 +545,7 @@ public final class LiveCaptions {
 
     static void handleStateChanged(int state, String detail) {
         CaptionLayer l = layer;
-        if (l == null || !on() || menuOff) return;
+        if (l == null || !on() || menuOffNow()) return;
         if (state == LocalAsrService.STATE_NO_MODEL) {
             active = false;
             l.showHint(Notice.text(
@@ -448,7 +565,7 @@ public final class LiveCaptions {
     }
 
     static void handleCaption(String text, boolean isFinal, long seq) {
-        if (!on() || menuOff || text == null || text.trim().isEmpty()) return;
+        if (!on() || menuOffNow() || text == null || text.trim().isEmpty()) return;
         String trimmed = text.trim();
         if (seq < lastSeq) return;
         lastSeq = seq;
@@ -517,15 +634,17 @@ public final class LiveCaptions {
     }
 
     private static void commitFinal(String primary, String secondary) {
+        if (!on() || menuOffNow()) return;
+        CaptionHistorySheet.record(primary, secondary, clock.getAsLong());
         CaptionLayer l = layer;
-        if (l != null && on() && !menuOff) {
+        if (l != null) {
             l.pushFinal(primary, secondary);
         }
     }
 
     private static void showProvisionalOnLayer(String primary) {
         CaptionLayer l = layer;
-        if (l != null && on() && !menuOff) {
+        if (l != null && on() && !menuOffNow()) {
             l.showProvisional(primary);
         }
     }
@@ -578,15 +697,13 @@ public final class LiveCaptions {
             if (shown == null) return;
             Context ctx = shown.getContext();
             boolean nextOff = !isMenuOff(ctx);
-            setMenuOff(ctx, nextOff);
+            if (!ChannelMemory.rememberCaptions(ctx, !nextOff)) {
+                setMenuOff(ctx, nextOff);
+            }
             if (nextOff) {
-                active = false;
-                generation.incrementAndGet();
-                AsrClient c = client;
-                if (c != null) c.stopSession();
-                CaptionLayer l = layer;
-                if (l != null) l.clearText();
-            } else {
+                thermalPaused = false;
+                pauseSession();
+            } else if (isViewerWatching(shown)) {
                 ensureStarted(ctx);
             }
             PlayerMenu.refresh();
@@ -594,6 +711,41 @@ public final class LiveCaptions {
             Guard.failed(FEATURE, error);
             shutdown();
         }
+    }
+
+    static void toggleTranslationFromMenu() {
+        try {
+            View shown = OnScreen.view();
+            if (shown == null) return;
+            Context ctx = shown.getContext();
+            boolean nextOn = !isTranslating(ctx);
+            if (!ChannelMemory.rememberTranslation(ctx, nextOn)) {
+                sessionTranslationOverride = nextOn ? ChannelMemory.ON : ChannelMemory.OFF;
+            }
+            if (on() && !isMenuOff(ctx) && isViewerWatching(shown)) {
+                ensureStarted(ctx);
+            }
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+            shutdown();
+        }
+    }
+
+    static String menuHistoryLabel() {
+        return Notice.text("Caption history", "字幕の履歴");
+    }
+
+    static String modeSummary(Context context) {
+        String svc = asrService();
+        String engine = AsrClient.SVC_DEEPGRAM.equals(svc) ? "Deepgram"
+                : AsrClient.SVC_OPENAI.equals(svc) ? "OpenAI"
+                : Notice.text("On-device", "端末内");
+        String rawLang = speechLanguage();
+        String spoken = "auto".equals(rawLang)
+                ? Notice.text("Auto", "自動")
+                : rawLang.toUpperCase(Locale.ROOT);
+        if (!isTranslating(context)) return engine + " · " + spoken;
+        return engine + " · " + spoken + " → " + targetLanguage().toUpperCase(Locale.ROOT);
     }
 
     static String menuRecapLabel() {
@@ -605,18 +757,23 @@ public final class LiveCaptions {
     }
 
     static void requestRecapFromMenu() {
-        View shown = OnScreen.view();
-        if (shown == null) return;
-        Context ctx = shown.getContext();
-        AsrClient c = client;
-        if (c == null || !c.isSessionOpen()) {
-            Notice.show(ctx, "Captions are not active yet", "まだ音声を受け取っていません");
-            return;
-        }
-        if (c.requestRecap30s()) {
-            Notice.show(ctx, "Transcribing last 30s…", "直前 30 秒を文字起こし中…");
-        } else {
-            Notice.show(ctx, "Could not start 30s recap", "文字起こしを開始できませんでした");
+        try {
+            View shown = OnScreen.view();
+            if (shown == null) return;
+            Context ctx = shown.getContext();
+            AsrClient c = client;
+            if (c == null || !c.isSessionOpen()) {
+                Notice.show(ctx, "Captions are not active yet", "まだ音声を受け取っていません");
+                return;
+            }
+            if (c.requestRecap30s()) {
+                Notice.show(ctx, "Transcribing last 30s…", "直前 30 秒を文字起こし中…");
+            } else {
+                Notice.show(ctx, "Could not start 30s recap", "文字起こしを開始できませんでした");
+            }
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+            shutdown();
         }
     }
 
@@ -786,8 +943,19 @@ public final class LiveCaptions {
         return Settings.choice(Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_LANGUAGE);
     }
 
+    static boolean isTranslating(Context context) {
+        int ch = ChannelMemory.translationOverride(context);
+        if (ch != ChannelMemory.UNSET) return ch == ChannelMemory.ON;
+        if (sessionTranslationOverride != ChannelMemory.UNSET) return sessionTranslationOverride == ChannelMemory.ON;
+        return !STYLE_ORIGINAL.equals(Settings.choice(Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_STYLE));
+    }
+
     static String displayStyle() {
-        return Settings.choice(Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_STYLE);
+        View shown = OnScreen.view();
+        Context ctx = shown == null ? null : shown.getContext();
+        String base = Settings.choice(Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_STYLE);
+        if (!isTranslating(ctx)) return STYLE_ORIGINAL;
+        return STYLE_TRANSLATED.equals(base) ? STYLE_TRANSLATED : STYLE_BOTH;
     }
 
     static boolean emitPartials() {
@@ -818,10 +986,8 @@ public final class LiveCaptions {
     }
 
     static String deepLKey() {
-        String[] own = Settings.words(Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPL_KEY);
-        if (own.length > 0) return own[0];
-        String[] chat = Settings.words(Features.LIST_CHAT_TRANSLATE_DEEPL_KEY);
-        return chat.length > 0 ? chat[0] : "";
+        String key = Translators.sharedDeepLKey(Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPL_KEY);
+        return key == null ? "" : key;
     }
 
     static boolean languagesMatch(String from, String target) {

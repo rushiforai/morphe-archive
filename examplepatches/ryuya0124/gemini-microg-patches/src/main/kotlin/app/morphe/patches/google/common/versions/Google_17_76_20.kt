@@ -37,10 +37,14 @@ val google177620 = google177217.copy(
             "Lggtd;->o:Lguic;", "Lggtd;->i:Z"
         ),
         HookId.GEMINI_NATIVE_UI to TargetSpec(
-            expectedMatches = 36,
+            expectedMatches = 41,
             values = mapOf(
                 "45748996" to "Lxkr;->kO()Z",
                 "45753285" to "Lxkr;->la()Z",
+                "45711848" to "Lxkr;->kP()Z",
+                "45716822" to "Lxjy;->id()Z",
+                "45752743" to "Lhfkv;->d()Z",
+                "45755069" to "Lxkr;->kW()Z",
                 "45755070" to "Lxkr;->kV()Z",
                 "45755071" to "Lxkr;->kX()Z",
                 "45756089" to "Lxkr;->ki()Z",
@@ -60,6 +64,7 @@ val google177620 = google177217.copy(
                 "45823444" to "Lxkr;->jX()Z",
                 "45824422" to "Lhfkv;->as()Z",
                 "45828457" to "Lhfkv;->J()Z",
+                "45827031" to "Lxkm;->lL()Z",
                 "45832874" to "Lxkm;->mj()Z",
                 "45843081" to "Lhfkv;->at()Z",
                 "45848502" to "Lhfko;->ch(Lxie;)Z",
@@ -95,6 +100,7 @@ val google177620 = google177217.copy(
                 "serviceField" to "c",
                 "serviceClass" to "Lasta;",
                 "goalsMethod" to "cr",
+                "combinedHistoryField" to "h",
                 "historyPageClass" to "Laodu;",
                 "rowsField" to "a",
                 "chatTokenField" to "b",
@@ -131,7 +137,11 @@ val google177620 = google177217.copy(
             ),
             description = "Merge Task conversations through the signed-in account’s native list request."
         ),
-        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget("Laxju;", "b", "c", "Laxjv;"),
+        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget(
+            "Laxju;", "b", "c", "Laxjv;",
+            "Lejiy;->j(Lejis;Ljava/lang/String;I)Lgniq;",
+            "Lejiy;->d:Lejjr;", "Lejiy;->b:Lejid;"
+        ),
         HookId.GEMINI_PRIMARY_LOCALE to primaryLocaleTarget("Lanoh;", "d", "(Ljava/util/Locale;Lhist;)Ljava/lang/Object;", "e", "f"),
         HookId.GEMINI_TASK_SWITCH to taskSwitchTarget("Lhfkv;->aZ()Z", 4),
         HookId.CONVERSATION_UPDATE_WARNING to conversationUpdateTarget(

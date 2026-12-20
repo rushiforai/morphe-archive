@@ -1,49 +1,36 @@
 package dev.jason.gboardpatches.extension.customtheme;
 
-import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.*;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
-
 import dev.jason.gboardpatches.extension.R;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
-import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
+import dev.jason.gboardpatches.extension.settings.*;
 
 public final class GboardCustomThemeOfficialImportRuntime {
     private static final int IMPORT_REQUEST_CODE = 0x67;
     private static final String NEW_THEME_FILE_EXTRA = "intent_extra_key_new_theme_file_name";
-    private static final ThreadLocal<Boolean> CALLING_STOCK_PLUS = new ThreadLocal<Boolean>();
+    private static final ThreadLocal<Boolean> CALLING_STOCK_PLUS = new ThreadLocal<>();
 
-    private GboardCustomThemeOfficialImportRuntime() {
-    }
+    private GboardCustomThemeOfficialImportRuntime() {}
 
     public static boolean interceptPlus(Object plusItem, Object peer, Object adapter, int position) {
-        if (Boolean.TRUE.equals(CALLING_STOCK_PLUS.get()) || plusItem == null || peer == null) {
-            return false;
-        }
+        if (Boolean.TRUE.equals(CALLING_STOCK_PLUS.get()) || plusItem == null || peer == null) return false;
         try {
             Object rawContext = GboardCustomThemeTargetContract.contextFromPeer(peer);
             if (!(rawContext instanceof Activity activity)
-                    || !GboardCustomThemeSettings.readEnabled(
-                            GboardPatchesSettings.preferences(activity))) {
+                    || !GboardCustomThemeSettings.readEnabled(GboardPatchesSettings.preferences(activity))) {
                 return false;
             }
-            Object[] stockArgs = new Object[]{peer, adapter, position};
+            Object[] stockArgs = {peer, adapter, position};
             new AlertDialog.Builder(activity)
-                    .setTitle(text(activity,
-                            R.string.gboard_patches_custom_theme_source_chooser_title))
+                    .setTitle(text(activity, R.string.gboard_patches_custom_theme_source_chooser_title))
                     .setItems(new CharSequence[]{
-                                    text(activity,
-                                            R.string.gboard_patches_custom_theme_source_photo),
-                                    text(activity,
-                                            R.string.gboard_patches_custom_theme_source_zip)},
+                                    text(activity, R.string.gboard_patches_custom_theme_source_photo),
+                                    text(activity, R.string.gboard_patches_custom_theme_source_zip)},
                             (ignored, which) -> {
-                                if (which == 0) {
-                                    invokeStockPlus(plusItem, stockArgs);
-                                } else {
-                                    launchZipPicker(peer, activity);
-                                }
+                                if (which == 0) invokeStockPlus(plusItem, stockArgs);
+                                else launchZipPicker(peer, activity);
                             })
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
@@ -53,12 +40,9 @@ public final class GboardCustomThemeOfficialImportRuntime {
         }
     }
 
-    public static boolean handleActivityResult(Object fragment, int requestCode,
-            int resultCode, Intent result) {
+    public static boolean handleActivityResult(Object fragment, int requestCode, int resultCode, Intent result) {
         if (requestCode != IMPORT_REQUEST_CODE) return false;
-        if (resultCode != Activity.RESULT_OK || result == null || result.getData() == null) {
-            return true;
-        }
+        if (resultCode != Activity.RESULT_OK || result == null || result.getData() == null) return true;
         try {
             Object peer = GboardCustomThemeTargetContract.peerFromFragment(fragment);
             Activity activity = (Activity) GboardCustomThemeTargetContract.contextFromPeer(peer);
@@ -67,11 +51,8 @@ public final class GboardCustomThemeOfficialImportRuntime {
                         @Override public void onCommitted(String fileName) {
                             try {
                                 GboardCustomThemeTargetContract.deliverImportedTheme(
-                                        peer, new Intent().putExtra(
-                                                NEW_THEME_FILE_EXTRA, fileName));
-                                Toast.makeText(activity,
-                                        text(activity,
-                                                R.string.gboard_patches_custom_theme_imported),
+                                        peer, new Intent().putExtra(NEW_THEME_FILE_EXTRA, fileName));
+                                Toast.makeText(activity, text(activity, R.string.gboard_patches_custom_theme_imported),
                                         Toast.LENGTH_SHORT).show();
                             } catch (Throwable failure) {
                                 showFailure(activity);
@@ -94,10 +75,8 @@ public final class GboardCustomThemeOfficialImportRuntime {
     private static void invokeStockPlus(Object plusItem, Object[] args) {
         try {
             CALLING_STOCK_PLUS.set(Boolean.TRUE);
-            GboardCustomThemeTargetContract.invokeStockPlus(
-                    plusItem, args[0], args[1], (Integer) args[2]);
+            GboardCustomThemeTargetContract.invokeStockPlus(plusItem, args[0], args[1], (Integer) args[2]);
         } catch (Throwable ignored) {
-            // The source chooser remains safely dismissed if the stock route changes.
         } finally {
             CALLING_STOCK_PLUS.remove();
         }
@@ -109,12 +88,9 @@ public final class GboardCustomThemeOfficialImportRuntime {
                     .addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/zip")
                     .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
-                            "application/zip",
-                            "application/x-zip-compressed",
-                            "application/octet-stream"})
+                            "application/zip", "application/x-zip-compressed", "application/octet-stream"})
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            GboardCustomThemeTargetContract.launchActivityForResult(
-                    peer, intent, IMPORT_REQUEST_CODE, new Bundle());
+            GboardCustomThemeTargetContract.launchActivityForResult(peer, intent, IMPORT_REQUEST_CODE, new Bundle());
         } catch (Throwable failure) {
             showFailure(activity);
         }
@@ -122,9 +98,9 @@ public final class GboardCustomThemeOfficialImportRuntime {
 
     private static Activity findActivity(Object fragment) {
         try {
-            Object peer = GboardCustomThemeTargetContract.peerFromFragment(fragment);
-            Object context = GboardCustomThemeTargetContract.contextFromPeer(peer);
-            return context instanceof Activity ? (Activity) context : null;
+            Object ctx = GboardCustomThemeTargetContract.contextFromPeer(
+                    GboardCustomThemeTargetContract.peerFromFragment(fragment));
+            return ctx instanceof Activity a ? a : null;
         } catch (Throwable ignored) {
             return null;
         }
@@ -133,12 +109,9 @@ public final class GboardCustomThemeOfficialImportRuntime {
     private static void showFailure(Activity activity) {
         if (activity == null) return;
         try {
-            Toast.makeText(activity,
-                    text(activity, R.string.gboard_patches_custom_theme_import_failed),
+            Toast.makeText(activity, text(activity, R.string.gboard_patches_custom_theme_import_failed),
                     Toast.LENGTH_LONG).show();
-        } catch (Throwable ignored) {
-            // Result handling must remain consumed even if the UI is unavailable.
-        }
+        } catch (Throwable ignored) {}
     }
 
     private static String text(Activity activity, int id) {

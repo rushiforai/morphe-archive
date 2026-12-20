@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.layout.automod
 
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsChoice
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.COMMENTS_DISPLAY
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -46,7 +47,7 @@ val autoModCommentsPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
-        category(PatchCategory.POSTS)
+        category(PatchCategory.COMMENTS)
         dependsOn(binocularsModsSettingsPatch)
         extendWith("extensions/extension.mpe")
 
@@ -54,7 +55,7 @@ val autoModCommentsPatch =
             addBinocularsModsSetting(
                 BinocularsModsSetting(
                     key = "automod_comments",
-                    section = BinocularsModsSection.POSTS,
+                    section = BinocularsModsSection.COMMENTS,
                     title = "AutoModerator and pinned comments",
                     summary = "Collapse or hide comments from AutoModerator and other bot accounts (App badge), and comments moderators pin at the top. Collapsed ones open with a tap. Replies to a hidden comment are hidden too.",
                     aiHint = "Automatically fold or remove sticky mod notices and bot replies at the top",
@@ -64,6 +65,7 @@ val autoModCommentsPatch =
                         BinocularsModsChoice("hide", "Hide"),
                     ),
                     defaultChoice = "off",
+                    group = COMMENTS_DISPLAY,
                 ),
             )
 

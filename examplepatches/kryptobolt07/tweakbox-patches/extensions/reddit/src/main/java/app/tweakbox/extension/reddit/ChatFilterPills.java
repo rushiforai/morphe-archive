@@ -106,6 +106,7 @@ final class ChatFilterPills {
         View avatar = kind == Kind.FROM || kind == Kind.IN_CHAT ? callback.avatar(kind, individual) : null;
         // Trade 6dp of start padding for the larger avatar, preserving the 30dp pill and label width.
         chip.setPaddingRelative(dp(ctx, avatar == null ? 10 : 4), 0, dp(ctx, 5), 0);
+        if (Diagnostics.RECORDING && individual == null) Diagnostics.watch(chip, "filter.group");
         if (individual == null) chip.setOnClickListener(v -> callback.onEditPill(kind));
 
         View leading = avatar;
@@ -140,6 +141,7 @@ final class ChatFilterPills {
         close.setAlpha(0.9f);
         close.setPadding(dp(ctx, 4), dp(ctx, 4), dp(ctx, 4), dp(ctx, 4));
         close.setContentDescription(ctx.getString(string(ctx, "remove")) + " " + labelText);
+        if (Diagnostics.RECORDING) Diagnostics.watch(close, "filter.remove");
         close.setOnClickListener(v -> {
             if (individual == null) callback.onRemovePill(kind);
             else callback.onRemoveSelection(individual);
@@ -165,6 +167,7 @@ final class ChatFilterPills {
         bg.setCornerRadius(dp(ctx, 15));
         chip.setBackground(bg);
         chip.setPaddingRelative(dp(ctx, 9), 0, dp(ctx, 5), 0);
+        if (Diagnostics.RECORDING) Diagnostics.watch(chip, "filter.draft");
         chip.setOnClickListener(v -> callback.onCancelDraft());
 
         ImageView leading = new ImageView(ctx);
@@ -189,6 +192,7 @@ final class ChatFilterPills {
         close.setImageTintList(ColorStateList.valueOf(brand));
         close.setPadding(dp(ctx, 4), dp(ctx, 4), dp(ctx, 4), dp(ctx, 4));
         close.setContentDescription(ctx.getString(string(ctx, "remove")));
+        if (Diagnostics.RECORDING) Diagnostics.watch(close, "filter.cancel");
         close.setOnClickListener(v -> callback.onCancelDraft());
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(ctx, 20), dp(ctx, 20));
         cp.setMarginStart(dp(ctx, 2));

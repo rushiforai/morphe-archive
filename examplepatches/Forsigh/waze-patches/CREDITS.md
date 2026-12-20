@@ -37,6 +37,11 @@ authors' credits live here and in the per-file headers. Thank you to all of them
 - Repository: https://github.com/MorpheApp/morphe-patches (GPLv3, with the Section 7 notice terms in their NOTICE; the preserved notice travels in our file header)
 - Used by: **Disable Play Store updates**, adapted: the version code is locked above Play's ceiling and in-app reads of the version are preserved.
 
+## OpenStreetMap contributors: stop sign data
+- Data: © OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright
+- Used by: **Stop signs on the map**. No pack is bundled; users import a SQLite pack or fetch a named city or country from the public Overpass API. Positions stay on the device and are not sent anywhere.
+- Build a pack from any Geofabrik extract with `python tools/osm_stop_signs.py <extract.osm.pbf> <out.db> <unused.java> <version> <region>`.
+
 ## bearinmindcat: morphe-patches
 - Repository: https://github.com/bearinmindcat/morphe-patches (GPLv3), release v2.5.5, commit de89b20
 - Used by: **Speed-limit sign style**, **Report speed limit**, the phone side of **Keep Waze alive**, and the extra keys folded into **Remove ads**, **Enable police & enforcement alerts** and **Alert distances**.

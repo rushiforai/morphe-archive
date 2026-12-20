@@ -106,8 +106,8 @@ reviews:
           verification result that leaves a stale page is a finding.
         - Adding or touching an app requires the full checklist to hold:
           docs/apps/<app>.md, the README app summary, the verify tool
-          markers/targets, and the AGENTS.md app table — half-added apps are
-          a finding.
+          markers/targets, the AGENTS.md app table and docs/device-checks.md
+          — half-added apps are a finding.
 
 chat:
   auto_reply: true

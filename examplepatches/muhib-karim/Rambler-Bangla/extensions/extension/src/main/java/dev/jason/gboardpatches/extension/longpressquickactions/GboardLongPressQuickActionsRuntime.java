@@ -5,354 +5,159 @@ import android.inputmethodservice.InputMethodService;
 import android.util.Log;
 import android.view.View;
 import android.view.inputmethod.InputConnection;
+import java.lang.ref.WeakReference;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import dev.jason.gboardpatches.extension.core.input.GboardEditorActions;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardScriptUndoStack;
 
-import java.lang.ref.WeakReference;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
-
 public final class GboardLongPressQuickActionsRuntime {
-    private static final String TAG = "GboardPatches";
-    private static final String LOG_PREFIX = "[gboard-long-press-quick-actions-18.5.4] ";
-
-    private static final Map<ClassLoader,
-            WeakReference<GboardLongPressQuickActionsReflectionHandles>>
-            HANDLES_BY_CLASS_LOADER = Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<Object, Object> PATCHED_METADATA_BY_ORIGINAL =
+    private static final String TAG = "GboardPatches", LOG_PREFIX = "[gboard-long-press-quick-actions-18.5.4] ";
+    private static final Map<ClassLoader, WeakReference<GboardLongPressQuickActionsReflectionHandles>> HANDLES_BY_CLASS_LOADER =
             Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<Object, WeakReference<Object>> ORIGINAL_METADATA_BY_PATCHED =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<Object, Boolean> UNPATCHED_METADATA_MARKERS =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    /** Patched metadata mapped to its shortcut placement: true when the shortcut is first. */
-    private static final Map<Object, Boolean> PATCHED_METADATA_MARKERS =
-            Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, Object> PATCHED_METADATA_BY_ORIGINAL = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, WeakReference<Object>> ORIGINAL_METADATA_BY_PATCHED = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, Boolean> UNPATCHED_METADATA_MARKERS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, Boolean> PATCHED_METADATA_MARKERS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final AtomicInteger PATCH_LOG_COUNT = new AtomicInteger(), SCHEDULE_LOG_COUNT = new AtomicInteger(),
+            ACTION_LOG_COUNT = new AtomicInteger(), ERROR_LOG_COUNT = new AtomicInteger();
 
-    private static final AtomicInteger PATCH_LOG_COUNT = new AtomicInteger();
-    private static final AtomicInteger SCHEDULE_LOG_COUNT = new AtomicInteger();
-    private static final AtomicInteger ACTION_LOG_COUNT = new AtomicInteger();
-    private static final AtomicInteger ERROR_LOG_COUNT = new AtomicInteger();
+    private GboardLongPressQuickActionsRuntime() {}
 
-    private GboardLongPressQuickActionsRuntime() {
-    }
-
-    public static GboardLongPressQuickActionsReflectionHandles reflectionHandles(
-            ClassLoader classLoader) throws Throwable {
-        if (classLoader == null) {
-            throw new IllegalArgumentException("Target ClassLoader is required");
-        }
+    public static GboardLongPressQuickActionsReflectionHandles reflectionHandles(ClassLoader cl) throws Throwable {
+        if (cl == null) throw new IllegalArgumentException("Target ClassLoader is required");
         synchronized (HANDLES_BY_CLASS_LOADER) {
-            WeakReference<GboardLongPressQuickActionsReflectionHandles> reference =
-                    HANDLES_BY_CLASS_LOADER.get(classLoader);
-            GboardLongPressQuickActionsReflectionHandles cached =
-                    reference == null ? null : reference.get();
-            if (cached != null) {
-                return cached;
-            }
-            GboardLongPressQuickActionsReflectionHandles created =
-                    new GboardLongPressQuickActionsReflectionHandles(classLoader);
-            HANDLES_BY_CLASS_LOADER.put(classLoader, new WeakReference<>(created));
+            WeakReference<GboardLongPressQuickActionsReflectionHandles> ref = HANDLES_BY_CLASS_LOADER.get(cl);
+            GboardLongPressQuickActionsReflectionHandles cached = ref == null ? null : ref.get();
+            if (cached != null) return cached;
+            GboardLongPressQuickActionsReflectionHandles created = new GboardLongPressQuickActionsReflectionHandles(cl);
+            HANDLES_BY_CLASS_LOADER.put(cl, new WeakReference<>(created));
             return created;
         }
     }
 
     public static Object maybePatchMetadata(Object metadata, View softKeyView) {
-        Object candidateMetadata = metadata;
-        try {
-            Object globePatched = GboardGlobeDragRuntime.maybePatchMetadata(metadata, softKeyView);
-            if (globePatched != null) {
-                candidateMetadata = globePatched;
-            }
-        } catch (Throwable throwable) {
-            logError("globe drag metadata patch failed", throwable);
-        }
-        return maybePatchMetadataWithPatcher(candidateMetadata, (candidate, shortcutFirst) -> {
-            ClassLoader classLoader = candidate.getClass().getClassLoader();
-            GboardLongPressQuickActionsReflectionHandles handles =
-                    reflectionHandles(classLoader);
-            Context context = softKeyView == null ? null : softKeyView.getContext();
-            GboardLongPressQuickActionsPolicy.QuickAction action =
-                    GboardLongPressQuickActionsPolicy.plan(
-                            handles.extractKeyId(candidate),
-                            handles.extractPressText(candidate),
-                            handles.extractLongPressCodes(candidate));
-            if (action == null) {
-                return null;
-            }
-            Object patched = handles.insertLongPressAction(
-                    context, candidate, action, shortcutFirst);
-            if (patched != null) {
-                logInfo(PATCH_LOG_COUNT, 30,
-                        "inserted " + (shortcutFirst ? "first" : "last")
-                                + " keycode=" + action.actionCode
-                                + ", name=" + action.debugName
-                                + ", icon=0x" + Integer.toHexString(action.iconResId));
-            }
+        Object candidateMd = metadata;
+        try { Object gp = GboardGlobeDragRuntime.maybePatchMetadata(metadata, softKeyView); if (gp != null) candidateMd = gp; }
+        catch (Throwable t) { logError("globe drag metadata patch failed", t); }
+        return maybePatchMetadataWithPatcher(candidateMd, (candidate, first) -> {
+            GboardLongPressQuickActionsReflectionHandles h = reflectionHandles(candidate.getClass().getClassLoader());
+            GboardLongPressQuickActionsPolicy.QuickAction act = GboardLongPressQuickActionsPolicy.plan(
+                    h.extractKeyId(candidate), h.extractPressText(candidate), h.extractLongPressCodes(candidate));
+            if (act == null) return null;
+            Object patched = h.insertLongPressAction(softKeyView == null ? null : softKeyView.getContext(), candidate, act, first);
+            if (patched != null) logInfo(PATCH_LOG_COUNT, 30, "inserted " + (first ? "first" : "last")
+                    + " keycode=" + act.actionCode + ", name=" + act.debugName + ", icon=0x" + Integer.toHexString(act.iconResId));
             return patched;
         });
     }
 
     static Object maybePatchMetadataWithPatcher(Object metadata, MetadataPatcher patcher) {
-        Object fallbackMetadata = metadata;
+        Object fallback = metadata;
         try {
-            boolean enabled = GboardLongPressQuickActionsRuntimeSettings.isEnabled();
-            boolean shortcutFirst = GboardLongPressQuickActionsRuntimeSettings.isShortcutFirst();
-            metadata = metadataForBind(enabled, shortcutFirst, metadata);
-            fallbackMetadata = metadata != null ? metadata : fallbackMetadata;
+            boolean enabled = GboardLongPressQuickActionsRuntimeSettings.isEnabled(), first = GboardLongPressQuickActionsRuntimeSettings.isShortcutFirst();
+            metadata = metadataForBind(enabled, first, metadata);
+            if (metadata != null) fallback = metadata;
             if (!enabled || patcher == null || metadata == null || isPatchedMetadata(metadata)
-                    || Boolean.TRUE.equals(UNPATCHED_METADATA_MARKERS.get(metadata))) {
-                return metadata;
-            }
+                    || Boolean.TRUE.equals(UNPATCHED_METADATA_MARKERS.get(metadata))) return metadata;
             synchronized (PATCHED_METADATA_BY_ORIGINAL) {
                 Object cached = PATCHED_METADATA_BY_ORIGINAL.get(metadata);
-                if (cached != null && hasPlacement(cached, shortcutFirst)) {
-                    return cached;
-                }
-                Object patched = patcher.patch(metadata, shortcutFirst);
-                if (patched == null) {
-                    UNPATCHED_METADATA_MARKERS.put(metadata, Boolean.TRUE);
-                    return metadata;
-                }
-                rememberPatchedMetadata(metadata, patched, shortcutFirst);
+                if (cached != null && hasPlacement(cached, first)) return cached;
+                Object patched = patcher.patch(metadata, first);
+                if (patched == null) { UNPATCHED_METADATA_MARKERS.put(metadata, Boolean.TRUE); return metadata; }
+                rememberPatchedMetadata(metadata, patched, first);
                 return patched;
             }
-        } catch (Throwable throwable) {
-            markUnpatchedSafely(fallbackMetadata);
-            logError("metadata patch failed", throwable);
-            return fallbackMetadata;
+        } catch (Throwable t) {
+            try { if (fallback != null) UNPATCHED_METADATA_MARKERS.put(fallback, Boolean.TRUE); } catch (Throwable ignored) {}
+            logError("metadata patch failed", t); return fallback;
         }
     }
 
-    interface MetadataPatcher {
-        Object patch(Object metadata, boolean shortcutFirst) throws Throwable;
-    }
+    interface MetadataPatcher { Object patch(Object metadata, boolean shortcutFirst) throws Throwable; }
 
-    public static boolean maybeHandleInputEvent(
-            InputMethodService service,
-            Object event) {
-        if (service == null || event == null) {
-            return false;
-        }
+    public static boolean maybeHandleInputEvent(InputMethodService svc, Object event) {
+        if (svc == null || event == null) return false;
         try {
-            if (GboardGlobeDragRuntime.isDispatchingNativeAction()) {
-                return false;
+            if (GboardGlobeDragRuntime.isDispatchingNativeAction()) return false;
+            if (GboardGlobeDragRuntime.maybeHandleInputEvent(svc, event)) return true;
+            GboardLongPressQuickActionsReflectionHandles h = reflectionHandles(svc.getClass().getClassLoader());
+            Object md = h.extractEventMetadata(event);
+            String actType = h.extractEventActionTypeName(event), pressText = h.extractPressText(md);
+            int keyId = h.extractKeyId(md), selCode = h.extractSelectedEventCode(event);
+            boolean enabled = GboardLongPressQuickActionsRuntimeSettings.isEnabled(),
+                    quickEvent = GboardLongPressQuickActionsPolicy.isQuickActionEvent(keyId, pressText, actType, selCode);
+            if (shouldConsumeDisabledInjectedEvent(enabled, md, quickEvent)) { logInfo(ACTION_LOG_COUNT, 30, "suppressed disabled injected action"); return true; }
+            if (!quickEvent && (actType == null || "PRESS".equals(actType))) {
+                GboardEditingShortcutPolicy.Shortcut nat = GboardLongPressQuickActionsPolicy.nativeUndoRedoShortcut(selCode);
+                if (nat != null) return maybeHandleScriptUndoRedo(svc, nat);
             }
-            if (GboardGlobeDragRuntime.maybeHandleInputEvent(service, event)) {
-                return true;
-            }
-            GboardLongPressQuickActionsReflectionHandles handles =
-                    reflectionHandles(service.getClass().getClassLoader());
-            Object metadata = handles.extractEventMetadata(event);
-            String actionTypeName = handles.extractEventActionTypeName(event);
-            int keyId = handles.extractKeyId(metadata);
-            String pressText = handles.extractPressText(metadata);
-            int selectedCode = handles.extractSelectedEventCode(event);
-            boolean enabled = GboardLongPressQuickActionsRuntimeSettings.isEnabled();
-            boolean quickActionEvent = GboardLongPressQuickActionsPolicy
-                    .isQuickActionEvent(keyId, pressText, actionTypeName, selectedCode);
-            if (shouldConsumeDisabledInjectedEvent(enabled, metadata, quickActionEvent)) {
-                logInfo(ACTION_LOG_COUNT, 30, "suppressed disabled injected action");
-                return true;
-            }
-            if (!quickActionEvent && isNativeUndoRedoActionType(actionTypeName)) {
-                GboardEditingShortcutPolicy.Shortcut nativeShortcut =
-                        GboardLongPressQuickActionsPolicy.nativeUndoRedoShortcut(selectedCode);
-                if (nativeShortcut != null) {
-                    return maybeHandleScriptUndoRedo(service, nativeShortcut);
-                }
-            }
-            if (!enabled) {
-                return false;
-            }
-            Integer contextMenuAction =
-                    GboardLongPressQuickActionsPolicy.contextMenuActionFor(
-                            keyId, pressText, actionTypeName, selectedCode);
-            if (contextMenuAction == null) {
-                if (quickActionEvent) {
-                    GboardEditingShortcutPolicy.Shortcut shortcut =
-                            GboardLongPressQuickActionsPolicy.shortcutForLongPress(
-                                    keyId, pressText, selectedCode);
-                    if (shortcut != null) {
-                        return maybeHandleScriptUndoRedo(service, shortcut);
-                    }
-                }
-                return false;
-            }
-            return consumeRecognizedContextMenuAction(
-                    service::getCurrentInputConnection, contextMenuAction.intValue(),
-                    GboardLongPressQuickActionsRuntimeSettings.isSelectAllWhenUnselectedEnabled(), service);
-        } catch (Throwable throwable) {
-            logError("input event handling failed", throwable);
-            return false;
-        }
+            if (!enabled) return false;
+            Integer ctxMenu = GboardLongPressQuickActionsPolicy.contextMenuActionFor(keyId, pressText, actType, selCode);
+            if (ctxMenu != null) return consumeRecognizedContextMenuAction(svc::getCurrentInputConnection, ctxMenu,
+                    GboardLongPressQuickActionsRuntimeSettings.isSelectAllWhenUnselectedEnabled(), svc);
+            GboardEditingShortcutPolicy.Shortcut sc = quickEvent ? GboardLongPressQuickActionsPolicy.shortcutForLongPress(keyId, pressText, selCode) : null;
+            return sc != null && maybeHandleScriptUndoRedo(svc, sc);
+        } catch (Throwable t) { logError("input event handling failed", t); return false; }
     }
 
-    private static boolean isNativeUndoRedoActionType(String actionTypeName) {
-        return actionTypeName == null || "PRESS".equals(actionTypeName);
-    }
-
-    static boolean maybeHandleScriptUndoRedo(
-            InputMethodService service,
-            GboardEditingShortcutPolicy.Shortcut shortcut) {
+    static boolean maybeHandleScriptUndoRedo(InputMethodService svc, GboardEditingShortcutPolicy.Shortcut sc) {
         try {
-            if (shortcut == GboardEditingShortcutPolicy.Shortcut.UNDO
-                    && GboardScriptUndoStack.tryUndo(service)) {
-                logInfo(ACTION_LOG_COUNT, 30, "applied script undo");
-                return true;
-            }
-            if (shortcut == GboardEditingShortcutPolicy.Shortcut.REDO
-                    && GboardScriptUndoStack.tryRedo(service)) {
-                logInfo(ACTION_LOG_COUNT, 30, "applied script redo");
-                return true;
-            }
-        } catch (Throwable throwable) {
-            logError("script undo/redo failed", throwable);
-        }
+            if (sc == GboardEditingShortcutPolicy.Shortcut.UNDO && GboardScriptUndoStack.tryUndo(svc)) { logInfo(ACTION_LOG_COUNT, 30, "applied script undo"); return true; }
+            if (sc == GboardEditingShortcutPolicy.Shortcut.REDO && GboardScriptUndoStack.tryRedo(svc)) { logInfo(ACTION_LOG_COUNT, 30, "applied script redo"); return true; }
+        } catch (Throwable t) { logError("script undo/redo failed", t); }
         return false;
     }
 
-    public static void maybeEnsureLongPressScheduled(
-            Object pointerTracker,
-            View softKeyView) {
+    public static void maybeEnsureLongPressScheduled(Object pt, View skv) {
         try {
-            GboardGlobeDragRuntime.onPointerOwner(pointerTracker, softKeyView);
-            if (pointerTracker == null || softKeyView == null
-                    || !GboardLongPressQuickActionsRuntimeSettings.isEnabled()) {
-                return;
-            }
-            GboardLongPressQuickActionsReflectionHandles handles =
-                    reflectionHandles(pointerTracker.getClass().getClassLoader());
-            Object metadata = handles.extractSoftKeyMetadata(softKeyView);
-            if (metadata == null) {
-                return;
-            }
-            int keyId = handles.extractKeyId(metadata);
-            String pressText = handles.extractPressText(metadata);
-            int[] longPressCodes = handles.extractLongPressCodes(metadata);
-            if (!GboardLongPressQuickActionsPolicy.containsAssignedAction(
-                    keyId, pressText, longPressCodes)) {
-                return;
-            }
-            handles.scheduleLongPress(pointerTracker);
-            logInfo(SCHEDULE_LOG_COUNT, 30,
-                    "ensured long-press schedule keyId=0x" + Integer.toHexString(keyId));
-        } catch (Throwable throwable) {
-            logError("long-press schedule failed", throwable);
-        }
+            GboardGlobeDragRuntime.onPointerOwner(pt, skv);
+            if (pt == null || skv == null || !GboardLongPressQuickActionsRuntimeSettings.isEnabled()) return;
+            GboardLongPressQuickActionsReflectionHandles h = reflectionHandles(pt.getClass().getClassLoader());
+            Object md = h.extractSoftKeyMetadata(skv);
+            if (md == null) return;
+            int keyId = h.extractKeyId(md);
+            if (!GboardLongPressQuickActionsPolicy.containsAssignedAction(keyId, h.extractPressText(md), h.extractLongPressCodes(md))) return;
+            h.scheduleLongPress(pt);
+            logInfo(SCHEDULE_LOG_COUNT, 30, "ensured long-press schedule keyId=0x" + Integer.toHexString(keyId));
+        } catch (Throwable t) { logError("long-press schedule failed", t); }
     }
 
-    static boolean attemptContextMenuAction(InputConnection connection, int actionId) {
-        return attemptContextMenuAction(connection, actionId, false);
-    }
+    static boolean attemptContextMenuAction(InputConnection ic, int id) { return attemptContextMenuAction(ic, id, false); }
+    static boolean attemptContextMenuAction(InputConnection ic, int id, boolean selAll) { return GboardEditorActions.perform(ic, id, selAll, () -> true); }
+    static boolean consumeRecognizedContextMenuAction(InputConnection ic, int id) { return consumeRecognizedContextMenuAction(() -> ic, id); }
+    static boolean consumeRecognizedContextMenuAction(InputConnectionSupplier sup, int id) { return consumeRecognizedContextMenuAction(sup, id, false); }
+    static boolean consumeRecognizedContextMenuAction(InputConnectionSupplier sup, int id, boolean selAll) { return consumeRecognizedContextMenuAction(sup, id, selAll, null); }
 
-    static boolean attemptContextMenuAction(InputConnection connection, int actionId,
-            boolean selectAllWhenUnselected) {
-        return GboardEditorActions.perform(connection, actionId, selectAllWhenUnselected, () -> true);
-    }
-
-    static boolean consumeRecognizedContextMenuAction(InputConnection connection, int actionId) {
-        return consumeRecognizedContextMenuAction(() -> connection, actionId);
-    }
-
-    static boolean consumeRecognizedContextMenuAction(InputConnectionSupplier supplier, int actionId) {
-        return consumeRecognizedContextMenuAction(supplier, actionId, false);
-    }
-
-    static boolean consumeRecognizedContextMenuAction(InputConnectionSupplier supplier, int actionId,
-            boolean selectAllWhenUnselected) {
-        return consumeRecognizedContextMenuAction(supplier, actionId, selectAllWhenUnselected, null);
-    }
-
-    private static boolean consumeRecognizedContextMenuAction(InputConnectionSupplier supplier,
-            int actionId, boolean selectAllWhenUnselected, InputMethodService service) {
+    private static boolean consumeRecognizedContextMenuAction(InputConnectionSupplier sup, int id, boolean selAll, InputMethodService svc) {
         try {
-            InputConnection connection = supplier == null ? null : supplier.get();
-            boolean dispatched = service == null
-                    ? attemptContextMenuAction(connection, actionId, selectAllWhenUnselected)
-                    : GboardEditorActions.perform(service, actionId, selectAllWhenUnselected,
-                            () -> service.getCurrentInputConnection() == connection);
-            logInfo(ACTION_LOG_COUNT, 30,
-                    (dispatched ? "dispatched" : "suppressed unavailable")
-                            + " editorAction=0x" + Integer.toHexString(actionId));
-        } catch (Throwable throwable) {
-            logError("editor connection or action failed", throwable);
-        }
+            InputConnection ic = sup == null ? null : sup.get();
+            boolean ok = svc == null ? attemptContextMenuAction(ic, id, selAll)
+                    : GboardEditorActions.perform(svc, id, selAll, () -> svc.getCurrentInputConnection() == ic);
+            logInfo(ACTION_LOG_COUNT, 30, (ok ? "dispatched" : "suppressed unavailable") + " editorAction=0x" + Integer.toHexString(id));
+        } catch (Throwable t) { logError("editor connection or action failed", t); }
         return true;
     }
 
-    interface InputConnectionSupplier {
-        InputConnection get() throws Throwable;
+    interface InputConnectionSupplier { InputConnection get() throws Throwable; }
+
+    static void rememberPatchedMetadata(Object orig, Object patched, boolean first) {
+        if (orig == null || patched == null) return;
+        PATCHED_METADATA_BY_ORIGINAL.put(orig, patched);
+        ORIGINAL_METADATA_BY_PATCHED.put(patched, new WeakReference<>(orig));
+        PATCHED_METADATA_MARKERS.put(patched, first);
     }
 
-    static void rememberPatchedMetadata(Object original, Object patched,
-            boolean shortcutFirst) {
-        if (original == null || patched == null) {
-            return;
-        }
-        PATCHED_METADATA_BY_ORIGINAL.put(original, patched);
-        ORIGINAL_METADATA_BY_PATCHED.put(patched, new WeakReference<>(original));
-        PATCHED_METADATA_MARKERS.put(patched, Boolean.valueOf(shortcutFirst));
+    static Object metadataForBind(boolean enabled, boolean first, Object md) {
+        if (md == null || (enabled && (!isPatchedMetadata(md) || hasPlacement(md, first)))) return md;
+        WeakReference<Object> ref = ORIGINAL_METADATA_BY_PATCHED.get(md);
+        Object orig = ref == null ? null : ref.get();
+        return orig == null ? md : orig;
     }
 
-    /**
-     * Returns the stock metadata for a patched key that is disabled or was built for the other
-     * shortcut placement, so the next bind restores it or rebuilds it in the current order.
-     */
-    static Object metadataForBind(boolean enabled, boolean shortcutFirst, Object metadata) {
-        if (metadata == null || (enabled
-                && (!isPatchedMetadata(metadata) || hasPlacement(metadata, shortcutFirst)))) {
-            return metadata;
-        }
-        WeakReference<Object> originalReference = ORIGINAL_METADATA_BY_PATCHED.get(metadata);
-        Object original = originalReference == null ? null : originalReference.get();
-        return original == null ? metadata : original;
-    }
-
-    static boolean shouldConsumeDisabledInjectedEvent(boolean enabled, Object metadata,
-            boolean quickActionEvent) {
-        return !enabled && quickActionEvent && isPatchedMetadata(metadata);
-    }
-
-    private static boolean isPatchedMetadata(Object metadata) {
-        return metadata != null && PATCHED_METADATA_MARKERS.get(metadata) != null;
-    }
-
-    private static boolean hasPlacement(Object patched, boolean shortcutFirst) {
-        return Boolean.valueOf(shortcutFirst).equals(PATCHED_METADATA_MARKERS.get(patched));
-    }
-
-    private static void markUnpatchedSafely(Object metadata) {
-        try {
-            if (metadata != null) {
-                UNPATCHED_METADATA_MARKERS.put(metadata, Boolean.TRUE);
-            }
-        } catch (Throwable ignored) {
-            // Cache cleanup must not affect the keyboard path.
-        }
-    }
-
-    private static void logInfo(AtomicInteger counter, int limit, String message) {
-        try {
-            if (counter.getAndIncrement() >= limit) {
-                return;
-            }
-            Log.i(TAG, LOG_PREFIX + message);
-        } catch (Throwable ignored) {
-            // Logging must not affect the keyboard path.
-        }
-    }
-
-    private static void logError(String message, Throwable throwable) {
-        try {
-            if (ERROR_LOG_COUNT.getAndIncrement() >= 8) {
-                return;
-            }
-            Log.w(TAG, LOG_PREFIX + message, throwable);
-        } catch (Throwable ignored) {
-            // Logging must not affect the keyboard path.
-        }
-    }
+    static boolean shouldConsumeDisabledInjectedEvent(boolean enabled, Object md, boolean quickEvent) { return !enabled && quickEvent && isPatchedMetadata(md); }
+    private static boolean isPatchedMetadata(Object md) { return md != null && PATCHED_METADATA_MARKERS.get(md) != null; }
+    private static boolean hasPlacement(Object patched, boolean first) { return Boolean.valueOf(first).equals(PATCHED_METADATA_MARKERS.get(patched)); }
+    private static void logInfo(AtomicInteger c, int limit, String msg) { try { if (c.getAndIncrement() < limit) Log.i(TAG, LOG_PREFIX + msg); } catch (Throwable ignored) {} }
+    private static void logError(String msg, Throwable t) { try { if (ERROR_LOG_COUNT.getAndIncrement() < 8) Log.w(TAG, LOG_PREFIX + msg, t); } catch (Throwable ignored) {} }
 }

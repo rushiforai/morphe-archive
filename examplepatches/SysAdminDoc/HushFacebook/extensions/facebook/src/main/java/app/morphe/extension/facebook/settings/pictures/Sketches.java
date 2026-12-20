@@ -142,6 +142,7 @@ public final class Sketches {
         choice("hushfacebook_tab_bar_width", GlassSketches::tabBarWidth, () -> percent(60), () -> percent(100));
         choice("hushfacebook_tab_bar_height", GlassSketches::tabBarHeight, () -> percent(50), () -> percent(120));
         toggle("hushfacebook_glass_tab_bar", GlassSketches::glassTabBar);
+        toggle("hushfacebook_slide_tab_bar", GlassSketches::slideTabBar);
         toggle("hushfacebook_hide_status_bar", GlassSketches::hideStatusBar);
         toggle("hushfacebook_reels_below_camera", GlassSketches::reelsBelowCamera);
         toggle("hushfacebook_center_feed_big_screens", GlassSketches::centerFeed);
@@ -317,6 +318,7 @@ public final class Sketches {
         toggle("hushfacebook_soft_text_boxes", ReelSketches::softBoxes);
         choice("hushfacebook_text_box_darkness", ReelSketches::boxDarkness, () -> percent(25), () -> percent(80));
         toggle("hushfacebook_profile_reels_sort_buttons", ReelSketches::profileSortButtons);
+        toggle("hushfacebook_saved_collections_az", ReelSketches::collections);
         toggle("hushfacebook_keep_progress_bar", ReelSketches::keepProgressBar);
         toggle("hushfacebook_keep_progress_bar_time", ReelSketches::keepProgressBarTime);
         toggle("hushfacebook_keep_reel_overlay", ReelSketches::keepOverlay);
@@ -368,6 +370,9 @@ public final class Sketches {
         toggle("hushfacebook_show_seller_view_profile", FeedSketches::sellerViewProfile);
         toggle("hushfacebook_remove_listing_gap", FeedSketches::listingGap);
         toggle("hushfacebook_hide_blocked_list_pictures", FeedSketches::blockedListPictures);
+        toggle("hushfacebook_blocked_list_count", FeedSketches::blockedListCount);
+        toggle("hushfacebook_black_around_photos", FeedSketches::photoBackground);
+        toggle("hushfacebook_copy_text_lens", FeedSketches::copyText);
     }
 
     private Sketches() {

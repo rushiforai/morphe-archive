@@ -1,7 +1,7 @@
 # Reddit
 
 - **App:** `com.reddit.frontpage`
-- **Updated:** `2026-12-18`
+- **Updated:** `2026-12-19`
 - **Verified:** `2026.50.0`
 - **Summary:** Reddit Android 2026.50.0 and 2026.49.0 APKMs, seven optional patches and shared Matrix research.
 - **Compatibility:** `COMPATIBILITY_REDDIT` in `patches/src/main/kotlin/app/tweakbox/patches/shared/Constants.kt`
@@ -39,7 +39,7 @@ Ranked by impact × effort after subtracting what Reddit and Morphe (84 Reddit p
 
 Reddit patch modules use `patches/src/main/kotlin/app/tweakbox/patches/reddit/*/*.kt`.
 
-`TweakboxNetwork` and `AppContext` are shared by recovery, Faster chats and Signed-Out View. `CommunityRoute` and `SignedOutCommunity` handle public community reads. `ProfileRoute` and `SignedOutProfile` bind public profile reads to an exact username and screen. `SignedOutSearch` scopes blank searches to the same public pager. `FeedPacing` advances filtered pages. `ProfileLinks` routes profile-owned communities. `FeedOptionsBack.kt` and `ProfileCommunityRoute.kt` connect native navigation. `RecoveryInterceptor` dispatches reads to `Archive`, `ThreadRecovery`, `ProfileRecovery` and optional `ReplyShape` diagnostics. `ChatRoomMotion` supplies the two chat motion curves. `ChatRoomCapture` captures the exiting chat during results restoration.
+`TweakboxNetwork` and `AppContext` are shared by recovery, Faster chats and Signed-Out View. `CommunityRoute` and `SignedOutCommunity` handle public community reads. `ProfileRoute` and `SignedOutProfile` bind public profile reads to an exact username and screen. `SignedOutSearch` scopes blank searches to the same public pager. `FeedPacing` advances filtered pages. `ProfileLinks` routes profile-owned communities. `FeedOptionsBack.kt` and `ProfileCommunityRoute.kt` connect native navigation. `RecoveryInterceptor` dispatches reads to `Archive`, `ThreadRecovery` and `ProfileRecovery`. `ChatRoomMotion` supplies the two chat motion curves. `ChatRoomCapture` captures the exiting chat during results restoration.
 
 `NativeSearch` merges scoped `DynamicSearch` results in Reddit's original screen. `SearchRows` creates its list children and navigation behaviors. `ProfileSearch.java` uses Reddit’s own persisted operation IDs. `ActivityRecovery`, `ActivityHeaders`, `ActivityRows`, `ActivityCards`, `ActivityBadges` and `ActivityFilters` adapt profile/community replies, build native SDUI `CellGroup` cards, draw native Compose status icons, and augment the native `Feed Options` bottom sheet (`RecoveryBadges.kt`, `FeedOptionsPatch.kt`). `ActivityIndex` shares reads and merges rows. `ProfilePages` tracks public and archive continuations against native pages. `FeedOrder` owns layout and local ranking. `ArchiveModel`, `CompactCard` and `Crossposts` supply native card data. `FeedCalendar` hosts DateSheet and `SubredditPicker` searches indexed names with Reddit artwork via the shared `RedditImages.kt` bridge. See the [recovery handoff](../../specs/reddit-restore-deleted.md#recovery-handoff).
 
@@ -47,9 +47,11 @@ Reddit patch modules use `patches/src/main/kotlin/app/tweakbox/patches/reddit/*/
 
 `ArchivePages`, `ArchiveModel`, `ArchiveMedia`, `ArchiveComments` and `RichText` supply native post details, media, reply trees and local More cursors. `ArchiveStore` indexes cached pages by post ID. `NsfwPolicy` observes account display preferences. `AuthorIcons` batches lookups and `CommunityPages` handles style and flair replies. `JoinButtons.kt` calls `ReadOnlyCommunities` on confirmed archive surfaces.
 
+`Diagnostics` (dev), `DiagnosticSettings`, `DiagnosticTrace`, `ControlMonitor` and `ControlReport` back the opt-in **Patch diagnostics** patch (`patches/src/dev/kotlin/app/tweakbox/patches/reddit/settings/DiagnosticsPatch.kt`, strings `patches/src/dev/resources/reddit/diagnostics.xml`, tests `extensions/reddit/src/devTest/`). The `extensions/reddit` and `patches` builds compile those sources only when `version` matches `X.Y.Z-dev.N`. Stable builds compile `extensions/reddit/src/stable/java/app/tweakbox/extension/reddit/Diagnostics.java`, an empty stub, and omit the patch and its strings. Shared `src/main` code may call only stub members and must guard event work with `Diagnostics.RECORDING`, which is a compile-time false constant on stable. `selection()` is replaced only by the dev patch; recording starts off and stays in memory (`[spec](../../specs/reddit-chat-speed.md#collecting-a-dev-report)`).
+
 ## Targets & packaging
 
-- Follow [ADR 0004](../../decisions/0004-reddit-version-policy.md). Both APKM pins remain experimental. See the [port record](../../journal/2026-12-18-reddit-2026-50-port.md).
+- Follow [ADR 0004](../../decisions/0004-reddit-version-policy.md). Both APKM pins are classified as stable. See the [port record](../../journal/2026-12-18-reddit-2026-50-port.md).
 - `@v2026.50.0` Universal build `2650001`, min SDK 32, target SDK 36, 11 original DEX files. Use the matching x86_64 emulator input. Validate any separate phone bundle independently.
 - `@v2026.49.0` Universal `2649050` and separate Android 10+ arm64 `2649001` have different code. Keep outputs separate. The compatibility floor remains SDK 32.
 - Reddit certificate SHA-256 `970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f`.
@@ -104,6 +106,8 @@ From Reddit Tweaks (web behaviour reference; confirm against app calls):
 - Settings: Morphe adds a "Morphe" row in Settings (`2026.30.0+`). Tweakbox adds an **Extra features** row to Reddit's own list ([ADR 0018](../../decisions/0018-reddit-settings-home.md)). `SettingsEntry.kt` adds `SettingsEntry` to the row set the list's registry receives and makes it implement Reddit's row interface. `RedditCompose.kt` wires `RedditCompose` to Reddit's plain row, toggle row, `RedditComposeView` and `AndroidView`. `SettingsPage` draws each page (Back steps one page at a time), `SettingsCategories` lists the feature areas and their switches, `SettingsIcon` puts a Reddit icon in a row's leading slot, `SettingsToggle` is a toggle row, and `ExtraFeatures` the on/off state every hook reads first.
 
 ## Pitfalls
+
+- `@v2026.50.0` AndroidView measures a GONE child at 0×0. A later state update can paint the icon without restoring its hit area. For a fixed action awaiting data use INVISIBLE and disable input, then enable on bind. Verify first entry with delayed data, actual holder and child bounds, tap and hold. The chat launcher, settings icons, toggle labels and blocked-profile checkbox never hide their AndroidView roots. Ordinary ViewGroup children can still use GONE to collapse unused space.
 
 - `@v2026.49.0` Predictive Back requires `OnBackInvokedCallback` at `PRIORITY_OVERLAY` on API 33+, **and** 3-button/virtual Back on Android 13–15 plus unfocused overlays still dispatch `KeyEvent.KEYCODE_BACK` through `Window.Callback` into Reddit's `OnBackPressedDispatcher`. Intercept both (`ChatBackGuard`) and unregister only after close animations complete.
 - `@v2026.49.0` Android's `org.json.JSONObject.optString(key, "")` returns `"null"` for JSON `null` values; guard with `isNull(key)` (notably `next_batch` on the final v3 rooms page).

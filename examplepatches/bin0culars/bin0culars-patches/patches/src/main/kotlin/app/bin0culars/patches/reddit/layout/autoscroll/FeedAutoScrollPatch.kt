@@ -4,6 +4,7 @@ import app.bin0culars.patches.reddit.layout.tabletgrid.ListFeedFingerprint
 import app.bin0culars.patches.reddit.layout.tabletgrid.MasonryFeedFingerprint
 import app.bin0culars.patches.reddit.layout.tabletgrid.firstParameterIndex
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsChoice
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.FEED_REFRESH
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.FEED
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -65,6 +66,7 @@ val feedAutoScrollPatch =
                     "Adds a play/pause button to the navigation bar that slowly scrolls the feed on screen. Move it in the navigation bar editor. Tap pause or touch the screen to stop.",
                     aiHint = "Hands-free reading with a button to move down posts automatically",
                     default = false,
+                    group = FEED_REFRESH,
                 ),
             )
             addBinocularsModsSetting(
@@ -82,6 +84,7 @@ val feedAutoScrollPatch =
                         BinocularsModsChoice("very_fast", "Very fast"),
                     ),
                     defaultChoice = "medium",
+                    group = FEED_REFRESH,
                 ),
             )
 

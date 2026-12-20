@@ -19,8 +19,8 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 @Suppress("unused")
 val extraMapInfoPatch = bytecodePatch(
     name = "Extra map info",
-    description = "Keeps the compass visible and shows toll prices on routes.",
-    default = false,
+    description = "Adds switches for the compass and for toll prices on routes.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)
     category("Privacy & Updates")
@@ -40,12 +40,15 @@ val extraMapInfoPatch = bytecodePatch(
     )
 
     execute {
-    markPresent("extra-map-info")
         if (compass == true) {
+            markPresent("extra-map-info")
             recordBoolean("emi", true, "CONFIG_VALUE_MAP_ICONS_SHOW_COMPASS")
             recordBoolean("emi", false, "CONFIG_VALUE_MAP_ICONS_SHOW_ON_SCREEN_ON_TAP")
         }
-        if (tolls == true) recordBoolean("emi", true, "CONFIG_VALUE_ROUTING_SHOW_TOLL_PRICE")
+        if (tolls == true) {
+            markPresent("extra-map-info-tolls")
+            recordBoolean("emt", true, "CONFIG_VALUE_ROUTING_SHOW_TOLL_PRICE")
+        }
         println("extraMapInfoPatch: compass = ${if (compass == true) "on" else "stock"}, tolls = ${if (tolls == true) "on" else "stock"}")
     }
 }

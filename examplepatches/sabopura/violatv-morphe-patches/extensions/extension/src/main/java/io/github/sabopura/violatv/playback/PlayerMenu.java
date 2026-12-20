@@ -75,6 +75,9 @@ final class PlayerMenu {
         if (PlayerEvents.applied(Features.PLAYBACK_RELOAD) && Reload.on()) {
             rows.add(new Row(() -> Notice.text("Reload the stream", "配信を読み込み直す"), Reload::fromMenu, true, Reload::shown));
         }
+        if (PlayerEvents.applied(Features.PLAYBACK_AUDIO_ONLY) && AudioOnly.manualAllowed()) {
+            rows.add(new Row(AudioOnly::menuLabel, AudioOnly::manualToggle, false, AudioOnly::menuShown));
+        }
         if (PlayerEvents.applied(Features.PLAYBACK_SPEED) && Speed.on()) rows.add(new Row(Speed::label, Speed::choose, true));
         if (PlayerEvents.applied(Features.PLAYBACK_CHANNEL_MEMORY) && ChannelMemory.on()) {
             rows.add(new Row(ChannelMemory::label, ChannelMemory::choose, true, ChannelMemory::shown));
@@ -89,6 +92,7 @@ final class PlayerMenu {
         if (PlayerEvents.applied(Features.PLAYBACK_LIVE_CAPTIONS) && LiveCaptions.on()) {
             rows.add(new Row(LiveCaptions::menuToggleLabel, LiveCaptions::toggleFromMenu, false));
             rows.add(new Row(LiveCaptions::menuRecapLabel, LiveCaptions::requestRecapFromMenu, true, LiveCaptions::recapShown));
+            rows.add(new Row(LiveCaptions::menuHistoryLabel, CaptionHistorySheet::show, true));
         }
         return rows;
     }

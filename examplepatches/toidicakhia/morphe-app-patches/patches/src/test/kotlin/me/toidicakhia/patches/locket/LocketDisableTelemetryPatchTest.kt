@@ -32,13 +32,13 @@ class LocketDisableTelemetryPatchTest {
 
     @Test
     fun `zero-local method allocates a fresh local register so primitive parameter is not clobbered on fallthrough`() {
-        // Mirrors LocketAmplitudeTrackFingerprint: static void j(Lfu;, String, Map, int)
+        // Mirrors LocketAmplitudeTrackFingerprint: static void j(Lku;, String, Map, int)
         // with 0 locals (registerCount == 4, incoming params in v0..v3).
         val original = ImmutableMethod(
-            "Lfu;",
+            "Lku;",
             "j",
             listOf(
-                ImmutableMethodParameter("Lfu;", null, "instance"),
+                ImmutableMethodParameter("Lku;", null, "instance"),
                 ImmutableMethodParameter("Ljava/lang/String;", null, "event"),
                 ImmutableMethodParameter("Ljava/util/Map;", null, "props"),
                 ImmutableMethodParameter("I", null, "flags"),
@@ -127,13 +127,13 @@ class LocketDisableTelemetryPatchTest {
     @Test
     fun `method with existing local register patches in place and casts NULL_OBJECT return`() {
         val original = ImmutableMethod(
-            "Lxyc;",
+            "Lezc;",
             "a",
             listOf(
                 ImmutableMethodParameter("Landroid/content/Context;", null, "ctx"),
                 ImmutableMethodParameter("D", null, "sampleRate"),
             ),
-            "Lpzd;",
+            "Lwzd;",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,

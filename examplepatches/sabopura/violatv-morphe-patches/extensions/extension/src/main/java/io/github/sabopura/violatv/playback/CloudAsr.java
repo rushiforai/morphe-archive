@@ -20,9 +20,15 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.ArrayDeque;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Pattern;
 
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SNIHostName;
+import javax.net.ssl.SSLParameters;
+import javax.net.ssl.SSLPeerUnverifiedException;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
@@ -42,6 +48,7 @@ final class CloudAsr {
     private static final int CONNECT_TIMEOUT_MS = 10_000;
     private static final int READ_TIMEOUT_MS = 25_000;
     private static final int WS_READ_TIMEOUT_MS = 15_000;
+    private static final Pattern DNS_HOST = Pattern.compile("^(?=.*[A-Za-z])[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*$");
     static long keepAliveMs = 7_000L;
     static long initialBackoffMs = 2_000L;
 
@@ -157,10 +164,15 @@ final class CloudAsr {
     private void closeSocketQuietly() {
         Socket s = wsSocket;
         wsSocket = null;
+        closeQuietly(s);
+    }
+
+    static void closeQuietly(Socket s) {
         if (s != null) {
             try {
                 s.close();
             } catch (IOException ignored) {
+                // Closing a failed or retiring socket must not mask the caller's exception.
             }
         }
     }
@@ -195,12 +207,7 @@ final class CloudAsr {
                     }
                 }
             } finally {
-                if (sock != null) {
-                    try {
-                        sock.close();
-                    } catch (IOException ignored) {
-                    }
-                }
+                closeQuietly(sock);
                 if (wsSocket == sock) wsSocket = null;
             }
             if (!running) break;
@@ -444,37 +451,57 @@ final class CloudAsr {
     static Socket openTlsSocket(String host, int port) throws IOException {
         SSLSocketFactory factory = (SSLSocketFactory) SSLSocketFactory.getDefault();
         SSLSocket sock = (SSLSocket) factory.createSocket();
-        sock.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
-        sock.setSoTimeout(WS_READ_TIMEOUT_MS);
-        sock.startHandshake();
-        return sock;
+        boolean verified = false;
+        try {
+            sock.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
+            sock.setSoTimeout(WS_READ_TIMEOUT_MS);
+            SSLParameters params = sock.getSSLParameters();
+            if (params == null) params = new SSLParameters();
+            params.setEndpointIdentificationAlgorithm("HTTPS");
+            if (DNS_HOST.matcher(host).matches()) {
+                params.setServerNames(Collections.singletonList(new SNIHostName(host)));
+            }
+            sock.setSSLParameters(params);
+            sock.startHandshake();
+            if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, sock.getSession())) {
+                throw new SSLPeerUnverifiedException("Hostname verification failed for " + host);
+            }
+            verified = true;
+            return sock;
+        } finally {
+            if (!verified) closeQuietly(sock);
+        }
     }
 
     static Socket openWebSocket(String host, int port, String path, String authHeader) throws IOException {
         Socket sock = socketOpener.open(host, port);
+        boolean upgraded = false;
+        try {
+            byte[] nonce = new byte[16];
+            new SecureRandom().nextBytes(nonce);
+            String key = Base64.getEncoder().encodeToString(nonce);
 
-        byte[] nonce = new byte[16];
-        new SecureRandom().nextBytes(nonce);
-        String key = Base64.getEncoder().encodeToString(nonce);
+            String req = "GET " + path + " HTTP/1.1\r\n"
+                    + "Host: " + host + "\r\n"
+                    + "Upgrade: websocket\r\n"
+                    + "Connection: Upgrade\r\n"
+                    + "Sec-WebSocket-Key: " + key + "\r\n"
+                    + "Sec-WebSocket-Version: 13\r\n"
+                    + "Authorization: " + authHeader + "\r\n\r\n";
+            OutputStream out = sock.getOutputStream();
+            out.write(req.getBytes(StandardCharsets.UTF_8));
+            out.flush();
 
-        String req = "GET " + path + " HTTP/1.1\r\n"
-                + "Host: " + host + "\r\n"
-                + "Upgrade: websocket\r\n"
-                + "Connection: Upgrade\r\n"
-                + "Sec-WebSocket-Key: " + key + "\r\n"
-                + "Sec-WebSocket-Version: 13\r\n"
-                + "Authorization: " + authHeader + "\r\n\r\n";
-        OutputStream out = sock.getOutputStream();
-        out.write(req.getBytes(StandardCharsets.UTF_8));
-        out.flush();
-
-        InputStream in = sock.getInputStream();
-        String statusLine = readHttpHeaderBlock(in);
-        if (!statusLine.contains(" 101 ")) {
-            sock.close();
-            throw new IOException("WS handshake failed: " + statusLine);
+            InputStream in = sock.getInputStream();
+            String statusLine = readHttpHeaderBlock(in);
+            if (!statusLine.contains(" 101 ")) {
+                throw new IOException("WS handshake failed: " + statusLine);
+            }
+            upgraded = true;
+            return sock;
+        } finally {
+            if (!upgraded) closeQuietly(sock);
         }
-        return sock;
     }
 
     private static String readHttpHeaderBlock(InputStream in) throws IOException {

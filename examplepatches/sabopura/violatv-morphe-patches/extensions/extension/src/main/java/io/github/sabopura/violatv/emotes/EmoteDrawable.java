@@ -25,6 +25,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,14 +39,18 @@ import java.util.WeakHashMap;
  */
 final class EmoteDrawable extends Drawable {
     private static final int FEATURE = Features.EMOTES_THIRD_PARTY;
-    private static final int KEPT = 300;
+    static final int KEPT = 300;
+    static final long MAX_BYTES = 32L * 1024 * 1024;
+    static final long MAX_SINGLE_BYTES = 4L * 1024 * 1024;
     /**
-     * By address, under one lock: the images come (the least used let go first), and the emotes waiting for one (an
-     * emote whose message is gone is let go with it). Taking the waiting emotes off and putting the image in are one
-     * step, so an emote asking meanwhile either waits for the read or takes the image (QA 1.1.0, Q13c).
+     * By address, under one lock: the images come (the least used let go first within [KEPT] and [MAX_BYTES]), and the
+     * emotes waiting for one (an emote whose message is gone is let go with it). Taking the waiting emotes off and
+     * putting the image in are one step, so an emote asking meanwhile either waits for the read or takes the image (QA 1.1.0, Q13c).
      */
-    static final Map<String, Image> IMAGES = kept();
+    static final Map<String, Image> IMAGES = new LinkedHashMap<>(64, 0.75f, true);
+    static long imageBytes;
     static final Map<String, Map<EmoteDrawable, Boolean>> WAITING = kept();
+    static final Set<TextView> RELAYOUT_PENDING = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
     /**
      * Which address is being read, one at a time however many messages show it before it comes (QA 1.1.0, Q6-R2-44),
      * on two threads of their own, so a burst of images never pushes a list out of its line (Q13d); asked again after
@@ -69,13 +74,41 @@ final class EmoteDrawable extends Drawable {
         };
     }
 
-    /** An image, and the views that show it. */
+    /** Estimates decoded memory cost of [drawable], capped at [MAX_SINGLE_BYTES] so one huge image cannot flush the cache. */
+    static long estimateBytes(Drawable drawable) {
+        long raw;
+        if (drawable instanceof BitmapDrawable) {
+            Bitmap bmp = ((BitmapDrawable) drawable).getBitmap();
+            int alloc = bmp == null ? 0 : bmp.getAllocationByteCount();
+            raw = alloc > 0 ? alloc : Math.max(1L, drawable.getIntrinsicWidth()) * Math.max(1L, drawable.getIntrinsicHeight()) * 4L;
+        } else {
+            raw = Math.max(1L, drawable.getIntrinsicWidth()) * Math.max(1L, drawable.getIntrinsicHeight()) * 4L * 4L;
+        }
+        return Math.min(MAX_SINGLE_BYTES, raw);
+    }
+
+    /** Inserts [loaded] into [IMAGES] under the [IMAGES] lock, evicting least-recently-used entries past [KEPT] or [MAX_BYTES]. */
+    static void cacheImage(String url, Image loaded) {
+        Image previous = IMAGES.put(url, loaded);
+        if (previous != null) imageBytes -= previous.bytes;
+        imageBytes += loaded.bytes;
+        Iterator<Map.Entry<String, Image>> it = IMAGES.entrySet().iterator();
+        while (it.hasNext() && (IMAGES.size() > KEPT || imageBytes > MAX_BYTES)) {
+            Map.Entry<String, Image> eldest = it.next();
+            imageBytes -= eldest.getValue().bytes;
+            it.remove();
+        }
+    }
+
+    /** An image, its estimated byte size, and the views that show it. */
     static final class Image implements Drawable.Callback {
         final Drawable drawable;
+        final long bytes;
         final Set<View> views = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
         Image(Drawable drawable) {
             this.drawable = drawable;
+            this.bytes = estimateBytes(drawable);
             drawable.setCallback(this);
         }
 
@@ -157,8 +190,12 @@ final class EmoteDrawable extends Drawable {
         if (known == null) {
             NETWORK.read(url, FEATURE, () -> waits(url), () -> read(url));
         } else if (in != null) {
+            int before = width;
             show(known, in);
-            if (relayout) in.post(() -> relayout(in));
+            if (relayout) {
+                if (width != before) requestRelayout(in);
+                else in.invalidate();
+            }
         }
     }
 
@@ -188,7 +225,7 @@ final class EmoteDrawable extends Drawable {
         }
         List<EmoteDrawable> waiting;
         synchronized (IMAGES) {
-            IMAGES.put(url, loaded);
+            cacheImage(url, loaded);
             Map<EmoteDrawable, Boolean> left = WAITING.remove(url);
             waiting = left == null ? Collections.emptyList() : new ArrayList<>(left.keySet());
         }
@@ -208,29 +245,40 @@ final class EmoteDrawable extends Drawable {
 
     /**
      * On the main thread: the image came for [emotes] of [shown], shown in those its text still holds (a row bound
-     * again meanwhile shows another message), and the row laid out again around them, once. A row off the screen
-     * takes it as it is drawn.
+     * again meanwhile shows another message), and the row laid out again around them at most once per frame.
      */
     static void loaded(Image loaded, TextView shown, List<EmoteDrawable> emotes) {
         try {
             if (!shown.isAttachedToWindow()) return;
             CharSequence text = shown.getText();
             boolean any = false;
+            boolean resized = false;
             for (EmoteDrawable emote : emotes) {
                 if (!holds(text, emote)) continue;
+                int before = emote.width;
                 emote.show(loaded, shown);
                 any = true;
+                if (emote.width != before) resized = true;
             }
-            if (any) shown.setText(text);
+            if (resized) requestRelayout(shown);
+            else if (any) shown.invalidate();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
     }
 
-    /** Lays [shown]'s text out again around an image come. */
+    /** Schedules at most one [relayout] per frame for [shown] when multiple non-square emotes finish together. */
+    static void requestRelayout(TextView shown) {
+        if (RELAYOUT_PENDING.add(shown) && !shown.post(() -> relayout(shown))) {
+            RELAYOUT_PENDING.remove(shown);
+        }
+    }
+
+    /** Lays [shown]'s text out again around arrived non-square emotes. */
     static void relayout(TextView shown) {
+        RELAYOUT_PENDING.remove(shown);
         try {
-            shown.setText(shown.getText());
+            if (shown.isAttachedToWindow()) shown.setText(shown.getText());
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }

@@ -189,17 +189,17 @@ public final class TwitchChatStyle {
 
     /**
      * Injection point: the image scale Twitch's emote URL builder was asked for (2 in chat, 3 for gigantified
-     * emotes; null for the screen's own). While emotes are drawn larger than Twitch's size, the next larger
+     * emotes). While emotes are drawn larger than Twitch's size, the next larger
      * image is asked for, up to Twitch's largest (3), so they stay sharp. Third-party emotes get their URL
      * through the same builder, so they follow.
      */
-    public static Float emoteScale(Float scale) {
+    public static float emoteScale(float scale) {
         try {
-            if (scale == null || !enabled()) return scale;
+            if (!enabled()) return scale;
             int percent = Settings.getInt(EMOTE_SIZE);
             if (!isImagePercent(percent) || percent <= 100) return scale;
             float wanted = (float) Math.min(3, Math.ceil(scale * (percent / 100f) - 0.01f));
-            return wanted > scale ? Float.valueOf(wanted) : scale;
+            return wanted > scale ? wanted : scale;
         } catch (RuntimeException e) {
             fail(e);
             return scale;

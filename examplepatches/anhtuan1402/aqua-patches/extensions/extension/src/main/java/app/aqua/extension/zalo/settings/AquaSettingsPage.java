@@ -177,10 +177,9 @@ public final class AquaSettingsPage {
             Dialog dialog = new Dialog(dialogContext, android.R.style.Theme_DeviceDefault_NoActionBar);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-            int surface = ZaloUi.surfaceColor(dialogContext, darkMode);
-            int sectionBg = ZaloUi.sectionColor(dialogContext, darkMode);
-            int divider = ZaloUi.dividerColor(dialogContext, darkMode);
-            int titleColor = ZaloUi.textColor(dialogContext, darkMode);
+            int sectionBg = darkMode ? 0xFF000000 : 0xFFF0F1F2;
+            int surface = sectionBg;
+            int titleColor = darkMode ? 0xE6FFFFFF : 0xE6000000;
 
             LinearLayout root = new LinearLayout(dialogContext);
             root.setOrientation(LinearLayout.VERTICAL);
@@ -190,7 +189,7 @@ public final class AquaSettingsPage {
                 ViewGroup.LayoutParams.MATCH_PARENT
             ));
 
-            // Top App Bar
+            // Top App Bar (seamless ColorOS 17 style with floating circular back button)
             LinearLayout headerHost = new LinearLayout(dialogContext);
             headerHost.setOrientation(LinearLayout.VERTICAL);
             headerHost.setBackgroundColor(surface);
@@ -198,14 +197,13 @@ public final class AquaSettingsPage {
             LinearLayout appBar = new LinearLayout(dialogContext);
             appBar.setOrientation(LinearLayout.HORIZONTAL);
             appBar.setGravity(Gravity.CENTER_VERTICAL);
-            appBar.setPadding(ZaloUi.dp(dialogContext, 4), 0, ZaloUi.dp(dialogContext, 16), 0);
+            appBar.setPadding(ZaloUi.dp(dialogContext, 16), ZaloUi.dp(dialogContext, 8), ZaloUi.dp(dialogContext, 16), ZaloUi.dp(dialogContext, 8));
 
             FrameLayout backButton = new FrameLayout(dialogContext);
-            TypedValue ripple = new TypedValue();
-            if (dialogContext.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
-                || dialogContext.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
-                backButton.setBackgroundResource(ripple.resourceId);
-            }
+            android.graphics.drawable.GradientDrawable circleBg = new android.graphics.drawable.GradientDrawable();
+            circleBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            circleBg.setColor(darkMode ? 0xFF202022 : 0xFFFFFFFF);
+            backButton.setBackground(circleBg);
             backButton.setContentDescription(vietnamese ? "Quay lại" : "Back");
             backButton.setOnClickListener(v -> dialog.dismiss());
 
@@ -214,7 +212,7 @@ public final class AquaSettingsPage {
                 View iconView = new View(dialogContext);
                 iconView.setBackground(backDrawable);
                 FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(
-                    ZaloUi.dp(dialogContext, 24), ZaloUi.dp(dialogContext, 24), Gravity.CENTER);
+                    ZaloUi.dp(dialogContext, 22), ZaloUi.dp(dialogContext, 22), Gravity.CENTER);
                 backButton.addView(iconView, iconLp);
             } else {
                 TextView fallbackBack = ZaloUi.label(dialogContext, "←", darkMode);
@@ -223,27 +221,24 @@ public final class AquaSettingsPage {
                 backButton.addView(fallbackBack, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             }
-            appBar.addView(backButton, new LinearLayout.LayoutParams(
-                ZaloUi.dp(dialogContext, 48), ZaloUi.dp(dialogContext, 48)));
+            LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(
+                ZaloUi.dp(dialogContext, 42), ZaloUi.dp(dialogContext, 42));
+            backLp.rightMargin = ZaloUi.dp(dialogContext, 12);
+            appBar.addView(backButton, backLp);
 
             TextView headerTitle = ZaloUi.label(
                 dialogContext,
                 vietnamese ? "Cài đặt Aqua" : "Aqua Settings",
                 darkMode
             );
-            headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
             headerTitle.setTypeface(headerTitle.getTypeface(), Typeface.BOLD);
-            headerTitle.setPadding(ZaloUi.dp(dialogContext, 8), 0, 0, 0);
+            headerTitle.setTextColor(titleColor);
             appBar.addView(headerTitle, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
             headerHost.addView(appBar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ZaloUi.dp(dialogContext, 56)));
-
-            View headerDivider = new View(dialogContext);
-            headerDivider.setBackgroundColor(divider);
-            headerHost.addView(headerDivider, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ZaloUi.dp(dialogContext, 1)));
+                ViewGroup.LayoutParams.MATCH_PARENT, ZaloUi.dp(dialogContext, 58)));
 
             root.addView(headerHost, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

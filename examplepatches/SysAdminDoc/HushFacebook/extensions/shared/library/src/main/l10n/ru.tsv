@@ -413,7 +413,7 @@ With %1$s on, Facebook will open on %2$s.	Если включена настро
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	Лента «Подписки» на Главной
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	На вкладке «Главная» показываются новые публикации друзей, групп и Страниц, на которые вы подписаны, как в разделе «Все» на вкладке «Ленты», либо выбранный ниже фильтр. Фильтры вкладки «Ленты» не меняются.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	На вкладке «Главная» показываются новые публикации друзей, групп и Страниц, на которые вы подписаны, как в разделе «Все» на вкладке «Ленты», либо выбранный ниже фильтр. Фильтры вкладки «Ленты» не меняются. В этой ленте Facebook может не показывать ряд с Reels.
 Jump to a section	Перейти к разделу
 Go straight to one group of settings. Back returns to where you were.	Открывает сразу нужную группу настроек. Кнопка «Назад» возвращает на прежнюю страницу.
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept
@@ -1305,6 +1305,8 @@ Tap Resume, then restart Facebook.	Нажмите «Возобновить», з
 Turn off haptics	Отключить вибрацию
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	Отключает легкую вибрацию Facebook при нажатии и свайпах. Вибрация клавиатуры и телефона не затрагивается.
 Turn off screen transitions	Отключить переходы между экранами
+Black background for photos	Чёрный фон для фото
+Show plain black around full-screen photos instead of a blurred copy of the photo.	В полноэкранном режиме вокруг фотографии будет чёрный фон вместо её размытой копии.
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	Вкладки, меню, фото и экраны, открывающиеся поверх Facebook, появляются сразу, без выезжающей или масштабируемой анимации. Переключение между вкладками свайпом продолжает работать.
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	Картинка в картинке
@@ -1416,6 +1418,8 @@ With Save any photo on, a post with photos gets Save photo in its three-dot menu
 Search photo	Найти по фото
 Search photo with	Найти по фото с помощью
 Search photo in post menus	Поиск по фото в меню публикаций
+Copy text with Google Lens	Копировать текст с помощью Google Объектива
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	В меню с тремя точками выберите приложение, которое прочтёт текст на фото или текущем кадре видео. Сначала отключите разрешение делать снимки экрана.
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	Когда включено «Сохранять любые фото», у публикации с одним фото в меню с тремя точками появляется «Найти по фото». Фото передаётся в выбранное приложение, например Google Lens, чтобы узнать, что на нём, или скопировать текст.
 No app on this phone can search with a photo	Нет приложения для поиска по фото
 Couldn't get this photo. Try again in a moment.	Фото не получено. Попробуйте чуть позже.
@@ -2159,6 +2163,8 @@ Replay feed videos in place	Повторять видео из Ленты на �
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	Кнопка «Посмотреть снова» в конце видео из Ленты запускает его заново прямо там, а не открывает в Reels.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	Открывать сохранённые видео в видеоплеере
+Sort saved collections A to Z	Сортировать сохранённые коллекции по алфавиту
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	При сохранении публикации или видео Reels коллекции отображаются по алфавиту. Facebook по-прежнему может предложить одну из них вверху списка.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	Видео, которое вы нажимаете в разделе «Сохранённое», воспроизводится в видеоплеере, а не в Reels, где следующий свайп показывает рекомендованный ролик.
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels
@@ -2889,6 +2895,9 @@ Like "%1$s". A change shows from the next reel.	Например, «%1$s». Из
 Reel post dates will show how long ago they were posted.	Для Reels будет показано, сколько времени назад они опубликованы.
 Reel post dates will show the day they were posted.	Для Reels будет показан день публикации.
 Hide pictures on the Blocked list	Скрывать фото в списке заблокированных
+Count blocked accounts	Считать заблокированные аккаунты
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	Считает людей по мере загрузки списка блокировок. Прокрутите до конца, чтобы увидеть общее число.
+Blocked accounts	Заблокированные аккаунты
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Заблокированные вами люди показываются без фото профиля на странице блокировки в настройках Facebook. Если страница уже открыта, откройте её заново.
 Hide Up next on videos	Скрывать «Далее» в видео
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Убирает полосу ДАЛЕЕ со следующим видео внизу видео, открытого из Ленты, вместе с пустым местом под неё, так что шкала воспроизведения остаётся внизу. Изменение действует со следующего видео, которое вы откроете.
@@ -3013,6 +3022,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	Скруглённая панель вкладок сохраняет %1$s процентов своей высоты.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	Стеклянная панель вкладок
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	Скольжение по панели вкладок
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	Проведите пальцем вбок по панели вкладок, чтобы переходить между вкладками. Каждая вкладка открывается, как только палец до неё доходит, а вкладка под пальцем остаётся открытой, когда вы его отпускаете. Нажатие работает как раньше.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	Когда включена Скруглённая панель вкладок, у панели появляется светлый стеклянный край и мягкая тень, а подсветка за открытой вкладкой плавно переезжает на вкладку, которую вы выберете.
 # context: title of a row under About that picks how long a dot marks settings an update added
@@ -3567,6 +3580,8 @@ About your account	О вашем аккаунте
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook не разрешает изменённые версии своего приложения. Пока мы не видели сообщений о блокировке аккаунтов Facebook из-за этих патчей. Переключатели с красным ! меняют то, что приложение сообщает Meta, поэтому Meta видит, когда они включены. Оставьте их выключенными, если хотите сохранить это в тайне.
 # context: button that closes the notice under the settings header for good
 Got it	Понятно
+Show About your account	Показать «О вашем аккаунте»
+Puts the card about what Meta can see back at the top of this page.	Возвращает наверх этой страницы карточку о том, что видит Meta.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta может это видеть.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
@@ -3863,5 +3878,27 @@ Saving the %1$d photos Facebook sent with the post.	Сохраняем фото,
 Saving %1$d photos...	Сохранение фото: %1$d...
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	Сохранено фото: %1$d.
+Photos saved: %1$d of %2$d.	Сохранено фото: %1$d из %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Изображение: %1$s, %2$s, затем %3$s
+Story priorities	Приоритет историй
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Выберите людей или Страницы в ленте историй. При следующей загрузке первыми появятся истории с меньшими номерами.
+Open Home to load some stories, then come back here.	Откройте главную страницу, чтобы загрузить истории, и вернитесь сюда.
+No priority	Без приоритета
+If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Если вам прислали готовый APK, перед входом в аккаунт примените патчи к Facebook самостоятельно через Morphe Manager.
+Fewest views	Минимум просмотров
+Fewest comments	Минимум комментариев
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Скрывать на вкладке Reels ролики, у которых число меньше указанного. Введите число от 1 до %1$s или оставьте поле пустым, чтобы отключить фильтр. Если число неизвестно, ролик останется виден.
+Minimum view count of %1$s.	Не менее %1$s просмотров.
+Minimum comment count of %1$s.	Не менее %1$s комментариев.
+Reel buttons in a row	Кнопки Reels в ряд
+Reel buttons in the accent color	Акцентный цвет кнопок Reels
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Переносит кнопки сбоку в ряд над подписью. Если места мало, они остаются сбоку.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Окрашивает кнопки и счётчики Reels в акцентный цвет при любом расположении.
+Review sent requests	Проверить отправленные заявки
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	В разделе «Отправленные заявки» выберите, какие заявки в друзья отменить. Facebook получает одну отмену каждые 3 секунды, но не более 50 в день.
+Cancel selected	Отменить выбранные
+Daily cancellation limit reached.	Достигнут дневной лимит отмен.
+The list changed. Review sent requests again.	Список изменился. Ещё раз проверьте отправленные заявки.
+Keep story order	Сохранять порядок историй
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Новые истории добавляются в конец, пока вы не потянете вниз для обновления главной страницы или не перезапустите Facebook. Заданные приоритеты историй сохраняются.

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Astra: UI"
+  short_description: "Build UI that matches a concept and check it in a real browser"

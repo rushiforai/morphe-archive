@@ -1,0 +1,11 @@
+--- a/e/e/a/PlayerControlsDock$Dock.smali
++++ b/e/e/a/PlayerControlsDock$Dock.smali
+@@ -732,7 +732,7 @@
+ 
+     const/high16 v0, -0x1000000
+ 
+-    invoke-virtual {p1, v0}, Landroid/view/View;->setBackgroundColor(I)V
++    invoke-static {p1, v0}, Le/e/a/NormalVideoInsets;->nativeColor253(Landroid/view/View;I)V
+ 
+     const/4 p1, 0x1
+ 

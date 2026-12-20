@@ -116,7 +116,7 @@ private const val PACKAGE_NAME_OFFSET = 12
 private const val ROOT_PROBE = "geminipatch-manifest.probe"
 
 /** The input APK, which Patcher does not expose to raw patches. */
-private fun ResourcePatchContext.inputApk(): File {
+internal fun ResourcePatchContext.inputApk(): File {
     fun hasManifest(file: File) = file.isFile && runCatching {
         ZipFile(file).use { it.getEntry("AndroidManifest.xml") != null }
     }.getOrDefault(false)

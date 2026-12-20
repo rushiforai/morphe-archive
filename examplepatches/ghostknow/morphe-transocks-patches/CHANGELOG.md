@@ -1,3 +1,27 @@
+## [1.10.0](https://github.com/ghostknow/morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-19)
+
+### ✨ New Features
+
+* **ultrasurf:** add paid-version patch for Ultrasurf VPN (us.ultrasurf.mobile.ultrasurf) ([94e682f](https://github.com/ghostknow/morphe-patches/commit/94e682fc1d6fb324b2c88c88be2bb70fd5854a27))
+
+## [1.9.0](https://github.com/ghostknow/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-19)
+
+### ✨ New Features
+
+* **vpncat:** add license-bypass, unlock-pro-servers and disable-ads patches for VPN Cat Master (com.vpncat.master.safesecure) ([49a1e3f](https://github.com/ghostknow/morphe-patches/commit/49a1e3fe1073770ae7a4cb463e34de350b1e4d31))
+
+## [1.8.0](https://github.com/ghostknow/morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-19)
+
+### ✨ New Features
+
+* **rummikub:** add remove-ads and boost-reward patches for Rummikub (com.rummikubfree) ([d4f8892](https://github.com/ghostknow/morphe-patches/commit/d4f88920f67ecf45aef9cbbea92b05e7dbed7708))
+
+## [1.7.0](https://github.com/ghostknow/morphe-patches/compare/v1.6.0...v1.7.0) (2026-12-19)
+
+### ✨ New Features
+
+* **flyfish:** add always-high-speed-member and skip-ads patches for Fly Fish (com.vm.shadowsocks.sockhome) ([f7b80a2](https://github.com/ghostknow/morphe-patches/commit/f7b80a28d1f797d169dfaa2e8959a4312ffb9c59))
+
 ## [1.6.0](https://github.com/ghostknow/morphe-patches/compare/v1.5.0...v1.6.0) (2026-12-17)
 
 ### ✨ New Features

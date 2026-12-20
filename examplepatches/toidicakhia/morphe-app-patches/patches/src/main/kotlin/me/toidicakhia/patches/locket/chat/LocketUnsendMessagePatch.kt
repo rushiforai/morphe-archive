@@ -22,13 +22,19 @@ package me.toidicakhia.patches.locket.chat
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketMessageActionInitFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.locket.locketConfigConstantsPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -49,18 +55,44 @@ val locketUnsendMessagePatch = bytecodePatch(
     execute {
         // 🐉 unsend-message-patch-c68b2b
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markUnsendMessagePatchApplied()V")
         }
 
         LocketMessageActionInitFingerprint.matchSingle().method.apply {
-            addInstructions(
-                0,
-                """
-                    invoke-static {p1, p5}, $SETTINGS->applyUnsendGate(Ljava/lang/String;Z)Z
-                    move-result p5
-                """.trimIndent()
-            )
+            val locals = requireLocalRegisters(this, 0, "message action constructor")
+            val impl = implementation
+                ?: throw PatchException("Message action constructor has no mutable implementation.")
+            if (locals >= 2) {
+                addInstructions(
+                    0,
+                    """
+                        move-object/from16 v0, p1
+                        move/from16 v1, p5
+                        invoke-static/range {v0 .. v1}, $SETTINGS->applyUnsendGate(Ljava/lang/String;Z)Z
+                        move-result v1
+                        move/16 p5, v1
+                    """.trimIndent()
+                )
+            } else {
+                // locals in 0..1 => p1 is v1..v2, p5 is v5..v6 (both < 16).
+                val p1Reg = locals + 1
+                val p5Reg = locals + 5
+                impl.addInstruction(
+                    0,
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_STATIC,
+                        2,
+                        p1Reg, p5Reg, 0, 0, 0,
+                        ImmutableMethodReference(
+                            SETTINGS,
+                            "applyUnsendGate",
+                            listOf("Ljava/lang/String;", "Z"),
+                            "Z"
+                        )
+                    )
+                )
+                impl.addInstruction(1, BuilderInstruction11x(Opcode.MOVE_RESULT, p5Reg))
+            }
         }
     }
 }

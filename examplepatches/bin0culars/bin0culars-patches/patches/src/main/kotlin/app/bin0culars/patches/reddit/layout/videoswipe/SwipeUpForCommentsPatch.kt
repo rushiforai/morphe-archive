@@ -1,5 +1,6 @@
 package app.bin0culars.patches.reddit.layout.videoswipe
 
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.MEDIA_VIEWER
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.MEDIA
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -41,6 +42,7 @@ val swipeUpForCommentsPatch =
                     "In the full-screen video player, swiping up opens the comments instead of the next video. Swipe left or right to move to the next video. Restart Reddit after changing this.",
                     aiHint = "Restore opening replies with an upward drag and move between clips sideways",
                     default = false,
+                    group = MEDIA_VIEWER,
                 ),
             )
 

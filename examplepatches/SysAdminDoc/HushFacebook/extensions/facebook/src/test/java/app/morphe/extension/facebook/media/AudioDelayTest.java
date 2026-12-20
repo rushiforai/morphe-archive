@@ -6,15 +6,24 @@ package app.morphe.extension.facebook.media;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.widget.EditText;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.annotation.Config;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -48,6 +57,8 @@ public class AudioDelayTest {
     @After
     public void restore() {
         PauseForTests.resume();
+        TapToPlay.activityResumed(null);
+        ResumePlaybackForTests.forget();
         Settings.AUDIO_DELAY.resetToDefault();
         Settings.AUDIO_DELAY_MS.resetToDefault();
         HookStatus.clear();
@@ -102,6 +113,93 @@ public class AudioDelayTest {
         assertEquals(PLAYED - 40_000L, AudioDelay.shift(PLAYED));
         Settings.AUDIO_DELAY.save(false);
         assertEquals(PLAYED, AudioDelay.shift(PLAYED));
+    }
+
+    private static AlertDialog edit(String id, String value) {
+        AudioDelay row = AudioDelay.forReel(id);
+        assertNotNull("the playing reel has no sound delay row", row);
+        row.run();
+        ShadowLooper.idleMainLooper();
+        AlertDialog editor = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(editor);
+        assertTrue(editor.isShowing());
+        EditText field = editor.findViewById(android.R.id.edit);
+        assertNotNull(field);
+        field.setText(value);
+        return editor;
+    }
+
+    private static void accept(AlertDialog editor) {
+        editor.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+    }
+
+    @Test
+    public void aReelsDelaySurvivesAPauseButNotTheNextVideoOrALateTap() {
+        delay("120");
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        TapToPlay.activityResumed(screen);
+        ResumePlaybackForTests.install();
+        ResumePlaybackForTests.Params params = new ResumePlaybackForTests.Params("r1", 20_000);
+        params.reel = true;
+        ResumePlaybackForTests.Player player = new ResumePlaybackForTests.Player(params);
+        assertNull(AudioDelay.forReel("r1"));
+        ResumePlayback.started(player, ResumePlaybackForTests.Trigger.BY_USER);
+        assertNull("another reel's sheet", AudioDelay.forReel("r2"));
+
+        accept(edit("r1", "-80"));
+        assertEquals(PLAYED - 80_000L, AudioDelay.shift(params.id, PLAYED));
+        assertEquals("120", Settings.AUDIO_DELAY_MS.get());
+        ResumePlayback.started(player, ResumePlaybackForTests.Trigger.BY_USER);
+        assertEquals(PLAYED - 80_000L, AudioDelay.shift(params.id, PLAYED));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertNull(AudioDelay.forReel("r1"));
+        assertEquals(PLAYED, AudioDelay.shift(params.id, PLAYED));
+        PauseForTests.resume();
+        accept(edit("r1", "0"));
+        assertEquals("zero also overrides the saved delay", PLAYED, AudioDelay.shift(params.id, PLAYED));
+
+        AlertDialog stale = edit("r1", "800");
+        params.id = "r2";
+        ResumePlayback.started(player, ResumePlaybackForTests.Trigger.BY_AUTOPLAY);
+        accept(stale);
+        assertEquals(PLAYED + 120_000L, AudioDelay.shift(params.id, PLAYED));
+        params.id = "r1";
+        ResumePlayback.started(player, ResumePlaybackForTests.Trigger.BY_USER);
+        assertEquals("no old override when returning", PLAYED + 120_000L, AudioDelay.shift(params.id, PLAYED));
+        accept(edit("r1", "9999"));
+        assertEquals(PLAYED + 1_000_000L, AudioDelay.shift(params.id, PLAYED));
+        edit("r1", "25").getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals(PLAYED + 120_000L, AudioDelay.shift(params.id, PLAYED));
+        assertEquals("120", Settings.AUDIO_DELAY_MS.get());
+        Settings.AUDIO_DELAY.save(false);
+        assertNull(AudioDelay.forReel("r1"));
+    }
+
+    @Test
+    public void aSecondPlayersDelayNeverMovesTheFirstPlayersClockOrItsFinalRead() {
+        delay("120");
+        TapToPlay.activityResumed(Robolectric.buildActivity(Activity.class).setup().get());
+        ResumePlaybackForTests.install();
+        ResumePlaybackForTests.Player first = new ResumePlaybackForTests.Player(
+                new ResumePlaybackForTests.Params("first", 20_000));
+        ResumePlaybackForTests.Player second = new ResumePlaybackForTests.Player(
+                new ResumePlaybackForTests.Params("second", 20_000));
+        ResumePlayback.started(first, ResumePlaybackForTests.Trigger.BY_USER);
+        ResumePlayback.started(second, ResumePlaybackForTests.Trigger.BY_AUTOPLAY);
+        accept(edit("second", "-80"));
+        assertEquals(PLAYED - 80_000L, AudioDelay.shift(second.params.id, PLAYED));
+        assertEquals("overlap", PLAYED + 120_000L, AudioDelay.shift(first.params.id, PLAYED));
+        assertEquals("no attached request", PLAYED + 120_000L, AudioDelay.shift(null, PLAYED));
+        assertEquals("unidentified renderer", PLAYED + 120_000L, AudioDelay.shift(PLAYED));
+        ResumePlayback.stopped(first, ResumePlaybackForTests.Trigger.BY_USER);
+        assertEquals("onStopped", PLAYED + 120_000L, AudioDelay.shift(first.params.id, PLAYED));
+        assertEquals(PLAYED - 80_000L, AudioDelay.shift(second.params.id, PLAYED));
+        assertEquals(Long.MIN_VALUE, AudioDelay.shift(second.params.id, Long.MIN_VALUE));
+        Settings.AUDIO_DELAY_MS.save("15");
+        assertEquals(PLAYED + 15_000L, AudioDelay.shift(first.params.id, PLAYED));
+        assertEquals(PLAYED - 80_000L, AudioDelay.shift(second.params.id, PLAYED));
     }
 
     @Test

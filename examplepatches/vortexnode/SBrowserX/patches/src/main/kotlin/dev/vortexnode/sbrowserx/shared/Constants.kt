@@ -9,7 +9,7 @@ internal object Constants {
     const val SBROWSER_PACKAGE_NAME = "com.sec.android.app.sbrowser"
     const val SBROWSER_DEFAULT_PATCHED_PACKAGE_NAME = "sbrowserx.com.sec.android.app.sbrowser"
     const val SBROWSER_DEFAULT_APP_NAME = "SBrowserX"
-    const val SBROWSER_TARGET_VERSION = "31.0.2.41"
+    const val SBROWSER_TARGET_VERSION = "31.0.2.62"
     const val SBROWSER_OFFICIAL_SIGNATURE =
         "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42"
 

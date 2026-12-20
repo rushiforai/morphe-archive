@@ -6,11 +6,14 @@
 
 ```sh
 node scripts/watch-apk-updates.mjs
+# 接続済みの端末で通常領域の公式版を確認
+node scripts/watch-apk-updates.mjs --device SERIAL
 bash scripts/prepare-apk-update.sh /path/to/recorded-old.apk /path/to/new.apk
 # 版別定義の追加とJSON生成後
 bash scripts/prepare-apk-update.sh /path/to/recorded-old.apk /path/to/new.apk --verify
 ```
 
+- `--device` は通常領域の公式パッケージ2件だけを照合する。配布サイトの掲載前や版名変更の検出用。端末情報はファイルに残さない。Gemini は versionCode で順序を判定し、Google は sa と ve を別々に比較する。
 - 更新確認は Node.js 22 以降で動作する。配布一覧を版別JSONと比較し、未報告の候補だけを `NEW` として出す。状態は `local/apk-updates/watch.json` に保存し、確認できた一覧の最新値は `latestListed` に残す。
 - APKMirrorはMacとWindowsのスクリプト実行でHTTP 403を返したため、定期取得には [GoogleのAPKPure公開一覧](https://apkpure.net/google-app/com.google.android.googlequicksearchbox/versions) と [Geminiの公開一覧](https://apkpure.net/google-gemini/com.google.android.apps.bard/versions) を使う。配布サイト間で掲載時期とバリアントが異なる。候補は元APKの署名、ABI、最小Android、split要否で確定する。
 - 新版の有無を調べる際は、`NO_CHANGE` でも [Google の掲載一覧](https://www.apkmirror.com/uploads/?appcategory=google-search) と [Gemini の掲載一覧](https://www.apkmirror.com/apk/google-inc/google-gemini/) を照合する。これは APKPure に未報告の候補がないという意味で、他サイトや通知済みの未対応版は含まない。Google は ve と sa それぞれの arm64 版を比較する。

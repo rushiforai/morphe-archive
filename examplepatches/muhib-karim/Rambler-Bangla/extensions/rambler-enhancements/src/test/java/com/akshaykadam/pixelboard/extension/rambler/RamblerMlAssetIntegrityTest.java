@@ -1,103 +1,54 @@
 package com.akshaykadam.pixelboard.extension.rambler;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.*;
 
 import org.junit.Test;
 
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.zip.GZIPInputStream;
 
-/**
- * Deterministic SHA-256 integrity verification for every shipped {@code rambler_ml/*.bin.gz}
- * asset, its pinned Java {@code *Data} constant, and Direct-Boot {@code mmap} cache binding.
- */
 public final class RamblerMlAssetIntegrityTest {
-
-    private static final String MANIFEST_REL_PATH = "tests/fixtures/rambler_ml_manifest.json";
-    private static final String ASSET_DIR_REL_PATH =
-            "extensions/rambler-enhancements/src/main/resources/rambler_ml";
-    private static final String JAVA_PKG =
-            "com.akshaykadam.pixelboard.extension.rambler.";
+    private static final String MANIFEST_REL = "tests/fixtures/rambler_ml_manifest.json";
+    private static final String ASSET_DIR_REL = "extensions/rambler-enhancements/src/main/resources/rambler_ml";
+    private static final String JAVA_PKG = "com.akshaykadam.pixelboard.extension.rambler.";
 
     @SuppressWarnings("unchecked")
     @Test
     public void everyShippedMlAssetMatchesPinnedSha256ManifestAndJavaConstants() throws Exception {
-        File repoRoot = findRepoRoot();
-        assertNotNull("Could not locate repo root containing " + MANIFEST_REL_PATH, repoRoot);
-        File manifestFile = new File(repoRoot, MANIFEST_REL_PATH);
-        assertTrue("Missing ML manifest: " + manifestFile, manifestFile.isFile());
-
+        File repoRoot = findRepoRoot(); assertNotNull(repoRoot);
+        File manifestFile = new File(repoRoot, MANIFEST_REL); assertTrue(manifestFile.isFile());
         String rawJson = new String(Files.readAllBytes(manifestFile.toPath()), StandardCharsets.UTF_8);
         Map<String, Object> root = (Map<String, Object>) new MiniJsonParser(rawJson).parseValue();
         List<Object> assets = (List<Object>) root.get("assets");
-        assertEquals("Expected 9 rambler_ml assets in manifest", 9, assets.size());
+        assertEquals(9, assets.size());
 
-        Set<String> manifestedNames = new LinkedHashSet<>();
+        Set<String> manifested = new LinkedHashSet<>();
         for (Object item : assets) {
-            Map<String, Object> entry = (Map<String, Object>) item;
-            String assetName = (String) entry.get("asset_name");
-            String javaClass = (String) entry.get("java_class");
-            String javaAssetField = (String) entry.get("java_asset_field");
-            String javaShaField = (String) entry.get("java_sha256_field");
-            long expectedGzBytes = ((Number) entry.get("gz_bytes")).longValue();
-            String expectedGzSha = (String) entry.get("gz_sha256");
-            long expectedRawBytes = ((Number) entry.get("raw_bytes")).longValue();
-            String expectedRawSha = (String) entry.get("raw_sha256");
+            Map<String, Object> e = (Map<String, Object>) item;
+            String name = (String) e.get("asset_name"), clsName = (String) e.get("java_class"),
+                    af = (String) e.get("java_asset_field"), sf = (String) e.get("java_sha256_field"),
+                    gzSha = (String) e.get("gz_sha256"), rawSha = (String) e.get("raw_sha256");
+            long gzBytes = ((Number) e.get("gz_bytes")).longValue(), rawBytes = ((Number) e.get("raw_bytes")).longValue();
+            manifested.add(name);
 
-            manifestedNames.add(assetName);
-
-            // 1. Verify Java *Data class declares matching asset name & SHA-256 constant
-            Class<?> cls = Class.forName(JAVA_PKG + javaClass);
-            Field nameField = cls.getDeclaredField(javaAssetField);
-            nameField.setAccessible(true);
-            assertEquals(javaClass + "." + javaAssetField, assetName, nameField.get(null));
-
-            Field shaField = cls.getDeclaredField(javaShaField);
-            shaField.setAccessible(true);
-            assertEquals(javaClass + "." + javaShaField, expectedGzSha, shaField.get(null));
-
-            // 2. Verify compressed asset stream bytes & SHA-256
-            long actualGzBytes = countStreamBytes(GboardRamblerPayloadCodec.openAssetStream(assetName));
-            assertEquals("gz_bytes mismatch for " + assetName, expectedGzBytes, actualGzBytes);
-            String actualGzSha = GboardRamblerPayloadCodec.sha256AssetHex(assetName);
-            assertEquals("gz_sha256 mismatch for " + assetName, expectedGzSha, actualGzSha);
-
-            // 3. Verify decompressed payload bytes & SHA-256
-            long actualRawBytes;
-            try (GZIPInputStream gis = GboardRamblerPayloadCodec.openGzipAsset(assetName, 16384)) {
-                actualRawBytes = countStreamBytes(gis);
-            }
-            assertEquals("raw_bytes mismatch for " + assetName, expectedRawBytes, actualRawBytes);
-            String actualRawSha = GboardRamblerPayloadCodec.sha256GunzipAssetHex(assetName);
-            assertEquals("raw_sha256 mismatch for " + assetName, expectedRawSha, actualRawSha);
+            Class<?> cls = Class.forName(JAVA_PKG + clsName);
+            Field f1 = cls.getDeclaredField(af); f1.setAccessible(true); assertEquals(name, f1.get(null));
+            Field f2 = cls.getDeclaredField(sf); f2.setAccessible(true); assertEquals(gzSha, f2.get(null));
+            assertEquals(gzBytes, countStreamBytes(GboardRamblerPayloadCodec.openAssetStream(name)));
+            assertEquals(gzSha, GboardRamblerPayloadCodec.sha256AssetHex(name));
+            try (GZIPInputStream gis = GboardRamblerPayloadCodec.openGzipAsset(name, 16384)) { assertEquals(rawBytes, countStreamBytes(gis)); }
+            assertEquals(rawSha, GboardRamblerPayloadCodec.sha256GunzipAssetHex(name));
         }
 
-        // 4. Verify no unmanifested .bin.gz files exist in rambler_ml/
-        File assetDir = new File(repoRoot, ASSET_DIR_REL_PATH);
-        assertTrue("Missing asset directory: " + assetDir, assetDir.isDirectory());
-        File[] diskFiles = assetDir.listFiles();
-        assertNotNull(diskFiles);
+        File assetDir = new File(repoRoot, ASSET_DIR_REL); assertTrue(assetDir.isDirectory());
+        File[] disk = assetDir.listFiles(); assertNotNull(disk);
         Set<String> onDisk = new LinkedHashSet<>();
-        for (File f : diskFiles) {
-            if (f.isFile()) {
-                onDisk.add(f.getName());
-            }
-        }
-        assertEquals("Disk files in rambler_ml/ must match manifest 1:1", manifestedNames, onDisk);
+        for (File f : disk) if (f.isFile()) onDisk.add(f.getName());
+        assertEquals(manifested, onDisk);
     }
 
     @Test
@@ -105,165 +56,80 @@ public final class RamblerMlAssetIntegrityTest {
         File tmpDir = Files.createTempDirectory("rambler_asset_integrity_cache").toFile();
         try {
             GboardRamblerPayloadCodec.testCacheDirOverride = tmpDir;
-            int lexCount = GboardRamblerBanglaLexicon.loadBlockingForTesting();
-            int lmCount = GboardRamblerBanglaLM.loadBlockingForTesting();
-            assertEquals(GboardRamblerBanglaLexiconData.VALID_COUNT, lexCount);
-            assertEquals(GboardRamblerBanglaLMData.VOCAB_COUNT, lmCount);
+            assertEquals(GboardRamblerBanglaLexiconData.VALID_COUNT, GboardRamblerBanglaLexicon.loadBlockingForTesting());
+            assertEquals(GboardRamblerBanglaLMData.VOCAB_COUNT, GboardRamblerBanglaLM.loadBlockingForTesting());
 
-            File cacheDir = GboardRamblerPayloadCodec.resolveUnlockedCacheDir();
-            assertNotNull(cacheDir);
-            final int magic = 0x52425348;
-            assertTrue(GboardRamblerPayloadCodec.writeBinaryCacheAtomic(
-                    cacheDir, "schema_pin.bin", magic, 1,
-                    GboardRamblerBanglaLMData.ASSET_SHA256.hashCode(),
-                    (ch, buf) -> GboardRamblerPayloadCodec.writeAlignedByteArray(ch, buf, new byte[] {7, 8})));
-
+            File cacheDir = GboardRamblerPayloadCodec.resolveUnlockedCacheDir(); assertNotNull(cacheDir);
+            int magic = 0x52425348, hash = GboardRamblerBanglaLMData.ASSET_SHA256.hashCode();
+            assertTrue(GboardRamblerPayloadCodec.writeBinaryCacheAtomic(cacheDir, "schema_pin.bin", magic, 1, hash,
+                    (ch, buf) -> GboardRamblerPayloadCodec.writeAlignedByteArray(ch, buf, new byte[]{7, 8})));
             File pinned = new File(cacheDir, "schema_pin.bin");
-            assertNotNull(GboardRamblerPayloadCodec.mapCacheFileReadOnly(
-                    pinned, magic, 1, GboardRamblerBanglaLMData.ASSET_SHA256.hashCode()));
-            try {
-                GboardRamblerPayloadCodec.mapCacheFileReadOnly(
-                        pinned, magic, 1, GboardRamblerBanglaLMData.ASSET_SHA256.hashCode() ^ 0x1);
-                org.junit.Assert.fail("Expected IOException when SHA-256 schema hash changes");
-            } catch (IOException expected) {
-                // Expected fail-closed behavior
-            }
-        } finally {
-            GboardRamblerPayloadCodec.testCacheDirOverride = null;
-            deleteTree(tmpDir);
-        }
+            assertNotNull(GboardRamblerPayloadCodec.mapCacheFileReadOnly(pinned, magic, 1, hash));
+            try { GboardRamblerPayloadCodec.mapCacheFileReadOnly(pinned, magic, 1, hash ^ 1); fail(); } catch (IOException expected) {}
+        } finally { GboardRamblerPayloadCodec.testCacheDirOverride = null; deleteTree(tmpDir); }
     }
 
     private static long countStreamBytes(InputStream in) throws IOException {
-        long total = 0L;
-        byte[] buf = new byte[16384];
-        try (InputStream s = in) {
-            int n;
-            while ((n = s.read(buf)) >= 0) {
-                total += n;
-            }
-        }
-        return total;
+        long tot = 0L; byte[] buf = new byte[16384];
+        try (InputStream s = in) { for (int n; (n = s.read(buf)) >= 0; ) tot += n; }
+        return tot;
     }
-
-    private static void deleteTree(File target) {
-        if (target == null || !target.exists()) return;
-        File[] children = target.listFiles();
-        if (children != null) {
-            for (File c : children) deleteTree(c);
-        }
-        target.delete();
+    private static void deleteTree(File t) {
+        if (t == null || !t.exists()) return;
+        File[] ch = t.listFiles(); if (ch != null) for (File c : ch) deleteTree(c);
+        t.delete();
     }
-
     private static File findRepoRoot() {
-        File dir = new File(".").getAbsoluteFile();
-        for (int i = 0; i < 8 && dir != null; i++) {
-            if (new File(dir, MANIFEST_REL_PATH).isFile()) {
-                return dir;
-            }
-            dir = dir.getParentFile();
-        }
+        for (File d = new File(".").getAbsoluteFile(); d != null; d = d.getParentFile())
+            if (new File(d, MANIFEST_REL).isFile()) return d;
         return null;
     }
 
     private static final class MiniJsonParser {
-        private final String s;
-        private int pos;
-
-        MiniJsonParser(String s) {
-            this.s = s;
-        }
-
+        private final String s; private int pos;
+        MiniJsonParser(String s) { this.s = s; }
         Object parseValue() {
-            skipWs();
-            if (pos >= s.length()) throw new IllegalArgumentException("Unexpected end of JSON");
+            ws(); if (pos >= s.length()) throw new IllegalArgumentException();
             char c = s.charAt(pos);
-            if (c == '{') return parseObject();
-            if (c == '[') return parseArray();
-            if (c == '"') return parseString();
-            if (c == 't') { pos += 4; return Boolean.TRUE; }
-            if (c == 'f') { pos += 5; return Boolean.FALSE; }
-            if (c == 'n') { pos += 4; return null; }
-            int start = pos;
-            while (pos < s.length()) {
-                char ch = s.charAt(pos);
-                if ((ch >= '0' && ch <= '9') || ch == '-' || ch == '+' || ch == '.' || ch == 'e' || ch == 'E') {
-                    pos++;
-                } else {
-                    break;
-                }
-            }
-            String num = s.substring(start, pos);
-            return (num.indexOf('.') >= 0 || num.indexOf('e') >= 0 || num.indexOf('E') >= 0)
-                    ? Double.valueOf(num) : Long.valueOf(num);
+            if (c == '{') return parseObj(); if (c == '[') return parseArr(); if (c == '"') return parseStr();
+            if (c == 't') { pos += 4; return Boolean.TRUE; } if (c == 'f') { pos += 5; return Boolean.FALSE; } if (c == 'n') { pos += 4; return null; }
+            int st = pos;
+            while (pos < s.length() && ("0123456789-+.eE".indexOf(s.charAt(pos)) >= 0)) pos++;
+            String num = s.substring(st, pos);
+            return (num.indexOf('.') >= 0 || num.indexOf('e') >= 0 || num.indexOf('E') >= 0) ? Double.valueOf(num) : Long.valueOf(num);
         }
-
-        private Map<String, Object> parseObject() {
-            pos++;
-            Map<String, Object> map = new LinkedHashMap<>();
-            skipWs();
-            if (pos < s.length() && s.charAt(pos) == '}') {
-                pos++;
-                return map;
-            }
+        private Map<String, Object> parseObj() {
+            pos++; Map<String, Object> m = new LinkedHashMap<>(); ws();
+            if (pos < s.length() && s.charAt(pos) == '}') { pos++; return m; }
             while (true) {
-                skipWs();
-                String key = parseString();
-                skipWs();
-                if (s.charAt(pos) != ':') throw new IllegalArgumentException("Expected ':'");
-                pos++;
-                map.put(key, parseValue());
-                skipWs();
-                char c = s.charAt(pos++);
-                if (c == '}') return map;
-                if (c != ',') throw new IllegalArgumentException("Expected ',' or '}'");
+                ws(); String k = parseStr(); ws(); if (s.charAt(pos++) != ':') throw new IllegalArgumentException();
+                m.put(k, parseValue()); ws(); char c = s.charAt(pos++);
+                if (c == '}') return m; if (c != ',') throw new IllegalArgumentException();
             }
         }
-
-        private List<Object> parseArray() {
-            pos++;
-            List<Object> list = new ArrayList<>();
-            skipWs();
-            if (pos < s.length() && s.charAt(pos) == ']') {
-                pos++;
-                return list;
-            }
+        private List<Object> parseArr() {
+            pos++; List<Object> l = new ArrayList<>(); ws();
+            if (pos < s.length() && s.charAt(pos) == ']') { pos++; return l; }
             while (true) {
-                list.add(parseValue());
-                skipWs();
-                char c = s.charAt(pos++);
-                if (c == ']') return list;
-                if (c != ',') throw new IllegalArgumentException("Expected ',' or ']'");
+                l.add(parseValue()); ws(); char c = s.charAt(pos++);
+                if (c == ']') return l; if (c != ',') throw new IllegalArgumentException();
             }
         }
-
-        private String parseString() {
-            if (s.charAt(pos++) != '"') throw new IllegalArgumentException("Expected '\"'");
+        private String parseStr() {
+            if (s.charAt(pos++) != '"') throw new IllegalArgumentException();
             StringBuilder sb = new StringBuilder();
             while (pos < s.length()) {
-                char c = s.charAt(pos++);
-                if (c == '"') return sb.toString();
+                char c = s.charAt(pos++); if (c == '"') return sb.toString();
                 if (c == '\\') {
-                    char esc = s.charAt(pos++);
-                    if (esc == '"' || esc == '\\' || esc == '/') sb.append(esc);
-                    else if (esc == 'n') sb.append('\n');
-                    else if (esc == 'r') sb.append('\r');
-                    else if (esc == 't') sb.append('\t');
-                    else if (esc == 'b') sb.append('\b');
-                    else if (esc == 'f') sb.append('\f');
-                    else if (esc == 'u') {
-                        sb.append((char) Integer.parseInt(s.substring(pos, pos + 4), 16));
-                        pos += 4;
-                    }
-                } else {
-                    sb.append(c);
-                }
+                    char e = s.charAt(pos++);
+                    if (e == '"' || e == '\\' || e == '/') sb.append(e);
+                    else if (e == 'n') sb.append('\n'); else if (e == 'r') sb.append('\r'); else if (e == 't') sb.append('\t');
+                    else if (e == 'b') sb.append('\b'); else if (e == 'f') sb.append('\f');
+                    else if (e == 'u') { sb.append((char) Integer.parseInt(s.substring(pos, pos + 4), 16)); pos += 4; }
+                } else sb.append(c);
             }
-            throw new IllegalArgumentException("Unterminated string");
+            throw new IllegalArgumentException();
         }
-
-        private void skipWs() {
-            while (pos < s.length() && Character.isWhitespace(s.charAt(pos))) pos++;
-        }
+        private void ws() { while (pos < s.length() && Character.isWhitespace(s.charAt(pos))) pos++; }
     }
 }

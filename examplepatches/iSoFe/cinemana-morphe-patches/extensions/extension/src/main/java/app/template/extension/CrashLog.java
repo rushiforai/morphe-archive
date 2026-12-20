@@ -29,13 +29,16 @@ public final class CrashLog {
     private static final AtomicBoolean EXPORTING = new AtomicBoolean();
     private static Handler own;
     private static final String PENDING = "morphe-pending-crash.txt";
+    private static final java.util.regex.Pattern AUTH96 = java.util.regex.Pattern.compile("(?i)authorization\\s*[:=]\\s*(?:bearer\\s+)?[^\\s,;]+");
+    private static final java.util.regex.Pattern URL96 = java.util.regex.Pattern.compile("(?i)https?://[^\\s]+");
+    private static final java.util.regex.Pattern SECRET96 = java.util.regex.Pattern.compile("(?i)(authorization|bearer|api[_-]?key|access[_-]?token|token|password|cookie)\\s*[:= ]\\s*[^\\s,;]+");
     private CrashLog() {}
 
     static String redact(String text) {
         if (text == null) return "";
-        return text.replaceAll("(?i)authorization\\s*[:=]\\s*(?:bearer\\s+)?[^\\s,;]+", "authorization=[redacted]")
-                .replaceAll("(?i)https?://[^\\s]+", "[url]")
-                .replaceAll("(?i)(authorization|bearer|api[_-]?key|access[_-]?token|token|password|cookie)\\s*[:= ]\\s*[^\\s,;]+", "$1=[redacted]");
+        String safe = AUTH96.matcher(text).replaceAll("authorization=[redacted]");
+        safe = URL96.matcher(safe).replaceAll("[url]");
+        return SECRET96.matcher(safe).replaceAll("$1=[redacted]");
     }
     public static void note(String line) {
         try {

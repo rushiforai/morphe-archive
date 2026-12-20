@@ -1,98 +1,50 @@
 package dev.jason.gboardpatches.extension.rambler;
-
-import org.junit.After;
-import org.junit.Assert;
-import org.junit.Test;
-
+import org.junit.*;
+import static org.junit.Assert.*;
 public final class GboardRamblerStockPolicyTest {
-    @After
-    public void tearDown() {
-        GboardRamblerOfficialSelectionRuntime.resetForTests();
-    }
-
-    @Test
-    public void formalBooleanAndLongFlagsRetainTheirTypes() {
-        Assert.assertSame(Boolean.TRUE,
-                GboardRamblerStockPolicy.maybeForceStockRouteValue(
-                        GboardRamblerStockPolicy.SHOW_RAMBLER_DICT_SETTINGS_FLAG,
-                        Boolean.FALSE));
-        Assert.assertEquals(Long.valueOf(2L),
-                GboardRamblerStockPolicy.maybeForceStockRouteValue(
-                        GboardRamblerStockPolicy.AD_ACTIVATION_TYPE_FLAG,
-                        Long.valueOf(0L)));
+    @After public void tearDown() { GboardRamblerOfficialSelectionRuntime.resetForTests(); }
+    @Test public void formalBooleanAndLongFlagsRetainTheirTypes() {
+        assertSame(Boolean.TRUE, GboardRamblerStockPolicy.maybeForceStockRouteValue(GboardRamblerStockPolicy.SHOW_RAMBLER_DICT_SETTINGS_FLAG, Boolean.FALSE));
+        assertEquals(Long.valueOf(2L), GboardRamblerStockPolicy.maybeForceStockRouteValue(GboardRamblerStockPolicy.AD_ACTIVATION_TYPE_FLAG, Long.valueOf(0L)));
         Integer wrongType = Integer.valueOf(2);
-        Assert.assertSame(wrongType,
-                GboardRamblerStockPolicy.maybeForceStockRouteValue(
-                        GboardRamblerStockPolicy.AD_ACTIVATION_TYPE_FLAG,
-                        wrongType));
+        assertSame(wrongType, GboardRamblerStockPolicy.maybeForceStockRouteValue(GboardRamblerStockPolicy.AD_ACTIVATION_TYPE_FLAG, wrongType));
     }
-
-    @Test
-    public void deactivationDelayIsRaisedToTheRotationGrace() {
-        String flag = GboardRamblerStockPolicy.AGENTIC_DICTATION_DEACTIVATION_DELAY_MS_FLAG;
-        Assert.assertTrue(GboardRamblerStockPolicy.isTargetFlagName(flag));
-        Assert.assertEquals(Long.valueOf(250L),
-                GboardRamblerStockPolicy.maybeForceStockRouteValue(flag, Long.valueOf(0L)));
-        Assert.assertEquals(Long.valueOf(400L),
-                GboardRamblerStockPolicy.maybeForceStockRouteValue(flag, Long.valueOf(400L)));
+    @Test public void deactivationDelayIsRaisedToTheRotationGrace() {
+        String flag = GboardRamblerStockPolicy.AGENTIC_DICTATION_DEACTIVATION_DELAY_MS_FLAG; assertTrue(GboardRamblerStockPolicy.isTargetFlagName(flag));
+        assertEquals(Long.valueOf(250L), GboardRamblerStockPolicy.maybeForceStockRouteValue(flag, Long.valueOf(0L)));
+        assertEquals(Long.valueOf(400L), GboardRamblerStockPolicy.maybeForceStockRouteValue(flag, Long.valueOf(400L)));
     }
-
-    @Test
-    public void ramblerSelectionIsKeptForTheProcessAndIgnoredInVoiceSettings() {
-        GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(true);
-        GboardRamblerOfficialSelectionRuntime.enterVoiceSettingsScope();
+    @Test public void ramblerSelectionIsKeptForTheProcessAndIgnoredInVoiceSettings() {
+        GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(true); GboardRamblerOfficialSelectionRuntime.enterVoiceSettingsScope();
         try {
-            Assert.assertFalse(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
-        } finally {
-            GboardRamblerOfficialSelectionRuntime.exitVoiceSettingsScope();
-        }
-        Assert.assertTrue(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
+            assertFalse(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
+        } finally { GboardRamblerOfficialSelectionRuntime.exitVoiceSettingsScope(); }
+        assertTrue(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
         GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(false);
-        Assert.assertTrue(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
+        assertTrue(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
     }
-
-    @Test
-    public void unknownSelectionDoesNotPermanentlyLatchFalseBeforeOfficialReadingArrives() {
-        Assert.assertFalse(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
+    @Test public void unknownSelectionDoesNotPermanentlyLatchFalseBeforeOfficialReadingArrives() {
+        assertFalse(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
         GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(true);
-        Assert.assertTrue(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
+        assertTrue(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
         // Once latched from a real reading, subsequent switches stay latched for the process.
         GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(false);
-        Assert.assertTrue(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
+        assertTrue(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
     }
-
-    @Test
-    public void explicitFalseSelectionLatchesForTheProcess() {
+    @Test public void explicitFalseSelectionLatchesForTheProcess() {
         GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(false);
-        Assert.assertFalse(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
+        assertFalse(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
         GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(true);
-        Assert.assertFalse(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
+        assertFalse(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
     }
-
-    @Test
-    public void agenticCapabilityStaysEnabledForImmediateRamblerActivation() {
+    @Test public void agenticCapabilityStaysEnabledForImmediateRamblerActivation() {
         GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(false);
-        Assert.assertSame(Boolean.TRUE,
-                GboardRamblerStockPolicy.maybeForceStockRouteValue(
-                        GboardRamblerStockPolicy.ENABLE_AGENTIC_DICTATION_FLAG,
-                        Boolean.FALSE));
-
+        assertSame(Boolean.TRUE, GboardRamblerStockPolicy.maybeForceStockRouteValue(GboardRamblerStockPolicy.ENABLE_AGENTIC_DICTATION_FLAG, Boolean.FALSE));
         GboardRamblerOfficialSelectionRuntime.enterVoiceSettingsScope();
-        Assert.assertSame(Boolean.TRUE,
-                GboardRamblerStockPolicy.maybeForceStockRouteValue(
-                        GboardRamblerStockPolicy.ENABLE_AGENTIC_DICTATION_FLAG,
-                        Boolean.FALSE));
-        GboardRamblerOfficialSelectionRuntime.exitVoiceSettingsScope();
-
-        GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(true);
-        Assert.assertSame(Boolean.TRUE,
-                GboardRamblerStockPolicy.maybeForceStockRouteValue(
-                        GboardRamblerStockPolicy.ENABLE_AGENTIC_DICTATION_FLAG,
-                        Boolean.FALSE));
+        assertSame(Boolean.TRUE, GboardRamblerStockPolicy.maybeForceStockRouteValue(GboardRamblerStockPolicy.ENABLE_AGENTIC_DICTATION_FLAG, Boolean.FALSE));
+        GboardRamblerOfficialSelectionRuntime.exitVoiceSettingsScope(); GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(true);
+        assertSame(Boolean.TRUE, GboardRamblerStockPolicy.maybeForceStockRouteValue(GboardRamblerStockPolicy.ENABLE_AGENTIC_DICTATION_FLAG, Boolean.FALSE));
         GboardRamblerOfficialSelectionRuntime.enterDefaultSelectionSuppression();
-        Assert.assertSame(Boolean.TRUE,
-                GboardRamblerStockPolicy.maybeForceStockRouteValue(
-                        GboardRamblerStockPolicy.ENABLE_AGENTIC_DICTATION_FLAG,
-                        Boolean.FALSE));
+        assertSame(Boolean.TRUE, GboardRamblerStockPolicy.maybeForceStockRouteValue(GboardRamblerStockPolicy.ENABLE_AGENTIC_DICTATION_FLAG, Boolean.FALSE));
     }
 }

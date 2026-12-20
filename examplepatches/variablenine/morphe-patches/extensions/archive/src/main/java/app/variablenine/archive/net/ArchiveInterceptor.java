@@ -3,6 +3,8 @@ package app.variablenine.archive.net;
 import java.io.IOException;
 
 import app.variablenine.archive.core.Features;
+import app.variablenine.archive.core.Switches;
+import app.variablenine.archive.core.Switches.Switch;
 
 import okhttp3.Interceptor;
 import okhttp3.Request;
@@ -12,7 +14,8 @@ import okhttp3.Response;
  * Sits in front of everything the Reddit app sends and looks for a few requests: the
  * two that load the Posts and the Comments tab of a profile, and the two that load the
  * comments of a post. Each pair belongs to one patch, and is passed through untouched
- * unless that patch was applied ({@link Features}). Everything else passes through
+ * unless that patch was applied ({@link Features}) and what it does there was not
+ * switched off ({@link Switches}). Everything else passes through
  * after a single look at one header. (Once a post from the archive has been put into a
  * list, one more request is looked at as well: see {@link Hydration}.)
  *
@@ -44,13 +47,25 @@ public final class ArchiveInterceptor implements Interceptor {
         if ("SubmittedComments".equals(operation) || "SubmittedPostsFeedSdui".equals(operation)) {
             return Features.profile() ? Profile.load(chain, request, operation) : chain.proceed(request);
         }
+        if ("UserProfileDetails".equals(operation)) {
+            return Features.profile() && Switches.on(Switch.PROFILE_MARK) ? ProfileHead.load(chain, request)
+                    : chain.proceed(request);
+        }
+        if ("SubredditFeedSdui".equals(operation)) {
+            return Features.community() ? Profile.load(chain, request, operation) : chain.proceed(request);
+        }
         if ("PostsByIds".equals(operation)) {
             // Asked about one post alone, it is the page of that post that asks.
-            if (Features.thread() && PostPage.alone(request)) return PostPage.load(chain, request, operation);
+            if (Features.thread() && Switches.any(Switch.POST_TEXT, Switch.EDITS, Switch.NAMES)
+                    && PostPage.alone(request)) {
+                return PostPage.load(chain, request, operation);
+            }
             return Hydration.any() ? Hydration.guard(chain, request) : chain.proceed(request);
         }
         if ("PostComments".equals(operation) || "GetCommentByIdWithChildren".equals(operation)) {
-            return Features.thread() ? PostPage.load(chain, request, operation) : chain.proceed(request);
+            return Features.thread()
+                    && Switches.any(Switch.COMMENTS, Switch.UNLISTED, Switch.EDITS, Switch.NAMES)
+                    ? PostPage.load(chain, request, operation) : chain.proceed(request);
         }
         return chain.proceed(request);
     }

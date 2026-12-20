@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.7.97",
+  "version": "1.7.126",
   "patches": [
     {
       "name": "Auto Refresh Tasks On Login",
@@ -38,6 +38,33 @@
         {
           "packageName": "com.fujifilm.machineCard",
           "name": "台灣富士軟片資訊保養卡",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass Login Check",
+      "description": "跳過員工資料查詢 App 的 Portal 登入檢查",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.xerox.mobility.employee",
+          "name": "員工資料查詢",
           "description": null,
           "apkFileType": null,
           "appIconColor": null,
@@ -373,6 +400,33 @@
         {
           "packageName": "com.fujifilm.machineCard",
           "name": "台灣富士軟片資訊保養卡",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Support Dark Mode",
+      "description": "為員工資料查詢 App 加上深淺色模式支援並保留切換時的查詢結果",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.xerox.mobility.employee",
+          "name": "員工資料查詢",
           "description": null,
           "apkFileType": null,
           "appIconColor": null,

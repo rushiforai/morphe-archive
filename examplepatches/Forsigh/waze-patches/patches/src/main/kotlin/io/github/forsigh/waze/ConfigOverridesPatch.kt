@@ -91,20 +91,32 @@ val configOverridesPatch = bytecodePatch(
         val longs = Overrides.longs.onlyDeclared("Lcom/waze/config/c;")
         val strings = Overrides.strings.onlyDeclared("Lcom/waze/config/d;")
 
+        fun typedGetter(type: String, name: String, ret: String): MutableMethod =
+            mutableClassDefBy(type).methods.firstOrNull {
+                it.name == name && it.parameterTypes.isEmpty() && it.returnType == ret
+            } ?: throw PatchException("configOverridesPatch: $type.$name()$ret not found")
+
+        val booleanGetter = runCatching { typedGetter("Lcom/waze/config/b;", "b", "Ljava/lang/Boolean;") }
+            .getOrNull() ?: BooleanConfigGetterFingerprint.method
+        val longGetter = runCatching { typedGetter("Lcom/waze/config/c;", "b", "Ljava/lang/Long;") }
+            .getOrNull() ?: LongConfigGetterFingerprint.method
+        val stringGetter = runCatching { typedGetter("Lcom/waze/config/d;", "b", "Ljava/lang/String;") }
+            .getOrNull() ?: StringConfigGetterFingerprint.method
+
         if (booleans.isNotEmpty()) {
-            BooleanConfigGetterFingerprint.method.addInstructions(
+            booleanGetter.addInstructions(
                 0,
                 forceBoolean("ovb", booleans),
             )
         }
         if (longs.isNotEmpty() || Overrides.longDelegates.isNotEmpty()) {
-            LongConfigGetterFingerprint.method.addInstructions(
+            longGetter.addInstructions(
                 0,
                 forceLong("ovl", longs, Overrides.longDelegates),
             )
         }
         if (strings.isNotEmpty()) {
-            StringConfigGetterFingerprint.method.addInstructions(
+            stringGetter.addInstructions(
                 0,
                 forceString("ovs", strings),
             )

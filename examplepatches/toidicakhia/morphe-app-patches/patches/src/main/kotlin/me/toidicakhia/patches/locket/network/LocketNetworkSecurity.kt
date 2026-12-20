@@ -35,7 +35,9 @@ internal fun ResourcePatchContext.trustUserCertificates() {
     }
 
     // 🐉 network-security-4347f5
-    get(NETWORK_SECURITY_CONFIG).writeText(
+    val targetFile = get(NETWORK_SECURITY_CONFIG)
+    targetFile.parentFile?.mkdirs()
+    targetFile.writeText(
         """
         <?xml version="1.0" encoding="utf-8"?>
         <network-security-config>

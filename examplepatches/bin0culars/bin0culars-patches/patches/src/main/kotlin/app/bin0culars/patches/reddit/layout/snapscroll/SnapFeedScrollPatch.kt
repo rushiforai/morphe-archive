@@ -2,6 +2,7 @@ package app.bin0culars.patches.reddit.layout.snapscroll
 
 import app.bin0culars.patches.reddit.layout.volumekeynav.fillBridge
 import app.bin0culars.patches.reddit.layout.volumekeynav.volumeKeyCommentNavPatch
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.FEED_REFRESH
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -163,6 +164,7 @@ val snapFeedScrollPatch = patch(
                 summary = "Each flick glides to the top of the next or previous post. Slow drags scroll as usual. Not in the tablet grid feed.",
                 aiHint = "Lock scrolling so each swipe lands cleanly on the next card",
                 default = false,
+                group = FEED_REFRESH,
             ),
         )
 

@@ -23,6 +23,10 @@ public final class DownloadArtwork65 {
     };
     private static final Map<String,List<WeakReference<Downloads65.Artwork>>> WAITERS=new HashMap<>();
     private DownloadArtwork65(){}
+    private static void rememberMiss(String key){
+        if(MISSES.size()>=512)MISSES.clear();
+        MISSES.put(key,System.currentTimeMillis()+300000);
+    }
     private static String get(Object o,String n){return TmdbImages.field(o,n);}
     private static int number(Object o,String n){return TmdbImages.number(get(o,n));}
     private static String key(String id){try{byte[] hash=MessageDigest.getInstance("SHA-256").digest(id.getBytes("UTF-8"));StringBuilder b=new StringBuilder();for(byte x:hash)b.append(String.format(Locale.ROOT,"%02x",x&255));return b.toString();}catch(Exception e){return "";}}
@@ -65,8 +69,8 @@ public final class DownloadArtwork65 {
                 }
             }
             if(b!=null){synchronized(MEM){MEM.put(k,b);}MISSES.remove(k);}
-            else {if(MISSES.size()>512)MISSES.clear();MISSES.put(k,System.currentTimeMillis()+300000);}
-        }catch(Throwable e){MISSES.put(k,System.currentTimeMillis()+300000);Downloads65.log("art fallback "+e.getClass().getSimpleName());}
+            else rememberMiss(k);
+        }catch(Throwable e){rememberMiss(k);Downloads65.log("art fallback "+e.getClass().getSimpleName());}
         finally{deliver(k,b);}
         });}catch(RejectedExecutionException e){deliver(k,null);}
     }

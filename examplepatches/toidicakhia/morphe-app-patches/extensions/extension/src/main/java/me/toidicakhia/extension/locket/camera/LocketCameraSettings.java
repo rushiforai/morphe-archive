@@ -112,7 +112,7 @@ public final class LocketCameraSettings {
             if (!changed) {
                 return settings;
             }
-            me.toidicakhia.extension.locket.debug.LocketLogger.i(
+            me.toidicakhia.extension.locket.debug.LocketLogger.d(
                     "LocketCameraSettings", "Adjusted resolved camera settings");
 
             Class<?>[] paramTypes = new Class<?>[fields.size()];

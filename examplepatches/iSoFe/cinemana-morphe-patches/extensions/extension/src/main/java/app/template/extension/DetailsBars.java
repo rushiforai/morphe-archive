@@ -1,60 +1,65 @@
 package app.template.extension;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.animation.Interpolator;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.WeakHashMap;
 
-/**
- * Details page, tablet landscape only:
- * - the page's own top bar (the toolbar that turns into a solid rectangle while scrolling) is hidden;
- * - every other bar of the window (Toolbar or AppBarLayout: title and back arrow of the section the page was opened from)
- *   is made invisible while the page shows and comes back when the last details page is left. Invisible, not gone, so the
- *   layout stays exactly as it is;
- * - the old top area is held out of the way (see DetailsFrame), and its scroll curve is removed in case it is still used.
- */
+/** Hide only the verified native chrome of the foreground tablet details page. */
 final class DetailsBars {
-
-    private static int pages;
-    private static final ArrayList<WeakReference<View>> HIDDEN = new ArrayList<WeakReference<View>>();
     private static boolean loggedLinear;
-    private static boolean loggedBars;
+    // One owner per window. A new details page releases the previous owner's bars first.
+    private static final WeakHashMap<View, WeakReference<Watcher>> ACTIVE = new WeakHashMap<>();
 
-    private DetailsBars() {
-    }
+    private DetailsBars() {}
 
-    /** Called every time the details page is bound; safe to call again and again. */
     static void apply(View root) {
         try {
+            if (!tablet(root)) return;
             Context context = root.getContext();
             View own = byName(root, "video_info_toolbar");
             if (own != null && own.getVisibility() != View.GONE) own.setVisibility(View.GONE);
             View collapsing = byName(root, "video_info_collapsing_toolbar");
             if (collapsing != null) makeLinear(context, collapsing);
-
             int key = idOf(context, "video_info_appbar");
             if (key == 0) return;
             Object known = root.getTag(key);
             if (known instanceof Watcher) {
-                ((Watcher) known).sweep();
+                ((Watcher) known).sync();
                 return;
             }
             if (known != null) return;
             Watcher watcher = new Watcher(root, own, byName(root, "video_info_appbar"),
                     byName(root, "root_scroll_view"));
             root.setTag(key, watcher);
-            watcher.start();
+            root.addOnAttachStateChangeListener(watcher);
+            if (root.isAttachedToWindow()) watcher.onViewAttachedToWindow(root);
         } catch (Throwable t) {
-            DebugLog.log(root.getContext(), "DetailsBars apply: " + t);
+            DebugLog.log(root.getContext(), "DetailsBars apply: " + t.getClass().getSimpleName());
         }
+    }
+
+    // Stage 97 deferred UI action must share the selected-tab ownership check.
+    static boolean foreground97(View root){
+        try{
+            int key=idOf(root.getContext(),"video_info_appbar");
+            Object known=key==0?null:root.getTag(key);
+            return known instanceof Watcher&&((Watcher)known).foreground();
+        }catch(Throwable ignored){return false;}
+    }
+
+    private static boolean tablet(View root) {
+        Configuration c = root.getResources().getConfiguration();
+        return c.smallestScreenWidthDp >= 600 && c.orientation == Configuration.ORIENTATION_LANDSCAPE;
     }
 
     /** Remove the scroll curve of the collapsing top area (a field of type Interpolator in its layout params). */
@@ -84,287 +89,194 @@ final class DetailsBars {
         }
     }
 
-    private static final class Watcher implements View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
-        private final View root;
-        private final View own;
-        private final View area;
-        private final View scroll;
-        private boolean active;
-        private boolean reported;
-        private int frames;
-        private ViewTreeObserver observer;
+    private static final class Watcher implements View.OnAttachStateChangeListener,
+            ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnPreDrawListener {
+        final View root, own, area, scroll;
+        final int hostId, fragmentTag, navId, mainBarId, searchBarId;
+        final ArrayList<View> hidden = new ArrayList<>();
+        ViewTreeObserver observer;
+        View window, tab, nav;
+        Method selection;
+        int tabId;
+        boolean active, busy;
 
         Watcher(View root, View own, View area, View scroll) {
             this.root = root;
             this.own = own;
             this.area = area;
             this.scroll = scroll;
+            Context c = root.getContext();
+            hostId = idOf(c, "fragment_container");
+            fragmentTag = idOf(c, "fragment_container_view_tag");
+            navId = idOf(c, "home_bottom_nav");
+            mainBarId = idOf(c, "main_app_bar");
+            searchBarId = idOf(c, "search_app_bar_layout");
         }
 
-        void start() {
-            root.addOnAttachStateChangeListener(this);
-            if (root.isAttachedToWindow()) onViewAttachedToWindow(root);
+        @Override public void onViewAttachedToWindow(View v) {
+            if (observer != null) return;
+            observer = root.getViewTreeObserver();
+            observer.addOnGlobalLayoutListener(this);
+            sync();
         }
 
-        @Override
-        public void onViewAttachedToWindow(View v) {
-            if (active) return;
-            active = true;
+        @Override public void onViewDetachedFromWindow(View v) {
+            deactivate();
+            if (observer != null && observer.isAlive()) observer.removeOnGlobalLayoutListener(this);
+            ViewTreeObserver current = root.getViewTreeObserver();
+            if (current != observer && current.isAlive()) current.removeOnGlobalLayoutListener(this);
+            observer = null;
+            window = tab = nav = null;
+            selection = null;
+            tabId = 0;
+        }
+
+        /** Native hx2.q0 attaches the selected fragment with its numeric menu id as tag.
+         * Find that actual tab's view, never infer it from the page title or position. */
+        boolean foreground() throws Exception {
+            if (!root.isAttachedToWindow() || !root.isShown() || root.getWindowVisibility() != View.VISIBLE
+                    || !tablet(root) || hostId == 0 || fragmentTag == 0 || navId == 0) return false;
+            View actualTab = null;
+            for (View v = root; v.getParent() instanceof View; v = (View) v.getParent()) {
+                View parent = (View) v.getParent();
+                if (parent.getId() == hostId) {
+                    actualTab = v;
+                    break;
+                }
+            }
+            if (actualTab == null || !actualTab.isShown()) return false;
+            if (tab != actualTab || window != root.getRootView() || selection == null) {
+                Object fragment = actualTab.getTag(fragmentTag);
+                if (fragment == null) return false;
+                String tag = (String) fragment.getClass().getMethod("getTag").invoke(fragment);
+                if (tag == null) return false;
+                int id = Integer.parseInt(tag);
+                View actualWindow = root.getRootView();
+                View actualNav = actualWindow.findViewById(navId);
+                if (actualNav == null || id == 0) return false;
+                Method method = actualNav.getClass().getMethod("getSelectedItemId");
+                if (active) deactivate();
+                window = actualWindow;
+                tab = actualTab;
+                nav = actualNav;
+                selection = method;
+                tabId = id;
+            }
+            // Visibility alone is insufficient during hide/show transitions.
+            return ((Number) selection.invoke(nav)).intValue() == tabId;
+        }
+
+        @Override public void onGlobalLayout() { sync(); }
+
+        void sync() {
+            if (busy) return;
+            busy = true;
             try {
-                pages++;
-                sweep();
-                observer = root.getViewTreeObserver();
-                observer.addOnPreDrawListener(this);
+                if (!foreground()) {
+                    deactivate();
+                    return;
+                }
+                if (!active) {
+                    WeakReference<Watcher> previous = ACTIVE.get(window);
+                    Watcher old = previous == null ? null : previous.get();
+                    if (old != null && old != this) old.deactivate();
+                    ACTIVE.put(window, new WeakReference<>(this));
+                    active = true;
+                    ViewTreeObserver live = root.getViewTreeObserver();
+                    live.addOnPreDrawListener(this);
+                    DebugLog.log(root.getContext(), "Stage95 details bars active");
+                }
+                keepOwn();
+                maintainHidden();
+                // Only this tab's verified bars. Skip the details subtree and recycled content.
+                hideBars(tab);
             } catch (Throwable t) {
-                DebugLog.log(root.getContext(), "DetailsBars attach: " + t);
+                deactivate(); // fail open; never leave unrelated pages hidden
+            } finally {
+                busy = false;
             }
         }
 
-        @Override
-        public void onViewDetachedFromWindow(View v) {
-            if (!active) return;
-            active = false;
+        private void keepOwn() {
+            if (own != null && own.getVisibility() != View.GONE) own.setVisibility(View.GONE);
+            if (area != null && DetailsFrame.isFlat(scroll) && area.getVisibility() != View.GONE)
+                area.setVisibility(View.GONE);
+        }
+
+        private void hideBars(View v) {
+            if (v == root || v.getVisibility() != View.VISIBLE) return;
+            int id = v.getId();
+            if ((mainBarId != 0 && id == mainBarId) || (searchBarId != 0 && id == searchBarId)) {
+                if (!contains(v, root)) {
+                    if (!hidden.contains(v)) hidden.add(v);
+                    v.setVisibility(View.INVISIBLE);
+                }
+                return;
+            }
+            if (!(v instanceof ViewGroup)) return;
+            String name = v.getClass().getName();
+            if (name.endsWith("RecyclerView") || name.endsWith("ListView")
+                    || name.endsWith("ViewPager") || name.endsWith("ViewPager2")) return;
+            ViewGroup group = (ViewGroup)v;
+            for (int i = 0; i < group.getChildCount(); i++) hideBars(group.getChildAt(i));
+        }
+
+        /** No window-wide scanning per frame. Only the active page has a draw guard. */
+        @Override public boolean onPreDraw() {
+            if (!active) return true;
             try {
-                if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(this);
-                observer = null;
-                pages--;
-                if (pages <= 0) {
-                    pages = 0;
-                    restoreAll();
+                if (!foreground()) {
+                    deactivate();
+                } else {
+                    keepOwn();
+                    maintainHidden();
                 }
             } catch (Throwable t) {
-                DebugLog.log(root.getContext(), "DetailsBars detach: " + t);
-            }
-        }
-
-        /** Looks for bars outside this page that are showing and makes them invisible. */
-        void sweep() {
-            try {
-                ArrayList<View> found = new ArrayList<View>();
-                collect(root.getRootView(), root, found);
-                StringBuilder names = new StringBuilder();
-                for (View bar : found) {
-                    if (bar.getVisibility() != View.VISIBLE) continue;
-                    bar.setVisibility(View.INVISIBLE);
-                    HIDDEN.add(new WeakReference<View>(bar));
-                    if (names.length() > 0) names.append(", ");
-                    names.append(nameOf(bar));
-                }
-                sweepNamed(names);
-                sweepTop(names);
-                if (names.length() > 0 && !reported) {
-                    reported = true;
-                    DebugLog.log(root.getContext(), "DetailsBars: bars hidden while this page shows: " + names);
-                }
-            } catch (Throwable t) {
-                DebugLog.log(root.getContext(), "DetailsBars sweep: " + t);
-            }
-        }
-
-        /**
-         * Whatever still draws a title or an icon over the top of the page (found by position, not by class):
-         * the text and image views outside the page that sit in the top 100dp of it. They are made invisible too.
-         */
-        private void sweepTop(StringBuilder names) {
-            float density = root.getResources().getDisplayMetrics().density;
-            int[] at = new int[2];
-            root.getLocationOnScreen(at);
-            int pageTop = at[1];
-            int bandBottom = pageTop + Math.round(100f * density);
-            int maxHeight = Math.round(72f * density);
-            ArrayList<View> leaves = new ArrayList<View>();
-            collectLeaves(root.getRootView(), root, leaves);
-            int[] pos = new int[2];
-            for (View leaf : leaves) {
-                if (!leaf.isShown() || leaf.getWidth() <= 0 || leaf.getHeight() <= 0) continue;
-                if (leaf.getHeight() > maxHeight || inList(leaf)) continue;
-                leaf.getLocationOnScreen(pos);
-                if (pos[1] + leaf.getHeight() <= pageTop || pos[1] >= bandBottom) continue;
-                leaf.setVisibility(View.INVISIBLE);
-                HIDDEN.add(new WeakReference<View>(leaf));
-                if (names.length() > 0) names.append(", ");
-                names.append(leafName(leaf));
-            }
-        }
-
-        /**
-         * The section bar by its name: AppBarLayout main_app_bar (it holds main_nav_toolbar, which draws the title and the back
-         * arrow). The debug dump of stage 27 showed exactly these two views over the details page.
-         */
-        private void sweepNamed(StringBuilder names) {
-            int id = idOf(root.getContext(), "main_app_bar");
-            if (id == 0) return;
-            ArrayList<View> bars = new ArrayList<View>();
-            collectById(root.getRootView(), id, bars);
-            for (View bar : bars) {
-                if (bar.getVisibility() != View.VISIBLE || contains(bar, root)) continue;
-                bar.setVisibility(View.INVISIBLE);
-                HIDDEN.add(new WeakReference<View>(bar));
-                if (names.length() > 0) names.append(", ");
-                names.append(nameOf(bar));
-            }
-        }
-
-        /** One report per page: every text or image that draws in the top 180dp of the screen, with its parents. */
-        private void dumpTop() {
-            try {
-                float density = root.getResources().getDisplayMetrics().density;
-                int band = Math.round(180f * density);
-                int maxHeight = Math.round(80f * density);
-                ArrayList<View> all = new ArrayList<View>();
-                collectAll(root.getRootView(), all);
-                int[] pos = new int[2];
-                int shown = 0;
-                for (View leaf : all) {
-                    if (!leaf.isShown() || leaf.getWidth() <= 0 || leaf.getHeight() <= 0) continue;
-                    if (leaf.getHeight() > maxHeight || inList(leaf)) continue;
-                    leaf.getLocationOnScreen(pos);
-                    if (pos[1] >= band || pos[1] + leaf.getHeight() <= 0) continue;
-                    StringBuilder path = new StringBuilder();
-                    ViewParent parent = leaf.getParent();
-                    for (int depth = 0; depth < 7 && parent instanceof View; depth++) {
-                        if (path.length() > 0) path.append(" < ");
-                        path.append(nameOf((View) parent));
-                        parent = parent.getParent();
-                    }
-                    DebugLog.log(root.getContext(), "TOP " + leafName(leaf) + " y=" + Math.round(pos[1] / density)
-                            + " h=" + Math.round(leaf.getHeight() / density) + " alpha=" + leaf.getAlpha()
-                            + " in " + path);
-                    if (++shown >= 14) break;
-                }
-                DebugLog.log(root.getContext(), "TOP: " + shown + " views draw in the top 180dp");
-            } catch (Throwable t) {
-                DebugLog.log(root.getContext(), "DetailsBars dump: " + t);
-            }
-        }
-
-        /** The app may show a bar again (animations, destination changes): keep them hidden while the page shows. */
-        @Override
-        public boolean onPreDraw() {
-            try {
-                if (own != null && own.getVisibility() != View.GONE) own.setVisibility(View.GONE);
-                if (area != null && DetailsFrame.isFlat(scroll) && area.getVisibility() != View.GONE) {
-                    area.setVisibility(View.GONE);
-                }
-                for (int i = 0; i < HIDDEN.size(); i++) {
-                    View bar = HIDDEN.get(i).get();
-                    if (bar != null && bar.getVisibility() == View.VISIBLE) bar.setVisibility(View.INVISIBLE);
-                }
-                if (++frames % 15 == 0) sweep();
-                if (frames == 25) dumpTop();
-            } catch (Throwable ignored) {
+                deactivate();
             }
             return true;
         }
-    }
 
-    private static void restoreAll() {
-        for (int i = 0; i < HIDDEN.size(); i++) {
-            View bar = HIDDEN.get(i).get();
-            if (bar != null && bar.getVisibility() == View.INVISIBLE) bar.setVisibility(View.VISIBLE);
-        }
-        HIDDEN.clear();
-    }
-
-    /** Outermost bars of the window that are not this page and do not contain it. */
-    private static void collect(View view, View page, ArrayList<View> out) {
-        if (view == null || view == page) return;
-        if (isBar(view)) {
-            if (!contains(view, page)) out.add(view);
-            return;
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) collect(group.getChildAt(i), page, out);
-        }
-    }
-
-    /** Text and image views that are showing and are not part of the page. */
-    private static void collectLeaves(View view, View page, ArrayList<View> out) {
-        if (view == null || view == page || view.getVisibility() != View.VISIBLE) return;
-        if (view instanceof TextView || view instanceof ImageView) {
-            out.add(view);
-            return;
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) collectLeaves(group.getChildAt(i), page, out);
-        }
-    }
-
-    /** Every view with this id, in the whole window (each section screen has its own main_app_bar). */
-    private static void collectById(View view, int id, ArrayList<View> out) {
-        if (view == null) return;
-        if (view.getId() == id) out.add(view);
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) collectById(group.getChildAt(i), id, out);
-        }
-    }
-
-    /** Every showing text or image view of the window, inside the page too. */
-    private static void collectAll(View view, ArrayList<View> out) {
-        if (view == null || view.getVisibility() != View.VISIBLE) return;
-        if (view instanceof TextView || view instanceof ImageView) {
-            out.add(view);
-            return;
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) collectAll(group.getChildAt(i), out);
-        }
-    }
-
-    /** List rows are recycled by the app: they are never touched. */
-    private static boolean inList(View view) {
-        ViewParent parent = view.getParent();
-        while (parent instanceof View) {
-            String name = parent.getClass().getName();
-            if (name.endsWith("RecyclerView") || name.endsWith("ListView") || name.endsWith("ViewPager")
-                    || name.endsWith("ViewPager2")) {
-                return true;
-            }
-            parent = parent.getParent();
-        }
-        return false;
-    }
-
-    private static String leafName(View view) {
-        String name = nameOf(view);
-        if (view instanceof TextView) {
-            CharSequence text = ((TextView) view).getText();
-            if (text != null && text.length() > 0) {
-                String shown = text.length() > 24 ? text.subSequence(0, 24).toString() : text.toString();
-                name += "(" + shown + ")";
+        private void maintainHidden() {
+            for (int i = hidden.size() - 1; i >= 0; i--) {
+                View bar = hidden.get(i);
+                if (bar.getVisibility() == View.GONE) {
+                    // Native code now owns visibility; do not later resurrect this bar.
+                    hidden.remove(i);
+                } else if (!contains(tab, bar)) {
+                    if (bar.getVisibility() == View.INVISIBLE) bar.setVisibility(View.VISIBLE);
+                    hidden.remove(i);
+                } else if (bar.getVisibility() == View.VISIBLE) {
+                    bar.setVisibility(View.INVISIBLE);
+                }
             }
         }
-        return name;
-    }
 
-    private static boolean isBar(View view) {
-        for (Class<?> c = view.getClass(); c != null && c != View.class && c != Object.class; c = c.getSuperclass()) {
-            String name = c.getName();
-            if (name.endsWith("Toolbar") || name.endsWith("AppBarLayout")) return true;
+        void deactivate() {
+            if (!active && hidden.isEmpty()) return;
+            active = false;
+            ViewTreeObserver current = root.getViewTreeObserver();
+            if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(this);
+            if (current != observer && current.isAlive()) current.removeOnPreDrawListener(this);
+            if (window != null) {
+                WeakReference<Watcher> owner = ACTIVE.get(window);
+                if (owner != null && owner.get() == this) ACTIVE.remove(window);
+            }
+            for (View bar : hidden) {
+                if (bar.getVisibility() == View.INVISIBLE) bar.setVisibility(View.VISIBLE);
+            }
+            hidden.clear();
+            DebugLog.log(root.getContext(), "Stage95 details bars released");
         }
-        return false;
     }
 
     private static boolean contains(View outer, View inner) {
-        ViewParent parent = inner.getParent();
-        while (parent instanceof View) {
+        if (outer == null) return false;
+        for (ViewParent parent = inner.getParent(); parent instanceof View;
+                parent = ((View) parent).getParent()) {
             if (parent == outer) return true;
-            parent = parent.getParent();
         }
         return false;
-    }
-
-    private static String nameOf(View view) {
-        String name = view.getClass().getSimpleName();
-        try {
-            if (view.getId() != View.NO_ID) name += "#" + view.getResources().getResourceEntryName(view.getId());
-        } catch (Throwable ignored) {
-        }
-        return name;
     }
 
     private static View byName(View root, String name) {

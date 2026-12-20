@@ -63,6 +63,11 @@ public final class SwipeFullscreenPatch {
     private static volatile Object closeEvent;
     /** True while X's video viewer is open, from its own handler lifecycle. */
     private static volatile boolean viewerOpen;
+    private static volatile long viewerClosedAt;
+    /** True only when the swipe patch is applied; it is what maintains viewerOpen. */
+    private static volatile boolean viewerTrackingInstalled;
+    static boolean isViewerOpen() { return viewerOpen; }
+    static boolean isViewerTrackingInstalled() { return viewerTrackingInstalled; }
     private static Method function1Invoke;
 
     private static WeakReference<Activity> currentActivity = new WeakReference<>(null);
@@ -88,7 +93,7 @@ public final class SwipeFullscreenPatch {
     public static Object pipFlow() {
         if (pipFlow == null) {
             try {
-                Class<?> factory = Class.forName("kotlinx.coroutines.flow.f3");
+                Class<?> factory = Class.forName("kotlinx.coroutines.flow.h3");
                 pipFlow = factory.getMethod("c", Object.class).invoke(null, Boolean.TRUE);
             } catch (Throwable t) {
                 return null;
@@ -112,8 +117,8 @@ public final class SwipeFullscreenPatch {
     public static Object pipSize(Object size) {
         if (size == null) return null;
         try {
-            long w = ((Number) size.getClass().getMethod("f").invoke(size)).longValue();
-            long h = ((Number) size.getClass().getMethod("c").invoke(size)).longValue();
+            long w = ((Number) size.getClass().getMethod("h").invoke(size)).longValue();
+            long h = ((Number) size.getClass().getMethod("e").invoke(size)).longValue();
             long area = w * h;
             long now = System.currentTimeMillis();
             if (pipSize == null || now - pipSizeAt > 15000 || area >= pipSizeArea * 0.5) {
@@ -137,6 +142,7 @@ public final class SwipeFullscreenPatch {
     }
 
     public static void install(Application app) {
+        viewerTrackingInstalled = true;
         try {
             app.registerActivityLifecycleCallbacks(new Lifecycle());
         } catch (Throwable ignored) {
@@ -164,17 +170,19 @@ public final class SwipeFullscreenPatch {
     public static void onViewerEvent(Object handler, Object event) {
         if (handler != handlerStrong || event == null) return;
         String name = event.getClass().getName();
-        if (name.endsWith(".b7") || name.endsWith(".d7")) {
+        if (name.endsWith(".q8") || name.endsWith(".s8")) {
             viewerOpen = false;
+            viewerClosedAt = android.os.SystemClock.uptimeMillis();
             dbg("viewer: close event " + name + ", viewer closed");
-        } else if (!viewerOpen) {
+        } else if (!viewerOpen
+                && android.os.SystemClock.uptimeMillis() - viewerClosedAt > 1000) {
             viewerOpen = true;
             dbg("viewer: event " + name + ", viewer open");
         }
     }
 
     /**
-     * X 12.50.0: the viewer's handler is one lambda of a merged lambda class. R8 gives each of its
+     * X 12.53.0: the viewer's handler is one lambda of a merged lambda class. R8 gives each of its
      * lambdas a byte tag, and the viewer's event handler has tag 7. The class constructor calls this
      * for every lambda it builds; only the viewer's one is kept.
      */
@@ -184,12 +192,12 @@ public final class SwipeFullscreenPatch {
         if (tag == VIEWER_HANDLER_TAG) register(handler);
     }
 
-    /** The "orientation toggled" (fullscreen button) event singleton (com.x.video.tab.h7.a). */
+    /** The "orientation toggled" (fullscreen button) event singleton (com.x.video.tab.w8.a). */
     public static void setEvent(Object event) {
         fullscreenEvent = event;
     }
 
-    /** The "close clicked" event singleton (com.x.video.tab.b7.a in X 12.50.0). */
+    /** The "close clicked" event singleton (com.x.video.tab.q8.a in X 12.53.0). */
     public static void setCloseEvent(Object event) {
         closeEvent = event;
     }
@@ -692,10 +700,15 @@ public final class SwipeFullscreenPatch {
                         dbg("down: treated as double-tap, swipe ignored");
                         zoomGuardUntil = downTime + 4000;
                     }
-                    boolean menuOpen = overlayShowing(a);   // popup / dialog open: leave the touch to it
+                    // Outside the viewer there is no swipe to track: skip the popup
+                    // reflection check and the PixelCopy menu probe entirely, so a
+                    // timeline touch (e.g. the first scroll right after closing a
+                    // video) costs nothing. The move handler already refuses to
+                    // start a drag while the viewer is closed.
+                    boolean menuOpen = viewerOpen && overlayShowing(a);   // popup / dialog open: leave the touch to it
                     if (menuOpen) dbg("down: menu/popup open, swipe ignored");
-                    tracking = !doubleTapGesture && !menuOpen;
-                    menuProbe = 0;
+                    tracking = viewerOpen && !doubleTapGesture && !menuOpen;
+                    menuProbe = tracking ? 0 : 2;
                     gestureId++;
                     if (tracking) probeMenu(a);   // the three-dot bottom sheet is drawn inside the window
                     vt = VelocityTracker.obtain();

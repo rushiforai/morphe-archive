@@ -4,22 +4,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.GboardMethodTarget
 
 internal object GboardAccessPointContributionsTargets {
     val orderFactory = GboardMethodTarget(
-        classType = "Lmvg;",
-        name = "m",
-        parameterTypes = listOf(
-            "Landroid/content/Context;",
-            "Lniv;",
-            "Lnyt;",
-            "Lwpa;",
-            "Lwpa;",
-        ),
-        returnType = "Lmvg;",
+        "Lmvg;", "m", listOf("Landroid/content/Context;", "Lniv;", "Lnyt;", "Lwpa;", "Lwpa;"), "Lmvg;",
     )
-
-    val controllerConstructor = GboardMethodTarget(
-        classType = "Lmwv;",
-        name = "<init>",
-        parameterTypes = listOf("Landroid/content/Context;", "Lmyc;"),
-        returnType = "V",
-    )
+    val controllerConstructor = GboardMethodTarget("Lmwv;", "<init>", listOf("Landroid/content/Context;", "Lmyc;"), "V")
 }

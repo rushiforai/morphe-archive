@@ -1,7 +1,7 @@
 {
   "created_at": "2026-12-16T15:40:00",
   "description": "## v0.1.4\n\n- Self-hosted cross-device HTTP/WebDAV sync add-on for YouTube's \"Continue watching on startup\" (compatible with Morphe v2.5.0+).\n- Zero obfuscated YouTube fingerprints; applies alongside official Morphe patches.\n- Auto-defaults device name to `Build.MODEL` for clean multi-Android (phone + tablet) sync.\n- Includes sanitized Chromium MV3 browser extension (`v0.1.2`) and zero-dependency Python reference server.",
-  "download_url": "https://github.com/Clascheurduturfu/yt-session-sync/releases/download/v0.1.4/patches-0.1.4.mpp",
+  "download_url": "https://github.com/barnabe-jouanard/yt-session-sync/releases/download/v0.1.4/patches-0.1.4.mpp",
   "signature_download_url": "",
   "version": "0.1.4"
 }

@@ -3,310 +3,103 @@ package dev.jason.gboardpatches.extension.longpressquickactions;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
-
-import java.util.Arrays;
-import java.util.Collections;
-
+import java.util.*;
 import dev.jason.gboardpatches.extension.R;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
-import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
+import dev.jason.gboardpatches.extension.settings.*;
 
-public final class GboardLongPressQuickActionsSettingsFeature
-        implements GboardPatchesSettingsContract.Feature {
-    private static final String TAG = "GboardPatches";
-    private static final String PREVIEW_VIDEO_ENABLED_ASSET =
-            "settings-previews/keyboard/"
-                    + "gboard_long_press_quick_actions_enabled_preview.mp4";
-
-    private final String entryTitle;
-    private final String entrySummary;
-    private final String headerBadge;
-    private final String errorTitle;
-    private final String errorSummary;
-    private final String enabledTitle;
-    private final String enabledSummary;
-    private final String globeDragTitle;
-    private final String globeDragSummary;
-    private final String selectAllTitle;
-    private final String selectAllSummary;
-    private final String placementTitle;
-    private final String placementSummary;
-    private final String placementFirstLabel;
-    private final String placementLastLabel;
-    private final String featureSectionTitle;
-    private final String mappingsSectionTitle;
+public final class GboardLongPressQuickActionsSettingsFeature implements GboardPatchesSettingsContract.Feature {
+    private static final String TAG = "GboardPatches", PREVIEW_VIDEO = "settings-previews/keyboard/gboard_long_press_quick_actions_enabled_preview.mp4";
+    private static final String[] MAPPING_KEYS = {"A", "Z", "C", "X", "V", "Y"};
+    private final String entryTitle, entrySummary, headerBadge, errorTitle, errorSummary, enabledTitle, enabledSummary,
+            globeDragTitle, globeDragSummary, selectAllTitle, selectAllSummary, placementTitle, placementSummary,
+            placementFirstLabel, placementLastLabel, featureSectionTitle, mappingsSectionTitle;
     private final String[] actionLabels;
 
-    public GboardLongPressQuickActionsSettingsFeature(Context context) {
-        this(
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_title),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_summary),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_header_badge),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_error_title),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_error_summary),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_enabled_title),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_enabled_summary),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_globe_drag_title),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_globe_drag_summary),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_select_all_title),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_select_all_summary),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_placement_title),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_placement_summary),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_placement_first),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_placement_last),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_section_feature),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_long_press_quick_actions_section_mappings),
-                new String[] {
-                        GboardSettingsText.get(context,
-                                R.string.gboard_patches_long_press_quick_actions_action_select_all),
-                        GboardSettingsText.get(context,
-                                R.string.gboard_patches_long_press_quick_actions_action_undo),
-                        GboardSettingsText.get(context,
-                                R.string.gboard_patches_long_press_quick_actions_action_copy),
-                        GboardSettingsText.get(context,
-                                R.string.gboard_patches_long_press_quick_actions_action_cut),
-                        GboardSettingsText.get(context,
-                                R.string.gboard_patches_long_press_quick_actions_action_paste),
-                        GboardSettingsText.get(context,
-                                R.string.gboard_patches_long_press_quick_actions_action_redo)
+    public GboardLongPressQuickActionsSettingsFeature(Context c) {
+        this(t(c, R.string.gboard_patches_long_press_quick_actions_title), t(c, R.string.gboard_patches_long_press_quick_actions_summary),
+                t(c, R.string.gboard_patches_header_badge), t(c, R.string.gboard_patches_long_press_quick_actions_error_title),
+                t(c, R.string.gboard_patches_long_press_quick_actions_error_summary), t(c, R.string.gboard_patches_long_press_quick_actions_enabled_title),
+                t(c, R.string.gboard_patches_long_press_quick_actions_enabled_summary), t(c, R.string.gboard_patches_long_press_quick_actions_globe_drag_title),
+                t(c, R.string.gboard_patches_long_press_quick_actions_globe_drag_summary), t(c, R.string.gboard_patches_long_press_quick_actions_select_all_title),
+                t(c, R.string.gboard_patches_long_press_quick_actions_select_all_summary), t(c, R.string.gboard_patches_long_press_quick_actions_placement_title),
+                t(c, R.string.gboard_patches_long_press_quick_actions_placement_summary), t(c, R.string.gboard_patches_long_press_quick_actions_placement_first),
+                t(c, R.string.gboard_patches_long_press_quick_actions_placement_last), t(c, R.string.gboard_patches_long_press_quick_actions_section_feature),
+                t(c, R.string.gboard_patches_long_press_quick_actions_section_mappings), new String[] {
+                        t(c, R.string.gboard_patches_long_press_quick_actions_action_select_all), t(c, R.string.gboard_patches_long_press_quick_actions_action_undo),
+                        t(c, R.string.gboard_patches_long_press_quick_actions_action_copy), t(c, R.string.gboard_patches_long_press_quick_actions_action_cut),
+                        t(c, R.string.gboard_patches_long_press_quick_actions_action_paste), t(c, R.string.gboard_patches_long_press_quick_actions_action_redo)
                 });
     }
 
-    GboardLongPressQuickActionsSettingsFeature(String entryTitle, String entrySummary,
-            String headerBadge, String errorTitle, String errorSummary, String enabledTitle,
-            String enabledSummary, String globeDragTitle, String globeDragSummary,
-            String selectAllTitle, String selectAllSummary,
-            String placementTitle, String placementSummary,
-            String placementFirstLabel, String placementLastLabel,
+    GboardLongPressQuickActionsSettingsFeature(String entryTitle, String entrySummary, String headerBadge, String errorTitle, String errorSummary,
+            String enabledTitle, String enabledSummary, String globeDragTitle, String globeDragSummary, String selectAllTitle, String selectAllSummary,
+            String placementTitle, String placementSummary, String placementFirstLabel, String placementLastLabel,
             String featureSectionTitle, String mappingsSectionTitle, String[] actionLabels) {
-        this.entryTitle = entryTitle;
-        this.entrySummary = entrySummary;
-        this.headerBadge = headerBadge;
-        this.errorTitle = errorTitle;
-        this.errorSummary = errorSummary;
-        this.enabledTitle = enabledTitle;
-        this.enabledSummary = enabledSummary;
-        this.globeDragTitle = globeDragTitle;
-        this.globeDragSummary = globeDragSummary;
-        this.selectAllTitle = selectAllTitle;
-        this.selectAllSummary = selectAllSummary;
-        this.placementTitle = placementTitle;
-        this.placementSummary = placementSummary;
-        this.placementFirstLabel = placementFirstLabel;
-        this.placementLastLabel = placementLastLabel;
-        this.featureSectionTitle = featureSectionTitle;
-        this.mappingsSectionTitle = mappingsSectionTitle;
+        this.entryTitle = entryTitle; this.entrySummary = entrySummary; this.headerBadge = headerBadge;
+        this.errorTitle = errorTitle; this.errorSummary = errorSummary; this.enabledTitle = enabledTitle;
+        this.enabledSummary = enabledSummary; this.globeDragTitle = globeDragTitle; this.globeDragSummary = globeDragSummary;
+        this.selectAllTitle = selectAllTitle; this.selectAllSummary = selectAllSummary; this.placementTitle = placementTitle;
+        this.placementSummary = placementSummary; this.placementFirstLabel = placementFirstLabel; this.placementLastLabel = placementLastLabel;
+        this.featureSectionTitle = featureSectionTitle; this.mappingsSectionTitle = mappingsSectionTitle;
         this.actionLabels = actionLabels == null ? new String[0] : actionLabels.clone();
     }
 
-    @Override
-    public String getEntryTitle() {
-        return entryTitle;
+    private static String t(Context ctx, int id) { return GboardSettingsText.get(ctx, id); }
+    @Override public String getEntryTitle() { return entryTitle; }
+    @Override public String getEntrySummary() { return entrySummary; }
+    @Override public boolean isAvailable(Context ctx) {
+        return GboardPatchesFeatureAvailability.hasFeature(ctx, GboardPatchesFeatureAvailability.FEATURE_LONG_PRESS_QUICK_ACTIONS);
     }
 
-    @Override
-    public String getEntrySummary() {
-        return entrySummary;
-    }
-
-    @Override
-    public boolean isAvailable(Context context) {
-        return GboardPatchesFeatureAvailability.hasFeature(
-                context,
-                GboardPatchesFeatureAvailability.FEATURE_LONG_PRESS_QUICK_ACTIONS);
-    }
-
-    @Override
-    public GboardPatchesSettingsContract.Screen buildScreen(
-            GboardPatchesSettingsContract.FeatureHost host) {
+    @Override public GboardPatchesSettingsContract.Screen buildScreen(GboardPatchesSettingsContract.FeatureHost host) {
         try {
-            if (host == null || host.getContext() == null) {
-                return buildErrorScreen();
-            }
-            Context context = host.getContext();
-            SharedPreferences preferences = GboardPatchesSettings.preferences(context);
-            GboardLongPressQuickActionsSettings.ensureDefault(preferences);
-            boolean enabled = GboardLongPressQuickActionsSettings.readEnabled(preferences);
-            boolean globeDragEnabled =
-                    GboardLongPressQuickActionsSettings.readGlobeDragEnabled(preferences);
-            boolean selectAllWhenUnselected =
-                    GboardLongPressQuickActionsSettings.readSelectAllWhenUnselected(preferences);
-            String placement =
-                    GboardLongPressQuickActionsSettings.readShortcutPlacement(preferences);
-            return buildScreenForState(
-                    enabled,
-                    globeDragEnabled,
-                    selectAllWhenUnselected,
-                    placement,
-                    value -> GboardLongPressQuickActionsSettings.writeEnabled(context, value),
-                    value -> GboardLongPressQuickActionsSettings.writeGlobeDragEnabled(
-                            context, value),
-                    value -> GboardLongPressQuickActionsSettings.writeSelectAllWhenUnselected(
-                            context, value),
-                    () -> showPlacementDialog(host, placement, value ->
-                            GboardLongPressQuickActionsSettings.writeShortcutPlacement(
-                                    context, value)));
-        } catch (Throwable throwable) {
-            logWarningSafely("Failed to render long-press quick action settings", throwable);
-            return buildErrorScreen();
+            if (host == null || host.getContext() == null) return buildErrorScreen();
+            Context ctx = host.getContext(); SharedPreferences prefs = GboardPatchesSettings.preferences(ctx);
+            GboardLongPressQuickActionsSettings.ensureDefault(prefs);
+            String placement = GboardLongPressQuickActionsSettings.readShortcutPlacement(prefs);
+            return buildScreenForState(GboardLongPressQuickActionsSettings.readEnabled(prefs),
+                    GboardLongPressQuickActionsSettings.readGlobeDragEnabled(prefs), GboardLongPressQuickActionsSettings.readSelectAllWhenUnselected(prefs), placement,
+                    v -> GboardLongPressQuickActionsSettings.writeEnabled(ctx, v), v -> GboardLongPressQuickActionsSettings.writeGlobeDragEnabled(ctx, v),
+                    v -> GboardLongPressQuickActionsSettings.writeSelectAllWhenUnselected(ctx, v),
+                    () -> showPlacementDialog(host, placement, v -> GboardLongPressQuickActionsSettings.writeShortcutPlacement(ctx, v)));
+        } catch (Throwable f) { logWarningSafely("Failed to render long-press quick action settings", f); return buildErrorScreen(); }
+    }
+
+    GboardPatchesSettingsContract.Screen buildScreenForState(boolean enabled, boolean globeDrag, boolean selectAll, String placement,
+            GboardPatchesSettingsContract.ToggleAction toggleAct, GboardPatchesSettingsContract.ToggleAction globeAct,
+            GboardPatchesSettingsContract.ToggleAction selAllAct, Runnable placementAct) {
+        List<GboardPatchesSettingsContract.Row> mappings = new ArrayList<>(6);
+        for (int i = 0; i < MAPPING_KEYS.length; i++) {
+            mappings.add(new GboardPatchesSettingsContract.InfoRow(MAPPING_KEYS[i], i < actionLabels.length && actionLabels[i] != null ? actionLabels[i] : "", true));
         }
+        return new GboardPatchesSettingsContract.Screen(entryTitle, headerBadge, entryTitle, "", Collections.emptyList(), Arrays.asList(
+                new GboardPatchesSettingsContract.Section(featureSectionTitle, Arrays.asList(
+                        new GboardPatchesSettingsContract.ToggleRow(enabledTitle, enabledSummary, true, enabled, toggleAct,
+                                new GboardPatchesSettingsContract.PreviewSpec(entryTitle, "", GboardPatchesSettingsContract.PreviewLayout.STACKED,
+                                        GboardPatchesSettingsContract.PreviewVideo.fromAsset(PREVIEW_VIDEO, ""))),
+                        new GboardPatchesSettingsContract.SwitchRow(globeDragTitle, globeDragSummary, enabled, globeDrag, globeAct),
+                        new GboardPatchesSettingsContract.SwitchRow(selectAllTitle, selectAllSummary, enabled, selectAll, selAllAct),
+                        new GboardPatchesSettingsContract.SelectorRow(placementTitle, placementSummary, placementLabel(placement), enabled, placementAct))),
+                new GboardPatchesSettingsContract.Section(mappingsSectionTitle, mappings)),
+                GboardPatchesSettingsContract.RefreshPolicy.none(), GboardPatchesSettingsContract.PanelStyle.FLAT);
     }
 
-    GboardPatchesSettingsContract.Screen buildScreenForState(boolean enabled,
-            boolean globeDragEnabled,
-            boolean selectAllWhenUnselected,
-            String shortcutPlacement,
-            GboardPatchesSettingsContract.ToggleAction toggleAction,
-            GboardPatchesSettingsContract.ToggleAction globeDragToggleAction,
-            GboardPatchesSettingsContract.ToggleAction selectAllToggleAction,
-            Runnable placementAction) {
-        String[] labels = normalizedActionLabels();
-        return new GboardPatchesSettingsContract.Screen(
-                entryTitle,
-                headerBadge,
-                entryTitle,
-                "",
-                Collections.emptyList(),
-                Arrays.asList(
-                        new GboardPatchesSettingsContract.Section(
-                                featureSectionTitle,
-                                Arrays.asList(
-                                        new GboardPatchesSettingsContract.ToggleRow(
-                                                enabledTitle,
-                                                enabledSummary,
-                                                true,
-                                                enabled,
-                                                toggleAction,
-                                                buildEnabledPreview()),
-                                        new GboardPatchesSettingsContract.SwitchRow(
-                                                globeDragTitle,
-                                                globeDragSummary,
-                                                enabled,
-                                                globeDragEnabled,
-                                                globeDragToggleAction),
-                                        new GboardPatchesSettingsContract.SwitchRow(
-                                                selectAllTitle,
-                                                selectAllSummary,
-                                                enabled,
-                                                selectAllWhenUnselected,
-                                                selectAllToggleAction),
-                                        new GboardPatchesSettingsContract.SelectorRow(
-                                                placementTitle,
-                                                placementSummary,
-                                                placementLabel(shortcutPlacement),
-                                                enabled,
-                                                placementAction))),
-                        new GboardPatchesSettingsContract.Section(
-                                mappingsSectionTitle,
-                                Arrays.asList(
-                                        new GboardPatchesSettingsContract.InfoRow(
-                                                "A", labels[0], true),
-                                        new GboardPatchesSettingsContract.InfoRow(
-                                                "Z", labels[1], true),
-                                        new GboardPatchesSettingsContract.InfoRow(
-                                                "C", labels[2], true),
-                                        new GboardPatchesSettingsContract.InfoRow(
-                                                "X", labels[3], true),
-                                        new GboardPatchesSettingsContract.InfoRow(
-                                                "V", labels[4], true),
-                                        new GboardPatchesSettingsContract.InfoRow(
-                                                "Y", labels[5], true)))),
-                GboardPatchesSettingsContract.RefreshPolicy.none(),
-                GboardPatchesSettingsContract.PanelStyle.FLAT);
-    }
+    String placementLabel(String placement) { return GboardLongPressShortcutPlacement.isFirst(placement) ? placementFirstLabel : placementLastLabel; }
 
-    String placementLabel(String placement) {
-        return GboardLongPressShortcutPlacement.isFirst(placement)
-                ? placementFirstLabel : placementLastLabel;
-    }
-
-    void showPlacementDialog(GboardPatchesSettingsContract.FeatureHost host,
-            String currentPlacement,
-            GboardPatchesSettingsContract.StringValueConsumer placementWriter) {
+    void showPlacementDialog(GboardPatchesSettingsContract.FeatureHost host, String current, GboardPatchesSettingsContract.StringValueConsumer writer) {
         try {
-            GboardPatchesSettingsContract.showChoiceDialog(host,
-                    placementTitle,
-                    new String[] {placementFirstLabel, placementLastLabel},
-                    new String[] {
-                            GboardLongPressShortcutPlacement.FIRST,
-                            GboardLongPressShortcutPlacement.LAST
-                    },
-                    GboardLongPressShortcutPlacement.normalize(currentPlacement),
-                    "",
-                    () -> {
-                    },
-                    value -> {
-                        try {
-                            if (placementWriter != null) {
-                                placementWriter.accept(value);
-                            }
-                        } catch (Throwable throwable) {
-                            logWarningSafely("Failed to update long-press shortcut placement",
-                                    throwable);
-                        }
-                    });
-        } catch (Throwable throwable) {
-            logWarningSafely("Failed to show long-press shortcut placement dialog", throwable);
-        }
+            GboardPatchesSettingsContract.showChoiceDialog(host, placementTitle, new String[] {placementFirstLabel, placementLastLabel},
+                    new String[] {GboardLongPressShortcutPlacement.FIRST, GboardLongPressShortcutPlacement.LAST},
+                    GboardLongPressShortcutPlacement.normalize(current), "", () -> {},
+                    v -> { try { if (writer != null) writer.accept(v); } catch (Throwable f) { logWarningSafely("Failed to update long-press shortcut placement", f); } });
+        } catch (Throwable f) { logWarningSafely("Failed to show long-press shortcut placement dialog", f); }
     }
 
-    private static void logWarningSafely(String message, Throwable throwable) {
-        try {
-            Log.w(TAG, message, throwable);
-        } catch (Throwable ignored) {
-            // Logging must not crash settings.
-        }
-    }
-
-    private GboardPatchesSettingsContract.PreviewSpec buildEnabledPreview() {
-        return new GboardPatchesSettingsContract.PreviewSpec(
-                entryTitle,
-                "",
-                GboardPatchesSettingsContract.PreviewLayout.STACKED,
-                GboardPatchesSettingsContract.PreviewVideo.fromAsset(
-                        PREVIEW_VIDEO_ENABLED_ASSET,
-                        ""));
-    }
+    private static void logWarningSafely(String msg, Throwable f) { try { Log.w(TAG, msg, f); } catch (Throwable ignored) {} }
 
     private GboardPatchesSettingsContract.Screen buildErrorScreen() {
-        return new GboardPatchesSettingsContract.Screen(
-                entryTitle,
-                headerBadge,
-                entryTitle,
-                "",
-                Collections.singletonList(new GboardPatchesSettingsContract.StatusBlock(
-                        errorTitle,
-                        errorSummary,
-                        GboardPatchesSettingsContract.StatusTone.WARNING)),
+        return new GboardPatchesSettingsContract.Screen(entryTitle, headerBadge, entryTitle, "",
+                Collections.singletonList(new GboardPatchesSettingsContract.StatusBlock(errorTitle, errorSummary, GboardPatchesSettingsContract.StatusTone.WARNING)),
                 Collections.emptyList());
-    }
-
-    private String[] normalizedActionLabels() {
-        String[] labels = new String[6];
-        for (int index = 0; index < labels.length; index++) {
-            labels[index] = index < actionLabels.length && actionLabels[index] != null
-                    ? actionLabels[index]
-                    : "";
-        }
-        return labels;
     }
 }

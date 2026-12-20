@@ -88,4 +88,43 @@ public final class GboardInputTypeGuard {
                 || cls == InputType.TYPE_CLASS_PHONE
                 || cls == InputType.TYPE_CLASS_DATETIME;
     }
+
+    /**
+     * Returns true when vocabulary learning must be skipped for privacy or quality reasons
+     * (password fields, incognito {@code IME_FLAG_NO_PERSONALIZED_LEARNING}, {@code TYPE_NULL},
+     * {@code TYPE_TEXT_FLAG_NO_SUGGESTIONS}, URI/email variations, and non-text classes).
+     */
+    public static boolean isLearningBlockedEditorInfo(EditorInfo info) {
+        if (info == null) {
+            return false;
+        }
+        if (isPasswordEditorInfo(info) || info.inputType == InputType.TYPE_NULL) {
+            return true;
+        }
+        if ((info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
+            return true;
+        }
+        int cls = info.inputType & InputType.TYPE_MASK_CLASS;
+        if (cls == InputType.TYPE_CLASS_NUMBER
+                || cls == InputType.TYPE_CLASS_PHONE
+                || cls == InputType.TYPE_CLASS_DATETIME) {
+            return true;
+        }
+        if (cls == InputType.TYPE_CLASS_TEXT) {
+            if ((info.inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0) {
+                return true;
+            }
+            int variation = info.inputType & InputType.TYPE_MASK_VARIATION;
+            if (variation == InputType.TYPE_TEXT_VARIATION_URI
+                    || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                    || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isLearningBlockedInput(Context context) {
+        return isLearningBlockedEditorInfo(resolveCurrentEditorInfo(context));
+    }
 }

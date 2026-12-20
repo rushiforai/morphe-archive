@@ -1,513 +1,163 @@
 package dev.jason.gboardpatches.extension.settings;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
+import android.content.*;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.text.Editable;
-import android.text.TextUtils;
-import android.text.TextWatcher;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.text.*;
 import android.util.TypedValue;
-import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.EditText;
-import android.widget.HorizontalScrollView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.Toast;
-
+import android.view.*;
+import android.widget.*;
+import java.util.List;
 import dev.jason.gboardpatches.extension.R;
 
-import java.util.List;
-
-/**
- * Shared Material 3 day/night UI kit for interactive searchable/filterable card pages
- * (Host APIs docs, JS examples, dictionary language catalog, language model reference,
- * backup/restore and Flag Store diff viewers).
- */
 public final class GboardInteractiveCardsUi {
     public static final int DEFAULT_BATCH_SIZE = 60;
-
-    private GboardInteractiveCardsUi() {
-    }
+    private static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private GboardInteractiveCardsUi() { }
 
     public static final class Palette {
         public final boolean night;
-        public final int surface;
-        public final int surfaceAlt;
-        public final int stroke;
-        public final int primaryText;
-        public final int secondaryText;
-        public final int accent;
-        public final int accentContainer;
-        public final int onAccentContainer;
-        public final int codeBackground;
-        public final int codeText;
-        public final int ripple;
-        public final int positiveBg;
-        public final int positiveText;
-        public final int warningBg;
-        public final int warningText;
-        public final int dangerBg;
-        public final int dangerText;
-        public final int neutralBg;
-        public final int neutralText;
-
-        private Palette(
-                boolean night,
-                int surface,
-                int surfaceAlt,
-                int stroke,
-                int primaryText,
-                int secondaryText,
-                int accent,
-                int accentContainer,
-                int onAccentContainer,
-                int codeBackground,
-                int codeText,
-                int ripple,
-                int positiveBg,
-                int positiveText,
-                int warningBg,
-                int warningText,
-                int dangerBg,
-                int dangerText,
-                int neutralBg,
-                int neutralText) {
-            this.night = night;
-            this.surface = surface;
-            this.surfaceAlt = surfaceAlt;
-            this.stroke = stroke;
-            this.primaryText = primaryText;
-            this.secondaryText = secondaryText;
-            this.accent = accent;
-            this.accentContainer = accentContainer;
-            this.onAccentContainer = onAccentContainer;
-            this.codeBackground = codeBackground;
-            this.codeText = codeText;
-            this.ripple = ripple;
-            this.positiveBg = positiveBg;
-            this.positiveText = positiveText;
-            this.warningBg = warningBg;
-            this.warningText = warningText;
-            this.dangerBg = dangerBg;
-            this.dangerText = dangerText;
-            this.neutralBg = neutralBg;
-            this.neutralText = neutralText;
+        public final int surface, surfaceAlt, stroke, primaryText, secondaryText, accent, accentContainer, onAccentContainer;
+        public final int codeBackground, codeText, ripple, positiveBg, positiveText, warningBg, warningText, dangerBg, dangerText, neutralBg, neutralText;
+        private Palette(boolean night, int[] c) {
+            this.night = night; surface = c[0]; surfaceAlt = c[1]; stroke = c[2]; primaryText = c[3];
+            secondaryText = c[4]; accent = c[5]; accentContainer = c[6]; onAccentContainer = c[7];
+            codeBackground = c[8]; codeText = c[9]; ripple = c[10]; positiveBg = c[11]; positiveText = c[12];
+            warningBg = c[13]; warningText = c[14]; dangerBg = c[15]; dangerText = c[16]; neutralBg = c[17]; neutralText = c[18];
         }
-
         public static Palette from(Context context) {
-            boolean night = context != null
-                    && context.getResources() != null
-                    && (context.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            return forNightMode(night);
+            boolean n = context != null && context.getResources() != null
+                    && (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+            return forNightMode(n);
         }
-
         public static Palette forNightMode(boolean night) {
-            if (night) {
-                return new Palette(
-                        true,
-                        0xFF1D2126,
-                        0xFF2A2E34,
-                        0x24E2E2E6,
-                        0xFFE2E2E6,
-                        0xFFC4C6D0,
-                        0xFFA8C7FA,
-                        0xFF435174,
-                        0xFFD6E2FF,
-                        0xFF13171C,
-                        0xFFE6EDF3,
-                        0x26A8C7FA,
-                        0xFF1E3A29,
-                        0xFFA8E6BE,
-                        0xFF443218,
-                        0xFFFFD599,
-                        0xFF4C1F1D,
-                        0xFFFFDAD6,
-                        0xFF2A2E34,
-                        0xFFC4C6D0);
-            }
-            return new Palette(
-                    false,
-                    0xFFFFFFFF,
-                    0xFFE3E7EE,
-                    0x1F44474E,
-                    0xFF191C20,
-                    0xFF44474E,
-                    0xFF0B57D0,
-                    0xFFD3E3FD,
-                    0xFF0842A0,
-                    0xFFF3F5F8,
-                    0xFF1F2328,
-                    0x1A0B57D0,
-                    0xFFD7F5E3,
-                    0xFF146C2E,
-                    0xFFFFE8C2,
-                    0xFF8C4A00,
-                    0xFFFFDAD6,
-                    0xFF8C1D18,
-                    0xFFE3E7EE,
-                    0xFF44474E);
+            return new Palette(night, night
+                    ? new int[] {0xFF1D2126, 0xFF2A2E34, 0x24E2E2E6, 0xFFE2E2E6, 0xFFC4C6D0, 0xFFA8C7FA, 0xFF435174, 0xFFD6E2FF, 0xFF13171C, 0xFFE6EDF3, 0x26A8C7FA, 0xFF1E3A29, 0xFFA8E6BE, 0xFF443218, 0xFFFFD599, 0xFF4C1F1D, 0xFFFFDAD6, 0xFF2A2E34, 0xFFC4C6D0}
+                    : new int[] {0xFFFFFFFF, 0xFFE3E7EE, 0x1F44474E, 0xFF191C20, 0xFF44474E, 0xFF0B57D0, 0xFFD3E3FD, 0xFF0842A0, 0xFFF3F5F8, 0xFF1F2328, 0x1A0B57D0, 0xFFD7F5E3, 0xFF146C2E, 0xFFFFE8C2, 0xFF8C4A00, 0xFFFFDAD6, 0xFF8C1D18, 0xFFE3E7EE, 0xFF44474E});
         }
     }
 
     public static final class FilterTab {
-        public final String id;
-        public final String label;
-
-        public FilterTab(String id, String label) {
-            this.id = id != null ? id : "";
-            this.label = label != null ? label : "";
-        }
+        public final String id, label;
+        public FilterTab(String id, String label) { this.id = id != null ? id : ""; this.label = label != null ? label : ""; }
     }
 
-    public interface QueryListener {
-        void onQueryChanged(String query);
-    }
+    public interface QueryListener { void onQueryChanged(String query); }
+    public interface TabListener { void onTabSelected(String tabId); }
 
-    public interface TabListener {
-        void onTabSelected(String tabId);
-    }
-
-    public static LinearLayout buildSearchBar(
-            Context context,
-            String hint,
-            String initialQuery,
-            Palette palette,
-            QueryListener listener) {
-        LinearLayout searchBox = new LinearLayout(context);
-        searchBox.setOrientation(LinearLayout.HORIZONTAL);
-        searchBox.setGravity(Gravity.CENTER_VERTICAL);
-        searchBox.setMinimumHeight(dp(context, 48));
-        searchBox.setPaddingRelative(dp(context, 16), dp(context, 2), dp(context, 10), dp(context, 2));
-        searchBox.setBackground(roundedBox(
-                palette.surface, palette.stroke, dp(context, 1), dp(context, 999)));
-
-        int minTouch = dp(context, 48);
-        EditText searchInput = new EditText(context);
-        searchInput.setBackground(null);
-        searchInput.setSingleLine(true);
-        searchInput.setHint(hint);
-        searchInput.setHintTextColor(palette.secondaryText);
-        searchInput.setTextColor(palette.primaryText);
-        searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        searchInput.setMinHeight(minTouch);
-        searchInput.setMinimumHeight(minTouch);
-        searchInput.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        if (!TextUtils.isEmpty(initialQuery)) {
-            searchInput.setText(initialQuery);
-            searchInput.setSelection(initialQuery.length());
-        }
-        searchBox.addView(searchInput, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView clearButton = new TextView(context);
-        clearButton.setText("\u2715");
-        clearButton.setContentDescription(GboardSettingsText.get(context, R.string.gboard_patches_search_clear));
-        clearButton.setTextColor(palette.secondaryText);
-        clearButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        clearButton.setGravity(Gravity.CENTER);
-        clearButton.setPaddingRelative(dp(context, 8), dp(context, 6), dp(context, 8), dp(context, 6));
-        clearButton.setMinWidth(minTouch);
-        clearButton.setMinimumWidth(minTouch);
-        clearButton.setMinHeight(minTouch);
-        clearButton.setMinimumHeight(minTouch);
-        clearButton.setClickable(true);
-        clearButton.setFocusable(true);
-        clearButton.setVisibility(TextUtils.isEmpty(initialQuery) ? View.GONE : View.VISIBLE);
-        clearButton.setOnClickListener(v -> searchInput.setText(""));
-        searchBox.addView(clearButton, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        searchInput.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                String value = s != null ? s.toString() : "";
-                clearButton.setVisibility(value.isEmpty() ? View.GONE : View.VISIBLE);
-                if (listener != null) {
-                    listener.onQueryChanged(value);
-                }
-            }
+    public static LinearLayout buildSearchBar(Context ctx, String hint, String initQ, Palette p, QueryListener listener) {
+        int minTouch = dp(ctx, 48);
+        LinearLayout box = new LinearLayout(ctx); box.setOrientation(LinearLayout.HORIZONTAL); box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setMinimumHeight(minTouch); box.setPaddingRelative(dp(ctx, 16), dp(ctx, 2), dp(ctx, 10), dp(ctx, 2));
+        box.setBackground(roundedBox(p.surface, p.stroke, dp(ctx, 1), dp(ctx, 999)));
+        EditText in = new EditText(ctx); in.setBackground(null); in.setSingleLine(true); in.setHint(hint);
+        in.setHintTextColor(p.secondaryText); in.setTextColor(p.primaryText); in.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        in.setMinHeight(minTouch); in.setMinimumHeight(minTouch); in.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        if (!TextUtils.isEmpty(initQ)) { in.setText(initQ); in.setSelection(initQ.length()); }
+        box.addView(in, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView clear = tv(ctx, "\u2715", 14f, p.secondaryText, null); clear.setGravity(Gravity.CENTER);
+        clear.setContentDescription(GboardSettingsText.get(ctx, R.string.gboard_patches_search_clear));
+        clear.setPaddingRelative(dp(ctx, 8), dp(ctx, 6), dp(ctx, 8), dp(ctx, 6)); applyTouchTarget(clear, minTouch);
+        clear.setVisibility(TextUtils.isEmpty(initQ) ? View.GONE : View.VISIBLE); clear.setOnClickListener(v -> in.setText(""));
+        box.addView(clear, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        in.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
+            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {}
+            @Override public void afterTextChanged(Editable s) { String v = s != null ? s.toString() : ""; clear.setVisibility(v.isEmpty() ? View.GONE : View.VISIBLE); if (listener != null) listener.onQueryChanged(v); }
         });
-        return searchBox;
+        return box;
     }
 
-    public static HorizontalScrollView createChipScrollView(Context context) {
-        HorizontalScrollView scroll = new HorizontalScrollView(context);
-        scroll.setHorizontalScrollBarEnabled(false);
-        scroll.setHorizontalFadingEdgeEnabled(true);
-        scroll.setFadingEdgeLength(dp(context, 16));
-        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        scroll.setClipToPadding(true);
-        scroll.setClipChildren(true);
-        return scroll;
+    public static HorizontalScrollView createChipScrollView(Context ctx) {
+        HorizontalScrollView sc = new HorizontalScrollView(ctx); sc.setHorizontalScrollBarEnabled(false);
+        sc.setHorizontalFadingEdgeEnabled(true); sc.setFadingEdgeLength(dp(ctx, 16));
+        sc.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS); sc.setClipToPadding(true); sc.setClipChildren(true); return sc;
     }
 
-    public static void populateFilterChips(
-            Context context,
-            HorizontalScrollView chipsScroll,
-            LinearLayout chipsRow,
-            List<FilterTab> tabs,
-            String selectedId,
-            Palette palette,
-            TabListener listener) {
-        chipsRow.removeAllViews();
-        View activeChip = null;
-        for (int index = 0; index < tabs.size(); index++) {
-            FilterTab tab = tabs.get(index);
-            boolean active = tab.id.equals(selectedId);
-            TextView chip = new TextView(context);
-            chip.setText(tab.label);
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-            chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            chip.setSingleLine(true);
-            chip.setGravity(Gravity.CENTER);
-            chip.setTextColor(active ? palette.onAccentContainer : palette.secondaryText);
-            int minTouch = dp(context, 48);
-            chip.setPaddingRelative(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8));
-            chip.setMinHeight(minTouch);
-            chip.setMinimumHeight(minTouch);
-            chip.setMinWidth(minTouch);
-            chip.setMinimumWidth(minTouch);
-            chip.setClickable(true);
-            chip.setFocusable(true);
-            chip.setBackground(rippleBox(
-                    active ? palette.accentContainer : palette.surface,
-                    active ? Color.TRANSPARENT : palette.stroke,
-                    active ? 0 : dp(context, 1),
-                    dp(context, 999),
-                    palette.ripple));
-            chip.setOnClickListener(view -> {
-                if (!tab.id.equals(selectedId)) {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                    if (listener != null) {
-                        listener.onTabSelected(tab.id);
-                    }
-                }
-            });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (index > 0) {
-                params.setMarginStart(dp(context, 8));
-            }
-            chipsRow.addView(chip, params);
-            if (active) {
-                activeChip = chip;
-            }
+    public static void populateFilterChips(Context ctx, HorizontalScrollView scroll, LinearLayout row, List<FilterTab> tabs, String selId, Palette p, TabListener listener) {
+        row.removeAllViews(); View activeChip = null; int minTouch = dp(ctx, 48);
+        for (int i = 0; i < tabs.size(); i++) {
+            FilterTab tab = tabs.get(i); boolean act = tab.id.equals(selId);
+            TextView chip = pillView(ctx, tab.label, 13f, act ? p.onAccentContainer : p.secondaryText, minTouch,
+                    act ? p.accentContainer : p.surface, act ? Color.TRANSPARENT : p.stroke, act ? 0 : dp(ctx, 1), p.ripple);
+            chip.setOnClickListener(v -> { if (!tab.id.equals(selId)) { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); if (listener != null) listener.onTabSelected(tab.id); } });
+            var lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) lp.setMarginStart(dp(ctx, 8)); row.addView(chip, lp); if (act) activeChip = chip;
         }
-        if (chipsScroll != null && activeChip != null) {
-            final View target = activeChip;
-            chipsScroll.post(() -> centerChildInScroll(chipsScroll, chipsRow, target));
-        }
+        if (scroll != null && activeChip != null) { final View t = activeChip; scroll.post(() -> centerChildInScroll(scroll, row, t)); }
     }
 
-    private static void centerChildInScroll(
-            HorizontalScrollView scroll, LinearLayout row, View child) {
-        int viewportWidth = scroll.getWidth();
-        int contentWidth = row.getWidth();
-        if (viewportWidth <= 0 || contentWidth <= viewportWidth) {
-            return;
-        }
-        int childCenter = child.getLeft() + (child.getWidth() / 2);
-        int targetX = childCenter - (viewportWidth / 2);
-        int maxScroll = Math.max(0, contentWidth - viewportWidth);
-        int clamped = Math.max(0, Math.min(targetX, maxScroll));
-        scroll.smoothScrollTo(clamped, 0);
+    private static void centerChildInScroll(HorizontalScrollView sc, LinearLayout row, View c) {
+        int vw = sc.getWidth(), cw = row.getWidth(); if (vw <= 0 || cw <= vw) return;
+        sc.smoothScrollTo(Math.max(0, Math.min(c.getLeft() + c.getWidth() / 2 - vw / 2, Math.max(0, cw - vw))), 0);
     }
 
-    public static TextView buildCountCaption(Context context, Palette palette) {
-        TextView countLabel = new TextView(context);
-        countLabel.setTextColor(palette.secondaryText);
-        countLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        return countLabel;
+    public static TextView buildCountCaption(Context ctx, Palette p) { return tv(ctx, null, 12.5f, p.secondaryText, null); }
+
+    public static LinearLayout buildCard(Context ctx, Palette p) {
+        LinearLayout card = new LinearLayout(ctx); card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(roundedBox(p.surface, p.stroke, dp(ctx, 1), dp(ctx, 18)));
+        card.setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14)); return card;
     }
 
-    public static LinearLayout buildCard(Context context, Palette palette) {
-        LinearLayout card = new LinearLayout(context);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundedBox(
-                palette.surface, palette.stroke, dp(context, 1), dp(context, 18)));
-        card.setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14));
-        return card;
+    public static TextView buildBadge(Context ctx, String text, int bg, int tc, boolean mono) {
+        TextView b = tv(ctx, text, 11f, tc, mono ? Typeface.MONOSPACE : MEDIUM); b.setSingleLine(true);
+        b.setPadding(dp(ctx, 8), dp(ctx, 3), dp(ctx, 8), dp(ctx, 3)); b.setBackground(roundedBox(bg, Color.TRANSPARENT, 0, dp(ctx, 999))); return b;
     }
 
-    public static TextView buildBadge(
-            Context context,
-            String text,
-            int bgColor,
-            int textColor,
-            boolean monospace) {
-        TextView badge = new TextView(context);
-        badge.setText(text);
-        if (monospace) {
-            badge.setTypeface(Typeface.MONOSPACE);
-        } else {
-            badge.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        }
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        badge.setTextColor(textColor);
-        badge.setSingleLine(true);
-        badge.setPadding(dp(context, 8), dp(context, 3), dp(context, 8), dp(context, 3));
-        badge.setBackground(roundedBox(bgColor, Color.TRANSPARENT, 0, dp(context, 999)));
-        return badge;
+    public static HorizontalScrollView buildCodeBlock(Context ctx, String code, Palette p, TextView[] outTv) {
+        HorizontalScrollView sc = new HorizontalScrollView(ctx); sc.setHorizontalScrollBarEnabled(true); sc.setClipToPadding(true);
+        sc.setBackground(roundedBox(p.codeBackground, p.stroke, dp(ctx, 1), dp(ctx, 10))); sc.setPadding(dp(ctx, 12), dp(ctx, 10), dp(ctx, 12), dp(ctx, 10));
+        TextView tv = tv(ctx, code != null ? code : "", 12f, p.codeText, Typeface.MONOSPACE);
+        tv.setHorizontallyScrolling(true); tv.setTextIsSelectable(true);
+        sc.addView(tv, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (outTv != null && outTv.length > 0) outTv[0] = tv; return sc;
     }
 
-    public static HorizontalScrollView buildCodeBlock(
-            Context context,
-            String code,
-            Palette palette,
-            TextView[] outTextView) {
-        HorizontalScrollView codeScroll = new HorizontalScrollView(context);
-        codeScroll.setHorizontalScrollBarEnabled(true);
-        codeScroll.setClipToPadding(true);
-        codeScroll.setBackground(roundedBox(
-                palette.codeBackground, palette.stroke, dp(context, 1), dp(context, 10)));
-        codeScroll.setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10));
-
-        TextView codeView = new TextView(context);
-        codeView.setText(code != null ? code : "");
-        codeView.setTypeface(Typeface.MONOSPACE);
-        codeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        codeView.setTextColor(palette.codeText);
-        codeView.setHorizontallyScrolling(true);
-        codeView.setTextIsSelectable(true);
-        codeScroll.addView(codeView, new HorizontalScrollView.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        if (outTextView != null && outTextView.length > 0) {
-            outTextView[0] = codeView;
-        }
-        return codeScroll;
+    public static TextView buildActionPill(Context ctx, String text, boolean primary, Palette p) {
+        return pillView(ctx, text, 12.5f, primary ? p.onAccentContainer : p.primaryText, dp(ctx, 48),
+                primary ? p.accentContainer : p.surface, primary ? Color.TRANSPARENT : p.stroke, primary ? 0 : dp(ctx, 1), p.ripple);
     }
 
-    public static TextView buildActionPill(
-            Context context,
-            String text,
-            boolean primary,
-            Palette palette) {
-        TextView pill = new TextView(context);
-        pill.setText(text);
-        pill.setGravity(Gravity.CENTER);
-        pill.setSingleLine(true);
-        pill.setEllipsize(TextUtils.TruncateAt.END);
-        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        pill.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        int minTouch = dp(context, 48);
-        pill.setPaddingRelative(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8));
-        pill.setMinHeight(minTouch);
-        pill.setMinimumHeight(minTouch);
-        pill.setMinWidth(minTouch);
-        pill.setMinimumWidth(minTouch);
-        pill.setClickable(true);
-        pill.setFocusable(true);
-        if (primary) {
-            pill.setTextColor(palette.onAccentContainer);
-            pill.setBackground(rippleBox(
-                    palette.accentContainer, Color.TRANSPARENT, 0, dp(context, 999),
-                    palette.ripple));
-        } else {
-            pill.setTextColor(palette.primaryText);
-            pill.setBackground(rippleBox(
-                    palette.surface, palette.stroke, dp(context, 1), dp(context, 999),
-                    palette.ripple));
-        }
+    public static TextView buildShowMorePill(Context ctx, String label, Palette p, Runnable onClick) {
+        TextView pill = buildActionPill(ctx, label, true, p); pill.setMinimumHeight(dp(ctx, 48));
+        pill.setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); if (onClick != null) onClick.run(); });
         return pill;
     }
 
-    public static TextView buildShowMorePill(
-            Context context,
-            String label,
-            Palette palette,
-            Runnable onClick) {
-        TextView pill = buildActionPill(context, label, true, palette);
-        pill.setMinimumHeight(dp(context, 48));
-        pill.setOnClickListener(view -> {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            if (onClick != null) {
-                onClick.run();
-            }
-        });
-        return pill;
+    public static TextView buildEmptyState(Context ctx, String msg, Palette p) {
+        TextView e = tv(ctx, msg, 14f, p.secondaryText, null); e.setGravity(Gravity.CENTER);
+        e.setPadding(dp(ctx, 16), dp(ctx, 28), dp(ctx, 16), dp(ctx, 28)); return e;
     }
 
-    public static TextView buildEmptyState(Context context, String message, Palette palette) {
-        TextView empty = new TextView(context);
-        empty.setText(message);
-        empty.setTextColor(palette.secondaryText);
-        empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        empty.setGravity(Gravity.CENTER);
-        empty.setPadding(dp(context, 16), dp(context, 28), dp(context, 16), dp(context, 28));
-        return empty;
+    public static void copyToClipboard(Context ctx, String label, String content, String copiedMsg, String unavailableMsg) {
+        if (ctx == null) return;
+        android.content.ClipboardManager cm = ctx.getSystemService(android.content.ClipboardManager.class);
+        if (cm != null) try {
+            cm.setPrimaryClip(ClipData.newPlainText(label != null ? label : "", content != null ? content : ""));
+            if (!TextUtils.isEmpty(copiedMsg)) Toast.makeText(ctx, copiedMsg, Toast.LENGTH_SHORT).show(); return;
+        } catch (RuntimeException ignored) {}
+        if (!TextUtils.isEmpty(unavailableMsg)) Toast.makeText(ctx, unavailableMsg, Toast.LENGTH_SHORT).show();
     }
 
-    public static void copyToClipboard(
-            Context context,
-            String label,
-            String content,
-            String copiedMessage,
-            String unavailableMessage) {
-        if (context == null) {
-            return;
-        }
-        ClipboardManager cm = context.getSystemService(ClipboardManager.class);
-        if (cm != null) {
-            try {
-                cm.setPrimaryClip(ClipData.newPlainText(
-                        label != null ? label : "", content != null ? content : ""));
-                if (!TextUtils.isEmpty(copiedMessage)) {
-                    Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show();
-                }
-            } catch (RuntimeException ignored) {
-                if (!TextUtils.isEmpty(unavailableMessage)) {
-                    Toast.makeText(context, unavailableMessage, Toast.LENGTH_SHORT).show();
-                }
-            }
-        } else if (!TextUtils.isEmpty(unavailableMessage)) {
-            Toast.makeText(context, unavailableMessage, Toast.LENGTH_SHORT).show();
-        }
+    private static TextView pillView(Context ctx, String text, float sp, int tc, int minTouch, int fill, int stroke, int strokeW, int ripple) {
+        TextView v = tv(ctx, text, sp, tc, MEDIUM); v.setSingleLine(true); v.setGravity(Gravity.CENTER); v.setEllipsize(TextUtils.TruncateAt.END);
+        v.setPaddingRelative(dp(ctx, 14), dp(ctx, 8), dp(ctx, 14), dp(ctx, 8)); applyTouchTarget(v, minTouch);
+        v.setBackground(rippleBox(fill, stroke, strokeW, dp(ctx, 999), ripple)); return v;
     }
-
-    public static Drawable roundedBox(int fillColor, int strokeColor,
-            int strokeWidthPx, int radiusPx) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setShape(GradientDrawable.RECTANGLE);
-        drawable.setColor(fillColor);
-        drawable.setCornerRadius(radiusPx);
-        if (strokeWidthPx > 0 && strokeColor != Color.TRANSPARENT) {
-            drawable.setStroke(strokeWidthPx, strokeColor);
-        }
-        return drawable;
+    private static TextView tv(Context c, CharSequence txt, float sp, int color, Typeface tf) {
+        TextView v = new TextView(c); if (txt != null) v.setText(txt);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); v.setTextColor(color); if (tf != null) v.setTypeface(tf); return v;
     }
-
-    public static Drawable rippleBox(int fillColor, int strokeColor,
-            int strokeWidthPx, int radiusPx, int rippleColor) {
-        Drawable content = roundedBox(fillColor, strokeColor, strokeWidthPx, radiusPx);
-        GradientDrawable mask = new GradientDrawable();
-        mask.setShape(GradientDrawable.RECTANGLE);
-        mask.setColor(Color.WHITE);
-        mask.setCornerRadius(radiusPx);
-        return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask);
+    private static void applyTouchTarget(TextView tv, int min) { tv.setMinHeight(min); tv.setMinimumHeight(min); tv.setMinWidth(min); tv.setMinimumWidth(min); tv.setClickable(true); tv.setFocusable(true); }
+    public static Drawable roundedBox(int fill, int stroke, int sw, int r) {
+        GradientDrawable d = new GradientDrawable(); d.setShape(GradientDrawable.RECTANGLE); d.setColor(fill); d.setCornerRadius(r);
+        if (sw > 0 && stroke != Color.TRANSPARENT) d.setStroke(sw, stroke); return d;
     }
-
-    public static int dp(Context context, int value) {
-        float density = context != null && context.getResources() != null
-                ? context.getResources().getDisplayMetrics().density : 1f;
-        return Math.round(value * density);
+    public static Drawable rippleBox(int fill, int stroke, int sw, int r, int ripple) {
+        return new RippleDrawable(ColorStateList.valueOf(ripple), roundedBox(fill, stroke, sw, r), roundedBox(Color.WHITE, Color.TRANSPARENT, 0, r));
     }
+    public static int dp(Context ctx, int val) { return Math.round(val * (ctx != null && ctx.getResources() != null ? ctx.getResources().getDisplayMetrics().density : 1f)); }
 }

@@ -5,6 +5,8 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Ported to RVX by lavinhoque33, 2026-10-15.
  * Modified by lavin33, 2026-12-04.
+ * Custom font file support inspired by Morphe's Custom font patch:
+ * https://github.com/MorpheApp/morphe-patches/pull/3673
  */
 
 package app.morphe.extension.youtube.patches;
@@ -23,9 +25,10 @@ import androidx.annotation.Nullable;
 import java.util.Locale;
 
 import app.morphe.extension.shared.patches.components.ContextInterface;
+import app.morphe.extension.shared.patches.font.CustomFontPatch;
+import app.morphe.extension.shared.patches.font.CustomFontPatch.FontSource;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
-import app.morphe.extension.youtube.settings.Settings;
 
 @SuppressWarnings("unused")
 public final class ForceSystemFontPatch {
@@ -34,31 +37,21 @@ public final class ForceSystemFontPatch {
     private static final int HEADLINE_WEIGHT = 700;
     private static final HeadingWeightSpan HEADING_WEIGHT_SPAN = new HeadingWeightSpan();
 
+    private static boolean isReplacedFont(String name) {
+        // Roboto is already the system font family, but a custom font file replaces it too.
+        return CustomFontPatch.isBrandFontName(name)
+                || (CustomFontPatch.getSource() == FontSource.CUSTOM && CustomFontPatch.isRobotoTextFontName(name));
+    }
+
     /**
-     * Brand fonts bundled in the app. Roboto and the Material font families are already the
-     * system font family, and monospace, icon and emoji fonts must keep their look.
+     * The font that replaces the fonts of the app: the font file of the user or the device font.
      */
-    private static boolean isBundledBrandFont(String name) {
-        return name.startsWith("youtube_sans")
-                || name.startsWith("ytsans")
-                || name.startsWith("youtubemarquee")
-                || name.startsWith("google_sans")
-                || name.startsWith("gm3_ref_typeface")
-                || name.startsWith("yt_ref_typography");
-    }
-
-    private static int weightFromName(String name) {
-        if (name.contains("extrabold")) return 800;
-        if (name.contains("semibold")) return 600;
-        if (name.contains("black") || name.contains("heavy")) return 900;
-        if (name.contains("bold")) return 700;
-        if (name.contains("medium")) return 500;
-        if (name.contains("light")) return 300;
-        if (name.contains("thin")) return 100;
-        return DEFAULT_WEIGHT;
-    }
-
     private static Typeface create(int weight, boolean italic) {
+        Typeface custom = CustomFontPatch.getCustomTypeface(weight, italic);
+        if (custom != null) {
+            return custom;
+        }
+
         if (Utils.isSDKAbove(28)) {
             return Typeface.create(Typeface.DEFAULT, weight, italic);
         }
@@ -91,11 +84,11 @@ public final class ForceSystemFontPatch {
     @Nullable
     private static Typeface getBundledTypeface(String name, int style) {
         name = name.toLowerCase(Locale.ENGLISH);
-        if (!isBundledBrandFont(name)) {
+        if (!isReplacedFont(name)) {
             return null;
         }
 
-        int weight = weightFromName(name);
+        int weight = CustomFontPatch.weightFromName(name);
         if (hasStyle(style, Typeface.BOLD)) {
             weight = Math.max(weight, 700);
         }
@@ -107,7 +100,7 @@ public final class ForceSystemFontPatch {
      */
     public static boolean isRegistryTypefaceAvailable(@Nullable String family) {
         return ("youtube-marquee".equals(family) || "youtube_sans".equals(family))
-                && Settings.FORCE_SYSTEM_FONT.get();
+                && CustomFontPatch.isFontReplaced();
     }
 
     /**
@@ -116,7 +109,7 @@ public final class ForceSystemFontPatch {
      */
     @Nullable
     public static Typeface getMarqueeRoleTypeface(int legacyWeight) {
-        return Settings.FORCE_SYSTEM_FONT.get() ? create(legacyWeight, false) : null;
+        return CustomFontPatch.isFontReplaced() ? create(legacyWeight, false) : null;
     }
 
     /**
@@ -127,7 +120,7 @@ public final class ForceSystemFontPatch {
     public static Typeface getElementsMarqueeHeadlineTypeface(@Nullable String family, int weight, boolean italic,
                                                               @Nullable String fontSettings) {
         if (family == null || !family.startsWith("YouTubeMarquee") || fontSettings == null
-                || !fontSettings.contains("wdth") || !Settings.FORCE_SYSTEM_FONT.get()) {
+                || !fontSettings.contains("wdth") || !CustomFontPatch.isFontReplaced()) {
             return null;
         }
 
@@ -166,7 +159,7 @@ public final class ForceSystemFontPatch {
      * Apply after the style runs, so hashtags and other inline spans retain their colors and click targets.
      */
     public static CharSequence restoreElementsHeadingWeight(Object context, CharSequence text) {
-        if (!Settings.FORCE_SYSTEM_FONT.get() || !(context instanceof ContextInterface conversionContext)
+        if (!CustomFontPatch.isFontReplaced() || !(context instanceof ContextInterface conversionContext)
                 || text == null || text.length() == 0 || !isElementsHeading(conversionContext.patch_getPathBuilder())) {
             return text;
         }
@@ -229,11 +222,17 @@ public final class ForceSystemFontPatch {
 
             if (Utils.isSDKAbove(28)) {
                 if (face.getWeight() < HEADLINE_WEIGHT) {
-                    paint.setTypeface(Typeface.create(face, HEADLINE_WEIGHT, face.isItalic()));
+                    paint.setTypeface(withHeadlineWeight(face));
                 }
             } else if (!face.isBold()) {
                 paint.setTypeface(Typeface.create(face, face.getStyle() | Typeface.BOLD));
             }
+        }
+
+        private static Typeface withHeadlineWeight(Typeface face) {
+            // A variable custom font has a real bold, so it is used instead of slanting or emboldening the face.
+            Typeface custom = CustomFontPatch.deriveCustomTypeface(face, HEADLINE_WEIGHT, face.isItalic());
+            return custom != null ? custom : Typeface.create(face, HEADLINE_WEIGHT, face.isItalic());
         }
     }
 
@@ -294,7 +293,7 @@ public final class ForceSystemFontPatch {
     @Nullable
     public static Typeface getSystemTypeface(Context context, int fontResourceId, int style) {
         try {
-            if (!Settings.FORCE_SYSTEM_FONT.get()) {
+            if (!CustomFontPatch.isFontReplaced()) {
                 return null;
             }
 
@@ -315,7 +314,7 @@ public final class ForceSystemFontPatch {
     @Nullable
     public static Typeface getSystemTypeface(Enum<?> font, int style) {
         try {
-            if (!Settings.FORCE_SYSTEM_FONT.get()) {
+            if (!CustomFontPatch.isFontReplaced()) {
                 return null;
             }
 

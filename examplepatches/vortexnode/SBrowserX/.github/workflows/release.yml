@@ -54,3 +54,15 @@ jobs:
           files: |
             patches/build/libs/patches-${{ steps.meta.outputs.version }}.mpp
             patches/build/libs/SHA256SUMS
+
+      - name: Generate and upload 20-locale release-notes-i18n.json
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release view "${{ steps.meta.outputs.tag }}" --json body -q .body > /tmp/release-body.md
+          python3 .github/scripts/gen_release_notes_i18n.py \
+            --body-file /tmp/release-body.md \
+            --out patches/build/libs/release-notes-i18n.json
+          gh release upload "${{ steps.meta.outputs.tag }}" patches/build/libs/release-notes-i18n.json --clobber

@@ -10,8 +10,6 @@
     <string name="tweakbox_reddit_settings_discover_replies_summary">With the archive on, add archived comments that Reddit no longer lists in a thread, such as deleted comments without replies. Reads whole threads of up to 1,000 comments from Arctic Shift.</string>
     <string name="tweakbox_reddit_settings_recover_profiles">Hidden profile activity</string>
     <string name="tweakbox_reddit_settings_recover_profiles_summary">Show public posts and comments on filtered profiles and in Reddit’s profile search. With the archive on, include archived matches and check unavailable accounts.</string>
-    <string name="tweakbox_reddit_settings_recovery_shapes">Recovery diagnostics</string>
-    <string name="tweakbox_reddit_settings_recovery_shapes_summary">Log response structure for profile and community screens on this device. Excludes text, names and IDs.</string>
     <string name="tweakbox_reddit_settings_recover_communities">Archived community posts</string>
     <string name="tweakbox_reddit_settings_recover_communities_summary">With the archive on, send banned or private community names to Arctic Shift to find historical public posts.</string>
     <string name="tweakbox_reddit_public_marker">From Reddit search</string>

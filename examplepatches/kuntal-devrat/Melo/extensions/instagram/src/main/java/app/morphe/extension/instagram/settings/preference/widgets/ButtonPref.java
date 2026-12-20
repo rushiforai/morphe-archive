@@ -87,6 +87,8 @@ public class ButtonPref extends Preference {
                             || key.equals("piko_pref_add_emoji")) {
                         ActivityHook.launchFragment((Activity) context, key);
 
+                    } else if (key.equals("piko_apply_restart")) {
+                        InstaUtils.restartApp(context);
                     } else if (key.equals("piko_reset_pref")) {
                         InstaUtils.showResetSettingsDialog(context);
 
@@ -148,15 +150,25 @@ public class ButtonPref extends Preference {
         InstagramPreferenceStyle.setTrailingVisible(view, hasVisibleTrail(key));
         InstagramPreferenceStyle.setPressedHighlightEnabled(
                 view,
-                pressedHighlightEnabled
+                pressedHighlightEnabled || isActionRow(key)
         );
+        if ("piko_apply_restart".equals(key)) {
+            InstagramPreferenceStyle.styleActionRow(view, InstagramPreferenceStyle.selectionColor());
+        } else if ("piko_reset_pref".equals(key)) {
+            InstagramPreferenceStyle.styleActionRow(view, InstagramPreferenceStyle.destructiveActionColor());
+        }
     }
 
     private static boolean isFragmentNavigation(String key) {
         return key != null && key.startsWith("piko_frag_");
     }
 
+    private static boolean isActionRow(String key) {
+        return key != null && (key.equals("piko_apply_restart") || key.equals("piko_reset_pref"));
+    }
+
     private static boolean hasVisibleTrail(String key) {
+        if (isActionRow(key)) return false;
         return isFragmentNavigation(key)
                 || (key != null
                 && (key.equals("piko_export_dev_overrides")
@@ -232,6 +244,9 @@ public class ButtonPref extends Preference {
         }
         if (key.equals(Constants.PIKO_FRAGMENT_DEV_OPTIONS)) {
             return UI.DRAWABLE_GEAR_ICON;
+        }
+        if (key.equals(Constants.PIKO_FRAGMENT_LOCAL_PLUS)) {
+            return UI.DRAWABLE_LOCAL_PLUS_ICON;
         }
         if (key.equals(Constants.PIKO_FRAGMENT_ABOUT)) {
             return UI.DRAWABLE_DEBUG_ICON;

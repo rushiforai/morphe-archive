@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.layout.contenttypefilter
 
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsChoice
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.FEED_FILTERS
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -72,6 +73,7 @@ private fun registerSettings() {
                 BinocularsModsChoice("links", "Links"),
             ),
             defaultChoice = "all",
+            group = FEED_FILTERS,
         ),
     )
 }

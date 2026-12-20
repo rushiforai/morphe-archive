@@ -1,11 +1,14 @@
 package com.example.patches.overlay
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fingerprint
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 import java.io.File
 
@@ -13,6 +16,20 @@ private val loginClearHandlerFingerprint = fingerprint {
     custom { method, classDef ->
         classDef.type == "Lcom/xerox/mobility/portal/MainActivity\$6;" &&
             method.name == "handleMessage"
+    }
+}
+
+private val mainPageOnDestroyFingerprint = fingerprint {
+    custom { method, classDef ->
+        classDef.type == "Lcom/xerox/mobility/portal/MainPageActivity;" &&
+            method.name == "onDestroy"
+    }
+}
+
+private val mainPageOnBackPressedFingerprint = fingerprint {
+    custom { method, classDef ->
+        classDef.type == "Lcom/xerox/mobility/portal/MainPageActivity;" &&
+            method.name == "onBackPressed"
     }
 }
 
@@ -47,6 +64,51 @@ private val portalDarkModeResourcePatch = resourcePatch {
                 <color name="silver">#ff333333</color>
                 <color name="background_material_light">#ff121212</color>
                 <color name="nav_icon_tint">#a6ffffff</color>
+            </resources>
+            """.trimIndent()
+        )
+
+        // 1-2. 統一淺色為 Theme.DeviceDefault.Light、深色為 Theme.DeviceDefault（不關閉 ActionBar 避免啟動 NPE）
+        val lightStylePaths = listOf(
+            "res/values/styles.xml",
+            "res/values-v11/styles.xml",
+            "res/values-v14/styles.xml"
+        )
+        for (path in lightStylePaths) {
+            if (!get(path).exists()) continue
+            document(path).use { doc ->
+                val styles = doc.getElementsByTagName("style")
+                for (i in 0 until styles.length) {
+                    val styleEl = styles.item(i) as? Element ?: continue
+                    if (styleEl.getAttribute("name") == "AppBaseTheme") {
+                        styleEl.setAttribute("parent", "@android:style/Theme.DeviceDefault.Light")
+
+                        val items = styleEl.getElementsByTagName("item")
+                        for (j in items.length - 1 downTo 0) {
+                            val itemEl = items.item(j) as? Element ?: continue
+                            if (itemEl.getAttribute("name") == "android:statusBarColor") {
+                                styleEl.removeChild(itemEl)
+                            }
+                        }
+                        val statusBarItem = doc.createElement("item").apply {
+                            setAttribute("name", "android:statusBarColor")
+                            textContent = "#ff000000"
+                        }
+                        styleEl.appendChild(statusBarItem)
+                    }
+                }
+            }
+        }
+
+        val nightStylesFile: File = get("res/values-night/styles.xml")
+        nightStylesFile.parentFile?.mkdirs()
+        nightStylesFile.writeText(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <resources>
+                <style name="AppBaseTheme" parent="@android:style/Theme.DeviceDefault">
+                    <item name="android:statusBarColor">#ff000000</item>
+                </style>
             </resources>
             """.trimIndent()
         )
@@ -123,16 +185,137 @@ private val portalDarkModeResourcePatch = resourcePatch {
             }
         }
 
-        // 5. 保護 item_app_list.xml 內按鈕上的白色文字
-        document("res/layout/item_app_list.xml").use { doc ->
-            val nodes = doc.getElementsByTagName("*")
-            for (i in 0 until nodes.length) {
-                val el = nodes.item(i) as? Element ?: continue
-                if (el.getAttribute("android:id") == "@id/status_button") {
-                    el.setAttribute("android:textColor", "@android:color/white")
-                }
-            }
-        }
+        // 5. 覆寫 item_app_list.xml：讓文字區與 Icon 頂部精準切齊，並設定按鈕藍底白字
+        val itemAppListFile: File = get("res/layout/item_app_list.xml")
+        itemAppListFile.writeText(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <LinearLayout
+                android:orientation="horizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="fill_parent"
+                xmlns:android="http://schemas.android.com/apk/res/android">
+                <LinearLayout
+                    android:layout_width="0.0dip"
+                    android:layout_height="fill_parent"
+                    android:layout_weight="0.22" />
+                <LinearLayout
+                    android:orientation="vertical"
+                    android:layout_width="0.0dip"
+                    android:layout_height="fill_parent"
+                    android:layout_weight="1.0">
+                    <LinearLayout
+                        android:layout_width="fill_parent"
+                        android:layout_height="0.0dip"
+                        android:layout_weight="1.0" />
+                    <LinearLayout
+                        android:orientation="horizontal"
+                        android:layout_width="fill_parent"
+                        android:layout_height="0.0dip"
+                        android:layout_weight="4.0">
+                        <ImageView
+                            android:id="@id/app_icon"
+                            android:layout_width="0.0dip"
+                            android:layout_height="fill_parent"
+                            android:layout_weight="1.0" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="fill_parent"
+                        android:layout_height="0.0dip"
+                        android:layout_weight="1.0" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0.0dip"
+                    android:layout_height="fill_parent"
+                    android:layout_weight="0.22" />
+                <LinearLayout
+                    android:orientation="vertical"
+                    android:layout_width="0.0dip"
+                    android:layout_height="fill_parent"
+                    android:layout_weight="3.3">
+                    <LinearLayout
+                        android:layout_width="fill_parent"
+                        android:layout_height="0.0dip"
+                        android:layout_weight="1.4" />
+                    <LinearLayout
+                        android:orientation="vertical"
+                        android:layout_width="fill_parent"
+                        android:layout_height="0.0dip"
+                        android:layout_weight="4.6">
+                        <TextView
+                            android:textSize="@dimen/text_size_16_sp"
+                            android:textColor="@color/black"
+                            android:gravity="left"
+                            android:id="@id/app_name"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                        <TextView
+                            android:textSize="@dimen/text_size_12_sp"
+                            android:textColor="@color/light_gray"
+                            android:gravity="left"
+                            android:id="@id/app_desc"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2.0dip" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0.0dip"
+                    android:layout_height="fill_parent"
+                    android:layout_weight="0.3" />
+                <LinearLayout
+                    android:orientation="vertical"
+                    android:layout_width="0.0dip"
+                    android:layout_height="fill_parent"
+                    android:layout_weight="1.1">
+                    <LinearLayout
+                        android:layout_width="fill_parent"
+                        android:layout_height="0.0dip"
+                        android:layout_weight="1.0" />
+                    <LinearLayout
+                        android:orientation="horizontal"
+                        android:layout_width="fill_parent"
+                        android:layout_height="0.0dip"
+                        android:layout_weight="4.0">
+                        <LinearLayout
+                            android:orientation="vertical"
+                            android:layout_width="0.0dip"
+                            android:layout_height="fill_parent"
+                            android:layout_weight="1.0">
+                            <LinearLayout
+                                android:layout_width="fill_parent"
+                                android:layout_height="0.0dip"
+                                android:layout_weight="0.3" />
+                            <Button
+                                android:textSize="@dimen/text_size_16_sp"
+                                android:textColor="@android:color/white"
+                                android:gravity="center"
+                                android:id="@id/status_button"
+                                android:background="@drawable/drawable_btn_small_install"
+                                android:backgroundTint="@color/light_blue"
+                                android:backgroundTintMode="src_atop"
+                                android:layout_width="fill_parent"
+                                android:layout_height="0.0dip"
+                                android:text="@string/setup"
+                                android:layout_weight="1.0" />
+                            <LinearLayout
+                                android:layout_width="fill_parent"
+                                android:layout_height="0.0dip"
+                                android:layout_weight="0.3" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="fill_parent"
+                        android:layout_height="0.0dip"
+                        android:layout_weight="1.0" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0.0dip"
+                    android:layout_height="fill_parent"
+                    android:layout_weight="0.22" />
+            </LinearLayout>
+            """.trimIndent()
+        )
     }
 }
 
@@ -150,7 +333,7 @@ val portalDarkModePatch = bytecodePatch(
     dependsOn(portalDarkModeResourcePatch)
 
     execute {
-        // 在 MainActivity$6.handleMessage 清空帳密之前呼叫 AutofillManager.commit()
+        // 1. 在 MainActivity$6.handleMessage 清空帳密之前呼叫 AutofillManager.commit()
         loginClearHandlerFingerprint.method.apply {
             val instructions = implementation!!.instructions
             val ifNeIndex = instructions.indexOfFirst { it.opcode == Opcode.IF_NE }
@@ -174,6 +357,37 @@ val portalDarkModePatch = bytecodePatch(
                     :skip_autofill_commit
                 """.trimIndent()
             )
+        }
+
+        // 2. 移除 MainPageActivity.onDestroy() 內的 logout()，避免切換深淺模式重建時清空登入資訊
+        mainPageOnDestroyFingerprint.method.apply {
+            val instructions = implementation!!.instructions
+            val logoutIndex = instructions.indexOfFirst { inst ->
+                inst.opcode == Opcode.INVOKE_VIRTUAL &&
+                    ((inst as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                        ref.definingClass == "Lcom/xerox/mobility/portal/MainPageActivity;" &&
+                            ref.name == "logout"
+                    } == true
+            }
+            if (logoutIndex != -1) {
+                replaceInstruction(logoutIndex, "nop")
+            }
+        }
+
+        // 3. 攔截 MainPageActivity.onBackPressed()，改為退到背景（不登出、不退回登入頁）
+        mainPageOnBackPressedFingerprint.method.apply {
+            if (implementation!!.registerCount >= 2) {
+                addInstructions(
+                    0,
+                    """
+                        const/4 v0, 0x1
+                        invoke-virtual {p0, v0}, Landroid/app/Activity;->moveTaskToBack(Z)Z
+                        return-void
+                    """.trimIndent()
+                )
+            } else {
+                addInstructions(0, "return-void")
+            }
         }
     }
 }

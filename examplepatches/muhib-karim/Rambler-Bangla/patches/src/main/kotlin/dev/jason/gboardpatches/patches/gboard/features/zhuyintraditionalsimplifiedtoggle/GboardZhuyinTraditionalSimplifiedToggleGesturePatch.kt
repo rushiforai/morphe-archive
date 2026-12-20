@@ -1,7 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle
 
-import dev.jason.gboardpatches.patches.gboard.shared.GboardGestureFamilyFeature
-import dev.jason.gboardpatches.patches.gboard.shared.gboardGestureFamilyFeaturePatch
+import dev.jason.gboardpatches.patches.gboard.shared.*
 
 internal val gboardZhuyinTraditionalSimplifiedToggleGesturePatch =
     gboardGestureFamilyFeaturePatch(

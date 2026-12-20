@@ -63,6 +63,7 @@ import app.morphe.extension.facebook.media.ResumePlayback;
 import app.morphe.extension.facebook.menu.MenuLayoutDump;
 import app.morphe.extension.facebook.media.TapToPlay;
 import app.morphe.extension.facebook.media.VideoBuffer;
+import app.morphe.extension.facebook.media.WatchedThumbs;
 import app.morphe.extension.facebook.misc.AppIcon;
 import app.morphe.extension.facebook.misc.AppIcons;
 import app.morphe.extension.facebook.misc.AppLock;
@@ -81,6 +82,7 @@ import app.morphe.extension.facebook.navigation.HiddenStatusBar;
 import app.morphe.extension.facebook.navigation.MarketplaceFilterButton;
 import app.morphe.extension.facebook.navigation.ReelsTab;
 import app.morphe.extension.facebook.navigation.ReelsTabBarHidden;
+import app.morphe.extension.facebook.navigation.TabSlide;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
 import app.morphe.extension.facebook.notifications.PushDiagnostics;
 import app.morphe.extension.facebook.reels.BurnInGuard;
@@ -925,9 +927,13 @@ public final class SettingsEntry {
             SavedFileActions.onResumed(activity);
             ScreenTransitions.activityResumed(activity);
             TapToPlay.activityResumed(activity);
+            // The screen a counted watch's picture is taken from (#742).
+            if (SettingsStatus.resumeLongVideos()) WatchedThumbs.activityResumed(activity);
+            SentRequests.resumed(activity);
             // Only with Download any video in the build, whose switch it is an option of.
             if (SettingsStatus.videoDownload()) ClipboardLink.onResumed(activity);
             if (SettingsStatus.photoDownload()) FeedPhotoCopy.activityResumed(activity);
+            if (SettingsStatus.bottomTabBar()) TabSlide.activityResumed(activity);
             if (SettingsStatus.storySeen()) StorySeenButton.activityResumed(activity);
             if (SettingsStatus.storyTaps()) StoryTaps.activityResumed(activity);
             if (openPending) openWhenSettled(activity);
@@ -947,6 +953,8 @@ public final class SettingsEntry {
             if (SettingsStatus.sponsoredMarketplace()) MarketplaceFilterButton.activityPaused(activity);
             SavedFileActions.onPaused(activity);
             ClipboardLink.onPaused(activity);
+            WatchedThumbs.activityPaused(activity);
+            SentRequests.paused(activity);
             StorySeenButton.activityPaused(activity);
             if (SettingsStatus.storyTaps()) StoryTaps.activityPaused(activity);
             ScreenTransitions.activityPaused(activity);

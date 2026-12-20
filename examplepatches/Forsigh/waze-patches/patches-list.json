@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.30.77",
+  "version": "0.30.79",
   "patches": [
     {
       "name": "Accept AARE as car host",
@@ -27,17 +27,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -72,17 +65,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -235,17 +221,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -290,9 +269,9 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
               "description": null
             }
@@ -326,17 +305,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -383,17 +355,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -442,17 +407,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -485,17 +443,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -541,35 +492,6 @@
       ]
     },
     {
-      "name": "Car alerts as notifications",
-      "description": "Shows car alerts as notifications.",
-      "default": false,
-      "category": "Android Auto",
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.waze",
-          "name": "Waze",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#33CCFF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Car map zoom",
       "description": "Zooms the map on the car screen.",
       "default": false,
@@ -594,17 +516,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -652,17 +567,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -693,17 +601,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -768,17 +669,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -814,9 +708,9 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
               "description": null
             }
@@ -850,17 +744,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -870,8 +757,8 @@
     },
     {
       "name": "Extra map info",
-      "description": "Keeps the compass visible and shows toll prices on routes.",
-      "default": false,
+      "description": "Adds switches for the compass and for toll prices on routes.",
+      "default": true,
       "category": "Privacy & Updates",
       "dependencies": [
         "BytecodePatch"
@@ -893,17 +780,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -955,17 +835,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -975,10 +848,12 @@
     },
     {
       "name": "Hide recent destinations",
-      "description": "Hides your recent destinations. Waze still stores them.",
-      "default": false,
+      "description": "Adds a switch to hide recent destinations. Waze still stores them.",
+      "default": true,
       "category": "Privacy & Updates",
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.waze",
@@ -996,17 +871,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1039,17 +907,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1069,8 +930,8 @@
     },
     {
       "name": "Keep Waze alive",
-      "description": "Stops Waze closing when you leave it.",
-      "default": false,
+      "description": "Adds a switch to keep Waze running in the background.",
+      "default": true,
       "category": "Experimental",
       "dependencies": [
         "BytecodePatch"
@@ -1092,17 +953,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1159,17 +1013,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1200,17 +1047,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1268,17 +1108,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1309,17 +1142,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1353,9 +1179,9 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
               "description": null
             }
@@ -1389,17 +1215,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1433,17 +1252,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1476,17 +1288,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1529,17 +1334,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1570,17 +1368,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1600,8 +1391,8 @@
     },
     {
       "name": "Resume drive prompt",
-      "description": "Stops Waze asking to resume the last trip.",
-      "default": false,
+      "description": "Adds a switch to hide Waze's offer to resume the last trip.",
+      "default": true,
       "category": "Driving & Voice",
       "dependencies": [
         "ResourcePatch",
@@ -1624,17 +1415,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1644,7 +1428,7 @@
         {
           "key": "mode",
           "title": "When Waze offers to resume the last trip",
-          "description": "Hide: the resume card never appears. Stock: Waze behaves as shipped.",
+          "description": "Hide: installs the switch (prompt stays until you turn it off). Stock: no switch.",
           "required": false,
           "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "hide",
@@ -1657,8 +1441,8 @@
     },
     {
       "name": "Show FPS counter",
-      "description": "Shows the map's frame rate in a small box at the top of the screen.",
-      "default": false,
+      "description": "Adds a switch to show the map's frame rate at the top of the screen.",
+      "default": true,
       "category": "Experimental",
       "dependencies": [
         "BytecodePatch",
@@ -1681,17 +1465,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1722,17 +1499,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1765,17 +1535,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1789,6 +1552,7 @@
       "default": true,
       "category": "Map & Alerts",
       "dependencies": [
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": [
@@ -1808,9 +1572,9 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
               "description": null
             }
@@ -1844,17 +1608,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1928,17 +1685,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -1987,6 +1737,43 @@
       ]
     },
     {
+      "name": "Stop signs on the map",
+      "description": "Shows OpenStreetMap stop signs on the map, offline.",
+      "default": false,
+      "category": "Map & Alerts",
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Theme",
       "description": "Picks the map theme for day and night.",
       "default": true,
@@ -2013,17 +1800,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -2129,17 +1909,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -2172,17 +1945,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -2247,17 +2013,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -2301,17 +2060,10 @@
               "description": null
             },
             {
-              "version": "5.29.0.0",
+              "version": "5.30.0.0",
               "versionCodes": null,
-              "isExperimental": false,
+              "isExperimental": true,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "5.28.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]

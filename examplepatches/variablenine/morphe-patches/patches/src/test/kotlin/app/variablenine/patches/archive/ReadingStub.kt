@@ -218,6 +218,96 @@ internal object ReadingStub {
         )
     }
 
+    const val MENU = "Lstub/menu;"
+    const val CHOICE = "Lstub/choice;"
+    private const val ENTRY = "Lstub/entry;"
+
+    /**
+     * The app's sort menu: an entry and a choice, which say what they are when printed,
+     * and the menu, which is made from a screen, a list and two entries.
+     *
+     * @param menuRegisters all registers of the menu's constructor. It takes eight things,
+     *                      so with more than seven to work with they lie too high for a call
+     * @param menuCatches   whether that constructor catches
+     * @param menus         how many classes are made like the menu
+     */
+    fun sortMenu(menuRegisters: Int = 20, menuCatches: Boolean = false, menus: Int = 1): Set<ClassDef> {
+        fun says(text: String) =
+            method("toString", emptyList(), 2, listOf(constString(0, text), ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                AccessFlags.PUBLIC.value)
+        fun made(parameters: List<String>, registers: Int, catches: Boolean = false) = ImmutableMethod(
+            "",
+            "<init>",
+            parameters.map { ImmutableMethodParameter(it, null, null) },
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
+            null,
+            null,
+            ImmutableMethodImplementation(
+                registers,
+                listOf(
+                    ImmutableInstruction35c(
+                        Opcode.INVOKE_DIRECT, 1, registers - parameters.size - 1, 0, 0, 0, 0,
+                        ImmutableMethodReference("Ljava/lang/Object;", "<init>", emptyList(), "V"),
+                    ),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ),
+                if (catches) listOf(ImmutableTryBlock(0, 3, listOf(ImmutableExceptionHandler(null, 3)))) else null,
+                null,
+            ),
+        )
+        val menuTakes = listOf(
+            "Ljava/lang/Object;", "Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;",
+            "Ljava/util/ArrayList;", ENTRY, ENTRY, "Ljava/lang/Object;",
+        )
+        return setOf(
+            classDef(
+                ENTRY,
+                made(listOf("Ljava/lang/Integer;", "I", "Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Integer;"), 6),
+                says("SortOption(iconAttrResId="),
+            ),
+            // No register besides the object (v0) and what it is made from (v1, v2).
+            classDef(CHOICE, made(listOf(ENTRY, "Ljava/lang/Object;"), 3), says("SortSelection(sortOption=")),
+        ) + (0 until menus).map { i ->
+            classDef(if (i == 0) MENU else "Lstub/menu$i;", made(menuTakes, menuRegisters, menuCatches))
+        }
+    }
+
+    const val MORPHE_SCREEN = "Lapp/morphe/extension/reddit/settings/preference/RedditPreferenceFragment;"
+
+    /**
+     * Stands in for the settings screen of the official Morphe patches, as far as these
+     * patches look at it: a class by that name with a method that builds the screen. That
+     * method has three registers, so the screen itself arrives in v2.
+     *
+     * @param goesOverItsPages    whether the method asks which form the screen has before it returns
+     * @param reusesItsRegister   whether the method puts something else where the screen arrived
+     * @param twoWaysOut          whether it returns in two places
+     */
+    fun morpheScreen(
+        goesOverItsPages: Boolean = true,
+        reusesItsRegister: Boolean = false,
+        twoWaysOut: Boolean = false,
+    ): ClassDef {
+        val leave = ImmutableInstruction10x(Opcode.RETURN_VOID)
+        val instructions = ArrayList<Instruction>()
+        instructions += ImmutableInstruction11n(Opcode.CONST_4, if (reusesItsRegister) 2 else 0, 0)
+        if (twoWaysOut) {
+            // if-eqz v0 over the first way out
+            instructions += ImmutableInstruction21t(Opcode.IF_EQZ, 0, 3)
+            instructions += leave
+        }
+        if (goesOverItsPages) {
+            instructions += ImmutableInstruction35c(
+                Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0,
+                ImmutableMethodReference("Lstub/style;", "isModernStyle", emptyList(), "Z"),
+            )
+            instructions += ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)
+        }
+        instructions += leave
+        return classDef(MORPHE_SCREEN, method("initialize", emptyList(), 3, instructions, AccessFlags.PROTECTED.value))
+    }
+
     private fun constString(register: Int, text: String): Instruction =
         ImmutableInstruction21c(Opcode.CONST_STRING, register, ImmutableStringReference(text))
 

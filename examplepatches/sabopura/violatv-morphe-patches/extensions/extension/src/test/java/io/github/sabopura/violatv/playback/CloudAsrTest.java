@@ -123,14 +123,77 @@ public class CloudAsrTest {
         assertTrue(conn.getConnectTimeout() > 0);
         conn.disconnect();
 
-        // openTlsSocket configures connect/soTimeout/handshake via SSLSocketFactory
+        // openTlsSocket configures connect/soTimeout/HTTPS endpoint identification/SNI/handshake and verifies hostname
         javax.net.ssl.SSLSocketFactory sf = mock(javax.net.ssl.SSLSocketFactory.class);
         javax.net.ssl.SSLSocket sslSock = mock(javax.net.ssl.SSLSocket.class);
+        javax.net.ssl.SSLSession okSession = mock(javax.net.ssl.SSLSession.class);
+        javax.net.ssl.SSLParameters existingParams = mock(javax.net.ssl.SSLParameters.class);
+        javax.net.ssl.HostnameVerifier verifier = mock(javax.net.ssl.HostnameVerifier.class);
         when(sf.createSocket()).thenReturn(sslSock);
-        try (MockedStatic<javax.net.ssl.SSLSocketFactory> sfStatic = mockStatic(javax.net.ssl.SSLSocketFactory.class)) {
+        when(sslSock.getSSLParameters()).thenReturn(existingParams);
+        when(sslSock.getSession()).thenReturn(okSession);
+        when(verifier.verify("api.deepgram.com", okSession)).thenReturn(true);
+        when(verifier.verify("127.0.0.1", okSession)).thenReturn(true);
+        try (MockedStatic<javax.net.ssl.SSLSocketFactory> sfStatic = mockStatic(javax.net.ssl.SSLSocketFactory.class);
+             MockedStatic<javax.net.ssl.HttpsURLConnection> httpsStatic = mockStatic(javax.net.ssl.HttpsURLConnection.class)) {
             sfStatic.when(javax.net.ssl.SSLSocketFactory::getDefault).thenReturn(sf);
-            assertNotNull(CloudAsr.openTlsSocket("api.deepgram.com", 443));
+            httpsStatic.when(javax.net.ssl.HttpsURLConnection::getDefaultHostnameVerifier).thenReturn(verifier);
+            assertEquals(sslSock, CloudAsr.openTlsSocket("api.deepgram.com", 443));
+            org.mockito.Mockito.verify(existingParams).setEndpointIdentificationAlgorithm("HTTPS");
+            org.mockito.Mockito.verify(existingParams).setServerNames(org.mockito.ArgumentMatchers.anyList());
+            org.mockito.Mockito.verify(sslSock).setSSLParameters(existingParams);
+            org.mockito.Mockito.verify(sslSock).startHandshake();
+            org.mockito.Mockito.verify(sslSock, org.mockito.Mockito.never()).close();
+
+            // IPv4 literal host skips SNIHostName (RFC 6066 forbids IP literals in SNI).
+            javax.net.ssl.SSLParameters ipParams = mock(javax.net.ssl.SSLParameters.class);
+            when(sslSock.getSSLParameters()).thenReturn(ipParams);
+            assertEquals(sslSock, CloudAsr.openTlsSocket("127.0.0.1", 443));
+            org.mockito.Mockito.verify(ipParams).setEndpointIdentificationAlgorithm("HTTPS");
+            org.mockito.Mockito.verify(ipParams, org.mockito.Mockito.never()).setServerNames(org.mockito.ArgumentMatchers.anyList());
+
+            // Null SSLParameters allocates a fresh one, and hostname mismatch closes the socket (even if close() throws IOException!)
+            // without masking SSLPeerUnverifiedException.
+            javax.net.ssl.SSLSocket badTlsSock = mock(javax.net.ssl.SSLSocket.class);
+            javax.net.ssl.SSLSession mismatchSession = mock(javax.net.ssl.SSLSession.class);
+            org.mockito.Mockito.doThrow(new IOException("close error must not mask TLS error")).when(badTlsSock).close();
+            when(sf.createSocket()).thenReturn(badTlsSock);
+            when(badTlsSock.getSSLParameters()).thenReturn(null);
+            when(badTlsSock.getSession()).thenReturn(mismatchSession);
+            when(verifier.verify("api.deepgram.com", mismatchSession)).thenReturn(false);
+            try {
+                CloudAsr.openTlsSocket("api.deepgram.com", 443);
+                org.junit.Assert.fail("Expected SSLPeerUnverifiedException");
+            } catch (javax.net.ssl.SSLPeerUnverifiedException expected) {
+                assertTrue(expected.getMessage().contains("api.deepgram.com"));
+            }
+            org.mockito.Mockito.verify(badTlsSock).setSSLParameters(org.mockito.ArgumentMatchers.any(javax.net.ssl.SSLParameters.class));
+            org.mockito.Mockito.verify(badTlsSock).close();
+
+            // Null host closes the created SSLSocket cleanly in finally when InetSocketAddress rejects null.
+            javax.net.ssl.SSLSocket nullHostSock = mock(javax.net.ssl.SSLSocket.class);
+            when(sf.createSocket()).thenReturn(nullHostSock);
+            try {
+                CloudAsr.openTlsSocket(null, 443);
+                org.junit.Assert.fail("Expected IllegalArgumentException");
+            } catch (IllegalArgumentException expected) {
+                assertNotNull(expected.getMessage());
+            }
+            org.mockito.Mockito.verify(nullHostSock).close();
         }
+
+        // openWebSocket closes the socket in finally if the HTTP 101 upgrade write or read throws IOException!
+        Socket upgradeFailSock = mock(Socket.class);
+        when(upgradeFailSock.getOutputStream()).thenThrow(new IOException("upgrade write failed"));
+        CloudAsr.socketOpener = (h, p) -> upgradeFailSock;
+        try {
+            CloudAsr.openWebSocket("api.deepgram.com", 443, "/v1/listen", "Token k");
+            org.junit.Assert.fail("Expected IOException");
+        } catch (IOException expected) {
+            assertEquals("upgrade write failed", expected.getMessage());
+        }
+        org.mockito.Mockito.verify(upgradeFailSock).close();
+        CloudAsr.socketOpener = savedSocket;
 
         // writeWsFrame covers <=125, 126 (<=65535), and 127 (>65535) payload lengths
         java.security.SecureRandom rng = new java.security.SecureRandom();

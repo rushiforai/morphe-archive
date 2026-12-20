@@ -4,36 +4,21 @@ import android.view.KeyEvent;
 
 /** Version-independent editing semantics shared by shortcut gesture carriers. */
 public final class GboardEditingShortcutPolicy {
-    private GboardEditingShortcutPolicy() {
-    }
+    private GboardEditingShortcutPolicy() {}
 
-    public static Shortcut resolveLatinChord(String pressText, int selectedCode,
-            int typingPulseCode) {
-        Shortcut shortcut = resolveLatinKey(pressText);
-        if (shortcut == null) {
-            return null;
-        }
-        char key = shortcut.latinKey;
-        return selectedCode == key
-                || selectedCode == Character.toUpperCase(key)
-                || selectedCode == shortcut.androidKeyCode
-                || selectedCode == typingPulseCode
-                ? shortcut : null;
+    public static Shortcut resolveLatinChord(String pressText, int selectedCode, int typingPulseCode) {
+        Shortcut sc = resolveLatinKey(pressText);
+        if (sc == null) return null;
+        char k = sc.latinKey;
+        return selectedCode == k || selectedCode == Character.toUpperCase(k)
+                || selectedCode == sc.androidKeyCode || selectedCode == typingPulseCode ? sc : null;
     }
 
     public static Shortcut resolveLatinKey(String pressText) {
-        if (pressText == null || pressText.length() != 1) {
-            return null;
-        }
-        return switch (Character.toLowerCase(pressText.charAt(0))) {
-            case 'a' -> Shortcut.SELECT_ALL;
-            case 'z' -> Shortcut.UNDO;
-            case 'x' -> Shortcut.CUT;
-            case 'c' -> Shortcut.COPY;
-            case 'v' -> Shortcut.PASTE;
-            case 'y' -> Shortcut.REDO;
-            default -> null;
-        };
+        if (pressText == null || pressText.length() != 1) return null;
+        char c = Character.toLowerCase(pressText.charAt(0));
+        for (Shortcut sc : Shortcut.values()) if (sc.latinKey == c) return sc;
+        return null;
     }
 
     public enum Shortcut {
@@ -45,16 +30,12 @@ public final class GboardEditingShortcutPolicy {
         REDO('y', KeyEvent.KEYCODE_Y, android.R.id.redo, "Redo");
 
         public final char latinKey;
-        public final int androidKeyCode;
-        public final int contextMenuActionId;
+        public final int androidKeyCode, contextMenuActionId;
         public final String debugName;
 
-        Shortcut(char latinKey, int androidKeyCode, int contextMenuActionId,
-                String debugName) {
-            this.latinKey = latinKey;
-            this.androidKeyCode = androidKeyCode;
-            this.contextMenuActionId = contextMenuActionId;
-            this.debugName = debugName;
+        Shortcut(char latinKey, int androidKeyCode, int contextMenuActionId, String debugName) {
+            this.latinKey = latinKey; this.androidKeyCode = androidKeyCode;
+            this.contextMenuActionId = contextMenuActionId; this.debugName = debugName;
         }
     }
 }

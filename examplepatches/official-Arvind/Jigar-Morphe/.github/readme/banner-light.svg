@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 210" width="840" height="210" role="img" aria-label="Jigar Morphe — Android Patches for Morphe">
+  <defs>
+    <style>
+      .t { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      @keyframes shimmer {
+        0% { transform: translateX(-260px); }
+        100% { transform: translateX(860px); }
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 0.55; }
+        50% { opacity: 1; }
+      }
+      .shimmer { animation: shimmer 4.8s ease-in-out infinite; }
+      .pulse { animation: pulse 3s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .shimmer, .pulse { animation: none; }
+      }
+    </style>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="50%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="orb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#14b8a6" stop-opacity="0.02"/>
+    </linearGradient>
+    <clipPath id="clip">
+      <rect x="4" y="4" width="832" height="202" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#clip)">
+    <rect x="4" y="4" width="832" height="202" rx="22" fill="#ffffff"/>
+    <!-- subtle tech grid -->
+    <g stroke="#e2e8f0" stroke-width="1" opacity="0.45">
+      <line x1="0" y1="54" x2="840" y2="54"/>
+      <line x1="0" y1="106" x2="840" y2="106"/>
+      <line x1="0" y1="158" x2="840" y2="158"/>
+      <line x1="140" y1="0" x2="140" y2="210"/>
+      <line x1="280" y1="0" x2="280" y2="210"/>
+      <line x1="420" y1="0" x2="420" y2="210"/>
+      <line x1="560" y1="0" x2="560" y2="210"/>
+      <line x1="700" y1="0" x2="700" y2="210"/>
+    </g>
+    <!-- ambient glow -->
+    <circle cx="130" cy="105" r="145" fill="url(#orb)" class="pulse"/>
+    <circle cx="740" cy="40" r="120" fill="url(#orb)" class="pulse"/>
+    <!-- animated light sweep -->
+    <rect x="0" y="0" width="240" height="210" fill="url(#shine)" class="shimmer"/>
+    <!-- top gradient strip -->
+    <rect x="4" y="4" width="832" height="4" fill="url(#accent)"/>
+  </g>
+
+  <rect x="4" y="4" width="832" height="202" rx="22" fill="none" stroke="#0284c7" stroke-opacity="0.22" stroke-width="1.5"/>
+
+  <!-- Left geometric J emblem -->
+  <g transform="translate(52, 49)">
+    <rect width="112" height="112" rx="26" fill="url(#accent)"/>
+    <rect x="3" y="3" width="106" height="106" rx="23" fill="#0b1220" fill-opacity="0.88"/>
+    <path d="M68 28 v36 c0 12 -9 20 -21 20 c-9 0 -16 -4 -20 -11 l10 -7 c2 4 5 6 10 6 c5 0 9 -3 9 -9 V28 H68 z" fill="url(#accent)"/>
+    <circle cx="44" cy="36" r="6" fill="#22d3ee"/>
+  </g>
+
+  <!-- Title & tagline -->
+  <text x="192" y="96" class="t" font-size="44" font-weight="800" letter-spacing="-0.8" fill="#0f172a">Jigar Morphe</text>
+  <text x="194" y="128" class="t" font-size="18" font-weight="500" fill="#475569">No ads. Pro unlocked. One clean menu in every patched app.</text>
+
+  <!-- Bottom pills -->
+  <g transform="translate(192, 146)">
+    <rect width="112" height="28" rx="14" fill="#e0f2fe"/>
+    <text x="56" y="19" text-anchor="middle" class="t" font-size="13" font-weight="600" fill="#0369a1">16 Apps</text>
+
+    <rect x="122" width="122" height="28" rx="14" fill="#e0f2fe"/>
+    <text x="183" y="19" text-anchor="middle" class="t" font-size="13" font-weight="600" fill="#0369a1">92 Patches</text>
+
+    <rect x="254" width="152" height="28" rx="14" fill="#e0f2fe"/>
+    <text x="330" y="19" text-anchor="middle" class="t" font-size="13" font-weight="600" fill="#0369a1">Root &amp; Non-Root</text>
+
+    <rect x="416" width="138" height="28" rx="14" fill="#e0f2fe"/>
+    <text x="485" y="19" text-anchor="middle" class="t" font-size="13" font-weight="600" fill="#0369a1">Open Source</text>
+  </g>
+</svg>

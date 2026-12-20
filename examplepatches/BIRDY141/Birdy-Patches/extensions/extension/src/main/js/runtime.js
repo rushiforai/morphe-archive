@@ -304,7 +304,7 @@
         var hubAction = clientSettingEndpoint(OPEN_HUB_SETTING.key, true);
         var hubItem = { settingActionRenderer: {
             itemId: "BIRDY_SETTINGS_HUB",
-            title: runs(t("hub.open")),
+            title: runs(t("hub.title")),
             summary: runs(t("hub.open.summary")),
             thumbnail: { thumbnails: [{ url: GSTATIC_PICTURE + "brand" }] },
             serviceEndpoint: hubAction,

@@ -1,268 +1,186 @@
 package dev.jason.gboardpatches.extension.languagemodels;
 
-import android.content.Context;
-import android.content.SharedPreferences;
-import dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelContentVersions;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Locale;
+import android.content.*;
+import java.util.*;
 import org.json.JSONObject;
 import dev.jason.gboardpatches.extension.R;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
-import dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelCatalog;
 import dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelCatalog.Family;
-import dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelSettings;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
-import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
+import dev.jason.gboardpatches.extension.settings.*;
+import static dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.*;
 
-public final class GboardLanguageModelSettingsFeature implements GboardPatchesSettingsContract.Feature {
+public final class GboardLanguageModelSettingsFeature implements Feature {
+    private static final int[][] FAMILY_RES = {
+            {R.string.language_models_hmm_title, R.string.language_models_hmm_help},
+            {R.string.language_models_delight_title, R.string.language_models_delight_help},
+            {R.string.language_models_nwp_title, R.string.language_models_nwp_help},
+            {R.string.language_models_key_correction_title, R.string.language_models_key_correction_help},
+            {R.string.language_models_saft_title, R.string.language_models_saft_help},
+            {R.string.language_models_mozc_title, R.string.language_models_mozc_help},
+            {R.string.language_models_mozc_spell_title, R.string.language_models_mozc_spell_help},
+            {R.string.language_models_grammar_title, R.string.language_models_grammar_help},
+            {R.string.language_models_langid_title, R.string.language_models_langid_help}};
     private final Context context;
+
     public GboardLanguageModelSettingsFeature(Context context) { this.context = context; }
-    private String text(int id) { return GboardSettingsText.get(context, id); }
-    @Override public String getEntryTitle() { return text(R.string.language_models_entry_title); }
-    @Override public String getEntrySummary() { return text(R.string.language_models_summary); }
-    @Override public String getEntryBadge(Context context) {
-        GboardLanguageModelSettings.Snapshot state =
-                GboardLanguageModelSettings.read(GboardPatchesSettings.preferencesOrNull(context));
-        boolean enabled = state != null ? state.enabled : GboardLanguageModelSettings.DEFAULT_ENABLED;
-        return enabled ? "On" : "APK";
-    }
+    private String t(int id) { return GboardSettingsText.get(context, id); }
+    @Override public String getEntryTitle() { return t(R.string.language_models_entry_title); }
+    @Override public String getEntrySummary() { return t(R.string.language_models_summary); }
     @Override public int getEntryIcon() { return GboardPatchesIcons.KEYBOARD; }
     @Override public String getEntryTone() { return "teal"; }
-    @Override public String getRootSectionKey() { return GboardPatchesSettingsContract.ROOT_SECTION_VOICE_INPUT; }
-    @Override public List<GboardPatchesSettingsContract.Feature> getNavigationChildren() {
-        return List.of(
-                new ModelStatusFeature(),
-                new GboardDictionaryLanguagesFeature(context, ""),
-                new GboardLanguageModelAboutFeature(context));
-    }
-    @Override public boolean isAvailable(Context context) {
-        return GboardPatchesFeatureAvailability.hasFeature(
-                context, GboardPatchesFeatureAvailability.FEATURE_LANGUAGE_MODELS);
+    @Override public String getRootSectionKey() { return ROOT_SECTION_VOICE_INPUT; }
+
+    @Override public String getEntryBadge(Context ctx) {
+        var st = GboardLanguageModelSettings.read(GboardPatchesSettings.preferencesOrNull(ctx));
+        return (st != null ? st.enabled : GboardLanguageModelSettings.DEFAULT_ENABLED) ? "On" : "APK";
     }
 
-    @Override public GboardPatchesSettingsContract.Screen buildScreen(GboardPatchesSettingsContract.FeatureHost host) {
-        String pageTitle = text(R.string.language_models_title);
-        GboardLanguageModelSettings.Snapshot state = GboardLanguageModelSettings.read(GboardPatchesSettings.preferencesOrNull(context));
-        if (state == null) state = GboardLanguageModelSettings.fromValues(Collections.emptyMap());
-        List<GboardPatchesSettingsContract.Section> sections = new ArrayList<>();
-        sections.add(new GboardPatchesSettingsContract.Section("", Collections.singletonList(
-                new GboardPatchesSettingsContract.ToggleRow(pageTitle, text(R.string.language_models_enabled_help),
-                        true, state.enabled, value -> GboardLanguageModelSettings.write(context, null, null, value))
-                        .setRestartRequired(GboardLanguageModelSettings.ENABLED))));
-        sections.add(new GboardPatchesSettingsContract.Section(text(R.string.language_models_actual_title),
-                List.of(new GboardPatchesSettingsContract.NavigationRow(text(R.string.language_models_details),
-                        text(R.string.language_models_details_help), true, () -> GboardPatchesSettingsContract.openFeature(host, new ModelStatusFeature())))));
-        sections.add(modelSection(R.string.language_models_group_suggestions, host, state,
-                Family.HMM, Family.DELIGHT, Family.NWP, Family.MOZC));
-        sections.add(modelSection(R.string.language_models_group_correction, host, state,
-                Family.KEY_CORRECTION, Family.MOZC_SPELL, Family.GRAMMAR));
-        sections.add(modelSection(R.string.language_models_group_auxiliary, host, state,
-                Family.SAFT, Family.LANG_ID));
-        sections.add(new GboardPatchesSettingsContract.Section(text(R.string.language_models_about),
-                List.of(new GboardPatchesSettingsContract.NavigationRow(
-                        text(R.string.language_models_about),
-                        text(R.string.language_models_about_summary),
-                        "9",
-                        true,
-                        () -> GboardPatchesSettingsContract.openFeature(
-                                host, new GboardLanguageModelAboutFeature(context))))));
-        return new GboardPatchesSettingsContract.Screen(pageTitle, text(R.string.gboard_patches_header_badge), pageTitle, getEntrySummary(),
-                List.of(), sections, GboardPatchesSettingsContract.RefreshPolicy.none(),
-                GboardPatchesSettingsContract.PanelStyle.FLAT);
+    @Override public List<Feature> getNavigationChildren() {
+        return Arrays.asList(new ModelStatusFeature(), new GboardDictionaryLanguagesFeature(context, ""), new GboardLanguageModelAboutFeature(context));
     }
 
-    private GboardPatchesSettingsContract.Section modelSection(int heading,
-            GboardPatchesSettingsContract.FeatureHost host, GboardLanguageModelSettings.Snapshot state,
-            Family... families) {
-        List<GboardPatchesSettingsContract.Row> rows = new ArrayList<>();
-        for (Family family : families) {
-            String choice = state.effectiveChoice(family);
-            rows.add(new GboardPatchesSettingsContract.SelectorRow(title(family),
-                    description(family) + "\n" + sourceLabel(family, choice),
-                    selectionValue(family, choice), state.enabled,
-                    () -> choose(host, family, state.choice(family))).setRestartRequired(family.preferenceKey()));
-            if (family == Family.DELIGHT) rows.add(new GboardPatchesSettingsContract.NavigationRow(
-                    text(R.string.language_models_dictionary_languages), text(R.string.language_models_dictionary_languages_help),
-                    true, () -> GboardPatchesSettingsContract.openFeature(host, new GboardDictionaryLanguagesFeature(context, ""))));
+    @Override public boolean isAvailable(Context ctx) {
+        return GboardPatchesFeatureAvailability.hasFeature(ctx, GboardPatchesFeatureAvailability.FEATURE_LANGUAGE_MODELS);
+    }
+
+    @Override public Screen buildScreen(FeatureHost host) {
+        String title = t(R.string.language_models_title);
+        var state = readOrDefault();
+        return new Screen(title, t(R.string.gboard_patches_header_badge), title, getEntrySummary(), Collections.emptyList(), Arrays.asList(
+                new Section("", Collections.singletonList(new ToggleRow(title, t(R.string.language_models_enabled_help), true, state.enabled,
+                        v -> GboardLanguageModelSettings.write(context, null, null, v)).setRestartRequired(GboardLanguageModelSettings.ENABLED))),
+                new Section(t(R.string.language_models_actual_title), Collections.singletonList(new NavigationRow(
+                        t(R.string.language_models_details), t(R.string.language_models_details_help), true, () -> openFeature(host, new ModelStatusFeature())))),
+                modelSection(R.string.language_models_group_suggestions, host, state, Family.HMM, Family.DELIGHT, Family.NWP, Family.MOZC),
+                modelSection(R.string.language_models_group_correction, host, state, Family.KEY_CORRECTION, Family.MOZC_SPELL, Family.GRAMMAR),
+                modelSection(R.string.language_models_group_auxiliary, host, state, Family.SAFT, Family.LANG_ID),
+                new Section(t(R.string.language_models_about), Collections.singletonList(new NavigationRow(
+                        t(R.string.language_models_about), t(R.string.language_models_about_summary), "9", true,
+                        () -> openFeature(host, new GboardLanguageModelAboutFeature(context)))))),
+                RefreshPolicy.none(), PanelStyle.FLAT);
+    }
+
+    private GboardLanguageModelSettings.Snapshot readOrDefault() {
+        var s = GboardLanguageModelSettings.read(GboardPatchesSettings.preferencesOrNull(context));
+        return s != null ? s : GboardLanguageModelSettings.fromValues(Collections.emptyMap());
+    }
+
+    private Section modelSection(int heading, FeatureHost host, GboardLanguageModelSettings.Snapshot state, Family... families) {
+        List<Row> rows = new ArrayList<>();
+        for (Family f : families) {
+            String ch = state.effectiveChoice(f);
+            rows.add(new SelectorRow(t(FAMILY_RES[f.ordinal()][0]), t(FAMILY_RES[f.ordinal()][1]) + "\n" + sourceLabel(ch),
+                    selectionValue(f, ch), state.enabled, () -> choose(host, f, state.choice(f))).setRestartRequired(f.preferenceKey()));
+            if (f == Family.DELIGHT) rows.add(new NavigationRow(t(R.string.language_models_dictionary_languages),
+                    t(R.string.language_models_dictionary_languages_help), true, () -> openFeature(host, new GboardDictionaryLanguagesFeature(context, ""))));
         }
-        return new GboardPatchesSettingsContract.Section(text(heading), rows);
+        return new Section(t(heading), rows);
     }
 
-    private final class ModelStatusFeature implements GboardPatchesSettingsContract.Feature {
-        private SharedPreferences corePreferences, reportPreferences;
+    private final class ModelStatusFeature implements Feature {
+        private SharedPreferences corePrefs, reportPrefs;
         private SharedPreferences.OnSharedPreferenceChangeListener listener;
-        @Override public String getEntryTitle() { return text(R.string.language_models_details); }
-        @Override public String getEntrySummary() { return text(R.string.language_models_details_help); }
+        @Override public String getEntryTitle() { return t(R.string.language_models_details); }
+        @Override public String getEntrySummary() { return t(R.string.language_models_details_help); }
         @Override public boolean updatesDuringKeyboardPreview() { return true; }
-        @Override public void onVisible(GboardPatchesSettingsContract.FeatureHost host) {
+
+        @Override public void onVisible(FeatureHost host) {
             if (listener != null) return;
-            listener = (preferences, key) -> {
-                if (key == null || "status".equals(key)
-                        || GboardLanguageModelSettings.OBSERVATION_ENABLED.equals(key)
-                        || GboardLanguageModelSettings.OBSERVATION_SESSION.equals(key)) {
-                    try { GboardPatchesSettingsContract.refresh(host); } catch (Throwable ignored) { }
+            listener = (p, k) -> {
+                if (k == null || "status".equals(k) || GboardLanguageModelSettings.OBSERVATION_ENABLED.equals(k)
+                        || GboardLanguageModelSettings.OBSERVATION_SESSION.equals(k)) {
+                    try { refresh(host); } catch (Throwable ignored) {}
                 }
             };
             try {
                 GboardLanguageModelObservationControl.initialize(context);
-                corePreferences = GboardPatchesSettings.preferencesOrNull(context);
-                reportPreferences = GboardLanguageModelStatusStore.preferences(context);
-                if (corePreferences != null) corePreferences.registerOnSharedPreferenceChangeListener(listener);
-                if (reportPreferences != null) reportPreferences.registerOnSharedPreferenceChangeListener(listener);
+                if ((corePrefs = GboardPatchesSettings.preferencesOrNull(context)) != null) corePrefs.registerOnSharedPreferenceChangeListener(listener);
+                if ((reportPrefs = GboardLanguageModelStatusStore.preferences(context)) != null) reportPrefs.registerOnSharedPreferenceChangeListener(listener);
             } catch (Throwable unavailable) { onHidden(host); }
         }
-        @Override public void onHidden(GboardPatchesSettingsContract.FeatureHost host) {
+
+        @Override public void onHidden(FeatureHost host) {
             if (listener == null) return;
-            try { if (corePreferences != null) corePreferences.unregisterOnSharedPreferenceChangeListener(listener); }
-            catch (Throwable ignored) { }
-            try { if (reportPreferences != null) reportPreferences.unregisterOnSharedPreferenceChangeListener(listener); }
-            catch (Throwable ignored) { }
-            corePreferences = null; reportPreferences = null; listener = null;
+            try { if (corePrefs != null) corePrefs.unregisterOnSharedPreferenceChangeListener(listener); } catch (Throwable ignored) {}
+            try { if (reportPrefs != null) reportPrefs.unregisterOnSharedPreferenceChangeListener(listener); } catch (Throwable ignored) {}
+            corePrefs = reportPrefs = null; listener = null;
         }
-        @Override public GboardPatchesSettingsContract.Screen buildScreen(GboardPatchesSettingsContract.FeatureHost host) {
-            var state = GboardLanguageModelSettings.read(GboardPatchesSettings.preferencesOrNull(context));
-            if (state == null) state = GboardLanguageModelSettings.fromValues(Collections.emptyMap());
-            return new GboardPatchesSettingsContract.Screen(getEntryTitle(), "", getEntryTitle(), getEntrySummary(),
-                    statusBlocks(state), List.of(new GboardPatchesSettingsContract.Section("", List.of(
-                            new GboardPatchesSettingsContract.ToggleRow(text(R.string.language_models_observation_title),
-                                    text(R.string.language_models_observation_help), true,
-                                    GboardLanguageModelSettings.observation(GboardPatchesSettings.preferencesOrNull(context)).enabled(), value -> {
-                                        boolean wasEnabled = GboardLanguageModelSettings.observation(GboardPatchesSettings.preferencesOrNull(context)).enabled();
-                                        if (!GboardLanguageModelSettings.writeObservation(context, value))
-                                            throw new IllegalStateException("Observation setting not saved");
-                                        GboardPatchesSettingsContract.refresh(host);
-                                        if (value && !wasEnabled) {
-                                            try { GboardPatchesSettingsContract.requestTargetRestart(host); }
-                                            catch (Throwable unavailable) {
-                                                GboardPatchesSettingsContract.showMessage(host, text(R.string.language_models_observation_restart_failed));
-                                            }
-                                        }
-                                    }))), new GboardPatchesSettingsContract.Section(text(R.string.language_models_about),
-                            List.of(new GboardPatchesSettingsContract.DetailRow(text(R.string.language_models_detection_scope),
-                                    text(R.string.language_models_detection_scope_help), true)))),
-                    GboardPatchesSettingsContract.RefreshPolicy.none(),
-                    GboardPatchesSettingsContract.PanelStyle.FLAT).setMasterToggleFirst(true);
+
+        @Override public Screen buildScreen(FeatureHost host) {
+            return new Screen(getEntryTitle(), "", getEntryTitle(), getEntrySummary(), statusBlocks(readOrDefault()), Arrays.asList(
+                    new Section("", Collections.singletonList(new ToggleRow(t(R.string.language_models_observation_title),
+                            t(R.string.language_models_observation_help), true,
+                            GboardLanguageModelSettings.observation(GboardPatchesSettings.preferencesOrNull(context)).enabled(), v -> {
+                                boolean was = GboardLanguageModelSettings.observation(GboardPatchesSettings.preferencesOrNull(context)).enabled();
+                                if (!GboardLanguageModelSettings.writeObservation(context, v)) throw new IllegalStateException("Observation setting not saved");
+                                refresh(host);
+                                if (v && !was) try { requestTargetRestart(host); } catch (Throwable u) {
+                                    showMessage(host, t(R.string.language_models_observation_restart_failed));
+                                }
+                            }))),
+                    new Section(t(R.string.language_models_about), Collections.singletonList(new DetailRow(
+                            t(R.string.language_models_detection_scope), t(R.string.language_models_detection_scope_help), true)))),
+                    RefreshPolicy.none(), PanelStyle.FLAT).setMasterToggleFirst(true);
         }
     }
 
-    private void choose(GboardPatchesSettingsContract.FeatureHost host, Family family, String current) {
-        List<String> values = GboardLanguageModelCatalog.choices(family);
-        String[] labels = values.stream().map(value -> label(family, value)).toArray(String[]::new);
-        GboardPatchesSettingsContract.showChoiceDialog(host, title(family), labels, values.toArray(new String[0]), current, null, null, value -> {
-            if (!GboardLanguageModelSettings.write(context, family, value, null)) throw new IllegalStateException("Model selection not saved");
-            GboardPatchesSettingsContract.refresh(host);
+    private void choose(FeatureHost host, Family f, String cur) {
+        List<String> vals = GboardLanguageModelCatalog.choices(f);
+        String[] labels = vals.stream().map(v -> label(f, v)).toArray(String[]::new);
+        showChoiceDialog(host, t(FAMILY_RES[f.ordinal()][0]), labels, vals.toArray(new String[0]), cur, null, null, v -> {
+            if (!GboardLanguageModelSettings.write(context, f, v, null)) throw new IllegalStateException("Model selection not saved");
+            refresh(host);
         });
     }
 
-    private String sourceLabel(Family family, String choice) {
-        if (GboardLanguageModelCatalog.APK.equals(choice)) return text(R.string.language_models_apk);
-        if (GboardLanguageModelCatalog.NWP_2023.equals(choice) || GboardLanguageModelCatalog.S25.equals(choice))
-            return text(R.string.language_models_nwp_2023);
-        return "Pixel 11 XL";
+    private String sourceLabel(String ch) {
+        return GboardLanguageModelCatalog.APK.equals(ch) ? t(R.string.language_models_apk)
+                : (GboardLanguageModelCatalog.NWP_2023.equals(ch) || GboardLanguageModelCatalog.S25.equals(ch)) ? t(R.string.language_models_nwp_2023) : "Pixel 11 XL";
     }
 
-    private String selectionValue(Family family, String choice) {
-        if (family == Family.MOZC_SPELL && GboardLanguageModelCatalog.APK.equals(choice))
-            return text(R.string.language_models_not_configured);
-        if (family == Family.NWP && GboardLanguageModelCatalog.PIXEL.equals(choice))
-            return text(R.string.language_models_disabled);
-        return GboardLanguageModelCatalog.displayVersion(family, choice);
+    private String selectionValue(Family f, String ch) {
+        if (f == Family.MOZC_SPELL && GboardLanguageModelCatalog.APK.equals(ch)) return t(R.string.language_models_not_configured);
+        return (f == Family.NWP && GboardLanguageModelCatalog.PIXEL.equals(ch)) ? t(R.string.language_models_disabled)
+                : GboardLanguageModelCatalog.displayVersion(f, ch);
     }
 
-    private String label(Family family, String choice) {
-        String version = selectionValue(family, choice);
-        if (GboardLanguageModelCatalog.APK.equals(choice)) return text(R.string.language_models_apk) + " · " + version;
-        if (GboardLanguageModelCatalog.NWP_2023.equals(choice) || GboardLanguageModelCatalog.S25.equals(choice))
-            return text(R.string.language_models_nwp_2023) + " · " + version;
-        if (family == Family.NWP) return text(R.string.language_models_pixel_disabled);
-        return "Pixel · " + version;
+    private String label(Family f, String ch) {
+        String ver = selectionValue(f, ch);
+        if (GboardLanguageModelCatalog.APK.equals(ch)) return t(R.string.language_models_apk) + " · " + ver;
+        if (GboardLanguageModelCatalog.NWP_2023.equals(ch) || GboardLanguageModelCatalog.S25.equals(ch)) return t(R.string.language_models_nwp_2023) + " · " + ver;
+        return f == Family.NWP ? t(R.string.language_models_pixel_disabled) : "Pixel · " + ver;
     }
 
-    private String title(Family family) {
-        return text(switch (family) {
-            case HMM -> R.string.language_models_hmm_title;
-            case DELIGHT -> R.string.language_models_delight_title;
-            case NWP -> R.string.language_models_nwp_title;
-            case KEY_CORRECTION -> R.string.language_models_key_correction_title;
-            case SAFT -> R.string.language_models_saft_title;
-            case MOZC -> R.string.language_models_mozc_title;
-            case MOZC_SPELL -> R.string.language_models_mozc_spell_title;
-            case GRAMMAR -> R.string.language_models_grammar_title;
-            case LANG_ID -> R.string.language_models_langid_title;
-        });
+    private List<StatusBlock> oneBlock(int title, int body, StatusTone tone) {
+        return Collections.singletonList(tone == null ? new StatusBlock(t(title), t(body)) : new StatusBlock(t(title), t(body), tone));
     }
 
-    private String description(Family family) {
-        return text(switch (family) {
-            case HMM -> R.string.language_models_hmm_help;
-            case DELIGHT -> R.string.language_models_delight_help;
-            case NWP -> R.string.language_models_nwp_help;
-            case KEY_CORRECTION -> R.string.language_models_key_correction_help;
-            case SAFT -> R.string.language_models_saft_help;
-            case MOZC -> R.string.language_models_mozc_help;
-            case MOZC_SPELL -> R.string.language_models_mozc_spell_help;
-            case GRAMMAR -> R.string.language_models_grammar_help;
-            case LANG_ID -> R.string.language_models_langid_help;
-        });
-    }
-
-    private List<GboardPatchesSettingsContract.StatusBlock> statusBlocks(GboardLanguageModelSettings.Snapshot selected) {
-        List<GboardPatchesSettingsContract.StatusBlock> blocks = new ArrayList<>();
-        var observation = GboardLanguageModelSettings.observation(GboardPatchesSettings.preferencesOrNull(context));
-        if (!observation.enabled()) {
-            blocks.add(new GboardPatchesSettingsContract.StatusBlock(text(R.string.language_models_observation_title),
-                    text(R.string.language_models_observation_off)));
-            return blocks;
-        }
-        JSONObject status = GboardLanguageModelStatusStore.read(context);
-        if (!observation.session().equals(status.optString("observation_session"))) {
-            blocks.add(new GboardPatchesSettingsContract.StatusBlock(text(R.string.language_models_observation_wait_title),
-                    text(R.string.language_models_observation_wait)));
-            return blocks;
-        }
-        boolean stale = !selected.signature().equals(status.optString("signature"));
-        if (stale || status.optInt("pid") <= 0) {
-            blocks.add(new GboardPatchesSettingsContract.StatusBlock(text(R.string.language_models_observation_wait_title),
-                    text(R.string.language_models_restart_help), GboardPatchesSettingsContract.StatusTone.INFO));
-            return blocks;
-        }
-        JSONObject models = status.optJSONObject("models");
-        if (models == null || models.length() == 0) {
-            blocks.add(new GboardPatchesSettingsContract.StatusBlock(text(R.string.language_models_observation_wait_title),
-                    text(R.string.language_models_observation_wait)));
-            return blocks;
-        }
-        List<String> names = new ArrayList<>(); models.keys().forEachRemaining(names::add); Collections.sort(names);
+    private List<StatusBlock> statusBlocks(GboardLanguageModelSettings.Snapshot sel) {
+        var obs = GboardLanguageModelSettings.observation(GboardPatchesSettings.preferencesOrNull(context));
+        if (!obs.enabled()) return oneBlock(R.string.language_models_observation_title, R.string.language_models_observation_off, null);
+        JSONObject st = GboardLanguageModelStatusStore.read(context);
+        if (!obs.session().equals(st.optString("observation_session"))) return oneBlock(R.string.language_models_observation_wait_title, R.string.language_models_observation_wait, null);
+        if (!sel.signature().equals(st.optString("signature")) || st.optInt("pid") <= 0) return oneBlock(R.string.language_models_observation_wait_title, R.string.language_models_restart_help, StatusTone.INFO);
+        JSONObject models = st.optJSONObject("models");
+        if (models == null || models.length() == 0) return oneBlock(R.string.language_models_observation_wait_title, R.string.language_models_observation_wait, null);
+        List<String> names = new ArrayList<>();
+        models.keys().forEachRemaining(names::add);
+        Collections.sort(names);
+        List<StatusBlock> out = new ArrayList<>();
         for (String name : names) {
-            JSONObject model = models.optJSONObject(name);
-            if (model == null) continue;
-            Family family = GboardLanguageModelCatalog.forId(model.optString("family"));
-            if (family == null) continue;
-            String tag = model.optString("locale");
-            String language = Locale.forLanguageTag("en-840".equals(tag) ? "en-US" : tag)
-                    .getDisplayName(context.getResources().getConfiguration().getLocales().get(0));
-            String stage = "loaded".equals(model.optString("stage")) ? text(R.string.language_models_loaded)
-                    : "enrolled".equals(model.optString("stage")) ? text(R.string.language_models_enrolled)
-                    : "ready".equals(model.optString("stage")) ? text(R.string.language_models_nwp_ready)
-                    : text(R.string.language_models_submitted);
-            long expected = GboardLanguageModelContentVersions.expected(
-                    context, family, selected.effectiveChoice(family), tag);
-            boolean mismatch = expected > 0 && expected != model.optLong("version");
-            String summary = family.name() + " · " + tag + "\n" + stage;
-            if (family == Family.KEY_CORRECTION) {
-                summary += "\n" + model.optString("pack");
-                if (model.optLong("version") > 0) summary += "\n" + text(R.string.language_models_hash_identity);
-            }
-            if (mismatch) summary += "\n" + context.getString(R.string.language_models_expected_version, expected);
-            String observed = model.optLong("version") > 0 ? Long.toString(model.optLong("version"))
-                    : text(R.string.language_models_unknown_version);
-            blocks.add(new GboardPatchesSettingsContract.StatusBlock(language + " · " + observed,
-                    summary, mismatch ? GboardPatchesSettingsContract.StatusTone.INFO : GboardPatchesSettingsContract.StatusTone.NEUTRAL));
+            JSONObject m = models.optJSONObject(name);
+            Family f = m == null ? null : GboardLanguageModelCatalog.forId(m.optString("family"));
+            if (f == null) continue;
+            String tag = m.optString("locale"), k = m.optString("stage");
+            String lang = Locale.forLanguageTag("en-840".equals(tag) ? "en-US" : tag).getDisplayName(context.getResources().getConfiguration().getLocales().get(0));
+            String stage = t("loaded".equals(k) ? R.string.language_models_loaded : "enrolled".equals(k) ? R.string.language_models_enrolled
+                    : "ready".equals(k) ? R.string.language_models_nwp_ready : R.string.language_models_submitted);
+            long ver = m.optLong("version"), exp = GboardLanguageModelContentVersions.expected(context, f, sel.effectiveChoice(f), tag);
+            boolean mismatch = exp > 0 && exp != ver;
+            String sum = f.name() + " · " + tag + "\n" + stage + (f == Family.KEY_CORRECTION ? "\n" + m.optString("pack") + (ver > 0 ? "\n" + t(R.string.language_models_hash_identity) : "") : "")
+                    + (mismatch ? "\n" + context.getString(R.string.language_models_expected_version, exp) : "");
+            out.add(new StatusBlock(lang + " · " + (ver > 0 ? Long.toString(ver) : t(R.string.language_models_unknown_version)),
+                    sum, mismatch ? StatusTone.INFO : StatusTone.NEUTRAL));
         }
-        return blocks;
+        return out;
     }
 }

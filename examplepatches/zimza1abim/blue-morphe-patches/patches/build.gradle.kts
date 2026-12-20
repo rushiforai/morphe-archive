@@ -3,7 +3,7 @@ group = "app.template"
 patches {
     about {
         name = "Blue's Patches"
-        description = "Patches for Brave, Brave Nightly, Bare, Titanium, Notesnook, Joplin, Anytype, Bitwarden, OpenBot, and Orca"
+        description = "Patches for Brave, Bare, Titanium, Notesnook, Joplin, Anytype, Bitwarden, OpenBot, and Orca"
         source = ""
         author = "blue"
         contact = "na"

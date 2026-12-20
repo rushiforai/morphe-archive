@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/5197
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavin33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -14,11 +14,15 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.Animatable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
 import android.provider.Settings;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
+import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
 
@@ -141,6 +145,29 @@ public final class GhostTheme {
     public static boolean areAnimationsEnabled(Context context) {
         return Settings.Global.getFloat(context.getContentResolver(),
                 Settings.Global.ANIMATOR_DURATION_SCALE, 1.0f) > 0f;
+    }
+
+    /**
+     * Plays the animation of the icon a button shows, right after the icon changed to a new Ghost mode state.
+     * The Ghost mode icons are animated vectors, wobbling when Ghost mode is on and shaking when it is off.
+     * An icon without an animation of its own, such as one of the Custom player icon style, bounces instead.
+     *
+     * @param active If the icon shows Ghost mode as on.
+     */
+    public static void playIconTransition(@Nullable ImageView view, boolean active) {
+        if (view == null || !areAnimationsEnabled(view.getContext())) return;
+
+        Drawable icon = view.getDrawable();
+        // The player buttons wrap their icon to draw a shadow.
+        while (icon instanceof DrawableWrapper wrapper) {
+            icon = wrapper.getDrawable();
+        }
+
+        if (icon instanceof Animatable animatable) {
+            animatable.start();
+        } else {
+            playCuteGhostBounce(view, active);
+        }
     }
 
     /**

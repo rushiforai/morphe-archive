@@ -212,6 +212,7 @@ object MergenCoreAuth {
                     deviceId = deviceId
                 )
                 saveSession(appCtx, restored)
+                MergenCloudSync.pullIfNewerAsync(appCtx)
             } catch (_: IOException) {
                 // Keep cached session intact while offline.
             } catch (t: Throwable) {
@@ -530,6 +531,81 @@ object MergenCoreAuth {
             DeviceQuotaDecision(true, "slot_available", count, maxDevices)
         } else {
             DeviceQuotaDecision(false, "quota_exceeded", count, maxDevices)
+        }
+    }
+
+    internal fun refreshSessionIfNeededBlocking(context: Context): MergenSession? {
+        val appCtx = context.applicationContext
+        val cached = getCachedSession(appCtx) ?: return null
+        return try {
+            val formBody = "grant_type=refresh_token&refresh_token=${URLEncoder.encode(cached.refreshToken, "UTF-8")}"
+            val tokResp = httpRequest(
+                url = "$TOKEN_BASE_URL/token?key=$API_KEY",
+                method = "POST",
+                contentType = "application/x-www-form-urlencoded",
+                body = formBody
+            )
+            if (tokResp.code in listOf(400, 401, 403)) {
+                logout(appCtx)
+                return null
+            }
+            if (!tokResp.isSuccess) return cached
+            val tokJson = JSONObject(tokResp.body.ifBlank { "{}" })
+            val idToken = tokJson.optString("id_token")
+            val nextRefresh = tokJson.optString("refresh_token").ifBlank { cached.refreshToken }
+            if (idToken.isBlank()) return cached
+            val updated = cached.copy(idToken = idToken, refreshToken = nextRefresh)
+            saveSession(appCtx, updated)
+            updated
+        } catch (_: Throwable) {
+            cached
+        }
+    }
+
+    internal fun firestoreGetBlocking(
+        documentPath: String,
+        bearerToken: String? = null
+    ): Pair<Int, JSONObject?> {
+        return try {
+            val resp = httpRequest(
+                url = "$FIRESTORE_BASE_URL/$documentPath",
+                method = "GET",
+                bearerToken = bearerToken
+            )
+            if (!resp.isSuccess) {
+                resp.code to null
+            } else {
+                resp.code to decodeFirestoreDocument(JSONObject(resp.body.ifBlank { "{}" }))
+            }
+        } catch (_: Throwable) {
+            0 to null
+        }
+    }
+
+    internal fun firestorePatchBlocking(
+        documentPath: String,
+        data: JSONObject,
+        bearerToken: String
+    ): Int {
+        return try {
+            val fields = JSONObject()
+            val keys = data.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                fields.put(k, encodeFirestoreValue(data.opt(k)))
+            }
+            val payload = JSONObject().put("fields", fields).toString()
+            val resp = httpRequest(
+                url = "$FIRESTORE_BASE_URL/$documentPath",
+                method = "POST",
+                methodOverride = "PATCH",
+                contentType = "application/json; charset=utf-8",
+                bearerToken = bearerToken,
+                body = payload
+            )
+            resp.code
+        } catch (_: Throwable) {
+            0
         }
     }
 

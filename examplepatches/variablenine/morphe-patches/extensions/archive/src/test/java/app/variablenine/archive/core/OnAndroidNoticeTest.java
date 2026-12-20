@@ -70,6 +70,20 @@ public class OnAndroidNoticeTest {
     }
 
     @Test
+    public void withMessagesSwitchedOffNoneIsShown() {
+        importance(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
+        SwitchesTesting.off(Switches.Switch.MESSAGES);
+        try {
+            show("One thing.");
+            assertEquals(0, ShadowToast.shownToastCount());
+        } finally {
+            SwitchesTesting.restore();
+        }
+        show("One thing.");
+        assertEquals(1, ShadowToast.shownToastCount());
+    }
+
+    @Test
     public void anAppThatAndroidSaysNothingAboutIsTakenToBeInFront() {
         show("One thing.");
         assertEquals(1, ShadowToast.shownToastCount());

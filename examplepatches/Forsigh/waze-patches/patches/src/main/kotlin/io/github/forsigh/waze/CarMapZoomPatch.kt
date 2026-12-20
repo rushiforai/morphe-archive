@@ -104,9 +104,9 @@ val carMapZoomPatch = bytecodePatch(
 
         val init = (sput downTo 0).firstOrNull { index ->
             val instruction = body[index]
-            instruction.opcode == Opcode.INVOKE_DIRECT_RANGE &&
-                (instruction as? ReferenceInstruction)?.reference?.toString()
-                    ?.startsWith("Lcom/waze/config/f;-><init>(") == true
+            if (instruction.opcode != Opcode.INVOKE_DIRECT_RANGE) return@firstOrNull false
+            val target = (instruction as? ReferenceInstruction)?.reference?.toString() ?: ""
+            target.startsWith("Lcom/waze/config/") && target.contains("-><init>(")
         } ?: throw PatchException("carMapZoomPatch: could not find the config constructor for $SCALE_FIELD")
 
         // The id is the first constructor argument: the nearest integer const before the invoke.

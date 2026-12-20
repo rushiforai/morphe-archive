@@ -1,28 +1,25 @@
 package dev.jason.gboardpatches.extension.cursortrackpad;
 
 import android.content.SharedPreferences;
-
 import dev.jason.gboardpatches.extension.flagsettings.GboardFlagRuntimeContext;
 
 public final class GboardCursorTrackpadRuntime {
-    private GboardCursorTrackpadRuntime() {
-    }
+    private GboardCursorTrackpadRuntime() {}
 
     public static boolean applyBooleanPreference(String key, boolean stock) {
-        if (!"enable_scrub_move".equals(key) || stock) return stock;
-        return isEnabledOrStock(stock);
+        return !"enable_scrub_move".equals(key) || stock ? stock : isEnabledOrStock(stock);
     }
 
     public static boolean applyResourceBooleanPreference(int key, boolean stock) {
-        if (key != 0x7f14096b || stock) return stock;
-        return isEnabledOrStock(stock);
+        return key != 0x7f14096b || stock ? stock : isEnabledOrStock(stock);
     }
 
     private static boolean isEnabledOrStock(boolean stock) {
         try {
-            SharedPreferences prefs = GboardFlagRuntimeContext.preferencesOrNull();
-            return applyPreference(stock, prefs);
-        } catch (Throwable ignored) { return stock; }
+            return applyPreference(stock, GboardFlagRuntimeContext.preferencesOrNull());
+        } catch (Throwable ignored) {
+            return stock;
+        }
     }
 
     static boolean applyPreference(boolean stock, SharedPreferences prefs) {
@@ -36,23 +33,14 @@ public final class GboardCursorTrackpadRuntime {
                     || !Boolean.FALSE.equals(stockResult)) {
                 return stockResult;
             }
-            SharedPreferences preferences = GboardFlagRuntimeContext.preferencesOrNull();
-            return preferences == null
-                    ? stockResult
-                    : applyOverriddenFlagValue(flagName, stockResult, preferences);
+            SharedPreferences prefs = GboardFlagRuntimeContext.preferencesOrNull();
+            return prefs == null ? stockResult : applyOverriddenFlagValue(flagName, stockResult, prefs);
         } catch (Throwable ignored) {
             return stockResult;
         }
     }
 
-    static Object applyOverriddenFlagValue(
-            String flagName,
-            Object stockResult,
-            SharedPreferences preferences) {
-        return GboardCursorTrackpadPolicy.maybeForceFlag(
-                flagName,
-                stockResult,
-                GboardCursorTrackpadSettings.readEnabled(preferences));
+    static Object applyOverriddenFlagValue(String flagName, Object stockResult, SharedPreferences prefs) {
+        return GboardCursorTrackpadPolicy.maybeForceFlag(flagName, stockResult, GboardCursorTrackpadSettings.readEnabled(prefs));
     }
-
 }

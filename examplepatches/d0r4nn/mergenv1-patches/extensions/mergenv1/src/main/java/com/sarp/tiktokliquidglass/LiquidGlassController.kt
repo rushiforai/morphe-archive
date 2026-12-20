@@ -518,16 +518,21 @@ object LiquidGlassController {
     private fun restoreFeedTree(activity: Activity, view: View, hostHeight: Int) {
         val res = activity.resources
         val pkg = activity.packageName
-        val zufId = res.getIdentifier("zuf", "id", pkg)
+        val useLegacy = TikTokViewResolver.isLegacy4743ObfuscatedIds(activity)
+        val zufId = if (useLegacy) res.getIdentifier("zuf", "id", pkg) else 0
         val widgetContainerId = res.getIdentifier("widget_container", "id", pkg)
         val playerViewId = res.getIdentifier("player_view", "id", pkg)
-        val rohId = res.getIdentifier("roh", "id", pkg)
-        val maskIds = intArrayOf(
-            res.getIdentifier("dus", "id", pkg),
-            res.getIdentifier("duc", "id", pkg),
-            res.getIdentifier("xi8", "id", pkg),
-            res.getIdentifier("xi7", "id", pkg)
-        )
+        val rohId = if (useLegacy) res.getIdentifier("roh", "id", pkg) else 0
+        val maskIds = if (useLegacy) {
+            intArrayOf(
+                res.getIdentifier("dus", "id", pkg),
+                res.getIdentifier("duc", "id", pkg),
+                res.getIdentifier("xi8", "id", pkg),
+                res.getIdentifier("xi7", "id", pkg)
+            )
+        } else {
+            IntArray(0)
+        }
         walkRestoreFeedTree(
             activity = activity,
             view = view,
@@ -699,10 +704,11 @@ object LiquidGlassController {
             ttBtn.setOnClickListener {
                 MergenHaptics.playTap(activity)
                 try {
-                    val intent = Intent().setClassName(activity.packageName, "Z.sf")
+                    val targetCls = TikTokViewResolver.resolveTikTokYouSettingsClassName(activity) ?: "Z.sf"
+                    val intent = Intent().setClassName(activity.packageName, targetCls)
                     activity.startActivity(intent)
                 } catch (t: Throwable) {
-                    Log.e(TAG, "Failed to open TikTok You settings (Z.sf)", t)
+                    Log.e(TAG, "Failed to open TikTok You settings", t)
                     Toast.makeText(
                         activity,
                         MergenStrings.t(activity, "TikTok You ayarları açılamadı", "Failed to open TikTok You settings"),
@@ -1054,13 +1060,18 @@ object LiquidGlassController {
         val pkg = activity.packageName
         if (cachedFeedIdPkg == pkg && cachedMaskIds != null) return
         val res = activity.resources
-        cachedZufId = res.getIdentifier("zuf", "id", pkg)
-        cachedMaskIds = intArrayOf(
-            res.getIdentifier("dus", "id", pkg),
-            res.getIdentifier("duc", "id", pkg),
-            res.getIdentifier("xi8", "id", pkg),
-            res.getIdentifier("xi7", "id", pkg)
-        )
+        val useLegacy = TikTokViewResolver.isLegacy4743ObfuscatedIds(activity)
+        cachedZufId = if (useLegacy) res.getIdentifier("zuf", "id", pkg) else 0
+        cachedMaskIds = if (useLegacy) {
+            intArrayOf(
+                res.getIdentifier("dus", "id", pkg),
+                res.getIdentifier("duc", "id", pkg),
+                res.getIdentifier("xi8", "id", pkg),
+                res.getIdentifier("xi7", "id", pkg)
+            )
+        } else {
+            IntArray(0)
+        }
         cachedFeedIdPkg = pkg
     }
 
@@ -1163,16 +1174,21 @@ object LiquidGlassController {
 
         val pkg = activity.packageName
         val res = activity.resources
-        val zufId = res.getIdentifier("zuf", "id", pkg)
+        val useLegacy = TikTokViewResolver.isLegacy4743ObfuscatedIds(activity)
+        val zufId = if (useLegacy) res.getIdentifier("zuf", "id", pkg) else 0
         val widgetContainerId = res.getIdentifier("widget_container", "id", pkg)
         val playerViewId = res.getIdentifier("player_view", "id", pkg)
-        val rohId = res.getIdentifier("roh", "id", pkg)
-        val maskIds = intArrayOf(
-            res.getIdentifier("dus", "id", pkg),
-            res.getIdentifier("duc", "id", pkg),
-            res.getIdentifier("xi8", "id", pkg),
-            res.getIdentifier("xi7", "id", pkg)
-        )
+        val rohId = if (useLegacy) res.getIdentifier("roh", "id", pkg) else 0
+        val maskIds = if (useLegacy) {
+            intArrayOf(
+                res.getIdentifier("dus", "id", pkg),
+                res.getIdentifier("duc", "id", pkg),
+                res.getIdentifier("xi8", "id", pkg),
+                res.getIdentifier("xi7", "id", pkg)
+            )
+        } else {
+            IntArray(0)
+        }
 
         walkFeedTree(
             activity = activity,

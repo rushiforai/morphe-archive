@@ -16,6 +16,10 @@ extension {
 
 val offlineNativeJavaDir = layout.buildDirectory.dir("generated/offlineNativeJava")
 val offlineNativeAssetsDir = layout.buildDirectory.dir("generated/offlineNativeAssets")
+val skipNativeOfflineBuild = providers.gradleProperty("skipNativeOfflineBuild")
+    .map(String::toBoolean)
+    .orElse(false)
+    .get()
 
 android {
     namespace = "dev.abotmaker.ramblerenhancements"
@@ -210,16 +214,23 @@ val whisperCommit = "d1be6fde11ac6e0407606b4e42fe72d34add8037"
 val whisperTarballSha256 = "645445da884df6dbd52b30f82d7be7c01d1767c938714e477e786b88d529e9f4"
 val whisperTarballCacheFile = layout.buildDirectory.file("caches/whisper-cpp-$whisperCommit.tar.gz")
 val hexspeechCppDir = layout.projectDirectory.dir("src/main/cpp/hexspeech")
+val llamaTag = "b13510"
+val llamaTarballSha256 = "b15da7edc3c1ba00174ff7907936e26ce7e40f2f0f5cace2fd39ee721e825f1d"
+val llamaTarballCacheFile = layout.buildDirectory.file("caches/llama-cpp-$llamaTag.tar.gz")
+val hexllmCppDir = layout.projectDirectory.dir("src/main/cpp/hexllm")
 
 val prepareOfflineNativePayloads = tasks.register("prepareOfflineNativePayloads") {
-    description = "Fetches verified sherpa-onnx 1.13.8 & whisper.cpp arm64 libs, compiles C11 ORT shim and Hex libhexspeech.so (16KiB), and stages gzip assets."
+    description = "Fetches verified sherpa-onnx 1.13.8, whisper.cpp & llama.cpp arm64 libs, compiles C11 ORT shim, libhexspeech.so & libhexllm.so (16KiB), and stages gzip assets."
     inputs.file(ortShimSource)
     inputs.dir(ortIncludeDir)
     inputs.dir(hexspeechCppDir)
+    inputs.dir(hexllmCppDir)
     inputs.property("sherpaVersion", sherpaAarVersion)
     inputs.property("sherpaSha256", sherpaAarSha256)
     inputs.property("whisperCommit", whisperCommit)
     inputs.property("whisperTarballSha256", whisperTarballSha256)
+    inputs.property("llamaTag", llamaTag)
+    inputs.property("llamaTarballSha256", llamaTarballSha256)
     outputs.dir(offlineNativeAssetsDir)
     outputs.dir(offlineNativeJavaDir)
 
@@ -236,6 +247,11 @@ val prepareOfflineNativePayloads = tasks.register("prepareOfflineNativePayloads"
         val whisperUrl = "https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/$whisperCommit"
         logger.lifecycle("Preparing pinned whisper.cpp tarball: $whisperUrl")
         downloadVerifiedFile(whisperUrl, whisperTarball, whisperTarballSha256, "whisper.cpp-$whisperCommit.tar.gz")
+
+        val llamaTarball = llamaTarballCacheFile.get().asFile
+        val llamaUrl = "https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/$llamaTag"
+        logger.lifecycle("Preparing pinned llama.cpp tarball: $llamaUrl")
+        downloadVerifiedFile(llamaUrl, llamaTarball, llamaTarballSha256, "llama.cpp-$llamaTag.tar.gz")
 
         val extracted = mutableMapOf<String, ByteArray>()
         ZipInputStream(aarFile.inputStream().buffered()).use { zis ->
@@ -370,11 +386,85 @@ val prepareOfflineNativePayloads = tasks.register("prepareOfflineNativePayloads"
         )
         val hexBytes = strippedHexSo.readBytes()
 
+        val llamaSrcDir = layout.buildDirectory.dir("caches/llama-cpp-$llamaTag").get().asFile
+        val llamaStampFile = File(llamaSrcDir, ".rambler-llama-extracted")
+        val llamaStampExpected = "$llamaTarballSha256|no-gradle-files"
+        val hexllmBuildDir = layout.buildDirectory.dir("caches/hexllm-arm64-v8a").get().asFile
+        if (!llamaSrcDir.isDirectory || !llamaStampFile.isFile || llamaStampFile.readText() != llamaStampExpected) {
+            llamaSrcDir.deleteRecursively()
+            llamaSrcDir.mkdirs()
+            hexllmBuildDir.deleteRecursively()
+            val tarExe = findExecutableOnPath("tar") ?: throw GradleException("tar executable not found on PATH")
+            runCheckedCommand(
+                listOf(tarExe.absolutePath, "-xzf", llamaTarball.absolutePath, "--strip-components=1", "-C", llamaSrcDir.absolutePath),
+                label = "Extract llama.cpp tarball",
+            )
+            File(llamaSrcDir, "examples").deleteRecursively()
+            File(llamaSrcDir, "tools").deleteRecursively()
+            llamaSrcDir.walkTopDown()
+                .filter { it.isFile && it.name in setOf("build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts") }
+                .forEach { it.delete() }
+            llamaStampFile.writeText(llamaStampExpected, StandardCharsets.UTF_8)
+        }
+        File(llamaSrcDir, "examples").deleteRecursively()
+        File(llamaSrcDir, "tools").deleteRecursively()
+        llamaSrcDir.walkTopDown()
+            .filter { it.isFile && it.name in setOf("build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts") }
+            .forEach { it.delete() }
+
+        hexllmBuildDir.mkdirs()
+        val hexllmConfigCmd = mutableListOf(
+            cmakeExe.absolutePath,
+            "-S", hexllmCppDir.asFile.absolutePath,
+            "-B", hexllmBuildDir.absolutePath,
+        )
+        if (ninjaExe != null) {
+            hexllmConfigCmd += listOf("-G", "Ninja", "-DCMAKE_MAKE_PROGRAM=${ninjaExe.absolutePath}")
+        }
+        hexllmConfigCmd += listOf(
+            "-DCMAKE_TOOLCHAIN_FILE=${toolchainFile.absolutePath}",
+            "-DANDROID_ABI=arm64-v8a",
+            "-DANDROID_PLATFORM=android-26",
+            "-DANDROID_STL=c++_static",
+            "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
+            "-DCMAKE_BUILD_TYPE=Release",
+            "-DBUILD_SHARED_LIBS=OFF",
+            "-DGGML_NATIVE=OFF",
+            "-DGGML_OPENMP=OFF",
+            "-DGGML_LLAMAFILE=OFF",
+            "-DGGML_CPU_ARM_ARCH=armv8-a",
+            "-DLLAMA_BUILD_COMMON=OFF",
+            "-DLLAMA_BUILD_TESTS=OFF",
+            "-DLLAMA_BUILD_EXAMPLES=OFF",
+            "-DLLAMA_BUILD_SERVER=OFF",
+            "-DLLAMA_BUILD_TOOLS=OFF",
+            "-DLLAMA_CURL=OFF",
+            "-DLLAMA_SRC_DIR=${llamaSrcDir.absolutePath}",
+        )
+        if (llvmNm != null) {
+            hexllmConfigCmd += "-DCMAKE_NM=${llvmNm.absolutePath}"
+        }
+        runCheckedCommand(hexllmConfigCmd, label = "CMake configure of hexllm")
+        runCheckedCommand(
+            listOf(cmakeExe.absolutePath, "--build", hexllmBuildDir.absolutePath, "--target", "hexllm", "-j", parallelJobs),
+            label = "CMake build of hexllm",
+        )
+        val builtHexLlmSo = File(hexllmBuildDir, "libhexllm.so")
+        check(builtHexLlmSo.isFile) { "Built libhexllm.so not found: $builtHexLlmSo" }
+        val strippedHexLlmSo = layout.buildDirectory.file("caches/libhexllm.so").get().asFile
+        strippedHexLlmSo.parentFile.mkdirs()
+        runCheckedCommand(
+            listOf(llvmStrip.absolutePath, "--strip-unneeded", "-o", strippedHexLlmSo.absolutePath, builtHexLlmSo.absolutePath),
+            label = "llvm-strip libhexllm.so",
+        )
+        val hexLlmBytes = strippedHexLlmSo.readBytes()
+
         val payloads = linkedMapOf(
             "libonnxruntime.so" to ortBytes,
             "libsherpa-onnx-jni.so" to sherpaBytes,
             "librambler_shobdo_ort.so" to shimBytes,
             "libhexspeech.so" to hexBytes,
+            "libhexllm.so" to hexLlmBytes,
         )
 
         val assetAbiDir = offlineNativeAssetsDir.get().dir("rambler-offline-native/arm64-v8a").asFile
@@ -416,6 +506,10 @@ val prepareOfflineNativePayloads = tasks.register("prepareOfflineNativePayloads"
                 public static final String HEXSPEECH_ASSET = "rambler-offline-native/arm64-v8a/libhexspeech.so.gz";
                 public static final String HEXSPEECH_SHA256 = "${hashes["libhexspeech.so"]}";
 
+                public static final String HEXLLM_LIB = "libhexllm.so";
+                public static final String HEXLLM_ASSET = "rambler-offline-native/arm64-v8a/libhexllm.so.gz";
+                public static final String HEXLLM_SHA256 = "${hashes["libhexllm.so"]}";
+
                 private RamblerOfflineNativeManifest() {}
             }
             """.trimIndent() + "\n",
@@ -424,8 +518,62 @@ val prepareOfflineNativePayloads = tasks.register("prepareOfflineNativePayloads"
     }
 }
 
+val generateOfflineNativeManifestStub = tasks.register("generateOfflineNativeManifestStub") {
+    description = "Generates stub RamblerOfflineNativeManifest.java for fast local JVM/Robolectric tests without NDK."
+    outputs.dir(offlineNativeJavaDir)
+    outputs.dir(offlineNativeAssetsDir)
+    doLast {
+        offlineNativeAssetsDir.get().dir("rambler-offline-native/arm64-v8a").asFile.mkdirs()
+        val stubSha = "0".repeat(64)
+        val manifestFile = offlineNativeJavaDir.get().file(
+            "dev/abotmaker/ramblerenhancements/RamblerOfflineNativeManifest.java"
+        ).asFile
+        manifestFile.parentFile.mkdirs()
+        manifestFile.writeText(
+            """
+            package dev.abotmaker.ramblerenhancements;
+
+            /** Stub manifest generated under -PskipNativeOfflineBuild=true for local JVM unit tests only. */
+            public final class RamblerOfflineNativeManifest {
+                public static final String ABI = "arm64-v8a";
+                public static final String SHERPA_VERSION = "$sherpaAarVersion";
+
+                public static final String ORT_LIB = "libonnxruntime.so";
+                public static final String ORT_ASSET = "rambler-offline-native/arm64-v8a/libonnxruntime.so.gz";
+                public static final String ORT_SHA256 = "$stubSha";
+
+                public static final String SHERPA_LIB = "libsherpa-onnx-jni.so";
+                public static final String SHERPA_ASSET = "rambler-offline-native/arm64-v8a/libsherpa-onnx-jni.so.gz";
+                public static final String SHERPA_SHA256 = "$stubSha";
+
+                public static final String BRIDGE_LIB = "librambler_shobdo_ort.so";
+                public static final String BRIDGE_ASSET = "rambler-offline-native/arm64-v8a/librambler_shobdo_ort.so.gz";
+                public static final String BRIDGE_SHA256 = "$stubSha";
+
+                public static final String HEXSPEECH_LIB = "libhexspeech.so";
+                public static final String HEXSPEECH_ASSET = "rambler-offline-native/arm64-v8a/libhexspeech.so.gz";
+                public static final String HEXSPEECH_SHA256 = "$stubSha";
+
+                public static final String HEXLLM_LIB = "libhexllm.so";
+                public static final String HEXLLM_ASSET = "rambler-offline-native/arm64-v8a/libhexllm.so.gz";
+                public static final String HEXLLM_SHA256 = "$stubSha";
+
+                private RamblerOfflineNativeManifest() {}
+            }
+            """.trimIndent() + "\n",
+            StandardCharsets.UTF_8,
+        )
+    }
+}
+
+val offlineNativePrepTask = if (skipNativeOfflineBuild) {
+    generateOfflineNativeManifestStub
+} else {
+    prepareOfflineNativePayloads
+}
+
 tasks.named("preBuild") {
-    dependsOn(prepareOfflineNativePayloads)
+    dependsOn(offlineNativePrepTask)
 }
 
 tasks.configureEach {
@@ -436,7 +584,7 @@ tasks.configureEach {
         || (name.startsWith("merge") && name.endsWith("Assets"))
         || (name.startsWith("process") && name.endsWith("UnitTestJavaRes"))
     ) {
-        dependsOn(prepareOfflineNativePayloads)
+        dependsOn(offlineNativePrepTask)
     }
 }
 
@@ -471,6 +619,7 @@ tasks.named("syncExtension") {
             "Ldev/abotmaker/ramblerenhancements/RamblerDictationSounds;",
             "Ldev/abotmaker/ramblerenhancements/HexOfflineSettings;",
             "Ldev/abotmaker/ramblerenhancements/HexSpokenCleanup;",
+            "Ldev/abotmaker/ramblerenhancements/HexSpokenNumbers;",
             "Ldev/abotmaker/ramblerenhancements/HexSpokenText;",
             "Ldev/abotmaker/ramblerenhancements/HexVocabularyStore;",
             "Ldev/abotmaker/ramblerenhancements/HexLearnedFixesStore;",
@@ -488,6 +637,10 @@ tasks.named("syncExtension") {
             "Ldev/abotmaker/ramblerenhancements/RamblerShobdoKnLm;",
             "Ldev/abotmaker/ramblerenhancements/RamblerHexWhisperNative;",
             "Ldev/abotmaker/ramblerenhancements/RamblerHexWhisperEngine;",
+            "Ldev/abotmaker/ramblerenhancements/RamblerHexLlmNative;",
+            "Ldev/abotmaker/ramblerenhancements/RamblerBanglaLlmEngine;",
+            "Ldev/abotmaker/ramblerenhancements/RamblerBanglaNotificationListenerService;",
+            "Ldev/abotmaker/ramblerenhancements/RamblerBanglaContextAccessibilityService;",
             "Ldev/abotmaker/ramblerenhancements/RamblerSherpaAsrEngine;",
             "Ldev/abotmaker/ramblerenhancements/RamblerSherpaOnnxBridge;",
             "Ldev/abotmaker/ramblerenhancements/RamblerTarBz2Extractor;",
@@ -542,6 +695,7 @@ tasks.named("syncExtension") {
 // Robolectric's runtime SDK jars are downloaded by MavenArtifactFetcher outside
 // Gradle's repositories. Use Google's Maven Central mirror to avoid repo1 429s.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
     systemProperty(
         "robolectric.dependency.repo.url",
         providers.gradleProperty("robolectricDependencyRepoUrl")

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T19:11:17",
-  "description": "# [1.70.0](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.69.1...v1.70.0) (2026-12-16)\n\n\n### Features\n\n* **mediasetspain:** add the Fire TV build 8.1.20 ([#398](https://github.com/ajstrick81/morphe-androidtv-patches/issues/398)) ([730013c](https://github.com/ajstrick81/morphe-androidtv-patches/commit/730013c8122037d9369c500450c78e300b55dcf3))",
-  "download_url": "https://github.com/ajstrick81/morphe-androidtv-patches/releases/download/v1.70.0/patches-1.70.0.mpp",
+  "created_at": "2026-12-20T00:26:35",
+  "description": "## [1.72.2](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.72.1...v1.72.2) (2026-12-20)\n\n\n### Bug Fixes\n\n* **netflix:** recognise build 27250 when its versionName is plain \"13.2.2\" ([#410](https://github.com/ajstrick81/morphe-androidtv-patches/issues/410)) ([3da8c83](https://github.com/ajstrick81/morphe-androidtv-patches/commit/3da8c834eb8f863963263d7332c9edce7f3c066c)), closes [#408](https://github.com/ajstrick81/morphe-androidtv-patches/issues/408)",
+  "download_url": "https://github.com/ajstrick81/morphe-androidtv-patches/releases/download/v1.72.2/patches-1.72.2.mpp",
   "signature_download_url": "",
-  "version": "1.70.0"
+  "version": "1.72.2"
 }

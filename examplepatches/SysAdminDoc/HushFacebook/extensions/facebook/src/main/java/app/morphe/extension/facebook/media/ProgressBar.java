@@ -21,6 +21,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -481,7 +482,21 @@ public final class ProgressBar {
      * The seek requests the scrubber's bar release made, each with whether the bar was let go at its
      * end. Facebook's seek handler asks {@link #liveSeekRefused} about each once (#482).
      */
-    private static final Map<Object, Boolean> seeks = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, BarSeek> seeks = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The player can dispatch a seek on another thread. Never retain a request, view or player there. */
+    private static final Map<Long, BarSeek> pendingTaps = new HashMap<>();
+
+    private static final class BarSeek {
+        final boolean atEnd = releasedAtEnd;
+        final long releasedAt = SystemClock.uptimeMillis();
+        final int tapMs;
+        boolean ready;
+
+        BarSeek(int targetMs) {
+            tapMs = TapToSeek.playingLift() ? targetMs : -1;
+        }
+    }
 
     /** Whether the bar last let go sat at its end, for the seek request its release goes on to make. */
     private static volatile boolean releasedAtEnd;
@@ -531,6 +546,7 @@ public final class ProgressBar {
     /** Forgets the seek requests the bar's release made, for tests, which share one process. */
     static void forgetLiveSeeksForTests() {
         seeks.clear();
+        synchronized (pendingTaps) { pendingTaps.clear(); }
         releasedAtEnd = false;
         endReleaseAt = NO_END_RELEASE;
         handedOn.remove();
@@ -1476,11 +1492,22 @@ public final class ProgressBar {
      * The hook in the bar's release, right after it builds the seek request for the spot the bar was
      * let go at. Notes [request] with whether that spot was the bar's end, for {@link #liveSeekRefused}.
      */
-    public static void scrubberSeek(Object request) {
+    public static void scrubberSeek(Object request, int targetMs) {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, "reel bar seek request");
-            if (request != null) seeks.put(request, releasedAtEnd);
+            BarSeek seek = new BarSeek(targetMs);
+            synchronized (pendingTaps) {
+                // Reserve at release. A delayed handler must never rearm a tap after a drag.
+                pendingTaps.values().removeIf(old -> seek.releasedAt - old.releasedAt > 1000);
+                // The last callback carries a target but no request identity. If a drag and
+                // a tap overlap at that target in either order, leave both to the player.
+                BarSeek previous = pendingTaps.get((long) targetMs);
+                if (request == null) pendingTaps.remove((long) targetMs);
+                else if (seek.tapMs < 0 || previous == null || previous.tapMs >= 0)
+                    pendingTaps.put((long) targetMs, seek);
+            }
+            if (request != null) seeks.put(request, seek);
             boolean end = releasedAtEnd;
             Logger.printDebug(() -> "Reel bar: seek request noted" + (end ? " at the bar's end" : ""));
         } catch (Throwable failure) {
@@ -1508,19 +1535,20 @@ public final class ProgressBar {
      */
     public static boolean liveSeekRefused(int refused, Object request, Object player) {
         try {
-            Boolean atEnd = seeks.remove(request);
-            if (atEnd != null || refused != 0) {
+            BarSeek seek = seeks.remove(request);
+            if (seek != null || refused != 0) {
                 Logger.printDebug(() -> "Seek handler: " + (refused != 0 ? "live video" : "not live") + ", "
-                        + (atEnd == null ? "not from the reel bar" : "from the reel bar"));
+                        + (seek == null ? "not from the reel bar" : "from the reel bar"));
             }
             if (refused == 0) {
-                if (atEnd != null && player != null && Utils.settingsReady() && !HushfacebookPause.isPaused()) {
-                    liveStreamSeek(player, atEnd);
+                if (seek != null && player != null && Utils.settingsReady() && !HushfacebookPause.isPaused()) {
+                    liveStreamSeek(player, seek);
                 }
                 return false;
             }
             HookStatus.invoked(FAMILY);
-            if (atEnd == null || player == null || !Utils.settingsReady() || HushfacebookPause.isPaused()) return true;
+            if (seek == null || player == null || !Utils.settingsReady() || HushfacebookPause.isPaused()) return true;
+            boolean atEnd = seek.atEnd;
             HookStatus.bound(FAMILY, "live seek");
             LiveRewind forced = liveRewoundForTests;
             if (forced != null) {
@@ -1550,12 +1578,22 @@ public final class ProgressBar {
      * reports a live offset, marks it rewound, or live again at the bar's end, and sets the player's
      * flag that has the seek add that offset. A throw leaves the seek as Facebook made it.
      */
-    private static void liveStreamSeek(Object player, boolean atEnd) {
+    private static void liveStreamSeek(Object player, BarSeek seek) {
         try {
             LiveStream forced = liveStreamForTests;
             long offset = forced != null ? forced.offset(player) : liveOffset(player);
             Logger.printDebug(() -> "Seek handler: live offset " + offset);
-            if (offset == 0) return;
+            if (offset == 0) {
+                if (seek.tapMs >= 0) {
+                    synchronized (pendingTaps) {
+                        if (pendingTaps.get((long) seek.tapMs) != seek) return;
+                        seek.ready = true;
+                    }
+                    HookStatus.counted(FAMILY, "Seek bar tap sent to player");
+                }
+                return;
+            }
+            boolean atEnd = seek.atEnd;
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, "live stream seek");
             LiveRewind rewind = liveRewoundForTests;
@@ -1569,6 +1607,29 @@ public final class ProgressBar {
             HookStatus.counted(FAMILY, atEnd ? LIVE_EDGE : LIVE_STREAM_SEEK);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "live stream seek", failure);
+        }
+    }
+
+    /**
+     * The video player can land a non-exact seek on the preceding keyframe even when the bar
+     * sent the correct position. Request an exact frame only for the matching non-live tap.
+     * A real drag, another trigger, or a target Facebook adjusted near the end keeps its policy.
+     */
+    public static boolean exactSeek(@Nullable String trigger, long targetMs, boolean exact) {
+        try {
+            if (!"seek_controller".equals(trigger)) return exact;
+            synchronized (pendingTaps) {
+                BarSeek tap = pendingTaps.get(targetMs);
+                if (tap == null || !tap.ready) return exact;
+                pendingTaps.remove(targetMs);
+                if (SystemClock.uptimeMillis() - tap.releasedAt > 1000) return exact;
+            }
+            if (!Utils.settingsReady() || HushfacebookPause.isPaused() || !Settings.TAP_TO_SEEK.get()) return exact;
+            HookStatus.counted(FAMILY, "Seek bar tap requested an exact frame");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "exact bar seek", failure);
+            return exact;
         }
     }
 
@@ -1885,7 +1946,7 @@ public final class ProgressBar {
             if (label == null) return false;
             CaptionRoom.updated(label);
             ReelBarFollow.updated(label);
-            SeekPreviewRoom.updated(label);
+            SeekPreviewRoom.updated(label, bar);
             // Facebook found the reel's position and length and moved the bar: the update draws.
             Watch watch = watches.remove(label);
             if (watch != null && watch.runs > 0) {

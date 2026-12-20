@@ -1,0 +1,40 @@
+--- a/e/e/a/PlayerFrame202.smali
++++ b/e/e/a/PlayerFrame202.smali
+@@ -476,7 +476,7 @@
+ 
+     invoke-static {v7}, Le/e/a/PlayerFrame202;->show(Landroid/view/View;)V
+ 
+-    invoke-virtual {v7, v9}, Landroid/view/View;->setBackgroundColor(I)V
++    invoke-static {v7, v9}, Le/e/a/NormalVideoInsets;->nativeColor253(Landroid/view/View;I)V
+ 
+     invoke-static {v7, v13, v10, v11, v2}, Le/e/a/PlayerFrame202;->rectangle(Landroid/view/View;IIIZ)V
+ 
+@@ -1371,11 +1371,11 @@
+ 
+     invoke-static {v6, v7, v5}, Le/e/a/PlayerFrame202;->size(Landroid/view/View;II)V
+ 
+-    invoke-virtual {v2, v5}, Landroid/view/View;->setBackgroundColor(I)V
++    invoke-static {v2, v5}, Le/e/a/NormalVideoInsets;->nativeColor253(Landroid/view/View;I)V
+ 
+     if-eqz v1, :cond_c
+ 
+-    invoke-virtual {v1, v5}, Landroid/view/View;->setBackgroundColor(I)V
++    invoke-static {v1, v5}, Le/e/a/NormalVideoInsets;->nativeColor253(Landroid/view/View;I)V
+ 
+     goto :goto_5
+ 
+@@ -1384,12 +1384,12 @@
+ 
+     if-eqz v7, :cond_b
+ 
+-    invoke-virtual {v1, v6}, Landroid/view/View;->setBackgroundColor(I)V
++    invoke-static {v1, v6}, Le/e/a/NormalVideoInsets;->nativeColor253(Landroid/view/View;I)V
+ 
+     goto :goto_5
+ 
+     :cond_b
+-    invoke-virtual {v2, v6}, Landroid/view/View;->setBackgroundColor(I)V
++    invoke-static {v2, v6}, Le/e/a/NormalVideoInsets;->nativeColor253(Landroid/view/View;I)V
+ 
+     .line 49
+     :cond_c

@@ -38,19 +38,19 @@ internal val COMPATIBILITY_X = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x000000,
     targets = listOf(
-        AppTarget(version = "12.50.0-prod.01")
+        AppTarget(version = "12.53.0-prod.01")
     )
 )
 
 /**
- * Event handler of the X video viewer, X 12.50.0-prod.01. R8 now merges many lambdas into one class
+ * Event handler of the X video viewer, X 12.53.0-prod.01. R8 now merges many lambdas into one class
  * (ai.x.grok.bots.rendercards.a4); a byte tag picks which lambda an instance is, and the viewer's
- * handler is tag 7 (it is the default branch of a4.invoke, the one that compares with h7).
+ * handler is tag 7 (it is the default branch of g3.invoke, the one that compares with w8).
  * The class has one constructor: 9 captured objects and the tag.
  * (Names change every release; 12.48.1 used androidx.compose.runtime.p2 with 9 typed parameters.)
  */
 private object ViewerHandlerConstructorFingerprint : Fingerprint(
-    definingClass = "Lai/x/grok/bots/rendercards/a4;",
+    definingClass = "Landroidx/compose/material3/g3;",
     name = "<init>",
     returnType = "V",
     parameters = listOf(
@@ -103,6 +103,7 @@ private object VerticalPagerFingerprint : Fingerprint(
         "L",
         "Landroidx/compose/foundation/gestures/snapping/",
         "Landroidx/compose/foundation/",
+        "Landroidx/compose/foundation/pager/",
         "Lkotlin/jvm/functions/Function4;",
         "Landroidx/compose/runtime/Composer;",
         "I",
@@ -123,7 +124,7 @@ private object VerticalPagerFingerprint : Fingerprint(
 )
 
 private object ViewerHandlerInvokeFingerprint : Fingerprint(
-    definingClass = "Lai/x/grok/bots/rendercards/a4;",
+    definingClass = "Landroidx/compose/material3/g3;",
     name = "invoke",
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;")
@@ -164,8 +165,8 @@ val swipeFullscreenPatch = patch(
             "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS;->install(Landroid/app/Application;)V"
         )
 
-        // 2) Capture the viewer event handler, the "orientation toggled" event (h7.a) and the
-        //    "close clicked" event (b7.a, verified in X 12.50.0: the same handler turns it into
+        // 2) Capture the viewer event handler, the "orientation toggled" event (w8.a) and the
+        //    "close clicked" event (q8.a, verified in X 12.53.0: the same handler turns it into
         //    FeedDismissed(Back) plus the close callback, so dismiss needs no Back press).
         //    Insert-only before return-void. This constructor has no local registers, so the
         //    parameter registers (already stored in fields by then) are reused: p0 = the lambda,
@@ -176,9 +177,9 @@ val swipeFullscreenPatch = patch(
             returnIndex,
             """
                 invoke-static {p0, p10}, $EXTENSION_CLASS;->register(Ljava/lang/Object;I)V
-                sget-object p1, Lcom/x/video/tab/h7;->a:Lcom/x/video/tab/h7;
+                sget-object p1, Lcom/x/video/tab/w8;->a:Lcom/x/video/tab/w8;
                 invoke-static {p1}, $EXTENSION_CLASS;->setEvent(Ljava/lang/Object;)V
-                sget-object p1, Lcom/x/video/tab/b7;->a:Lcom/x/video/tab/b7;
+                sget-object p1, Lcom/x/video/tab/q8;->a:Lcom/x/video/tab/q8;
                 invoke-static {p1}, $EXTENSION_CLASS;->setCloseEvent(Ljava/lang/Object;)V
             """
         )
@@ -402,7 +403,7 @@ val swipePatchesSettingsPatch = patch(
 
 
 // ---------------------------------------------------------------------------------------------
-// Translate in text selection (X 12.50.0-prod.01)
+// Translate in text selection (X 12.53.0-prod.01)
 // Paste this block at the very END of XPatches.kt. Imports are already in the file.
 // ---------------------------------------------------------------------------------------------
 
@@ -488,23 +489,23 @@ val translateSelectionPatch = patch(
 }
 
 /**
- * The composable that builds the PiP params for the video viewer, X 12.50.0-prod.01
- * (com.x.media.playback.ui.b.b). It only returns params when all of these hold: the caller
+ * The composable that builds the PiP params for the video viewer, X 12.53.0-prod.01
+ * (com.x.media.playback.ui.c.d). It only returns params when all of these hold: the caller
  * allows PiP for this media (p2, which short videos do not get; long ones do), the
  * background-playback state flow (p3) reads true, the video is not muted (p0) and it is
- * playing (inside h0). Names change every release.
+ * playing (inside y0). Names change every release.
  */
 private object PipParamsFingerprint : Fingerprint(
-    definingClass = "Lcom/x/media/playback/ui/b;",
-    name = "b",
+    definingClass = "Lcom/x/media/playback/ui/c;",
+    name = "d",
     returnType = "Lcom/x/media/playback/pip/r;",
     parameters = listOf(
         "Z",
-        "Lcom/x/media/playback/ui/h0;",
+        "Lcom/x/media/playback/ui/y0;",
         "Z",
-        "Lkotlinx/coroutines/flow/c3;",
+        "Lkotlinx/coroutines/flow/e3;",
         "Ljava/lang/Float;",
-        "Landroidx/compose/ui/unit/l;",
+        "Landroidx/compose/ui/unit/k;",
         "Landroidx/compose/runtime/Composer;",
         "I",
     ),
@@ -522,7 +523,7 @@ val pipShortVideosPatch = patch(
 
     execute {
         // Allow PiP for this media and feed the gate a background state that always reads true
-        // (f3.c is MutableStateFlow(Boolean.TRUE); coroutines names are obfuscated in X).
+        // (h3.c is MutableStateFlow(Boolean.TRUE); coroutines names are obfuscated in X).
         // The muted and playing checks inside stay, so paused or muted videos and off-screen
         // pages still do not register PiP.
         PipParamsFingerprint.method.addInstructions(
@@ -531,12 +532,12 @@ val pipShortVideosPatch = patch(
                 const/4 p2, 0x1
                 invoke-static {}, $EXTENSION_CLASS;->pipFlow()Ljava/lang/Object;
                 move-result-object p3
-                check-cast p3, Lkotlinx/coroutines/flow/c3;
+                check-cast p3, Lkotlinx/coroutines/flow/e3;
                 invoke-static {p4}, $EXTENSION_CLASS;->pipAspect(Ljava/lang/Float;)Ljava/lang/Float;
                 move-result-object p4
                 invoke-static {p5}, $EXTENSION_CLASS;->pipSize(Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object p5
-                check-cast p5, Landroidx/compose/ui/unit/l;
+                check-cast p5, Landroidx/compose/ui/unit/k;
             """
         )
     }

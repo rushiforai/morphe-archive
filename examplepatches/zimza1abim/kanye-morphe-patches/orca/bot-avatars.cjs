@@ -36,11 +36,11 @@ function applyBotAvatarCache(sourceArg) {
     "import { keepAvatar, keptAvatarUri } from './bot-avatar-files'\n")
 
   edit(UPLOADS, '?? keptAvatarUri(botId, avatar)',
-    '  const read = () => (botId && avatar ? (uploads.get(botId)?.uri ?? null) : null)\n',
+    '  const read = () => (id ? (uploads.get(id)?.uri ?? null) : null)\n',
     '  // The kept copy is already on disk, so the first paint after a launch draws the picture\n' +
     '  // instead of the initial; the read below still refreshes it when the host has a newer one.\n' +
     '  const read = () =>\n' +
-    '    botId && avatar ? (uploads.get(botId)?.uri ?? keptAvatarUri(botId, avatar) ?? null) : null\n')
+    '    id && botId && avatar ? (uploads.get(id)?.uri ?? keptAvatarUri(botId, avatar) ?? null) : null\n')
 
   // ── the read keeps what it drew, and drops the upload it replaced ─────────
   edit(UPLOADS, 'keepAvatar(botId, avatar, upload.uri)',

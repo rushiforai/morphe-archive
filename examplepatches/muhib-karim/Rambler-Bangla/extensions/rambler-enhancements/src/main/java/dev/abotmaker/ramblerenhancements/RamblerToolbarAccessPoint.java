@@ -9,9 +9,8 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Icon;
+import android.inputmethodservice.InputMethodService;
 import android.util.DisplayMetrics;
-import android.util.Log;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -25,486 +24,190 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
-/**
- * Registers draggable "Rambler" and "Voice Toolbar" Access Points inside Gboard's 4-dots toolbar
- * drawer so users can pin them onto the top suggestion strip.
- */
+/** Registers draggable Access Points inside Gboard's 4-dots toolbar drawer. */
 public final class RamblerToolbarAccessPoint {
     private static final String TAG = "RamblerEnhancements";
-    public static final String TOKEN = "rambler_enhancements";
-    public static final String LABEL = "Rambler";
-    public static final String VOICE_ORB_TOKEN = "rambler_voice_orb";
-    public static final String VOICE_ORB_LABEL = "Voice Toolbar";
-    public static final String VOICE_TRANSLATE_TOKEN = "rambler_voice_translate";
-    public static final String VOICE_TRANSLATE_LABEL = "Voice Translate";
-    public static final String BANGLA_AI_TOKEN = "rambler_bangla_ai";
-    public static final String BANGLA_AI_LABEL = "Bangla AI";
+    public static final String TOKEN = "rambler_enhancements", LABEL = "Rambler", VOICE_ORB_TOKEN = "rambler_voice_orb", VOICE_ORB_LABEL = "Voice Toolbar",
+            VOICE_TRANSLATE_TOKEN = "rambler_voice_translate", VOICE_TRANSLATE_LABEL = "Voice Translate", BANGLA_AI_TOKEN = "rambler_bangla_ai", BANGLA_AI_LABEL = "Bangla AI";
+    private static final String[] MANAGED_TOKENS = {TOKEN, VOICE_ORB_TOKEN, VOICE_TRANSLATE_TOKEN, BANGLA_AI_TOKEN};
+    private static final String[] MANAGED_LABELS = {LABEL, VOICE_ORB_LABEL, VOICE_TRANSLATE_LABEL, BANGLA_AI_LABEL};
+    private static final String[] MANAGED_ERRORS = {"Failed to launch Rambler Enhancements from toolbar", "Failed to toggle Floating Voice Toolbar from access point",
+            "Failed to toggle Voice Translate sheet from access point", "Failed to toggle Bangla AI sheet from access point"};
+    private static final float[] WAVE_XS = {4.3f, 7.75f, 11.2f, 14.65f, 18.1f}, WAVE_HEIGHTS = {5.2f, 10.6f, 14.6f, 8.6f, 4.8f};
 
-    private static final Map<Object, WeakReference<Context>> CONTROLLERS =
-            Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, WeakReference<Context>> CONTROLLERS = Collections.synchronizedMap(new WeakHashMap<>());
     private static volatile Handles cachedHandles;
     private static volatile ClassLoader cachedCopyLoader;
     private static volatile Method cachedCopyMethod;
 
     private RamblerToolbarAccessPoint() {}
+    static void clearCacheForTesting() { cachedHandles = null; cachedCopyLoader = null; cachedCopyMethod = null; CONTROLLERS.clear(); }
 
-    static void clearCacheForTesting() {
-        cachedHandles = null;
-        cachedCopyLoader = null;
-        cachedCopyMethod = null;
-        CONTROLLERS.clear();
+    static boolean shouldIncludeRambler(Context ctx) { return (RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS || !RamblerDynamicConfig.FEATURE_VOICE_ORB) && RamblerEnhancementsSettings.readToolbarButtonEnabled(ctx); }
+    static boolean shouldIncludeVoiceOrb(Context ctx) { return RamblerDynamicConfig.FEATURE_VOICE_ORB && RamblerEnhancementsSettings.readFloatingVoiceToolbarEnabled(ctx); }
+    static boolean shouldIncludeVoiceTranslate(Context ctx) { return ctx != null && RamblerVoiceTranslateSettings.snapshot(ctx).showButtonUnderStrip; }
+    static boolean shouldIncludeBanglaAi(Context ctx) { if (ctx == null) return false; RamblerBanglaAiSettings.Snapshot s = RamblerBanglaAiSettings.snapshot(ctx); return s.showToolbarButton && (s.rewriteEnabled || s.smartRepliesEnabled); }
+
+    private static int inclusionMask(Context ctx) {
+        return (shouldIncludeRambler(ctx) ? 1 : 0) | (shouldIncludeVoiceOrb(ctx) ? 2 : 0) | (shouldIncludeVoiceTranslate(ctx) ? 4 : 0) | (shouldIncludeBanglaAi(ctx) ? 8 : 0);
     }
 
-    static boolean shouldIncludeRambler(Context context) {
-        return (RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS || !RamblerDynamicConfig.FEATURE_VOICE_ORB)
-                && RamblerEnhancementsSettings.readToolbarButtonEnabled(context);
-    }
-
-    static boolean shouldIncludeVoiceOrb(Context context) {
-        return RamblerDynamicConfig.FEATURE_VOICE_ORB
-                && RamblerEnhancementsSettings.readFloatingVoiceToolbarEnabled(context);
-    }
-
-    static boolean shouldIncludeVoiceTranslate(Context context) {
-        return context != null
-                && RamblerVoiceTranslateSettings.snapshot(context).showButtonUnderStrip;
-    }
-
-    static boolean shouldIncludeBanglaAi(Context context) {
-        if (context == null) return false;
-        RamblerBanglaAiSettings.Snapshot snap = RamblerBanglaAiSettings.snapshot(context);
-        return snap.showToolbarButton && (snap.rewriteEnabled || snap.smartRepliesEnabled);
-    }
-
-    public static Object includeOrderCatalog(Context context, Object original) {
+    public static Object includeOrderCatalog(Context ctx, Object original) {
         try {
-            if (context == null || !(original instanceof Collection<?> collection)) return original;
-            boolean includeRambler = shouldIncludeRambler(context);
-            boolean includeVoiceOrb = shouldIncludeVoiceOrb(context);
-            boolean includeTranslate = shouldIncludeVoiceTranslate(context);
-            boolean includeBanglaAi = shouldIncludeBanglaAi(context);
-            if (!includeRambler && !includeVoiceOrb && !includeTranslate && !includeBanglaAi) return original;
-            List<String> values = updateCatalogTokens(
-                    collection, includeRambler, includeVoiceOrb, includeTranslate, includeBanglaAi, false);
-            if (values.size() == collection.size()) return original;
-            ClassLoader loader = original.getClass().getClassLoader();
-            if (loader == null) loader = context.getClassLoader();
-            Method copyMethod = resolveCatalogCopyMethod(loader);
-            if (copyMethod == null) return original;
-            Object expanded = copyMethod.invoke(null, values);
+            if (ctx == null || !(original instanceof Collection<?> col)) return original;
+            int mask = inclusionMask(ctx); if (mask == 0) return original;
+            List<String> values = updateCatalogTokens(col, (mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, (mask & 8) != 0, false);
+            if (values.size() == col.size()) return original;
+            ClassLoader ld = original.getClass().getClassLoader();
+            Method copy = resolveCatalogCopyMethod(ld != null ? ld : ctx.getClassLoader());
+            Object expanded = copy != null ? copy.invoke(null, values) : null;
             return expanded != null ? expanded : original;
-        } catch (Throwable err) {
-            logWarningSafely("Failed to include Rambler toolbar access point in catalog", err);
-            return original;
+        } catch (Throwable err) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to include Rambler toolbar access point in catalog", err); return original; }
+    }
+
+    public static void afterControllerCreated(Object controller, Context ctx) {
+        if (controller == null || ctx == null) return;
+        try { Context app = ctx.getApplicationContext(), sc = app != null ? app : ctx; CONTROLLERS.put(controller, new WeakReference<>(sc)); applyToController(controller, sc); }
+        catch (Throwable err) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to register Rambler toolbar access point", err); }
+    }
+
+    public static void refreshRegisteredControllers(Context fbCtx) {
+        List<Map.Entry<Object, WeakReference<Context>>> snap; synchronized (CONTROLLERS) { snap = new ArrayList<>(CONTROLLERS.entrySet()); }
+        for (Map.Entry<Object, WeakReference<Context>> e : snap) {
+            Object ctrl = e.getKey(); Context c = e.getValue() == null ? null : e.getValue().get(); if (c == null) c = fbCtx;
+            if (ctrl != null && c != null) try { applyToController(ctrl, c); } catch (Throwable ignored) {}
         }
     }
 
-    public static void afterControllerCreated(Object controller, Context context) {
-        if (controller == null || context == null) return;
+    private static void applyToController(Object ctrl, Context ctx) throws Throwable {
+        ClassLoader ld = ctrl.getClass().getClassLoader(); Handles h = resolveHandles(ld != null ? ld : ctx.getClassLoader());
+        if (h == null || !h.controllerClass.isInstance(ctrl)) return;
+        int mask = inclusionMask(ctx); Object oh = h.controllerOrderHelperField.get(ctrl);
+        if (oh != null && h.orderHelperCatalogField.get(oh) instanceof Collection<?> col) {
+            boolean ok = true; for (int i = 0; i < MANAGED_TOKENS.length; i++) if (col.contains(MANAGED_TOKENS[i]) != ((mask & (1 << i)) != 0)) { ok = false; break; }
+            if (!ok) { Object rep = h.immutableSetCopyMethod.invoke(null, updateCatalogTokens(col, (mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, (mask & 8) != 0, true)); if (rep instanceof Set<?>) h.orderHelperCatalogField.set(oh, rep); }
+        }
+        for (int i = 0; i < MANAGED_TOKENS.length; i++) {
+            if ((mask & (1 << i)) == 0) continue; final int sl = i; Icon icon = renderIconBySlot(ctx, sl);
+            Object b = h.descriptorBuilderFactory.invoke(null); h.builderTokenMethod.invoke(b, MANAGED_TOKENS[sl]);
+            if (icon != null) h.builderIconField.set(b, icon); h.builderLabelField.set(b, MANAGED_LABELS[sl]);
+            h.builderRunnableMethod.invoke(b, safeAction(ctx, MANAGED_ERRORS[sl], c -> onAccessPointClicked(sl, c)));
+            h.controllerRegisterMethod.invoke(ctrl, h.builderBuildMethod.invoke(b), Boolean.FALSE);
+        }
+    }
+
+    private static void onAccessPointClicked(int slot, Context c) {
+        if (slot == 0) { if (c != null) c.startActivity(buildLaunchIntent(c)); return; }
+        if (slot == 1) { RamblerVoiceOrbRuntime.toggleVoiceToolbarMode(c); return; }
+        InputMethodService ims = RamblerVoiceOrbRuntime.getActiveInputMethodService();
+        if (slot == 2) { if (ims != null) RamblerVoiceTranslateSheet.toggleFromSecondToolbar(ims); return; }
+        if (ims == null) ims = RamblerAtMentionStripRuntime.getActiveService(); if (ims != null) RamblerBanglaAiSheet.toggleFromSecondToolbar(ims);
+    }
+
+    static List<String> updateCatalogTokens(Collection<?> orig, boolean r, boolean v, boolean rm) { return updateCatalogTokens(orig, r, v, false, false, rm); }
+    static List<String> updateCatalogTokens(Collection<?> orig, boolean r, boolean v, boolean t, boolean rm) { return updateCatalogTokens(orig, r, v, t, false, rm); }
+    static List<String> updateCatalogTokens(Collection<?> orig, boolean r, boolean v, boolean t, boolean b, boolean removeDisabled) {
+        int mask = (r ? 1 : 0) | (v ? 2 : 0) | (t ? 4 : 0) | (b ? 8 : 0); List<String> res = new ArrayList<>();
+        if (orig != null) for (Object val : orig) {
+            if (!(val instanceof String str) || res.contains(str)) continue; boolean drop = false;
+            if (removeDisabled) for (int i = 0; i < MANAGED_TOKENS.length; i++) if ((mask & (1 << i)) == 0 && MANAGED_TOKENS[i].equals(str)) { drop = true; break; }
+            if (!drop) res.add(str);
+        }
+        for (int i = 0; i < MANAGED_TOKENS.length; i++) if ((mask & (1 << i)) != 0 && !res.contains(MANAGED_TOKENS[i])) res.add(MANAGED_TOKENS[i]);
+        return res;
+    }
+
+    static List<String> appendToken(Collection<?> orig) { return updateCatalogTokens(orig, true, false, false); }
+    static List<String> removeToken(Collection<?> orig) { List<String> r = new ArrayList<>(); if (orig != null) for (Object v : orig) if (v instanceof String s && !TOKEN.equals(s) && !r.contains(s)) r.add(s); return r; }
+
+    private static Icon renderIconBySlot(Context ctx, int slot) {
         try {
-            Context app = context.getApplicationContext();
-            Context safeContext = app != null ? app : context;
-            CONTROLLERS.put(controller, new WeakReference<>(safeContext));
-            applyToController(controller, safeContext);
-        } catch (Throwable err) {
-            logWarningSafely("Failed to register Rambler toolbar access point", err);
-        }
-    }
-
-    public static void refreshRegisteredControllers(Context fallbackContext) {
-        List<Map.Entry<Object, WeakReference<Context>>> snapshot;
-        synchronized (CONTROLLERS) { snapshot = new ArrayList<>(CONTROLLERS.entrySet()); }
-        for (Map.Entry<Object, WeakReference<Context>> entry : snapshot) {
-            Object controller = entry.getKey();
-            Context ctx = entry.getValue() == null ? null : entry.getValue().get();
-            if (ctx == null) ctx = fallbackContext;
-            if (controller == null || ctx == null) continue;
-            try { applyToController(controller, ctx); } catch (Throwable ignored) {}
-        }
-    }
-
-    private static void applyToController(Object controller, Context context) throws Throwable {
-        ClassLoader loader = controller.getClass().getClassLoader();
-        if (loader == null) loader = context.getClassLoader();
-        Handles handles = resolveHandles(loader);
-        if (handles == null || !handles.controllerClass.isInstance(controller)) return;
-
-        boolean includeRambler = shouldIncludeRambler(context);
-        boolean includeVoiceOrb = shouldIncludeVoiceOrb(context);
-        boolean includeTranslate = shouldIncludeVoiceTranslate(context);
-        boolean includeBanglaAi = shouldIncludeBanglaAi(context);
-        Object orderHelper = handles.controllerOrderHelperField.get(controller);
-        if (orderHelper != null) {
-            syncOrderHelperCatalog(
-                    handles, orderHelper, includeRambler, includeVoiceOrb, includeTranslate, includeBanglaAi);
-        }
-        if (includeRambler) {
-            registerAccessPoint(handles, controller, TOKEN, createRamblerToolbarIcon(context), LABEL,
-                    safeAction(context, "Failed to launch Rambler Enhancements from toolbar", c -> {
-                        if (c != null) c.startActivity(buildLaunchIntent(c));
-                    }));
-        }
-        if (includeVoiceOrb) {
-            registerAccessPoint(handles, controller, VOICE_ORB_TOKEN, createVoiceToolbarIcon(context),
-                    VOICE_ORB_LABEL, safeAction(context,
-                            "Failed to toggle Floating Voice Toolbar from access point",
-                            RamblerVoiceOrbRuntime::toggleVoiceToolbarMode));
-        }
-        if (includeTranslate) {
-            registerAccessPoint(handles, controller, VOICE_TRANSLATE_TOKEN, createVoiceTranslateIcon(context),
-                    VOICE_TRANSLATE_LABEL, safeAction(context,
-                            "Failed to toggle Voice Translate sheet from access point",
-                            c -> {
-                                android.inputmethodservice.InputMethodService ims =
-                                        RamblerVoiceOrbRuntime.getActiveInputMethodService();
-                                if (ims != null) {
-                                    RamblerVoiceTranslateSheet.toggleFromSecondToolbar(ims);
-                                }
-                            }));
-        }
-        if (includeBanglaAi) {
-            registerAccessPoint(handles, controller, BANGLA_AI_TOKEN, createBanglaAiIcon(context),
-                    BANGLA_AI_LABEL, safeAction(context,
-                            "Failed to toggle Bangla AI sheet from access point",
-                            c -> {
-                                android.inputmethodservice.InputMethodService ims =
-                                        RamblerVoiceOrbRuntime.getActiveInputMethodService();
-                                if (ims == null) {
-                                    ims = RamblerAtMentionStripRuntime.getActiveService();
-                                }
-                                if (ims != null) {
-                                    RamblerBanglaAiSheet.toggleFromSecondToolbar(ims);
-                                }
-                            }));
-        }
-    }
-
-    private static void registerAccessPoint(Handles handles, Object controller, String token,
-            Icon icon, String label, Runnable action) throws Throwable {
-        Object builder = handles.descriptorBuilderFactory.invoke(null);
-        handles.builderTokenMethod.invoke(builder, token);
-        if (icon != null) handles.builderIconField.set(builder, icon);
-        handles.builderLabelField.set(builder, label);
-        handles.builderRunnableMethod.invoke(builder, action);
-        Object descriptor = handles.builderBuildMethod.invoke(builder);
-        handles.controllerRegisterMethod.invoke(controller, descriptor, Boolean.FALSE);
-    }
-
-    private static void syncOrderHelperCatalog(Handles handles, Object orderHelper,
-            boolean includeRambler, boolean includeVoiceOrb, boolean includeVoiceTranslate,
-            boolean includeBanglaAi) throws Throwable {
-        if (!(handles.orderHelperCatalogField.get(orderHelper) instanceof Collection<?> collection)) return;
-        if (collection.contains(TOKEN) == includeRambler
-                && collection.contains(VOICE_ORB_TOKEN) == includeVoiceOrb
-                && collection.contains(VOICE_TRANSLATE_TOKEN) == includeVoiceTranslate
-                && collection.contains(BANGLA_AI_TOKEN) == includeBanglaAi) {
-            return;
-        }
-        List<String> updated = updateCatalogTokens(
-                collection, includeRambler, includeVoiceOrb, includeVoiceTranslate,
-                includeBanglaAi, true);
-        Object replacement = handles.immutableSetCopyMethod.invoke(null, updated);
-        if (replacement instanceof Set<?>) handles.orderHelperCatalogField.set(orderHelper, replacement);
-    }
-
-    static List<String> updateCatalogTokens(Collection<?> original, boolean includeRambler,
-            boolean includeVoiceOrb, boolean removeDisabled) {
-        return updateCatalogTokens(original, includeRambler, includeVoiceOrb, false, false, removeDisabled);
-    }
-
-    static List<String> updateCatalogTokens(Collection<?> original, boolean includeRambler,
-            boolean includeVoiceOrb, boolean includeVoiceTranslate, boolean removeDisabled) {
-        return updateCatalogTokens(
-                original, includeRambler, includeVoiceOrb, includeVoiceTranslate, false, removeDisabled);
-    }
-
-    static List<String> updateCatalogTokens(Collection<?> original, boolean includeRambler,
-            boolean includeVoiceOrb, boolean includeVoiceTranslate, boolean includeBanglaAi,
-            boolean removeDisabled) {
-        List<String> result = new ArrayList<>();
-        if (original != null) {
-            for (Object value : original) {
-                if (!(value instanceof String str) || result.contains(str)) continue;
-                if (removeDisabled && !includeRambler && TOKEN.equals(str)) continue;
-                if (removeDisabled && !includeVoiceOrb && VOICE_ORB_TOKEN.equals(str)) continue;
-                if (removeDisabled && !includeVoiceTranslate && VOICE_TRANSLATE_TOKEN.equals(str)) continue;
-                if (removeDisabled && !includeBanglaAi && BANGLA_AI_TOKEN.equals(str)) continue;
-                result.add(str);
-            }
-        }
-        if (includeRambler && !result.contains(TOKEN)) result.add(TOKEN);
-        if (includeVoiceOrb && !result.contains(VOICE_ORB_TOKEN)) result.add(VOICE_ORB_TOKEN);
-        if (includeVoiceTranslate && !result.contains(VOICE_TRANSLATE_TOKEN)) result.add(VOICE_TRANSLATE_TOKEN);
-        if (includeBanglaAi && !result.contains(BANGLA_AI_TOKEN)) result.add(BANGLA_AI_TOKEN);
-        return result;
-    }
-
-    static List<String> appendToken(Collection<?> original) {
-        return updateCatalogTokens(original, true, false, false);
-    }
-
-    static List<String> removeToken(Collection<?> original) {
-        List<String> result = new ArrayList<>();
-        if (original != null) {
-            for (Object value : original) {
-                if (value instanceof String str && !TOKEN.equals(str) && !result.contains(str)) {
-                    result.add(str);
+            DisplayMetrics dm = ctx.getResources().getDisplayMetrics(); int sz = Math.max(24, Math.round(24f * (dm.density > 0f ? dm.density : 2f)));
+            Bitmap bmp = Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888); bmp.setDensity(dm.densityDpi); Canvas c = new Canvas(bmp);
+            float s = sz / 24f; Paint fill = RamblerWaveformPrimitives.newFillPaint(), stroke = RamblerWaveformPrimitives.newRoundStrokePaint();
+            fill.setColor(Color.WHITE); stroke.setColor(Color.WHITE); RectF r = new RectF(); Path p = new Path();
+            switch (slot) {
+                case 0 -> { float rad = 1.025f * s, cy = 13f * s; for (int i = 0; i < WAVE_XS.length; i++) { float cx = WAVE_XS[i] * s, hh = WAVE_HEIGHTS[i] * 0.5f * s; r.set(cx - rad, cy - hh, cx + rad, cy + hh); c.drawRoundRect(r, rad, rad, fill); } drawSparkle(c, p, 18.4f * s, 5.4f * s, 3.3f * s, 1.05f * s, fill); }
+                case 1 -> {
+                    stroke.setStrokeWidth(1.75f * s); r.set(2.1f * s, 4.4f * s, 21.9f * s, 19.6f * s); c.drawRoundRect(r, 7.6f * s, 7.6f * s, stroke);
+                    float mx = 9.4f * s; r.set(mx - 1.75f * s, 7.4f * s, mx + 1.75f * s, 12.7f * s); c.drawRoundRect(r, 1.75f * s, 1.75f * s, fill);
+                    stroke.setStrokeWidth(1.45f * s); r.set(mx - 3.25f * s, 8.5f * s, mx + 3.25f * s, 14.3f * s); c.drawArc(r, 12f, 156f, false, stroke);
+                    c.drawLine(mx, 14.3f * s, mx, 16.5f * s, stroke); c.drawLine(mx - 1.7f * s, 16.5f * s, mx + 1.7f * s, 16.5f * s, stroke);
+                    drawSparkle(c, p, 16.5f * s, 10.6f * s, 3.1f * s, 0.95f * s, fill); c.drawCircle(16.5f * s, 15.6f * s, 0.95f * s, fill);
+                }
+                case 2 -> {
+                    stroke.setStrokeWidth(1.6f * s); c.drawCircle(9f * s, 9.2f * s, 5.2f * s, stroke); r.set(6.8f * s, 4f * s, 11.2f * s, 14.4f * s); c.drawOval(r, stroke);
+                    c.drawLine(3.8f * s, 9.2f * s, 14.2f * s, 9.2f * s, stroke); c.drawLine(12.2f * s, 15.6f * s, 20f * s, 15.6f * s, stroke);
+                    c.drawLine(17.8f * s, 13.4f * s, 20f * s, 15.6f * s, stroke); c.drawLine(17.8f * s, 17.8f * s, 20f * s, 15.6f * s, stroke);
+                    c.drawLine(12.2f * s, 19.2f * s, 17.8f * s, 19.2f * s, stroke); c.drawLine(14.4f * s, 17f * s, 12.2f * s, 19.2f * s, stroke); c.drawLine(14.4f * s, 21.4f * s, 12.2f * s, 19.2f * s, stroke);
+                }
+                default -> {
+                    stroke.setStrokeWidth(1.65f * s); r.set(2.8f * s, 4f * s, 21.2f * s, 20f * s); c.drawRoundRect(r, 5.2f * s, 5.2f * s, stroke);
+                    drawSparkle(c, p, 9.5f * s, 11.4f * s, 4.1f * s, 1.3f * s, fill); drawSparkle(c, p, 16.6f * s, 7.8f * s, 2.1f * s, 0.7f * s, fill);
+                    stroke.setStrokeWidth(1.5f * s); c.drawLine(13.6f * s, 15.6f * s, 18.2f * s, 15.6f * s, stroke); c.drawLine(14.8f * s, 12.8f * s, 18.2f * s, 12.8f * s, stroke);
                 }
             }
-        }
-        return result;
+            return Icon.createWithBitmap(bmp);
+        } catch (Throwable err) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to render access point icon " + slot, err); return null; }
     }
 
-    @FunctionalInterface
-    private interface IconPainter {
-        void draw(Canvas canvas, float scale, Paint fill);
+    private static void drawSparkle(Canvas c, Path p, float sx, float sy, float oR, float iR, Paint paint) {
+        p.rewind(); p.moveTo(sx, sy - oR); p.lineTo(sx + iR, sy - iR); p.lineTo(sx + oR, sy); p.lineTo(sx + iR, sy + iR);
+        p.lineTo(sx, sy + oR); p.lineTo(sx - iR, sy + iR); p.lineTo(sx - oR, sy); p.lineTo(sx - iR, sy - iR); p.close(); c.drawPath(p, paint);
     }
 
-    private static Icon renderIcon(Context context, String errMsg, IconPainter painter) {
-        try {
-            DisplayMetrics dm = context.getResources().getDisplayMetrics();
-            float density = dm.density > 0f ? dm.density : 2.0f;
-            int sizePx = Math.max(24, Math.round(24f * density));
-            Bitmap bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
-            bitmap.setDensity(dm.densityDpi);
-            Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-            fill.setColor(Color.WHITE);
-            fill.setStyle(Paint.Style.FILL);
-            painter.draw(new Canvas(bitmap), sizePx / 24.0f, fill);
-            return Icon.createWithBitmap(bitmap);
-        } catch (Throwable err) {
-            logWarningSafely(errMsg, err);
-            return null;
-        }
-    }
+    static Icon createRamblerToolbarIcon(Context c) { return renderIconBySlot(c, 0); }
+    static Icon createVoiceToolbarIcon(Context c) { return renderIconBySlot(c, 1); }
+    public static Icon createVoiceTranslateIcon(Context c) { return renderIconBySlot(c, 2); }
+    public static Icon createBanglaAiIcon(Context c) { return renderIconBySlot(c, 3); }
+    static Intent buildLaunchIntent(Context c) { return new Intent(c, RamblerEnhancementsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP); }
+    private static Runnable safeAction(Context c, String err, Consumer<Context> act) { WeakReference<Context> r = new WeakReference<>(c); return () -> { try { act.accept(r.get()); } catch (Throwable t) { RamblerWaveformPrimitives.logWarningSafely(TAG, err, t); } }; }
 
-    private static void drawSparkle(Canvas canvas, float sx, float sy, float outerR, float innerR, Paint paint) {
-        Path star = new Path();
-        star.moveTo(sx, sy - outerR);
-        star.lineTo(sx + innerR, sy - innerR);
-        star.lineTo(sx + outerR, sy);
-        star.lineTo(sx + innerR, sy + innerR);
-        star.lineTo(sx, sy + outerR);
-        star.lineTo(sx - innerR, sy + innerR);
-        star.lineTo(sx - outerR, sy);
-        star.lineTo(sx - innerR, sy - innerR);
-        star.close();
-        canvas.drawPath(star, paint);
-    }
-
-    /** Draws a 24dp monochrome waveform + Rambler sparkle icon tinted by Gboard's toolbar. */
-    static Icon createRamblerToolbarIcon(Context context) {
-        return renderIcon(context, "Failed to render Rambler toolbar icon", (canvas, scale, fill) -> {
-            float radius = 1.025f * scale;
-            float centerY = 13.0f * scale;
-            float[] xs = {4.3f, 7.75f, 11.2f, 14.65f, 18.1f};
-            float[] heights = {5.2f, 10.6f, 14.6f, 8.6f, 4.8f};
-            RectF rect = new RectF();
-            for (int i = 0; i < xs.length; i++) {
-                float cx = xs[i] * scale, halfH = heights[i] * 0.5f * scale;
-                rect.set(cx - radius, centerY - halfH, cx + radius, centerY + halfH);
-                canvas.drawRoundRect(rect, radius, radius, fill);
-            }
-            drawSparkle(canvas, 18.4f * scale, 5.4f * scale, 3.3f * scale, 1.05f * scale, fill);
-        });
-    }
-
-    private static Paint createStrokePaint() {
-        Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-        stroke.setColor(Color.WHITE);
-        stroke.setStyle(Paint.Style.STROKE);
-        stroke.setStrokeCap(Paint.Cap.ROUND);
-        stroke.setStrokeJoin(Paint.Join.ROUND);
-        return stroke;
-    }
-
-    /** Draws a 24dp monochrome floating-toolbar pill + Rambler+ mic-sparkle icon. */
-    static Icon createVoiceToolbarIcon(Context context) {
-        return renderIcon(context, "Failed to render Voice Toolbar icon", (canvas, scale, fill) -> {
-            Paint stroke = createStrokePaint();
-
-            stroke.setStrokeWidth(1.75f * scale);
-            canvas.drawRoundRect(
-                    new RectF(2.1f * scale, 4.4f * scale, 21.9f * scale, 19.6f * scale),
-                    7.6f * scale, 7.6f * scale, stroke);
-
-            float micCx = 9.4f * scale;
-            canvas.drawRoundRect(
-                    new RectF(micCx - 1.75f * scale, 7.4f * scale, micCx + 1.75f * scale, 12.7f * scale),
-                    1.75f * scale, 1.75f * scale, fill);
-
-            stroke.setStrokeWidth(1.45f * scale);
-            canvas.drawArc(
-                    new RectF(micCx - 3.25f * scale, 8.5f * scale, micCx + 3.25f * scale, 14.3f * scale),
-                    12f, 156f, false, stroke);
-            canvas.drawLine(micCx, 14.3f * scale, micCx, 16.5f * scale, stroke);
-            canvas.drawLine(micCx - 1.7f * scale, 16.5f * scale, micCx + 1.7f * scale, 16.5f * scale, stroke);
-
-            drawSparkle(canvas, 16.5f * scale, 10.6f * scale, 3.1f * scale, 0.95f * scale, fill);
-            canvas.drawCircle(16.5f * scale, 15.6f * scale, 0.95f * scale, fill);
-        });
-    }
-
-    /** Draws a 24dp monochrome globe + speech-translation arrow icon tinted by the toolbar. */
-    public static Icon createVoiceTranslateIcon(Context context) {
-        return renderIcon(context, "Failed to render Voice Translate icon", (canvas, scale, fill) -> {
-            Paint stroke = createStrokePaint();
-            stroke.setStrokeWidth(1.6f * scale);
-            canvas.drawCircle(9.0f * scale, 9.2f * scale, 5.2f * scale, stroke);
-            canvas.drawOval(new RectF(6.8f * scale, 4.0f * scale, 11.2f * scale, 14.4f * scale), stroke);
-            canvas.drawLine(3.8f * scale, 9.2f * scale, 14.2f * scale, 9.2f * scale, stroke);
-
-            // Bidirectional speech-translate arrows bottom right
-            canvas.drawLine(12.2f * scale, 15.6f * scale, 20.0f * scale, 15.6f * scale, stroke);
-            canvas.drawLine(17.8f * scale, 13.4f * scale, 20.0f * scale, 15.6f * scale, stroke);
-            canvas.drawLine(17.8f * scale, 17.8f * scale, 20.0f * scale, 15.6f * scale, stroke);
-            canvas.drawLine(12.2f * scale, 19.2f * scale, 17.8f * scale, 19.2f * scale, stroke);
-            canvas.drawLine(14.4f * scale, 17.0f * scale, 12.2f * scale, 19.2f * scale, stroke);
-            canvas.drawLine(14.4f * scale, 21.4f * scale, 12.2f * scale, 19.2f * scale, stroke);
-        });
-    }
-
-    /** Draws a 24dp monochrome AI sparkle + rewrite badge icon tinted by the toolbar. */
-    public static Icon createBanglaAiIcon(Context context) {
-        return renderIcon(context, "Failed to render Bangla AI icon", (canvas, scale, fill) -> {
-            Paint stroke = createStrokePaint();
-            stroke.setStrokeWidth(1.65f * scale);
-            canvas.drawRoundRect(
-                    new RectF(2.8f * scale, 4.0f * scale, 21.2f * scale, 20.0f * scale),
-                    5.2f * scale, 5.2f * scale, stroke);
-            // Primary AI sparkle + secondary micro-sparkle + rewrite line accents
-            drawSparkle(canvas, 9.5f * scale, 11.4f * scale, 4.1f * scale, 1.3f * scale, fill);
-            drawSparkle(canvas, 16.6f * scale, 7.8f * scale, 2.1f * scale, 0.7f * scale, fill);
-            stroke.setStrokeWidth(1.5f * scale);
-            canvas.drawLine(13.6f * scale, 15.6f * scale, 18.2f * scale, 15.6f * scale, stroke);
-            canvas.drawLine(14.8f * scale, 12.8f * scale, 18.2f * scale, 12.8f * scale, stroke);
-        });
-    }
-
-    static Intent buildLaunchIntent(Context context) {
-        return new Intent(context, RamblerEnhancementsActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-    }
-
-    private static Runnable safeAction(Context context, String errMsg, Consumer<Context> action) {
-        WeakReference<Context> ref = new WeakReference<>(context);
-        return () -> {
-            try { action.accept(ref.get()); } catch (Throwable err) { logWarningSafely(errMsg, err); }
-        };
-    }
-
-    private static Method resolveCatalogCopyMethod(ClassLoader loader) {
-        if (loader == null) return null;
-        Method current = cachedCopyMethod;
-        if (current != null && cachedCopyLoader == loader) return current;
+    private static Method resolveCatalogCopyMethod(ClassLoader ld) {
+        if (ld == null) return null; if (cachedCopyMethod != null && cachedCopyLoader == ld) return cachedCopyMethod;
         synchronized (RamblerToolbarAccessPoint.class) {
-            current = cachedCopyMethod;
-            if (current != null && cachedCopyLoader == loader) return current;
+            if (cachedCopyMethod != null && cachedCopyLoader == ld) return cachedCopyMethod;
             try {
-                Class<?> setClass = Class.forName(RamblerDynamicConfig.AP_IMMUTABLE_SET_CLASS, false, loader);
-                Method copy = setClass.getDeclaredMethod(
-                        RamblerDynamicConfig.AP_IMMUTABLE_SET_COPY_METHOD, Collection.class);
-                if (!Modifier.isStatic(copy.getModifiers()) || copy.getReturnType() != setClass) return null;
-                copy.setAccessible(true);
-                cachedCopyLoader = loader;
-                cachedCopyMethod = copy;
-                return copy;
-            } catch (Throwable err) {
-                logWarningSafely("Failed to resolve ImmutableSet copy method", err);
-                return null;
-            }
+                Class<?> sc = RamblerReflect.classOrNull(RamblerDynamicConfig.AP_IMMUTABLE_SET_CLASS, ld);
+                Method copy = RamblerReflect.findMethod(sc, RamblerDynamicConfig.AP_IMMUTABLE_SET_COPY_METHOD, Collection.class);
+                if (copy == null || !Modifier.isStatic(copy.getModifiers()) || copy.getReturnType() != sc) return null;
+                cachedCopyLoader = ld; return cachedCopyMethod = copy;
+            } catch (Throwable err) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to resolve ImmutableSet copy method", err); return null; }
         }
     }
 
-    private static Handles resolveHandles(ClassLoader loader) {
-        if (loader == null) return null;
-        Handles current = cachedHandles;
-        if (current != null && current.loader == loader) return current;
+    private static Handles resolveHandles(ClassLoader ld) {
+        if (ld == null) return null; if (cachedHandles != null && cachedHandles.loader == ld) return cachedHandles;
         synchronized (RamblerToolbarAccessPoint.class) {
-            current = cachedHandles;
-            if (current != null && current.loader == loader) return current;
-            try {
-                Handles resolved = new Handles(loader);
-                cachedHandles = resolved;
-                return resolved;
-            } catch (Throwable err) {
-                logWarningSafely("Failed to resolve Gboard Access Point handles", err);
-                return null;
-            }
+            if (cachedHandles != null && cachedHandles.loader == ld) return cachedHandles;
+            try { return cachedHandles = new Handles(ld); } catch (Throwable e) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to resolve Gboard Access Point handles", e); return null; }
         }
     }
 
     private static final class Handles {
-        final ClassLoader loader;
-        final Class<?> controllerClass;
+        final ClassLoader loader; final Class<?> controllerClass;
         final Field controllerOrderHelperField, orderHelperCatalogField, builderIconField, builderLabelField;
-        final Method immutableSetCopyMethod, descriptorBuilderFactory, builderTokenMethod,
-                builderRunnableMethod, builderBuildMethod, controllerRegisterMethod;
+        final Method immutableSetCopyMethod, descriptorBuilderFactory, builderTokenMethod, builderRunnableMethod, builderBuildMethod, controllerRegisterMethod;
 
-        Handles(ClassLoader loader) throws Throwable {
-            this.loader = loader;
-            this.controllerClass = Class.forName(RamblerDynamicConfig.AP_CONTROLLER_CLASS, false, loader);
-            Class<?> orderHelperClass = Class.forName(RamblerDynamicConfig.AP_ORDER_HELPER_CLASS, false, loader);
-            Class<?> immutableSetClass = Class.forName(RamblerDynamicConfig.AP_IMMUTABLE_SET_CLASS, false, loader);
-            Class<?> descriptorClass = Class.forName(RamblerDynamicConfig.AP_DESCRIPTOR_CLASS, false, loader);
-            Class<?> builderBase = Class.forName(RamblerDynamicConfig.AP_BUILDER_BASE_CLASS, false, loader);
-            Class<?> builderConcrete = Class.forName(RamblerDynamicConfig.AP_BUILDER_CONCRETE_CLASS, false, loader);
-
-            this.controllerOrderHelperField = findField(controllerClass, RamblerDynamicConfig.AP_CONTROLLER_ORDER_HELPER_FIELD);
-            this.orderHelperCatalogField = findField(orderHelperClass, RamblerDynamicConfig.AP_ORDER_HELPER_CATALOG_FIELD);
-            this.immutableSetCopyMethod = declaredMethod(
-                    immutableSetClass, RamblerDynamicConfig.AP_IMMUTABLE_SET_COPY_METHOD, Collection.class);
-            this.descriptorBuilderFactory = declaredMethod(
-                    descriptorClass, RamblerDynamicConfig.AP_DESCRIPTOR_BUILDER_FACTORY_METHOD);
-            this.builderTokenMethod = findMethod(
-                    builderConcrete, builderBase, RamblerDynamicConfig.AP_BUILDER_TOKEN_METHOD, String.class);
-            this.builderRunnableMethod = findMethod(
-                    builderBase, builderConcrete, RamblerDynamicConfig.AP_BUILDER_RUNNABLE_METHOD, Runnable.class);
-            this.builderBuildMethod = findMethod(
-                    builderBase, builderConcrete, RamblerDynamicConfig.AP_BUILDER_BUILD_METHOD);
-            this.builderIconField = findField(builderConcrete, RamblerDynamicConfig.AP_BUILDER_ICON_FIELD);
-            this.builderLabelField = findField(builderConcrete, RamblerDynamicConfig.AP_BUILDER_LABEL_FIELD);
-            this.controllerRegisterMethod = declaredMethod(
-                    controllerClass, RamblerDynamicConfig.AP_CONTROLLER_REGISTER_METHOD,
-                    descriptorClass, boolean.class);
+        Handles(ClassLoader ld) throws Throwable {
+            loader = ld; controllerClass = Class.forName(RamblerDynamicConfig.AP_CONTROLLER_CLASS, false, ld);
+            Class<?> oh = Class.forName(RamblerDynamicConfig.AP_ORDER_HELPER_CLASS, false, ld), is = Class.forName(RamblerDynamicConfig.AP_IMMUTABLE_SET_CLASS, false, ld),
+                    dc = Class.forName(RamblerDynamicConfig.AP_DESCRIPTOR_CLASS, false, ld), bb = Class.forName(RamblerDynamicConfig.AP_BUILDER_BASE_CLASS, false, ld), bc = Class.forName(RamblerDynamicConfig.AP_BUILDER_CONCRETE_CLASS, false, ld);
+            controllerOrderHelperField = reqField(controllerClass, RamblerDynamicConfig.AP_CONTROLLER_ORDER_HELPER_FIELD);
+            orderHelperCatalogField = reqField(oh, RamblerDynamicConfig.AP_ORDER_HELPER_CATALOG_FIELD);
+            immutableSetCopyMethod = reqMethod(is, null, RamblerDynamicConfig.AP_IMMUTABLE_SET_COPY_METHOD, Collection.class);
+            descriptorBuilderFactory = reqMethod(dc, null, RamblerDynamicConfig.AP_DESCRIPTOR_BUILDER_FACTORY_METHOD);
+            builderTokenMethod = reqMethod(bc, bb, RamblerDynamicConfig.AP_BUILDER_TOKEN_METHOD, String.class);
+            builderRunnableMethod = reqMethod(bb, bc, RamblerDynamicConfig.AP_BUILDER_RUNNABLE_METHOD, Runnable.class);
+            builderBuildMethod = reqMethod(bb, bc, RamblerDynamicConfig.AP_BUILDER_BUILD_METHOD);
+            builderIconField = reqField(bc, RamblerDynamicConfig.AP_BUILDER_ICON_FIELD); builderLabelField = reqField(bc, RamblerDynamicConfig.AP_BUILDER_LABEL_FIELD);
+            controllerRegisterMethod = reqMethod(controllerClass, null, RamblerDynamicConfig.AP_CONTROLLER_REGISTER_METHOD, dc, boolean.class);
         }
-
-        private static Method declaredMethod(Class<?> cls, String name, Class<?>... params)
-                throws NoSuchMethodException {
-            Method m = cls.getDeclaredMethod(name, params);
-            m.setAccessible(true);
-            return m;
+        private static Field reqField(Class<?> cls, String name) throws NoSuchFieldException { Field f = RamblerReflect.findField(cls, name); if (f == null) throw new NoSuchFieldException(cls.getName() + "." + name); return f; }
+        private static Method reqMethod(Class<?> pri, Class<?> sec, String name, Class<?>... params) throws NoSuchMethodException {
+            Method m = RamblerReflect.findMethod(pri, name, params); if (m != null && !Modifier.isAbstract(m.getModifiers())) return m;
+            if (sec != null) { m = RamblerReflect.findMethod(sec, name, params); if (m != null && !Modifier.isAbstract(m.getModifiers())) return m; }
+            throw new NoSuchMethodException(pri.getName() + "." + name);
         }
-
-        private static Field findField(Class<?> cls, String name) throws NoSuchFieldException {
-            for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
-                try {
-                    Field f = c.getDeclaredField(name);
-                    f.setAccessible(true);
-                    return f;
-                } catch (NoSuchFieldException ignored) {}
-            }
-            throw new NoSuchFieldException(cls.getName() + "." + name);
-        }
-
-        private static Method findMethod(Class<?> primary, Class<?> secondary, String name, Class<?>... params)
-                throws NoSuchMethodException {
-            for (Class<?> owner : new Class<?>[]{primary, secondary}) {
-                for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
-                    try {
-                        Method m = c.getDeclaredMethod(name, params);
-                        if (!Modifier.isAbstract(m.getModifiers())) {
-                            m.setAccessible(true);
-                            return m;
-                        }
-                    } catch (NoSuchMethodException ignored) {}
-                }
-            }
-            throw new NoSuchMethodException(primary.getName() + "." + name);
-        }
-    }
-
-    private static void logWarningSafely(String message, Throwable err) {
-        try { Log.w(TAG, message, err); } catch (Throwable ignored) {}
     }
 }

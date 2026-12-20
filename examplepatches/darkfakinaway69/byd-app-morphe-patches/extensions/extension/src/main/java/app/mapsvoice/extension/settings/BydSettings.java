@@ -13,11 +13,12 @@ import app.mapsvoice.extension.VoiceEngineSettings;
 import app.mapsvoice.extension.livecard.nowplaying.NowPlayingSettings;
 import app.mapsvoice.extension.maps.byd.BydGps;
 import app.mapsvoice.extension.maps.byd.BydNavigationVoice;
+import app.mapsvoice.extension.maps.byd.HybridBattery;
 import app.mapsvoice.extension.maps.display.DisplaySize;
 
 /**
  * "BYD Settings": the one row this bundle adds to Maps' Settings (before About & help). It opens a page in
- * Maps' own look, in groups (Voice, Live cards, GPS, Display) with each patch's settings that is in this Maps.
+ * Maps' own look, in groups (Voice, Live cards, Battery, GPS, Display) with each patch's settings that is in this Maps.
  * <p>
  * Each patch that has settings says so by turning its {@code patched()} on (the patches change its body), so the page
  * lists only the patches in this Maps. The row itself is added once, by the first such patch.
@@ -83,6 +84,8 @@ public final class BydSettings {
             }
             if (NowPlayingSettings.patched()) rows.add(SettingsPage.Row.open(NowPlayingSettings.TITLE,
                     NowPlayingSettings.getSettingsSummary(host), () -> NowPlayingSettings.openPage(host)));
+            if (HybridBattery.patched()) rows.add(SettingsPage.Row.open(HybridBattery.TITLE, HybridBattery.summary(host),
+                    () -> HybridBattery.openPage(host)));
             if (BydGps.patched()) rows.add(SettingsPage.Row.open("GPS", BydGps.summary(host), () -> BydGps.openPage(host)));
             if (DisplaySize.patched()) rows.add(SettingsPage.Row.open("Display", "Density: " + DisplaySize.summary(host),
                     () -> DisplaySize.openPage(host)));
@@ -96,6 +99,7 @@ public final class BydSettings {
         List<String> list = new ArrayList<>();
         if (VoiceEngineSettings.patched() || BydNavigationVoice.patched()) list.add("Voice");
         if (NowPlayingSettings.patched()) list.add(NowPlayingSettings.TITLE);
+        if (HybridBattery.patched()) list.add(HybridBattery.TITLE);
         if (BydGps.patched()) list.add("GPS");
         if (DisplaySize.patched()) list.add("Display");
         return list;

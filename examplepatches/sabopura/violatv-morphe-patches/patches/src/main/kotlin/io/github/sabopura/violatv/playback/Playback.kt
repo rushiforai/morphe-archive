@@ -38,6 +38,9 @@ import io.github.sabopura.violatv.targets.playerCues
 import io.github.sabopura.violatv.targets.playerPresenter
 import io.github.sabopura.violatv.targets.livePresenters
 import io.github.sabopura.violatv.targets.backgroundAudioSetting
+import io.github.sabopura.violatv.targets.MEDIA_CHANNEL_MODEL
+import io.github.sabopura.violatv.targets.mediaNotificationBanner
+import io.github.sabopura.violatv.targets.mediaNotificationCard
 import io.github.sabopura.violatv.targets.constantBefore
 import io.github.sabopura.violatv.targets.descriptor
 import io.github.sabopura.violatv.targets.fieldAfter
@@ -84,6 +87,7 @@ private const val VIDEO_STATS = "Lio/github/sabopura/violatv/playback/VideoStats
 private const val PLAYER_EVENTS = "Lio/github/sabopura/violatv/playback/PlayerEvents;"
 private const val NATIVE_PLAYER = "Lio/github/sabopura/violatv/playback/NativePlayer;"
 private const val BACKGROUND_AUDIO = "Lio/github/sabopura/violatv/playback/BackgroundAudio;"
+private const val MEDIA_NOTIFICATION = "Lio/github/sabopura/violatv/playback/MediaNotification;"
 private const val AUDIO_ONLY = "Lio/github/sabopura/violatv/playback/AudioOnly;"
 private const val NEXT_VIDEO = "Lio/github/sabopura/violatv/playback/NextVideo;"
 private const val AUTOPLAY = "Lio/github/sabopura/violatv/playback/Autoplay;"
@@ -161,6 +165,68 @@ val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description =
             val read = setting.firstCall(listOf("Ljava/lang/String;", "Ljava/lang/String;"), "Ljava/lang/String;").descriptor()
             bridge(Ext(BACKGROUND_AUDIO, "stored"), read)
             hook(setting.method, Hook.ReplaceCalls(read, Ext(BACKGROUND_AUDIO, "read")))
+        }
+        applyFeature(Registry.mediaNotification) {
+            // Skip the channel profile banner URL whenever a notification asks for it so Twitch falls back to getLogo().
+            val profileBanner = "$MEDIA_CHANNEL_MODEL->getProfileBanner()Ljava/lang/String;"
+            val channelLogo = "$MEDIA_CHANNEL_MODEL->getLogo()Ljava/lang/String;"
+            val bannerCaller = find(mediaNotificationBanner).method
+            val allBannerCallers = (listOf(bannerCaller) + callersOf(profileBanner).filter { caller ->
+                caller.definingClass != MEDIA_CHANNEL_MODEL &&
+                    caller.implementation?.instructions.orEmpty().any {
+                        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.descriptor() == channelLogo
+                    }
+            }).distinctBy { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+            bridge(Ext(MEDIA_NOTIFICATION, "rawProfileBanner"), profileBanner)
+            for (caller in allBannerCallers) {
+                hook(caller, Hook.ReplaceCalls(profileBanner, Ext(MEDIA_NOTIFICATION, "profileBanner")))
+            }
+
+            // Replace R.string.playing_game_uppercase ("PLAYING <GAME>") with the normal-case game name.
+            val card = find(mediaNotificationCard)
+            val playingGameRes = runCatching { resourceId(ResourceType.STRING, "playing_game_uppercase") }.getOrNull()
+            if (playingGameRes != null) {
+                bridge(Ext(MEDIA_NOTIFICATION, "playingGameId"), "=${playingGameRes.toInt()}")
+                val gameFormatters = Fingerprint(
+                    filters = listOf(app.morphe.patcher.resourceLiteral(ResourceType.STRING, "playing_game_uppercase")),
+                    custom = { method, _ -> inTwitch(method.definingClass) },
+                ).matchAllOrNull().orEmpty().map { it.method }
+                    .distinctBy { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+                for (formatter in gameFormatters) {
+                    val getStrings = formatter.implementation?.instructions.orEmpty()
+                        .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                        .filter {
+                            it.name == "getString" && it.returnType == "Ljava/lang/String;" &&
+                                it.parameterTypes.map(CharSequence::toString) == listOf("I", "[Ljava/lang/Object;")
+                        }
+                        .map { it.descriptor() }
+                        .distinct()
+                    for (getString in getStrings) {
+                        hook(formatter, Hook.ReplaceCalls(getString, Ext(MEDIA_NOTIFICATION, "playingGame")))
+                    }
+                }
+            }
+
+            // Replace ALBUM_ART bitmaps inside MediaMetadataCompat.Builder.putBitmap (both legacy v4 and Media3)
+            // while leaving DISPLAY_ICON and Notification.largeIcon as the crisp square avatar.
+            val putParcelable = "Landroid/os/Bundle;->putParcelable(Ljava/lang/String;Landroid/os/Parcelable;)V"
+            val metadataWriters = (listOf(card) + Fingerprint(
+                filters = listOf(
+                    app.morphe.patcher.string("android.media.metadata.DISPLAY_ICON"),
+                    app.morphe.patcher.string("android.media.metadata.ALBUM_ART"),
+                ),
+                custom = { method, _ -> inTwitch(method.definingClass) },
+            ).matchAllOrNull().orEmpty()).map { it.method }
+                .distinctBy { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+            val bitmapSetters = metadataWriters.flatMap { writer ->
+                writer.implementation?.instructions.orEmpty()
+                    .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                    .filter { it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Landroid/graphics/Bitmap;") }
+            }.distinctBy { it.descriptor() }.map { mutableMethod(it) }
+            if (bitmapSetters.isEmpty()) throw PatchException("no MediaMetadataCompat bitmap setter found")
+            for (setter in bitmapSetters) {
+                hook(setter, Hook.ReplaceCalls(putParcelable, Ext(MEDIA_NOTIFICATION, "putMediaBitmap")))
+            }
         }
         applyFeature(Registry.audioOnly) {
             // Works through the player's shared hooks (the player on screen, its tick, its load) and IVS's public

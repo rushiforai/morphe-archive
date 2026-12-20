@@ -667,6 +667,5 @@ int main(int argc, char **argv) {
         msg("chiusura: trasporto %d", t);
         if (r) AParcel_delete(r);
     }
-    usleep(300000);
     return 0;
 }

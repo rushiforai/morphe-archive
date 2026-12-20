@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when a release is built. Manually editing this file can break your releases and break third party tools that use this file. Regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
     {
       "name": "Dark mode",
@@ -427,6 +427,38 @@
               },
               "isExperimental": false,
               "minSdk": 31,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove notification pause action",
+      "description": "Removes the Pause action from the ongoing recording notification and Live Update while keeping Resume and End.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.consumedbycode.slopes",
+          "name": "Slopes",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1565C0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.21",
+              "versionCodes": {
+                "ARM64_V8A": 3915,
+                "ARMEABI_V7A": 3915,
+                "X86_64": 3915,
+                "X86": 3915
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]

@@ -57,6 +57,7 @@ final class ChatSearchTabs {
             } else {
                 item = new TabItem(activity);
                 item.setTag(tab);
+                if (Diagnostics.RECORDING) Diagnostics.watch(item, "search.tab");
                 item.setOnClickListener(v -> selectTab.accept(tab));
                 tabStrip.addView(item, new LinearLayout.LayoutParams(-2, dp(activity, 48), 1f));
             }

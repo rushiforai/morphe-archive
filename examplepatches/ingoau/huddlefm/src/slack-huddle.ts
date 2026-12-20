@@ -1,6 +1,11 @@
 import { logger } from "./logger.ts";
 import type { DuckingMode } from "./store.ts";
 import { timeoutSignal } from "./timeouts.ts";
+import {
+  retryTransient,
+  type RetryOptions,
+  TransientNetworkError,
+} from "./network-retry.ts";
 
 const log = logger.child({ component: "slack-huddle" });
 
@@ -153,18 +158,38 @@ function chimeMeeting(value: unknown, name: string) {
   return meeting;
 }
 
-async function authTest(workspaceUrl: string, token: string, cookie?: string) {
+export async function authTest(
+  workspaceUrl: string,
+  token: string,
+  cookie?: string,
+) {
   const response = await fetch(new URL("/api/auth.test", workspaceUrl), {
     method: "POST",
     headers: cookie ? { cookie: `d=${cookie}` } : undefined,
     body: new URLSearchParams({ token }),
+    signal: timeoutSignal("auth.test", 15_000),
   });
-  const result = (await response.json()) as {
+  // Slack answers a bad token with `ok: false`; an outage, or something on
+  // the way that is not Slack yet, answers with an error status or a page.
+  if (response.status === 429 || response.status >= 500)
+    throw new TransientNetworkError(
+      `auth.test answered HTTP ${response.status}`,
+    );
+  let result: {
     ok?: boolean;
     error?: string;
     user_id?: string;
     team_id?: string;
   };
+  try {
+    result = (await response.json()) as typeof result;
+  } catch (error) {
+    // A page in place of Slack's answer is something on the way, such as a
+    // captive portal, unless the request itself was wrong.
+    const message = `auth.test answered HTTP ${response.status} without JSON`;
+    if (response.status >= 400) throw new Error(message, { cause: error });
+    throw new TransientNetworkError(message, { cause: error });
+  }
   return { ...result, status: response.status };
 }
 
@@ -314,6 +339,9 @@ export class SlackHuddleAdapter {
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   private reconnectAttempts = 0;
   private stopping = false;
+  // While start() retries the first connection itself, a failed socket's
+  // close must not also schedule one.
+  private starting = false;
   // Slack answers every ping with a pong, so a link that has answered one is
   // never silent for several ping periods; one that is has been dropped
   // without a close.
@@ -339,10 +367,19 @@ export class SlackHuddleAdapter {
     },
   ) {}
 
-  async start(onEvent: (event: HuddleEvent) => void) {
+  async start(onEvent: (event: HuddleEvent) => void, retry?: RetryOptions) {
     this.stopping = false;
     this.onEvent = onEvent;
-    await this.connect();
+    this.starting = true;
+    try {
+      await retryTransient(
+        "slack_huddle_connect",
+        () => this.connectUnlessStopped(),
+        retry,
+      );
+    } finally {
+      this.starting = false;
+    }
     log.info({ event: "started" }, "Slack huddle connection started");
   }
 
@@ -352,6 +389,11 @@ export class SlackHuddleAdapter {
     clearTimeout(this.reconnectTimer);
     this.socket?.close();
     log.info({ event: "stopped" }, "Slack huddle connection stopped");
+  }
+
+  private async connectUnlessStopped() {
+    if (this.stopping) throw new Error("Stopped before connecting");
+    await this.connect();
   }
 
   private async connect() {
@@ -449,7 +491,11 @@ export class SlackHuddleAdapter {
           "Slack huddle connection error",
         );
         if (!ready)
-          reject(new Error("Private Slack realtime connection failed"));
+          reject(
+            new TransientNetworkError(
+              "Private Slack realtime connection failed",
+            ),
+          );
       });
       socket.addEventListener("close", (event) => {
         if (!this.stopping)
@@ -462,11 +508,16 @@ export class SlackHuddleAdapter {
             },
             "Slack huddle connection closed",
           );
-        this.scheduleReconnect();
+        // A socket another has since replaced has nothing left to reconnect.
+        if (this.socket === socket) this.scheduleReconnect();
         // A close before hello raises no error event; without this the caller
         // would wait forever. The reconnect is already scheduled above.
         if (!ready)
-          reject(new Error("Private Slack realtime connection closed early"));
+          reject(
+            new TransientNetworkError(
+              "Private Slack realtime connection closed early",
+            ),
+          );
       });
     });
     this.onConnected?.();
@@ -494,7 +545,7 @@ export class SlackHuddleAdapter {
 
   private scheduleReconnect() {
     clearInterval(this.pingTimer);
-    if (this.stopping || this.reconnectTimer) return;
+    if (this.stopping || this.starting || this.reconnectTimer) return;
     const delay = Math.min(30_000, 1_000 * 2 ** this.reconnectAttempts++);
     log.warn(
       { event: "reconnect_scheduled", delayMs: delay },
@@ -1235,12 +1286,15 @@ export function huddleHasParticipant(room: ActiveHuddleRoom, userId: string) {
   return !room.participantIds.length || room.participantIds.includes(userId);
 }
 
-export async function verifySlackIdentity(config: {
-  workspaceUrl: string;
-  xoxp: string;
-  xoxc: string;
-  xoxd: string;
-}) {
+export async function verifySlackIdentity(
+  config: {
+    workspaceUrl: string;
+    xoxp: string;
+    xoxc: string;
+    xoxd: string;
+  },
+  retry?: RetryOptions,
+) {
   log.info(
     { event: "identity_verification_started" },
     "Verifying Slack credentials",
@@ -1252,9 +1306,16 @@ export async function verifySlackIdentity(config: {
     return result.user_id;
   };
 
+  // Started before the network is up, as after a power cut, this waits for
+  // it; a token Slack rejects still fails at once.
+  // Each token is retried on its own, so either one Slack rejects ends this.
   const [appUserId, huddleUserId] = await Promise.all([
-    auth(config.xoxp),
-    auth(config.xoxc, config.xoxd),
+    retryTransient("verify_slack_app_token", () => auth(config.xoxp), retry),
+    retryTransient(
+      "verify_slack_huddle_token",
+      () => auth(config.xoxc, config.xoxd),
+      retry,
+    ),
   ]);
   if (appUserId !== huddleUserId)
     throw new Error(

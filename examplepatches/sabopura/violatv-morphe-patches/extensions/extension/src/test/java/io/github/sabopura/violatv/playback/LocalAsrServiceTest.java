@@ -1,5 +1,6 @@
 package io.github.sabopura.violatv.playback;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -9,7 +10,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -33,12 +33,14 @@ import org.mockito.MockedStatic;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileDescriptor;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -52,11 +54,20 @@ public class LocalAsrServiceTest {
     private LocalAsrEngine.TranscribeFn savedTranscribe;
     private LocalAsrEngine.CloseFn savedClose;
     private LocalAsrEngine.VersionFn savedVersion;
+    private LocalAsrEngine.VadOpenFn savedVadOpen;
+    private LocalAsrEngine.VadFeedFn savedVadFeed;
+    private LocalAsrEngine.VadResetFn savedVadReset;
+    private LocalAsrEngine.VadCloseFn savedVadClose;
     private Function<ParcelFileDescriptor, InputStream> savedPipe;
     private Supplier<Parcel> savedParcel;
     private LocalAsrEngine.OpenFn openMock;
+    private LocalAsrEngine.AbortFn abortMock;
     private LocalAsrEngine.TranscribeFn trMock;
     private LocalAsrEngine.CloseFn closeMock;
+    private LocalAsrEngine.VadOpenFn vadOpenMock;
+    private LocalAsrEngine.VadFeedFn vadFeedMock;
+    private LocalAsrEngine.VadResetFn vadResetMock;
+    private LocalAsrEngine.VadCloseFn vadCloseMock;
 
     @Before
     public void setUp() {
@@ -66,17 +77,30 @@ public class LocalAsrServiceTest {
         savedTranscribe = LocalAsrEngine.transcribeFn;
         savedClose = LocalAsrEngine.closeFn;
         savedVersion = LocalAsrEngine.versionFn;
+        savedVadOpen = LocalAsrEngine.vadOpenFn;
+        savedVadFeed = LocalAsrEngine.vadFeedFn;
+        savedVadReset = LocalAsrEngine.vadResetFn;
+        savedVadClose = LocalAsrEngine.vadCloseFn;
         savedPipe = LocalAsrService.pipeInput;
         savedParcel = LocalAsrService.parcelObtain;
         openMock = mock(LocalAsrEngine.OpenFn.class);
+        abortMock = mock(LocalAsrEngine.AbortFn.class);
         trMock = mock(LocalAsrEngine.TranscribeFn.class);
         closeMock = mock(LocalAsrEngine.CloseFn.class);
+        vadOpenMock = mock(LocalAsrEngine.VadOpenFn.class);
+        vadFeedMock = mock(LocalAsrEngine.VadFeedFn.class);
+        vadResetMock = mock(LocalAsrEngine.VadResetFn.class);
+        vadCloseMock = mock(LocalAsrEngine.VadCloseFn.class);
         LocalAsrEngine.libLoader = name -> {};
         LocalAsrEngine.versionFn = () -> "0.6.0-test";
         LocalAsrEngine.openFn = openMock;
-        LocalAsrEngine.abortFn = ptr -> {};
+        LocalAsrEngine.abortFn = abortMock;
         LocalAsrEngine.transcribeFn = trMock;
         LocalAsrEngine.closeFn = closeMock;
+        LocalAsrEngine.vadOpenFn = vadOpenMock;
+        LocalAsrEngine.vadFeedFn = vadFeedMock;
+        LocalAsrEngine.vadResetFn = vadResetMock;
+        LocalAsrEngine.vadCloseFn = vadCloseMock;
         LocalAsrEngine.libLoaded = false;
         LocalAsrEngine.close();
         LocalAsrService.parcelObtain = () -> mock(Parcel.class);
@@ -92,6 +116,10 @@ public class LocalAsrServiceTest {
         LocalAsrEngine.transcribeFn = savedTranscribe;
         LocalAsrEngine.closeFn = savedClose;
         LocalAsrEngine.versionFn = savedVersion;
+        LocalAsrEngine.vadOpenFn = savedVadOpen;
+        LocalAsrEngine.vadFeedFn = savedVadFeed;
+        LocalAsrEngine.vadResetFn = savedVadReset;
+        LocalAsrEngine.vadCloseFn = savedVadClose;
         LocalAsrService.pipeInput = savedPipe;
         LocalAsrService.parcelObtain = savedParcel;
     }
@@ -120,7 +148,7 @@ public class LocalAsrServiceTest {
     }
 
     @Test
-    public void serviceProcessesPartialsFinalsRecapAndShutdown() throws Exception {
+    public void serviceProcessesPartialsFinalsVadRecapAndShutdown() throws Exception {
         // Exercise openPipeInput directly with FileDescriptor.in
         ParcelFileDescriptor inPfd = mock(ParcelFileDescriptor.class);
         when(inPfd.getFileDescriptor()).thenReturn(FileDescriptor.in);
@@ -130,13 +158,28 @@ public class LocalAsrServiceTest {
         IBinder binder = service.onBind(mock(Intent.class));
         assertNotNull(binder);
 
-        File model = temp.newFile("cohere.gguf");
+        File modelDir = temp.newFolder("models");
+        File model = new File(modelDir, "cohere.gguf");
+        try (FileOutputStream fos = new FileOutputStream(model)) {
+            fos.write(1);
+        }
+        // Start without VAD file first so fallback (-2.0f) runs, then add silero-vad-v6.2-F32.gguf mid-session!
+        assertEquals(-2.0f, service.detectSpeech(new float[320], 0, 320), 0.001f);
+
         CountDownLatch captionLatch = new CountDownLatch(2); // partial + final
         CountDownLatch recapEmptyLatch = new CountDownLatch(1);
         CountDownLatch recapAudioLatch = new CountDownLatch(1);
         int[] recapCalls = {0};
 
         when(openMock.open(anyString(), anyInt())).thenReturn(11L);
+        when(vadOpenMock.open(anyString())).thenReturn(77L);
+        AtomicInteger vadCalls = new AtomicInteger();
+        when(vadFeedMock.feed(anyLong(), any(float[].class), anyInt(), anyInt())).thenAnswer(inv -> {
+            vadCalls.incrementAndGet();
+            float[] arr = inv.getArgument(1);
+            // Return high speech prob for non-zero signal, 0.01f for silence
+            return Math.abs(arr[10]) > 0.001f ? 0.90f : 0.01f;
+        });
         when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean())).thenReturn("Transcribed speech.");
 
         IBinder cb = mock(IBinder.class);
@@ -153,13 +196,19 @@ public class LocalAsrServiceTest {
         ParcelFileDescriptor readEnd = mock(ParcelFileDescriptor.class);
         ParcelFileDescriptor writeEnd = mock(ParcelFileDescriptor.class);
         PipedOutputStream pipeOut = new PipedOutputStream();
-        PipedInputStream pipeIn = new PipedInputStream(pipeOut, 131072);
+        PipedInputStream pipeIn = new PipedInputStream(pipeOut, 262144);
         LocalAsrService.pipeInput = pfd -> pipeIn;
 
         try (MockedStatic<ParcelFileDescriptor> pfdStatic = mockStatic(ParcelFileDescriptor.class)) {
             pfdStatic.when(ParcelFileDescriptor::createPipe).thenReturn(new ParcelFileDescriptor[]{readEnd, writeEnd});
 
-            // 1. TX_START_SESSION with missing model -> STATE_NO_MODEL
+            // 1. TX_START_SESSION with null & missing model -> STATE_NO_MODEL
+            Parcel dataNull = mock(Parcel.class);
+            when(dataNull.readString()).thenReturn(null, "en");
+            when(dataNull.readInt()).thenReturn(4, 1, 0);
+            when(dataNull.readStrongBinder()).thenReturn(cb);
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, dataNull, mock(Parcel.class)));
+
             Parcel dataMissing = mock(Parcel.class);
             when(dataMissing.readString()).thenReturn(new File(temp.getRoot(), "nope.gguf").getAbsolutePath(), "en");
             when(dataMissing.readInt()).thenReturn(4, 1, 0);
@@ -177,6 +226,12 @@ public class LocalAsrServiceTest {
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
             assertTrue(recapEmptyLatch.await(5, TimeUnit.SECONDS));
 
+            // 3b. Drop silero-vad-v6.2-F32.gguf into modelsDir mid-session -> detectSpeech hot-loads VAD!
+            File vadFile = new File(modelDir, AsrModels.VAD.fileName);
+            try (FileOutputStream fos = new FileOutputStream(vadFile)) {
+                fos.write(1);
+            }
+
             // 4. Feed 2.0s speech (emits partial!) then 1.0s silence (emits final!)
             pipeOut.write(tonePcm16(2.0f, 0.25f));
             pipeOut.flush();
@@ -184,27 +239,94 @@ public class LocalAsrServiceTest {
             pipeOut.write(new byte[AudioChunker.SAMPLE_RATE * 2]);
             pipeOut.flush();
             assertTrue(captionLatch.await(5, TimeUnit.SECONDS));
+            assertTrue("Silero VAD must be invoked during streaming audio", vadCalls.get() > 0);
 
-            // 5. TX_UPDATE_CONFIG
+            // 5. TX_UPDATE_CONFIG (blank, null, and explicit lang + true/false clean & partials)
             Parcel dataCfg = mock(Parcel.class);
-            when(dataCfg.readString()).thenReturn("ja");
+            when(dataCfg.readString()).thenReturn("");
             when(dataCfg.readInt()).thenReturn(0, 0);
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_UPDATE_CONFIG, dataCfg, mock(Parcel.class)));
+            Parcel dataCfg2 = mock(Parcel.class);
+            when(dataCfg2.readString()).thenReturn("ja");
+            when(dataCfg2.readInt()).thenReturn(1, 1);
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_UPDATE_CONFIG, dataCfg2, mock(Parcel.class)));
+            Parcel dataCfg3 = mock(Parcel.class);
+            when(dataCfg3.readString()).thenReturn((String) null);
+            when(dataCfg3.readInt()).thenReturn(1, 0);
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_UPDATE_CONFIG, dataCfg3, mock(Parcel.class)));
 
-            // 6. Close engine so runRecap exercises self-healing ensureOpen + recap with audio
+            // 6. Close engine so runRecap exercises self-healing ensureOpen + recap with valid text & null ENGINE_ERROR
+            CountDownLatch recapOkLatch = new CountDownLatch(1);
+            doAnswer(inv -> {
+                int code = inv.getArgument(0);
+                if (code == LocalAsrService.CB_ON_RECAP) {
+                    int n = ++recapCalls[0];
+                    if (n == 1) recapEmptyLatch.countDown();
+                    else if (n == 2) recapOkLatch.countDown();
+                    else recapAudioLatch.countDown();
+                }
+                return true;
+            }).when(cb).transact(anyInt(), any(Parcel.class), any(), anyInt());
             LocalAsrEngine.close();
+            when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean())).thenReturn("Valid recap");
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
+            assertTrue(recapOkLatch.await(5, TimeUnit.SECONDS));
+
+            when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean())).thenReturn(null);
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
             assertTrue(recapAudioLatch.await(5, TimeUnit.SECONDS));
+            when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean())).thenReturn("[Music]");
 
-            // 7. TX_RESET_STREAM
+            // Exercise unloadIfIdle while sessionActive is true (no-op)
+            service.idleUnload.run();
+            service.unloadIfIdle();
+
+            // 7. Open VAD again and verify TX_RESET_STREAM resets VAD state, and starting a new session
+            // while VAD is already loaded for the same path does NOT re-call openVad/reset mid-stream in worker!
+            LocalAsrEngine.openVad(vadFile);
+            org.mockito.Mockito.clearInvocations(vadOpenMock, vadResetMock);
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_RESET_STREAM, mock(Parcel.class), mock(Parcel.class)));
+            verify(vadResetMock, org.mockito.Mockito.times(1)).reset(77L);
+
+            org.mockito.Mockito.clearInvocations(vadOpenMock, vadResetMock);
+            CountDownLatch workerOpenGate = new CountDownLatch(1);
+            CountDownLatch releaseWorkerOpen = new CountDownLatch(1);
+            LocalAsrEngine.close(); // close ASR + VAD, then pre-load VAD for vadFile to simulate kept VAD across session
+            LocalAsrEngine.openVad(vadFile);
+            org.mockito.Mockito.clearInvocations(vadOpenMock, vadResetMock);
+            when(openMock.open(anyString(), anyInt())).thenAnswer(inv -> {
+                workerOpenGate.countDown();
+                releaseWorkerOpen.await(3, TimeUnit.SECONDS);
+                return 11L;
+            });
+            PipedOutputStream pipeOut2 = new PipedOutputStream();
+            PipedInputStream pipeIn2 = new PipedInputStream(pipeOut2, 65536);
+            LocalAsrService.pipeInput = pfd -> pipeIn2;
+            Parcel dataRestart = mock(Parcel.class);
+            when(dataRestart.readString()).thenReturn(model.getAbsolutePath(), "en");
+            when(dataRestart.readInt()).thenReturn(4, 1, 0);
+            when(dataRestart.readStrongBinder()).thenReturn(cb);
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, dataRestart, mock(Parcel.class)));
+            assertTrue(workerOpenGate.await(3, TimeUnit.SECONDS));
+            // startSession reset VAD exactly once BEFORE reader started
+            verify(vadResetMock, org.mockito.Mockito.times(1)).reset(77L);
+            // Reader feeds live audio while worker is still inside ensureOpen
+            pipeOut2.write(tonePcm16(0.2f, 0.25f));
+            pipeOut2.flush();
+            Thread.sleep(60);
+            // Worker finishes ensureOpen and calls tryOpenVad -> must NOT call openVad or reset Silero LSTM mid-stream!
+            releaseWorkerOpen.countDown();
+            Thread.sleep(80);
+            verify(vadOpenMock, org.mockito.Mockito.never()).open(anyString());
+            verify(vadResetMock, org.mockito.Mockito.times(1)).reset(77L);
+            when(openMock.open(anyString(), anyInt())).thenReturn(11L);
+            pipeOut2.close();
 
             // 8. Exercise DeathRecipient + throwing unlinkToDeath & readPipe.close
             ArgumentCaptor<IBinder.DeathRecipient> drCap = ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
-            verify(cb).linkToDeath(drCap.capture(), anyInt());
+            verify(cb, org.mockito.Mockito.atLeastOnce()).linkToDeath(drCap.capture(), anyInt());
             doThrow(new RuntimeException("unlink err")).when(cb).unlinkToDeath(any(), anyInt());
             doThrow(new IOException("close err")).when(readEnd).close();
-            pipeOut.write(tonePcm16(0.8f, 0.25f));
             pipeOut.close();
             Thread.sleep(80);
             drCap.getValue().binderDied();
@@ -223,7 +345,7 @@ public class LocalAsrServiceTest {
     }
 
     @Test
-    public void handlesErrorsDeathLinkFailReaderThrowWorkerThrowAndSendThrow() throws Exception {
+    public void handlesQueueOverflowPartialAbortsAndErrors() throws Exception {
         LocalAsrService service = new LocalAsrService();
         IBinder binder = service.onBind(mock(Intent.class));
         File model = temp.newFile("bad.gguf");
@@ -244,6 +366,55 @@ public class LocalAsrServiceTest {
         doThrow(new RemoteException("oneway fail")).when(throwCb).transact(anyInt(), any(), any(), anyInt());
 
         try (MockedStatic<ParcelFileDescriptor> pfdStatic = mockStatic(ParcelFileDescriptor.class)) {
+            // 1. TX_START_SESSION with null callback & clean=0 exercises cb==null branches in sendState/sendCaption/runRecap
+            org.mockito.Mockito.doReturn(21L).when(openMock).open(anyString(), anyInt());
+            when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean())).thenReturn("no-cb-caption");
+            ParcelFileDescriptor r0 = mock(ParcelFileDescriptor.class);
+            ParcelFileDescriptor w0 = mock(ParcelFileDescriptor.class);
+            pfdStatic.when(ParcelFileDescriptor::createPipe).thenReturn(new ParcelFileDescriptor[]{r0, w0});
+            byte[] oneSpeech = new byte[tonePcm16(0.7f, 0.25f).length + AudioChunker.SAMPLE_RATE * 2];
+            byte[] sp0 = tonePcm16(0.7f, 0.25f);
+            System.arraycopy(sp0, 0, oneSpeech, 0, sp0.length);
+            LocalAsrService.pipeInput = pfd -> new ByteArrayInputStream(oneSpeech);
+            Parcel dataNoCb = mock(Parcel.class);
+            when(dataNoCb.readString()).thenReturn(model.getAbsolutePath(), "en");
+            when(dataNoCb.readInt()).thenReturn(4, 0, 0);
+            when(dataNoCb.readStrongBinder()).thenReturn(null);
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, dataNoCb, mock(Parcel.class)));
+            Thread.sleep(100);
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
+            Thread.sleep(100);
+
+            // Second service active while first runs unloadIfIdle covers GLOBAL_ACTIVE > 0 branch
+            LocalAsrService idleSvc = new LocalAsrService();
+            idleSvc.unloadIfIdle();
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_STOP_SESSION, mock(Parcel.class), mock(Parcel.class)));
+
+            // Same data3 with throwCb also exercises sendCaption catch(Throwable) when non-empty caption is produced
+            LocalAsrService.pipeInput = pfd -> new ByteArrayInputStream(oneSpeech);
+            Parcel dataThrowCap = mock(Parcel.class);
+            when(dataThrowCap.readString()).thenReturn(model.getAbsolutePath(), "en");
+            when(dataThrowCap.readInt()).thenReturn(4, 1, 0);
+            when(dataThrowCap.readStrongBinder()).thenReturn(throwCb);
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, dataThrowCap, mock(Parcel.class)));
+            Thread.sleep(120);
+
+            // Session stopped during ensureOpen covers sessionGen.get() != myGen early return in worker
+            LocalAsrEngine.close();
+            when(openMock.open(anyString(), anyInt())).thenAnswer(inv -> {
+                invokeOnTransact(binder, LocalAsrService.TX_STOP_SESSION, mock(Parcel.class), mock(Parcel.class));
+                return 31L;
+            });
+            LocalAsrService.pipeInput = pfd -> new ByteArrayInputStream(new byte[0]);
+            Parcel dataRace = mock(Parcel.class);
+            when(dataRace.readString()).thenReturn(model.getAbsolutePath(), "en");
+            when(dataRace.readInt()).thenReturn(4, 1, 0);
+            when(dataRace.readStrongBinder()).thenReturn(throwCb);
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, dataRace, mock(Parcel.class)));
+            Thread.sleep(100);
+            LocalAsrEngine.close();
+            when(openMock.open(anyString(), anyInt())).thenReturn(0L);
+
             // createPipe throws IOException
             pfdStatic.when(ParcelFileDescriptor::createPipe).thenThrow(new IOException("pipe full"));
             Parcel data = mock(Parcel.class);
@@ -277,18 +448,55 @@ public class LocalAsrServiceTest {
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, data2, mock(Parcel.class)));
             Thread.sleep(150);
 
-            // Worker hits caption & recap send errors via throwCb
+            // Slow partial decode + 4 rapid utterances exercises runningPartial abort & pendingFinals >= 3 drop & zero-byte read
+            CountDownLatch inPartial = new CountDownLatch(1);
+            CountDownLatch releasePartial = new CountDownLatch(1);
             org.mockito.Mockito.doReturn(22L).when(openMock).open(anyString(), anyInt());
-            when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean())).thenReturn("ok");
-            LocalAsrService.pipeInput = pfd -> new ByteArrayInputStream(tonePcm16(1.0f, 0.25f));
+            when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean())).thenAnswer(inv -> {
+                if (inPartial.getCount() > 0) {
+                    inPartial.countDown();
+                    releasePartial.await(2, TimeUnit.SECONDS);
+                    return "[Music]"; // exercises empty sanitized text return
+                }
+                return "ok";
+            });
+            byte[] burst = new byte[tonePcm16(2.0f, 0.25f).length + (AudioChunker.SAMPLE_RATE * 2 + tonePcm16(0.6f, 0.25f).length) * 4];
+            int pos = 0;
+            byte[] p1 = tonePcm16(2.0f, 0.25f);
+            System.arraycopy(p1, 0, burst, pos, p1.length);
+            pos += p1.length;
+            byte[] shortSpeech = tonePcm16(0.6f, 0.25f);
+            for (int k = 0; k < 4; k++) {
+                pos += AudioChunker.SAMPLE_RATE * 2; // 1s silence
+                System.arraycopy(shortSpeech, 0, burst, pos, shortSpeech.length);
+                pos += shortSpeech.length;
+            }
+            LocalAsrService.pipeInput = pfd -> new InputStream() {
+                int idx = 0;
+                boolean zeroSent = false;
+                @Override public int read() { return idx < burst.length ? (burst[idx++] & 0xFF) : -1; }
+                @Override public int read(byte[] b, int off, int len) {
+                    if (!zeroSent) { zeroSent = true; return 0; }
+                    if (idx >= burst.length) return -1;
+                    int n = Math.min(len, burst.length - idx);
+                    System.arraycopy(burst, idx, b, off, n);
+                    idx += n;
+                    return n;
+                }
+            };
             Parcel data3 = mock(Parcel.class);
             when(data3.readString()).thenReturn(model.getAbsolutePath(), "en");
-            when(data3.readInt()).thenReturn(4, 1, 0);
+            when(data3.readInt()).thenReturn(4, 1, 1);
             when(data3.readStrongBinder()).thenReturn(throwCb);
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, data3, mock(Parcel.class)));
-            Thread.sleep(150);
+            assertTrue(inPartial.await(5, TimeUnit.SECONDS));
+            Thread.sleep(80);
+            // Request recap and reset while runningPartial == true -> triggers LocalAsrEngine.requestAbort()
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_RESET_STREAM, mock(Parcel.class), mock(Parcel.class)));
+            releasePartial.countDown();
             Thread.sleep(150);
+            verify(abortMock, org.mockito.Mockito.atLeastOnce()).abort(22L);
 
             // Worker missing-model branch: delete model immediately after startSession checks isFile()
             File ephemeral = temp.newFile("eph.gguf");

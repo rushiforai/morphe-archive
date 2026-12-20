@@ -1,3 +1,37 @@
+## [1.11.4](https://github.com/6zev/morphe-patches/compare/v1.11.3...v1.11.4) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **vidhub:** arm the vipfucker native tamper exit trap ([298b0d5](https://github.com/6zev/morphe-patches/commit/298b0d5b2eb097002acfdae15fea14349879c3f7))
+
+## [1.11.3](https://github.com/6zev/morphe-patches/compare/v1.11.2...v1.11.3) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **vidhub:** retain original signature on patchers that support it ([fbcc439](https://github.com/6zev/morphe-patches/commit/fbcc439943f768222c70f190e236669b8e2a4e59))
+
+## [1.11.2](https://github.com/6zev/morphe-patches/compare/v1.11.1...v1.11.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **vidhub:** call getSharedPreferences with invoke-virtual ([4d08ab5](https://github.com/6zev/morphe-patches/commit/4d08ab55cde4388c03e18220d6fad43ac329237d))
+
+## [1.11.1](https://github.com/6zev/morphe-patches/compare/v1.11.0...v1.11.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **vidhub:** extract libnesec.so before reading it ([ea05503](https://github.com/6zev/morphe-patches/commit/ea0550301e22f8f4b297797d32bf525407f96d8a))
+
+## [1.11.0](https://github.com/6zev/morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-19)
+
+### ✨ New Features
+
+* **vidhub:** add Morphe patches for VidHub premium and install-source check ([d9f4ba7](https://github.com/6zev/morphe-patches/commit/d9f4ba7778df685c4f4d112a0932bb75f8be285e))
+
+### 🐛 Bug Fixes
+
+* **vidhub:** build against Morphe patcher 2.1 APIs ([d105c66](https://github.com/6zev/morphe-patches/commit/d105c66b67c8434f6932281698579d156a0a300e))
+
 ## [1.10.0](https://github.com/6zev/morphe-patches/compare/v1.9.1...v1.10.0) (2026-12-17)
 
 ### ✨ New Features

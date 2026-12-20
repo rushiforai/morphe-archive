@@ -24,6 +24,10 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+}
+
 configurations.configureEach {
     if (!name.contains("Test", ignoreCase = true) && !name.contains("Lint", ignoreCase = true)) {
         exclude(group = "org.jetbrains.kotlin")

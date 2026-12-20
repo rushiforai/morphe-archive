@@ -1,0 +1,111 @@
+name: Daily Dev Release
+
+on:
+  schedule:
+    # Runs once daily at 14:30 UTC (20:00 IST)
+    - cron: '30 14 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Build even if no new non-release commits landed since the last tag'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: daily-dev-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check for new dev commits
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.plan.outputs.should_release }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - name: Checkout dev branch
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+
+      - name: Determine whether dev has unreleased changes
+        id: plan
+        shell: bash
+        env:
+          FORCE_RELEASE: ${{ github.event.inputs.force || 'false' }}
+        run: |
+          git fetch --tags origin
+          python3 - <<'PY'
+          import os, re, subprocess
+
+          def run(cmd):
+              return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.strip()
+
+          def is_automated_commit(subject):
+              return subject.startswith("chore: Release ") or "[skip ci]" in subject
+
+          base_tag = ""
+          try:
+              base_tag = run(["git", "describe", "--tags", "--abbrev=0", "HEAD"])
+          except subprocess.CalledProcessError:
+              base_tag = ""
+
+          rev_range = f"{base_tag}..HEAD" if base_tag else "HEAD"
+          subjects = [
+              line for line in run(["git", "log", rev_range, "--no-merges", "--pretty=format:%s"]).splitlines()
+              if line.strip() and not is_automated_commit(line)
+          ]
+
+          force = os.environ.get("FORCE_RELEASE", "false").lower() == "true"
+          out_path = os.environ["GITHUB_OUTPUT"]
+
+          if not subjects and not force:
+              print(f"No new commits on dev since {base_tag or 'repo start'}; skipping dev release.")
+              with open(out_path, "a", encoding="utf-8") as f:
+                  f.write("should_release=false\n")
+                  f.write("version=\n")
+              raise SystemExit(0)
+
+          prop_text = open("gradle.properties", "r", encoding="utf-8").read()
+          m = re.search(r"^version\s*=\s*(\S+)", prop_text, re.M)
+          prop_ver = m.group(1) if m else "0.1.0"
+
+          base_core = prop_ver.split("-", 1)[0]
+          existing_tags = set(run(["git", "tag", "-l"]).splitlines())
+          if "-" not in prop_ver and f"v{base_core}" in existing_tags:
+              parts = base_core.split(".")
+              if len(parts) == 3 and all(p.isdigit() for p in parts):
+                  parts[2] = str(int(parts[2]) + 1)
+                  base_core = ".".join(parts)
+
+          max_dev = 0
+          prefix = f"v{base_core}-dev."
+          for tag in existing_tags:
+              if tag.startswith(prefix):
+                  suffix = tag[len(prefix):]
+                  if suffix.isdigit():
+                      max_dev = max(max_dev, int(suffix))
+
+          next_ver = f"{base_core}-dev.{max_dev + 1}"
+          print(f"Found {len(subjects)} new commit(s) since {base_tag or 'initial'}; scheduling dev release v{next_ver}.")
+          with open(out_path, "a", encoding="utf-8") as f:
+              f.write("should_release=true\n")
+              f.write(f"version={next_ver}\n")
+          PY
+
+  release:
+    name: Publish dev pre-release
+    needs: check
+    if: needs.check.outputs.should_release == 'true'
+    uses: ./.github/workflows/release.yml
+    with:
+      version: ${{ needs.check.outputs.version }}
+      prerelease: true
+      ref: dev
+    secrets: inherit

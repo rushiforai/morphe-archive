@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-22.
  * Modified by lavinhoque33, 2026-12-10.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.youtube.patches.shorts;
 
@@ -53,6 +54,19 @@ public final class ShortsDownloadTarget {
                 VideoUtils::launchVideoExternalDownloader,
                 () -> Utils.showToastShort(str("revanced_offline_download_unavailable"))
         );
+    }
+
+    /**
+     * @return The video id of the Short that is selected in the pager of the Shorts, or null if the app cannot
+     * tell. Only the native source tells it, so nothing is guessed from other IDs.
+     */
+    @Nullable
+    static String getActiveShortId() {
+        if (!usesNativeSource()) return null;
+
+        Source fragment = INSTANCE.source.get();
+        String videoId = fragment == null ? null : fragment.patch_getActiveShortDownloadId();
+        return isVideoId(videoId) ? videoId : null;
     }
 
     void bind(Source fragment) {

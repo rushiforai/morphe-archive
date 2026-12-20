@@ -7,6 +7,7 @@ name: Release
 
 on:
   push:
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -40,10 +41,17 @@ jobs:
       - name: Audit every app in the bundle
         run: python3 tools/audit.py
 
+      # Enforces GPL-3.0 + Section 7 NOTICE copyright headers on every Kotlin and Java source file.
+      - name: Verify copyright headers (Spotless)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew spotlessCheck --no-daemon
+
       # The release command itself comes from gradle-semantic-release-plugin, and the Gradle
       # build runs through the wrapper. Only main releases, as configured in .releaserc.
       - name: Publish release
         id: release
+        if: github.event_name != 'pull_request'
         uses: cycjimmy/semantic-release-action@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -20,7 +20,6 @@
 
 package me.toidicakhia.patches.locket.camera
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -31,10 +30,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketLibraryImportLaunchFingerprint
 import me.toidicakhia.patches.locket.LocketLibraryPickResultFingerprint
-import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.locketSettingsInitPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val VIDEO_UPLOAD =
     "Lme/toidicakhia/extension/locket/camera/LocketVideoUpload;"
 
@@ -47,13 +45,10 @@ val locketVideoUploadPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
+    dependsOn(locketSettingsInitPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
-        }
-
         val launchMethod = LocketLibraryImportLaunchFingerprint.matchSingle().method
         val launchImplementation = launchMethod.implementation
             ?: throw PatchException("Library import launch has no mutable implementation.")
@@ -62,7 +57,7 @@ val locketVideoUploadPatch = bytecodePatch(
             (launchBody[index] as? ReferenceInstruction)
                 ?.reference
                 ?.toString()
-                ?.contains("Ldo9;->b()") == true
+                ?.contains("Lar9;->e()") == true
         }
         // 🐉 video-upload-patch-7fad79
         if (launchSites.size != 1) {
@@ -72,16 +67,17 @@ val locketVideoUploadPatch = bytecodePatch(
             )
         }
         val callIndex = launchSites.single()
-        if (launchBody[callIndex + 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+        val moveResult = launchBody.getOrNull(callIndex + 1)
+        if (moveResult?.opcode != Opcode.MOVE_RESULT_OBJECT) {
             throw PatchException("Unexpected library import launch shape in v7.invokeSuspend.")
         }
-        val requestRegister =
-            (launchBody[callIndex + 1] as OneRegisterInstruction).registerA
+        val requestRegister = (moveResult as? OneRegisterInstruction)?.registerA
+            ?: throw PatchException("Unexpected library import move-result instruction in v7.invokeSuspend.")
         launchMethod.addInstructions(
             callIndex + 2,
             """
-                sget-object v2, Lkp;->a:Lkp;
-                iput-object v2, v$requestRegister, Lhib;->a:Lmp;
+                sget-object v2, Lzp;->a:Lzp;
+                iput-object v2, v$requestRegister, Lnjb;->a:Lbq;
             """.trimIndent()
         )
 

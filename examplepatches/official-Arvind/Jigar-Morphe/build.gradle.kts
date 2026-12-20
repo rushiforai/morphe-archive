@@ -1,3 +1,24 @@
-// Root build script. There is nothing to configure at this level: the patch bundle is set up
-// in patches/build.gradle.kts, the runtime extension in extensions/extension/build.gradle.kts,
-// and every dependency version lives in gradle/libs.versions.toml.
+plugins {
+    alias(libs.plugins.spotless)
+}
+
+spotless {
+    val excludedFromHeaders = arrayOf("**/build/**") + providers
+        .fileContents(layout.projectDirectory.file("spotless/header-exempt.txt"))
+        .asText.get()
+        .lines()
+        .map { it.trim() }
+        .filter { it.isNotBlank() && !it.startsWith("#") }
+
+    kotlin {
+        target("patches/**/*.kt")
+        targetExclude(*excludedFromHeaders)
+        licenseHeaderFile("spotless/copyright-kotlin.txt", "(package |@file:)")
+    }
+
+    java {
+        target("extensions/**/*.java")
+        targetExclude(*excludedFromHeaders)
+        licenseHeaderFile("spotless/copyright-block.txt", "(package|import) ")
+    }
+}

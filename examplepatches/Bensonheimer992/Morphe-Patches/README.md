@@ -4,14 +4,14 @@ Eine Sammlung inoffizieller [Morphe](https://morphe.software)-Patches für Andro
 Dieses Repo enthält keine Teile der Apps: Die Patches ändern die APK erst beim Patchen auf deinem Gerät.
 
 <!-- PATCHES_START -->
-> **[v1.3.1](https://github.com/Bensonheimer992/Morphe-Patches/releases/tag/v1.3.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.4.2](https://github.com/Bensonheimer992/Morphe-Patches/releases/tag/v1.4.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**18 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**360° online 2.0**](PATCHES.md#360-online-20-dedegenerclicklearnforms) | 4 | `25.2.9` | [`de.degener.clicklearn.forms`](https://play.google.com/store/apps/details?id=de.degener.clicklearn.forms) |
 | 2 | [**3CX**](PATCHES.md#3cx-comtcxsipphone14) | 2 | `20.8.0` | [`com.tcx.sipphone14`](https://play.google.com/store/apps/details?id=com.tcx.sipphone14) |
 | 3 | [**Fully Kiosk Browser**](PATCHES.md#fully-kiosk-browser-deozerovfully) | 5 | `62` | [`de.ozerov.fully`](https://play.google.com/store/apps/details?id=de.ozerov.fully) |
-| 4 | [**School Planner**](PATCHES.md#school-planner-daldevandroidgradehelper) | 6 | `9.1.0` | [`daldev.android.gradehelper`](https://play.google.com/store/apps/details?id=daldev.android.gradehelper) |
+| 4 | [**School Planner**](PATCHES.md#school-planner-daldevandroidgradehelper) | 7 | `9.1.0` | [`daldev.android.gradehelper`](https://play.google.com/store/apps/details?id=daldev.android.gradehelper) |
 <!-- PATCHES_END -->
 
 ## Apps
@@ -105,12 +105,32 @@ Morphe fügt die Basis-APK mit den Sprach-, Bildschirm- und Prozessorvarianten z
 | **Remove ads and Premium prompts** | An | Stoppt das Laden und Anzeigen von Vollbildwerbung und überspringt die Abfrage zur Werbeeinwilligung. Blendet die Premium-Angebote auf der Startseite, im Seitenmenü, im Konto und bei Cloud Sync aus. |
 | **Hide rating prompt** | An | Unterdrückt die Aufforderung, die App bei Google Play zu bewerten. |
 | **Hide iOS and Mac promotion** | An | Entfernt den Hinweis auf die iOS- und Mac-Version aus dem Seitenmenü. |
+| **Local and WebDAV backups** | Aus | Sichere deine Planer als Datei oder über HTTPS auf einem WebDAV-Server und stelle sie ohne Google-Anmeldung wieder her. |
 | **Disable Firebase Analytics** | Aus | Deaktiviert die Datenerfassung durch Firebase Analytics. |
 | **Disable automatic crash reports** | Aus | Schaltet das automatische Hochladen von Absturzberichten über Firebase Crashlytics aus. Berichte können lokal gespeichert bleiben. |
 
 Die Anmeldung und die Verwaltung bestehender Käufe bleiben zugänglich. Kostenpflichtige Funktionen erfordern
 weiterhin Premium. **Sichere deine Daten vor der Deinstallation des Originals.** Durch die geänderte Signatur
 kann die Google-Anmeldung in der gepatchten App scheitern.
+
+#### Lokale Sicherung und WebDAV
+
+Aktiviere beim Patchen **Local and WebDAV backups**. Öffne in der App **Einstellungen → Sicherung und
+Wiederherstellung**. Unter **Dieses Gerät** erstellst du mit **Exportieren** eine lokale Sicherung.
+Mit **Von Backup wiederherstellen** kannst du auch eine vorhandene `backup-db.realm` aus Google Drive öffnen,
+wenn du sie zuvor auf dein Gerät heruntergeladen hast. Ältere `.db`-Sicherungen werden nicht unterstützt.
+
+Unter **WebDAV** findest du **Hochladen** und **Von Backup wiederherstellen**. Verwende auf beiden Geräten dieselbe direkte
+HTTPS-Dateiadresse, etwa `https://cloud.example.org/remote.php/dav/files/anna/Planner/backup-db.realm`.
+Lege den Ordner vorher an. Die App merkt sich die Adresse und den Benutzernamen. Gib für jede Übertragung
+ein App-Passwort ein. Der Server muss HTTP Basic über HTTPS sowie HEAD, GET und PUT unterstützen.
+Beim Ersetzen einer Datei prüft die App die Version mit einem starken ETag und `If-Match`. Wenn der
+Server keinen starken ETag liefert, wähle für den Upload einen neuen Dateinamen.
+
+**Eine Wiederherstellung ersetzt die lokalen Daten.** Exportiere zuerst alle Änderungen, die du behalten
+möchtest. Lade die Sicherung auf einem Gerät hoch und stelle sie auf dem anderen manuell wieder her.
+Änderungen werden nicht zusammengeführt. Verwende nur vertrauenswürdige Sicherungen bis 128 MiB.
+Die Datei enthält persönliche Daten und wird vor dem Speichern nicht zusätzlich verschlüsselt.
 
 ## Patch-Quelle in Morphe Manager hinzufügen
 
@@ -203,8 +223,9 @@ version=$(awk '$1 == "version" {print $NF}' gradle.properties)
 ```
 
 Für School Planner prüft das folgende Skript die Standardeinstellung, den Startpatch allein, zwei Kombinationen
-ohne Startpatch und alle sechs Patches zusammen. Es vergleicht den Bytecode mit der Original-APK und prüft
-Signaturen, Startkomponenten und Firebase-Einstellungen. Ein Test des Startpatches auf einem Android-Gerät steht noch aus.
+ohne Startpatch, den Sicherungspatch allein und alle sieben Patches zusammen. Es vergleicht den Bytecode mit
+der Original-APK und prüft Signaturen, Startkomponenten, Sicherungsfunktionen und Firebase-Einstellungen.
+Tests des Starts und der Wiederherstellung auf einem Android-Gerät stehen noch aus.
 
 ```sh
 version=$(awk '$1 == "version" {print $NF}' gradle.properties)

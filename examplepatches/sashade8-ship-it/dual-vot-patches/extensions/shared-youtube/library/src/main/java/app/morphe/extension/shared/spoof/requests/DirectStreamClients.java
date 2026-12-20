@@ -13,7 +13,7 @@ final class DirectStreamClients {
     static final ClientType[] ORDER = {
             ClientType.TV_SIMPLY,
             ClientType.TV_DASH,
-            ClientType.VISIONOS_1_03
+            ClientType.VISIONOS_1_02
     };
 
     private DirectStreamClients() {}

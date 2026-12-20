@@ -9,6 +9,7 @@ require_file "$ROOT/tools/r8.jar"
 extension_dir="$(mktemp -d "$BUILD_DIR/runtime-extension.XXXXXX")"
 trap 'rm -rf "$extension_dir"' EXIT
 mkdir -p "$extension_dir/resources/extensions"
+bash "$ROOT/scripts/lib/build-icons.sh" "$extension_dir"
 # Each runtime class is its own extension DEX so each patch merges only what it uses.
 build_extension() {
   local source="$1" output="$2" work="$extension_dir/$2"
@@ -35,6 +36,13 @@ build_extension ConversationUpdateCompatibility.java conversation-update.bin
 build_extension GeminiHaptics.java gemini-haptics.bin "$extension_dir/labels/HapticText.java"
 build_extension GeminiLocationFallback.java gemini-location.bin
 build_extension GeminiTaskHistory.java gemini-task-history.bin
+history_cp="$extension_dir/gemini-task-history.bin/classes"
+javac -cp "$history_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyTaskHistory.java"
+"$JAVA" -cp "$extension_dir/tests:$history_cp" app.geminipatch.extension.VerifyTaskHistory
+build_extension VideoGroups.java video-groups.bin "$extension_dir/labels/VideoText.java"
+video_cp="$extension_dir/video-groups.bin/classes:$android_jar"
+javac -encoding UTF-8 -cp "$video_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyVideoGroups.java"
+"$JAVA" -cp "$extension_dir/tests:$video_cp" app.geminipatch.extension.VerifyVideoGroups
 build_extension PatchPair.java patch-pair.bin "$extension_dir/labels/PairText.java"
 pair_cp="$extension_dir/patch-pair.bin/classes:$android_jar"
 javac -cp "$pair_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyPatchPair.java"

@@ -11,7 +11,7 @@ class ClaudeTrustUserCertificatesPatchTest {
     private fun parseXml(xml: String): Document =
         DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.byteInputStream())
 
-    // Mirrors the stock 1.261216.19 config: no trust-anchors element, so
+    // Mirrors the stock 1.261217.19 config: no trust-anchors element, so
     // Android defaults to trusting system CAs only.
     private val stockConfig = """
         <network-security-config>

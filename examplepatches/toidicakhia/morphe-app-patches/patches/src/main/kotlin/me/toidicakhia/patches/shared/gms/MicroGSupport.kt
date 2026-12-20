@@ -4,17 +4,36 @@ package me.toidicakhia.patches.shared.gms
 import app.morphe.patcher.*
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.findMutableMethodOf
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderInstruction
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import me.toidicakhia.patches.shared.gms.GmsConstants.QUERIES_PACKAGES
 import me.toidicakhia.patches.util.addMetaData
@@ -143,6 +162,20 @@ internal fun applyMicroGManifestEdits(
             queries.appendChild(pkgEl)
         }
 
+    // Older MicroG / Vanced builds and forks that keep the check gate
+    // signature spoofing behind this requested permission (also requested
+    // by WaggBR/Wagg13Patch_Morphe's ClaudeGmsCoreSupportPatch manifest).
+    val fakeSignaturePermission = "org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE"
+    val usesPermissions = doc.getElementsByTagName("uses-permission")
+    val hasFakeSignaturePermission = (0 until usesPermissions.length).any { index ->
+        (usesPermissions.item(index) as? Element)?.getAttribute("android:name") == fakeSignaturePermission
+    }
+    if (!hasFakeSignaturePermission) {
+        val permission = doc.createElement("uses-permission")
+        permission.setAttribute("android:name", fakeSignaturePermission)
+        doc.documentElement.appendChild(permission)
+    }
+
     doc.addMetaData("$gmsCorePackageName.SPOOFED_PACKAGE_NAME", spoofedPackageName)
     doc.addMetaData("$gmsCorePackageName.SPOOFED_PACKAGE_SIGNATURE", spoofedSignatureSha1)
     doc.addMetaData("$vendorGroupId.MICROG_PACKAGE_NAME", gmsCorePackageName)
@@ -167,6 +200,25 @@ internal fun microGExactStringReplacements(
 }
 
 private const val PRE_U_MIN_GMS_APK_VERSION = 252400000
+internal const val PENDING_INTENT_BAL_MIN_SDK = 34
+internal const val PENDING_INTENT_BAL_START_MODE = 1
+internal const val PENDING_INTENT_BAL_HELPER_NAME = "microgPendingIntentBalOptions"
+
+internal val CREDENTIAL_HIDDEN_ACTIVITY_CLASSES = listOf(
+    "Landroidx/credentials/playservices/HiddenActivity;",
+    "Landroidx/credentials/playservices/controllers/identityauth/HiddenActivity;",
+    "Landroidx/credentials/playservices/controllers/identitycredentials/IdentityCredentialApiHiddenActivity;",
+)
+
+private val START_INTENT_SENDER_7ARG_PARAMS = listOf(
+    "Landroid/content/IntentSender;",
+    "I",
+    "Landroid/content/Intent;",
+    "I",
+    "I",
+    "I",
+    "Landroid/os/Bundle;",
+)
 
 /**
  * CredentialProviderPlayServicesImpl.onGetCredential routing gate in
@@ -192,7 +244,8 @@ internal object PlayServicesGetCredentialRoutingFingerprint : Fingerprint(
 )
 
 /**
- * Applies [PlayServicesGetCredentialRoutingFingerprint] when present.
+ * Applies [PlayServicesGetCredentialRoutingFingerprint] and
+ * [patchPendingIntentBalOptIn] when present.
  * Must run before [rewriteMicroGStrings], like the other GMS
  * availability/routing fingerprints that match on stock GMS shapes.
  */
@@ -203,6 +256,215 @@ internal fun patchPlayServicesCredentialRouting() {
         val register = (availabilityResult.instruction as OneRegisterInstruction).registerA
         match.method.addInstruction(availabilityResult.index + 1, "const/4 v$register, 0x0")
     }
+    patchPendingIntentBalOptIn()
+}
+
+/**
+ * Patches 7-arg `Activity.startIntentSenderForResult(..., Bundle)` calls in AndroidX Credential
+ * Play Services hidden activities to merge Android 14+ PendingIntent BAL opt-in `ActivityOptions`
+ * (`MODE_BACKGROUND_ACTIVITY_START_ALLOWED = 1`) into the options `Bundle` when
+ * `Build.VERSION.SDK_INT >= 34`, returning the original `Bundle` unchanged on API < 34.
+ *
+ * Returns the number of patched callsites, or `0` safely when none of the target hidden
+ * activities or 7-arg callsites are present in the APK.
+ */
+context(patchContext: BytecodePatchContext)
+internal fun patchPendingIntentBalOptIn(): Int {
+    var totalPatched = 0
+    for (classDescriptor in CREDENTIAL_HIDDEN_ACTIVITY_CLASSES) {
+        val classDef = patchContext.classDefByOrNull(classDescriptor) ?: continue
+        val hasTargetCall = classDef.methods.any { method ->
+            method.implementation?.instructions?.any(::isStartIntentSender7ArgCall) == true
+        }
+        if (!hasTargetCall) continue
+
+        val mutableClass = patchContext.mutableClassDefBy(classDef)
+        if (mutableClass.methods.none {
+                it.name == PENDING_INTENT_BAL_HELPER_NAME &&
+                    it.parameterTypes.map { param -> param.toString() } == listOf("Landroid/os/Bundle;")
+            }
+        ) {
+            mutableClass.methods.add(createPendingIntentBalOptionsMethod(mutableClass.type))
+        }
+
+        for (method in mutableClass.methods) {
+            if (method.name == PENDING_INTENT_BAL_HELPER_NAME) continue
+            totalPatched += patchPendingIntentBalCallsites(method, mutableClass.type)
+        }
+    }
+    return totalPatched
+}
+
+internal fun createPendingIntentBalOptionsMethod(definingClass: String): MutableMethod {
+    val minSdkHex = "0x${PENDING_INTENT_BAL_MIN_SDK.toString(16)}"
+    val modeHex = "0x${PENDING_INTENT_BAL_START_MODE.toString(16)}"
+    val smaliBody =
+        """
+        sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+        const/16 v1, $minSdkHex
+        if-lt v0, v1, :legacy
+        invoke-static {}, Landroid/app/ActivityOptions;->makeBasic()Landroid/app/ActivityOptions;
+        move-result-object v0
+        const/4 v1, $modeHex
+        invoke-virtual {v0, v1}, Landroid/app/ActivityOptions;->setPendingIntentBackgroundActivityStartMode(I)Landroid/app/ActivityOptions;
+        move-result-object v0
+        invoke-virtual {v0}, Landroid/app/ActivityOptions;->toBundle()Landroid/os/Bundle;
+        move-result-object v0
+        if-eqz p0, :return_bal
+        new-instance v1, Landroid/os/Bundle;
+        invoke-direct {v1, p0}, Landroid/os/Bundle;-><init>(Landroid/os/Bundle;)V
+        invoke-virtual {v1, v0}, Landroid/os/Bundle;->putAll(Landroid/os/Bundle;)V
+        return-object v1
+        :return_bal
+        return-object v0
+        :legacy
+        return-object p0
+        """.trimIndent()
+
+    val method = MutableMethod(
+        ImmutableMethod(
+            definingClass,
+            PENDING_INTENT_BAL_HELPER_NAME,
+            listOf(ImmutableMethodParameter("Landroid/os/Bundle;", emptySet(), null)),
+            "Landroid/os/Bundle;",
+            AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+            emptySet(),
+            emptySet(),
+            ImmutableMethodImplementation(
+                3,
+                listOf(ImmutableInstruction10x(Opcode.NOP)),
+                emptyList(),
+                emptyList(),
+            ),
+        ),
+    )
+    method.addInstructionsWithLabels(0, smaliBody)
+    val lastIdx = method.implementation!!.instructions.lastIndex
+    method.removeInstruction(lastIdx)
+    return method
+}
+
+internal fun patchPendingIntentBalCallsites(method: MutableMethod, definingClass: String): Int {
+    val impl = method.implementation ?: return 0
+    val insns = impl.instructions.toList()
+    val matchIndices = insns.indices.filter { isStartIntentSender7ArgCall(insns[it]) }
+    if (matchIndices.isEmpty()) return 0
+
+    val helperRef = ImmutableMethodReference(
+        definingClass,
+        PENDING_INTENT_BAL_HELPER_NAME,
+        listOf("Landroid/os/Bundle;"),
+        "Landroid/os/Bundle;",
+    )
+
+    for (callIndex in matchIndices.asReversed()) {
+        val rangeInsn = insns[callIndex] as RegisterRangeInstruction
+        val optionsReg = rangeInsn.startRegister + 7
+        if (optionsReg !in 0..255) {
+            throw PatchException(
+                "Unsupported options register v$optionsReg in $definingClass->${method.name}",
+            )
+        }
+
+        if (shouldRestoreZeroAfterCall(insns, callIndex, optionsReg)) {
+            val restoreInsn = if (optionsReg < 16) {
+                BuilderInstruction11n(Opcode.CONST_4, optionsReg, 0)
+            } else {
+                BuilderInstruction21s(Opcode.CONST_16, optionsReg, 0)
+            }
+            impl.addInstruction(callIndex + 1, restoreInsn)
+        }
+
+        impl.addInstruction(
+            callIndex,
+            BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, optionsReg, 1, helperRef),
+        )
+        impl.addInstruction(
+            callIndex + 1,
+            BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, optionsReg),
+        )
+    }
+
+    return matchIndices.size
+}
+
+private fun isStartIntentSender7ArgCall(insn: Instruction): Boolean {
+    if (insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE && insn.opcode != Opcode.INVOKE_SUPER_RANGE) {
+        return false
+    }
+    val rangeInsn = insn as? RegisterRangeInstruction ?: return false
+    if (rangeInsn.registerCount != 8) return false
+    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return ref.name == "startIntentSenderForResult" &&
+        ref.returnType == "V" &&
+        ref.parameterTypes.map { it.toString() } == START_INTENT_SENDER_7ARG_PARAMS
+}
+
+private fun isBasicBlockTerminator(opcode: Opcode): Boolean = when (opcode) {
+    Opcode.GOTO,
+    Opcode.GOTO_16,
+    Opcode.GOTO_32,
+    Opcode.PACKED_SWITCH,
+    Opcode.SPARSE_SWITCH,
+    Opcode.RETURN_VOID,
+    Opcode.RETURN,
+    Opcode.RETURN_WIDE,
+    Opcode.RETURN_OBJECT,
+    Opcode.THROW,
+    Opcode.IF_EQ,
+    Opcode.IF_NE,
+    Opcode.IF_LT,
+    Opcode.IF_GE,
+    Opcode.IF_GT,
+    Opcode.IF_LE,
+    Opcode.IF_EQZ,
+    Opcode.IF_NEZ,
+    Opcode.IF_LTZ,
+    Opcode.IF_GEZ,
+    Opcode.IF_GTZ,
+    Opcode.IF_LEZ,
+    -> true
+    else -> false
+}
+
+internal fun shouldRestoreZeroAfterCall(
+    insns: List<Instruction>,
+    callIndex: Int,
+    optionsReg: Int,
+): Boolean {
+    val nextOpcode = insns.getOrNull(callIndex + 1)?.opcode ?: return false
+    if (nextOpcode == Opcode.RETURN_VOID ||
+        nextOpcode == Opcode.RETURN ||
+        nextOpcode == Opcode.RETURN_OBJECT ||
+        nextOpcode == Opcode.RETURN_WIDE ||
+        nextOpcode == Opcode.THROW
+    ) {
+        return false
+    }
+    if ((insns[callIndex] as? BuilderInstruction)?.location?.labels?.isNotEmpty() == true) {
+        return false
+    }
+    for (i in (callIndex - 1) downTo 0) {
+        val prev = insns[i]
+        if (isBasicBlockTerminator(prev.opcode)) {
+            return false
+        }
+        if ((prev.opcode == Opcode.CONST_4 || prev.opcode == Opcode.CONST_16 || prev.opcode == Opcode.CONST) &&
+            (prev as? OneRegisterInstruction)?.registerA == optionsReg
+        ) {
+            return (prev as? NarrowLiteralInstruction)?.narrowLiteral == 0
+        }
+        if (prev.opcode.setsRegister() && (prev as? OneRegisterInstruction)?.registerA == optionsReg) {
+            return false
+        }
+        if (prev.opcode.setsWideRegister() && (prev as? OneRegisterInstruction)?.registerA == optionsReg - 1) {
+            return false
+        }
+        if ((prev as? BuilderInstruction)?.location?.labels?.isNotEmpty() == true) {
+            return false
+        }
+    }
+    return false
 }
 
 /**

@@ -528,12 +528,15 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     /** Keeps what Instagram pins to a page's bottom corner clear of the pill bar. */
     private void enforceFloating() {
         if (instants == null) return;
+        ViewGroup parent = (ViewGroup) bar.getParent();
+        if (relaidOut || bar.isLayoutRequested() || (parent != null && parent.isLayoutRequested())) {
+            return;
+        }
         int limit = FloatingAboveBar.NO_LIMIT;
-        if (isBarShown()) {
-            ViewGroup parent = (ViewGroup) bar.getParent();
+        if (isBarShown() && parent != null) {
             parent.getLocationInWindow(location);
-            float pillTop = glass != null ? glass.getPill().top : 0f;
-            // Clamp flush to the pill's top edge without adding extra upward padding;
+            float pillTop = glass != null ? glass.getFullPill().top : 0f;
+            // Clamp flush to the resting pill's top edge without adding extra upward padding;
             // Instants already carries its own bottom inset inside its wrapper.
             limit = location[1] + bar.getTop() + Math.round(pillTop);
         }

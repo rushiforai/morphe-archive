@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -37,6 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.camera.LocketAutoSave;
 import me.toidicakhia.extension.locket.camera.LocketFilmStyle;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.FeatureChoiceSetting;
 import me.toidicakhia.extension.locket.settings.FeatureHandle;
@@ -54,6 +56,20 @@ import me.toidicakhia.extension.shared.settings.StringSetting;
  * Handles settings for Locket.
  */
 public final class LocketSettings {
+
+    public static final String KEY_EXIF_SCRUBBER = "locket_extra_exif_scrubber";
+    private static final String LEGACY_KEY_EXIF_SCRUBBER = "exif_scrubber";
+
+    public static final String KEY_LOG_LEVEL = "locket_extra_log_level";
+    public static final String KEY_LOG_AUTO_DELETE_HOURS = "locket_extra_log_auto_delete_hours";
+    public static final String KEY_CACHE_AUTO_DELETE_HOURS = "locket_extra_cache_auto_delete_hours";
+    public static final String KEY_DRAFT_AUTO_DELETE_HOURS = "locket_extra_draft_auto_delete_hours";
+    public static final String KEY_AUTO_CLEAN_APP_CACHE = "locket_extra_auto_clean_app_cache";
+    public static final String KEY_LAST_AUTO_CLEANUP_MS = "locket_extra_last_auto_cleanup_ms";
+
+    public static final int DEFAULT_LOG_AUTO_DELETE_HOURS = 168;
+    public static final int DEFAULT_CACHE_AUTO_DELETE_HOURS = 168;
+    public static final int DEFAULT_DRAFT_AUTO_DELETE_HOURS = 0;
 
     public static final int VIDEO_BITRATE_STEP_KBPS = 50;
 
@@ -76,8 +92,27 @@ public final class LocketSettings {
     // Settings registry: key + default (+ range/choices) defined once per value.
     // ------------------------------------------------------------------
 
-    public static final FeatureBoolSetting EXIF_SCRUBBER = new FeatureBoolSetting("exif_scrubber", false, LocketPreferences.PROVIDER, "exifScrubber")
-            .desc("Removes JPEG metadata and MP4/MOV GPS tags from local upload files. Preserves photo orientation. Applies to subsequent uploads.");
+    public static final FeatureBoolSetting EXIF_SCRUBBER = new FeatureBoolSetting(
+            KEY_EXIF_SCRUBBER, false, LocketPreferences.PROVIDER, "exifScrubber") {
+        @Override
+        protected Boolean read(SharedPreferences preferences) {
+            if (!preferences.contains(key()) && preferences.contains(LEGACY_KEY_EXIF_SCRUBBER)) {
+                return preferences.getBoolean(LEGACY_KEY_EXIF_SCRUBBER, defaultValue());
+            }
+            return super.read(preferences);
+        }
+
+        @Override
+        protected void write(SharedPreferences preferences, Boolean value) {
+            SharedPreferences.Editor editor = preferences.edit();
+            if (value == null) {
+                editor.remove(key());
+            } else {
+                editor.putBoolean(key(), value);
+            }
+            editor.remove(LEGACY_KEY_EXIF_SCRUBBER).apply();
+        }
+    }.desc("Removes JPEG metadata and MP4/MOV GPS tags from local upload files. Preserves photo orientation. Applies to subsequent uploads.");
     public static final FeatureBoolSetting ACCOUNT_DATA_EXPORT = new FeatureBoolSetting("locket_extra_account_data_export", true, LocketPreferences.PROVIDER, "accountDataExport")
             .desc("Shows Account Data Export in Privacy & Data. Applies after restart; server approval may still be required.");
     public static final FeatureBoolSetting ALL_SHARE_DESTINATIONS = new FeatureBoolSetting("locket_extra_all_share_destinations", true, LocketPreferences.PROVIDER, "allShareDestinations")
@@ -95,7 +130,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting CAMERA_GRID_OVERLAY = new FeatureBoolSetting("locket_extra_camera_grid_overlay", false, LocketPreferences.PROVIDER, "cameraGridOverlay")
             .desc("Draws a rule-of-thirds grid over the viewfinder. Takes effect immediately.");
     public static final FeatureBoolSetting CAMERA_ROTATION = new FeatureBoolSetting("locket_extra_camera_rotation", true, LocketPreferences.PROVIDER, "cameraRotation")
-            .desc("Lets the camera viewfinder rotate with the device. Applies after restart.");
+            .desc("Rotates camera controls and captured photo orientation when holding the phone sideways while keeping the screen in portrait. Applies after restart.");
     public static final FeatureBoolSetting CAMERA_TIMER_ENABLED = new FeatureBoolSetting("locket_extra_camera_timer_enabled", false, LocketPreferences.PROVIDER, "cameraTimer")
             .desc("Shows a timer button in the preview's bottom-right corner. Tap to count down (3s, long-press cycles 3/5/10s), then it taps the shutter for you. Takes effect immediately.");
     public static final FeatureBoolSetting CATCH_UP_DECK = new FeatureBoolSetting("locket_extra_catch_up_deck", true, LocketPreferences.PROVIDER, "catchUpDeck")
@@ -130,13 +165,17 @@ public final class LocketSettings {
     public static final FeatureBoolSetting FULL_RES_AVATAR = new FeatureBoolSetting("locket_extra_full_res_avatar", true, LocketPreferences.PROVIDER, "fullResAvatar")
             .desc("Long-press profile avatars to preview full resolution and save");
     public static final FeatureBoolSetting GHOST_CHAT = new FeatureBoolSetting("locket_extra_ghost_chat", false, LocketPreferences.PROVIDER, "ghostChat")
-            .desc("Stops the other person from seeing when you read their messages. Applies after restart.");
+            .desc("Stops the other person from seeing when you read their messages. Takes effect immediately.");
     public static final FeatureBoolSetting GHOST_LOCKETS = new FeatureBoolSetting("locket_extra_ghost_lockets", false, LocketPreferences.PROVIDER, "ghostLockets")
-            .desc("Stops the sender from seeing that you viewed their Locket. Applies after restart.");
+            .desc("Stops the sender from seeing that you viewed their Locket. Takes effect immediately.");
+    public static final BoolSetting GHOST_SHOW_MARK_ICON = new BoolSetting("locket_extra_ghost_show_mark_icon", true, LocketPreferences.PROVIDER)
+            .desc("Shows manual Mark-as-Viewed and Mark-as-Read eye icons while Ghost Mode is active. Takes effect immediately.");
     public static final FeatureBoolSetting GROUPS_HEARTBEAT = new FeatureBoolSetting("locket_extra_groups_heartbeat", true, LocketPreferences.PROVIDER, "groupsHeartbeat")
             .desc("Sets the Groups websocket heartbeat to 5 minutes instead of 30 seconds. Applies after restart.");
     public static final FeatureBoolSetting HIDE_ACCOUNT_DETAILS = new FeatureBoolSetting("locket_extra_hide_account_details", false, LocketPreferences.PROVIDER, "hideAccountDetails")
             .desc("Covers your email address and phone number on the settings screen. Best effort; may not apply everywhere. Applies immediately.");
+    public static final FeatureBoolSetting HIDE_BIRTHDAY_PROMPT = new FeatureBoolSetting("locket_extra_hide_birthday_prompt", true, LocketPreferences.PROVIDER, "hideBirthdayPrompt")
+            .desc("Stops the automatic \"When is your birthday?\" bottom sheet on app launch while keeping Profile birthday editing. Takes effect immediately.");
     public static final FeatureBoolSetting HIDE_FROM_RECENTS = new FeatureBoolSetting("locket_extra_hide_from_recents", false, LocketPreferences.PROVIDER, "hideFromRecents")
             .desc("Blanks Locket's card in the recents/overview screen. Applies immediately on Android 14+.");
     public static final FeatureBoolSetting HIDE_GOLD_BUTTON = new FeatureBoolSetting("locket_extra_hide_gold_button", true, LocketPreferences.PROVIDER, "hideGoldButton")
@@ -267,25 +306,21 @@ public final class LocketSettings {
     public static final FeatureStringSetting CUSTOM_FONT = new FeatureStringSetting("locket_extra_custom_font", "", LocketPreferences.PROVIDER, "customFont")
             .describe(family -> family == null || family.isEmpty() ? "System" : family);
     public static final FeatureStringSetting CUSTOM_QUICK_REACTIONS = new FeatureStringSetting("locket_extra_custom_quick_reactions", "", LocketPreferences.PROVIDER, "customQuickReactions");
-    public static final FeatureStringSetting ZOOM_TAP_STOPS = new FeatureStringSetting("locket_extra_zoom_tap_stops", "", LocketPreferences.PROVIDER, "zoomTapStops");
+    public static final FeatureStringSetting ZOOM_TAP_STOPS = new FeatureStringSetting("locket_extra_zoom_tap_stops", "0.5,1,2,3", LocketPreferences.PROVIDER, "zoomTapStops");
     public static final FeatureStringSetting CONFIG_OVERRIDES = new FeatureStringSetting("locket_extra_config_overrides", null, LocketPreferences.PROVIDER, "configEditor");
     public static final FeatureStringSetting SPOOF_LATITUDE = new FeatureStringSetting("locket_extra_spoof_latitude", "", LocketPreferences.PROVIDER, "locationSpoof");
     public static final FeatureStringSetting SPOOF_LONGITUDE = new FeatureStringSetting("locket_extra_spoof_longitude", "", LocketPreferences.PROVIDER, "locationSpoof");
 
     public static final FeatureBoolSetting OLED_BLACK = new FeatureBoolSetting("locket_extra_oled_black", false, LocketPreferences.PROVIDER, "oledBlack")
-            .desc("Uses pure #000000 black backgrounds on dark surfaces and system bars for OLED displays. Takes effect immediately.");
+            .desc("Uses pure #000000 black backgrounds on dark surfaces and system bars for OLED displays. Applies after restart.");
     public static final FeatureBoolSetting QUICK_SNAP = new FeatureBoolSetting("locket_extra_quick_snap", false, LocketPreferences.PROVIDER, "quickSnap")
             .desc("Pressing the shutter button immediately sends the Locket without stopping on the review screen. Takes effect immediately.");
     public static final FeatureBoolSetting FRIEND_NICKNAMES_ENABLED = new FeatureBoolSetting("locket_extra_friend_nicknames_enabled", true, LocketPreferences.PROVIDER, "friendNickname")
             .desc("Replaces friend display names with custom nicknames you set. Takes effect immediately.");
     public static final FeatureBoolSetting FRIEND_LAST_SEND_ENABLED = new FeatureBoolSetting("locket_extra_friend_last_send_enabled", true, LocketPreferences.PROVIDER, "friendLastSend")
             .desc("Tracks and displays the date and relative time ago of each friend's latest Locket. Takes effect immediately.");
-    public static final FeatureBoolSetting PRO_MODE = new FeatureBoolSetting("locket_extra_pro_mode", true, LocketPreferences.PROVIDER, "proMode")
-            .desc("Shows a PRO button on the preview to adjust exposure, focus, ISO, shutter & WB. Takes effect immediately.");
     public static final FeatureBoolSetting DATA_SAVER = new FeatureBoolSetting("locket_extra_data_saver", false, LocketPreferences.PROVIDER, "dataSaver")
             .desc("Lowers outgoing upload thumbnail size and quality to save mobile data. Overrides HQ Thumbnails while on. Applies after restart.");
-    public static final FeatureBoolSetting WATERMARK_FREE_DOWNLOAD = new FeatureBoolSetting("locket_extra_watermark_free_download", true, LocketPreferences.PROVIDER, "watermarkFreeDownload")
-            .desc("Saves full-quality photos and videos without Locket watermarks directly to DCIM/Locket and Movies/Locket. Takes effect immediately.");
     public static final FeatureBoolSetting WIDGET_PAUSE_NIGHT = new FeatureBoolSetting("locket_extra_widget_pause_night", false, LocketPreferences.PROVIDER, "widgetRefresh")
             .desc("Pauses widget refreshes during your sleep hours window. Takes effect immediately.");
     public static final FeatureBoolSetting WIDGET_PAUSE_LOW_BATTERY = new FeatureBoolSetting("locket_extra_widget_pause_low_battery", false, LocketPreferences.PROVIDER, "widgetRefresh")
@@ -298,7 +333,53 @@ public final class LocketSettings {
             .describe(percent -> percent + "%. Pause widget refreshes at or below this battery level.");
     public static final FeatureStringSetting FRIEND_NICKNAMES = new FeatureStringSetting("locket_extra_friend_nicknames", "{}", LocketPreferences.PROVIDER, "friendNickname");
     public static final FeatureStringSetting FRIEND_LAST_SEND = new FeatureStringSetting("locket_extra_friend_last_send", "{}", LocketPreferences.PROVIDER, "friendLastSend");
-    public static final FeatureStringSetting WIDGET_FRIEND_FILTER = new FeatureStringSetting("locket_extra_widget_friend_filter", "", LocketPreferences.PROVIDER, "customFriendWidget");
+    public static final FeatureBoolSetting VIP_AUTO_SAVE = new FeatureBoolSetting("locket_extra_vip_auto_save", false, LocketPreferences.PROVIDER, "vipAutoSave")
+            .desc("Automatically saves incoming photos and videos from starred VIP friends to your chosen folder. Takes effect immediately.");
+    public static final FeatureStringSetting VIP_SAVE_BASE_DIR = new FeatureStringSetting("locket_extra_vip_save_base_dir", "Pictures/Locket", LocketPreferences.PROVIDER, "vipAutoSave")
+            .describe(dir -> dir == null || dir.trim().isEmpty() ? "Pictures/Locket" : dir.trim());
+    public static final FeatureBoolSetting VIP_PER_PERSON_SUBFOLDER = new FeatureBoolSetting("locket_extra_vip_per_person_subfolder", true, LocketPreferences.PROVIDER, "vipAutoSave")
+            .desc("Saves each VIP friend's moments into their own subfolder (e.g., Pictures/image/Lmao). Takes effect immediately.");
+    public static final FeatureBoolSetting HISTORY_SEARCH_BOOKMARKS = new FeatureBoolSetting("locket_extra_history_search_bookmarks", true, LocketPreferences.PROVIDER, "historySearchBookmarks")
+            .desc("Enables live History Search & Filters and the offline Bookmarks Vault. Takes effect immediately.");
+    public static final FeatureBoolSetting QUICK_ACTION_PILL = new FeatureBoolSetting("locket_extra_quick_action_pill", true, LocketPreferences.PROVIDER, "historyBridge")
+            .desc("Shows the floating quick-action pill on Viewfinder (Bookmark, Search) and History (Bookmark, Search, Add to VIP). Takes effect immediately.");
+    public static final FeatureBoolSetting PILL_SHOW_BOOKMARK = new FeatureBoolSetting("locket_extra_pill_show_bookmark", true, LocketPreferences.PROVIDER, "historySearchBookmarks")
+            .desc("Shows the Bookmark icon in the floating quick-action pill. Takes effect immediately.");
+    public static final FeatureBoolSetting PILL_SHOW_SEARCH = new FeatureBoolSetting("locket_extra_pill_show_search", true, LocketPreferences.PROVIDER, "historySearchBookmarks")
+            .desc("Shows the Search icon in the floating quick-action pill. Takes effect immediately.");
+    public static final FeatureBoolSetting PILL_SHOW_VIP = new FeatureBoolSetting("locket_extra_pill_show_vip", true, LocketPreferences.PROVIDER, "vipAutoSave")
+            .desc("Shows the Add to VIP icon in the History floating quick-action pill. Takes effect immediately.");
+    public static final FeatureBoolSetting VIEWFINDER_ICONS_VISIBLE = new FeatureBoolSetting("locket_extra_viewfinder_icons_visible", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the collapsible viewfinder tools drawer on the camera screen. Takes effect immediately.");
+    public static final FeatureBoolSetting DRAWER_SHOW_GRID = new FeatureBoolSetting("locket_extra_drawer_show_grid", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the composition grid toggle inside the viewfinder drawer. Takes effect immediately.");
+    public static final FeatureBoolSetting DRAWER_SHOW_TIMER = new FeatureBoolSetting("locket_extra_drawer_show_timer", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the countdown timer tool inside the viewfinder drawer. Takes effect immediately.");
+    public static final FeatureBoolSetting DRAWER_SHOW_MIC = new FeatureBoolSetting("locket_extra_drawer_show_mic", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the microphone mute toggle inside the viewfinder drawer. Takes effect immediately.");
+    public static final FeatureBoolSetting DRAWER_SHOW_DRAFTS = new FeatureBoolSetting("locket_extra_drawer_show_drafts", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
+            .desc("Shows the drafts shortcut inside the viewfinder drawer. Takes effect immediately.");
+    public static final FeatureBoolSetting ALWAYS_ON_FLASH = new FeatureBoolSetting("locket_extra_always_on_flash", true, LocketPreferences.PROVIDER, "alwaysOnFlash")
+            .desc("Hold the viewfinder flash icon to latch continuous LED torch (rear) or screen brightness boost (front). Takes effect immediately.");
+    public static final FeatureIntSetting TORCH_HOLD_DELAY_MS = new FeatureIntSetting("locket_extra_torch_hold_delay_ms", 350, 200, 1000, LocketPreferences.PROVIDER, "alwaysOnFlash")
+            .describe(ms -> ms + " ms. Hold duration on the flash icon to toggle always-on torch.");
+    public static final FeatureBoolSetting TORCH_AUTO_OFF_AFTER_CAPTURE = new FeatureBoolSetting("locket_extra_torch_auto_off_after_capture", false, LocketPreferences.PROVIDER, "alwaysOnFlash")
+            .desc("Turns off always-on torch automatically after taking a photo. Takes effect immediately.");
+    public static final FeatureBoolSetting TORCH_FRONT_BRIGHTNESS_BOOST = new FeatureBoolSetting("locket_extra_torch_front_brightness_boost", true, LocketPreferences.PROVIDER, "alwaysOnFlash")
+            .desc("Raises screen brightness to 100% when holding flash on the front camera. Takes effect immediately.");
+
+    public static final StringSetting LOG_LEVEL = new StringSetting(
+            KEY_LOG_LEVEL, LocketLogger.LEVEL_NORMAL, LocketPreferences.PROVIDER);
+    public static final IntSetting LOG_AUTO_DELETE_HOURS = new IntSetting(
+            KEY_LOG_AUTO_DELETE_HOURS, DEFAULT_LOG_AUTO_DELETE_HOURS, LocketPreferences.PROVIDER);
+    public static final IntSetting CACHE_AUTO_DELETE_HOURS = new IntSetting(
+            KEY_CACHE_AUTO_DELETE_HOURS, DEFAULT_CACHE_AUTO_DELETE_HOURS, LocketPreferences.PROVIDER);
+    public static final IntSetting DRAFT_AUTO_DELETE_HOURS = new IntSetting(
+            KEY_DRAFT_AUTO_DELETE_HOURS, DEFAULT_DRAFT_AUTO_DELETE_HOURS, LocketPreferences.PROVIDER);
+    public static final BoolSetting AUTO_CLEAN_APP_CACHE = new BoolSetting(
+            KEY_AUTO_CLEAN_APP_CACHE, false, LocketPreferences.PROVIDER);
+    public static final LongSetting LAST_AUTO_CLEANUP_MS = new LongSetting(
+            KEY_LAST_AUTO_CLEANUP_MS, 0L, LocketPreferences.PROVIDER);
 
     private static volatile Map<String, String> lastSnapshot;
     static volatile Boolean pausedOverrideForTest;
@@ -359,6 +440,7 @@ public final class LocketSettings {
      */
     public static void init(Context context) {
         LocketPreferences.init(context);
+        LocketLogger.setLevel(getLogLevel());
     }
 
     // ------------------------------------------------------------------
@@ -459,6 +541,10 @@ public final class LocketSettings {
 
     public static void markHideReferralPopupsPatchApplied() {
         markApplied("hideReferralPopups");
+    }
+
+    public static void markHideBirthdayPromptPatchApplied() {
+        markApplied("hideBirthdayPrompt");
     }
 
     public static void markHideGoldButtonPatchApplied() {
@@ -705,24 +791,12 @@ public final class LocketSettings {
         markApplied("friendLastSend");
     }
 
-    public static void markProModePatchApplied() {
-        markApplied("proMode");
-    }
-
     public static void markDataSaverPatchApplied() {
         markApplied("dataSaver");
     }
 
     public static void markCacheCleanerPatchApplied() {
         CACHE_CLEANER.markApplied();
-    }
-
-    public static void markWatermarkFreeDownloadPatchApplied() {
-        markApplied("watermarkFreeDownload");
-    }
-
-    public static void markCustomFriendWidgetPatchApplied() {
-        markApplied("customFriendWidget");
     }
 
     // ------------------------------------------------------------------
@@ -823,6 +897,34 @@ public final class LocketSettings {
 
     public static void markCustomCaptionsStudioPatchApplied() {
         markApplied("customCaptionsStudio");
+    }
+
+    public static void markHistoryBridgePatchApplied() {
+        markApplied("historyBridge");
+    }
+
+    public static void markVipAutoSavePatchApplied() {
+        markApplied("vipAutoSave");
+    }
+
+    public static void markHistorySearchBookmarksPatchApplied() {
+        markApplied("historySearchBookmarks");
+    }
+
+    public static void markViewfinderDrawerPatchApplied() {
+        markApplied("viewfinderDrawer");
+    }
+
+    public static boolean isViewfinderDrawerPatchApplied() {
+        return VIEWFINDER_ICONS_VISIBLE.isApplied();
+    }
+
+    public static void markAlwaysOnFlashPatchApplied() {
+        markApplied("alwaysOnFlash");
+    }
+
+    public static boolean isAlwaysOnFlashPatchApplied() {
+        return ALWAYS_ON_FLASH.isApplied();
     }
 
     // ------------------------------------------------------------------
@@ -1025,12 +1127,16 @@ public final class LocketSettings {
         if (preferences == null || key == null) {
             return;
         }
+        String trimmedKey = key.trim();
+        if (!trimmedKey.matches("[A-Za-z0-9_.\\-]{1,128}")) {
+            return;
+        }
         Map<String, String> overrides = getConfigOverrides();
         if (value == null) {
-            overrides.remove(key);
+            overrides.remove(trimmedKey);
         } else {
             String trimmed = value.length() > 8192 ? value.substring(0, 8192) : value;
-            overrides.put(key, trimmed.replace("\n", " "));
+            overrides.put(trimmedKey, trimmed.replace("\r", " ").replace("\n", " "));
         }
         preferences.edit().putString(CONFIG_OVERRIDES.key(),
                 serializeConfigOverrides(overrides)).apply();
@@ -1081,7 +1187,7 @@ public final class LocketSettings {
         }
     }
 
-    private static List<Float> parseZoomTapStops(String text) {
+    public static List<Float> parseZoomTapStops(String text) {
         List<Float> stops = new ArrayList<>();
         if (text == null) {
             return stops;
@@ -1091,7 +1197,7 @@ public final class LocketSettings {
                 continue;
             }
             try {
-                float value = Float.parseFloat(token.replace("x", ""));
+                float value = Float.parseFloat(token.replace("x", "").replace("X", ""));
                 if (value >= 0.1f && value <= 20f && !stops.contains(value) && stops.size() < 8) {
                     stops.add(value);
                 }
@@ -1149,48 +1255,12 @@ public final class LocketSettings {
     // Added-patch compatibility accessors
     // ------------------------------------------------------------------
 
-    public static boolean isOledBlackPatchApplied() {
-        return OLED_BLACK.isApplied();
-    }
-
-    public static boolean isOledBlackEnabled() {
-        return OLED_BLACK.get();
-    }
-
-    public static void setOledBlackEnabled(Context context, boolean enabled) {
-        OLED_BLACK.set(context, enabled);
-    }
-
     public static boolean isOledBlackActive() {
         return OLED_BLACK.isActive();
     }
 
-    public static boolean isQuickSnapPatchApplied() {
-        return QUICK_SNAP.isApplied();
-    }
-
-    public static boolean isQuickSnapEnabled() {
-        return QUICK_SNAP.get();
-    }
-
-    public static void setQuickSnapEnabled(Context context, boolean enabled) {
-        QUICK_SNAP.set(context, enabled);
-    }
-
     public static boolean isQuickSnapActive() {
         return QUICK_SNAP.isActive();
-    }
-
-    public static boolean isFriendNicknamePatchApplied() {
-        return FRIEND_NICKNAMES_ENABLED.isApplied();
-    }
-
-    public static boolean isFriendNicknameEnabled() {
-        return FRIEND_NICKNAMES_ENABLED.get();
-    }
-
-    public static void setFriendNicknameEnabled(Context context, boolean enabled) {
-        FRIEND_NICKNAMES_ENABLED.set(context, enabled);
     }
 
     public static boolean isFriendNicknameActive() {
@@ -1205,18 +1275,6 @@ public final class LocketSettings {
         FRIEND_NICKNAMES.set(context, json == null ? "{}" : json);
     }
 
-    public static boolean isFriendLastSendPatchApplied() {
-        return FRIEND_LAST_SEND_ENABLED.isApplied();
-    }
-
-    public static boolean isFriendLastSendEnabled() {
-        return FRIEND_LAST_SEND_ENABLED.get();
-    }
-
-    public static void setFriendLastSendEnabled(Context context, boolean enabled) {
-        FRIEND_LAST_SEND_ENABLED.set(context, enabled);
-    }
-
     public static boolean isFriendLastSendActive() {
         return FRIEND_LAST_SEND_ENABLED.isActive();
     }
@@ -1229,34 +1287,6 @@ public final class LocketSettings {
         FRIEND_LAST_SEND.set(context, json == null ? "{}" : json);
     }
 
-    public static boolean isProModePatchApplied() {
-        return PRO_MODE.isApplied();
-    }
-
-    public static boolean isProModeEnabled() {
-        return PRO_MODE.get();
-    }
-
-    public static void setProModeEnabled(Context context, boolean enabled) {
-        PRO_MODE.set(context, enabled);
-    }
-
-    public static boolean isProModeActive() {
-        return PRO_MODE.isActive();
-    }
-
-    public static boolean isDataSaverPatchApplied() {
-        return DATA_SAVER.isApplied();
-    }
-
-    public static boolean isDataSaverEnabled() {
-        return DATA_SAVER.get();
-    }
-
-    public static void setDataSaverEnabled(Context context, boolean enabled) {
-        DATA_SAVER.set(context, enabled);
-    }
-
     public static boolean isDataSaverActive() {
         return DATA_SAVER.isActive();
     }
@@ -1265,46 +1295,8 @@ public final class LocketSettings {
         return CACHE_CLEANER.isApplied();
     }
 
-    public static boolean isWatermarkFreeDownloadPatchApplied() {
-        return WATERMARK_FREE_DOWNLOAD.isApplied();
-    }
-
-    public static boolean isWatermarkFreeDownloadEnabled() {
-        return WATERMARK_FREE_DOWNLOAD.get();
-    }
-
-    public static void setWatermarkFreeDownloadEnabled(Context context, boolean enabled) {
-        WATERMARK_FREE_DOWNLOAD.set(context, enabled);
-    }
-
-    public static boolean isWatermarkFreeDownloadActive() {
-        return WATERMARK_FREE_DOWNLOAD.isActive();
-    }
-
-    public static boolean isCustomFriendWidgetPatchApplied() {
-        return WIDGET_FRIEND_FILTER.isApplied();
-    }
-
-    public static String getWidgetFriendFilter() {
-        return WIDGET_FRIEND_FILTER.get();
-    }
-
-    public static void setWidgetFriendFilter(Context context, String filter) {
-        WIDGET_FRIEND_FILTER.set(context, filter == null ? "" : filter.trim());
-    }
-
-    public static boolean isCustomFriendWidgetActive() {
-        String filter = getWidgetFriendFilter();
-        return WIDGET_FRIEND_FILTER.isApplied() && !isPaused()
-                && filter != null && !filter.isEmpty();
-    }
-
     public static boolean isWidgetPauseNightEnabled() {
         return WIDGET_PAUSE_NIGHT.isActive();
-    }
-
-    public static void setWidgetPauseNightEnabled(Context context, boolean enabled) {
-        WIDGET_PAUSE_NIGHT.set(context, enabled);
     }
 
     public static int getWidgetNightStartHour() {
@@ -1337,7 +1329,100 @@ public final class LocketSettings {
     }
 
     // ------------------------------------------------------------------
-    // Preference helpers
+    // Logging & auto-delete storage settings
     // ------------------------------------------------------------------
+
+    public static String getLogLevel() {
+        return LocketLogger.normalizeLevel(LOG_LEVEL.get());
+    }
+
+    public static void setLogLevel(Context context, String level) {
+        String normalized = LocketLogger.normalizeLevel(level);
+        LOG_LEVEL.set(context, normalized);
+        LocketLogger.setLevel(normalized);
+    }
+
+    public static int getLogAutoDeleteHours() {
+        int value = LOG_AUTO_DELETE_HOURS.get();
+        return isAllowedLogOrCacheAutoDeleteHours(value) ? value : DEFAULT_LOG_AUTO_DELETE_HOURS;
+    }
+
+    public static void setLogAutoDeleteHours(Context context, int hours) {
+        int valid = isAllowedLogOrCacheAutoDeleteHours(hours)
+                ? hours
+                : DEFAULT_LOG_AUTO_DELETE_HOURS;
+        LOG_AUTO_DELETE_HOURS.set(context, valid);
+    }
+
+    public static int getCacheAutoDeleteHours() {
+        int value = CACHE_AUTO_DELETE_HOURS.get();
+        return isAllowedLogOrCacheAutoDeleteHours(value) ? value : DEFAULT_CACHE_AUTO_DELETE_HOURS;
+    }
+
+    public static void setCacheAutoDeleteHours(Context context, int hours) {
+        int valid = isAllowedLogOrCacheAutoDeleteHours(hours)
+                ? hours
+                : DEFAULT_CACHE_AUTO_DELETE_HOURS;
+        CACHE_AUTO_DELETE_HOURS.set(context, valid);
+    }
+
+    public static int getDraftAutoDeleteHours() {
+        int value = DRAFT_AUTO_DELETE_HOURS.get();
+        return isAllowedDraftAutoDeleteHours(value) ? value : DEFAULT_DRAFT_AUTO_DELETE_HOURS;
+    }
+
+    public static void setDraftAutoDeleteHours(Context context, int hours) {
+        int valid = isAllowedDraftAutoDeleteHours(hours)
+                ? hours
+                : DEFAULT_DRAFT_AUTO_DELETE_HOURS;
+        DRAFT_AUTO_DELETE_HOURS.set(context, valid);
+    }
+
+    public static boolean isAutoCleanAppCacheEnabled() {
+        return AUTO_CLEAN_APP_CACHE.get();
+    }
+
+    public static void setAutoCleanAppCacheEnabled(Context context, boolean enabled) {
+        AUTO_CLEAN_APP_CACHE.set(context, enabled);
+    }
+
+    public static long getLastAutoCleanupMs() {
+        long value = LAST_AUTO_CLEANUP_MS.get();
+        return Math.max(0L, value);
+    }
+
+    public static void setLastAutoCleanupMs(Context context, long timestampMs) {
+        LAST_AUTO_CLEANUP_MS.set(context, Math.max(0L, timestampMs));
+    }
+
+    public static void resetToDefaults(Context context) {
+        LocketPreferences.resetToDefaults(context);
+        LocketLogger.setLevel(LocketLogger.LEVEL_NORMAL);
+    }
+
+    private static boolean isAllowedLogOrCacheAutoDeleteHours(int hours) {
+        switch (hours) {
+            case 0:
+            case 24:
+            case 72:
+            case 168:
+            case 720:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static boolean isAllowedDraftAutoDeleteHours(int hours) {
+        switch (hours) {
+            case 0:
+            case 168:
+            case 336:
+            case 720:
+                return true;
+            default:
+                return false;
+        }
+    }
 
 }

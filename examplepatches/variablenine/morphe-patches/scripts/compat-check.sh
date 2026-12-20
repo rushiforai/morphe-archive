@@ -13,12 +13,13 @@
 #   4. apply the official default patches and ours TOGETHER with the official
 #      command line patcher, and check that nothing failed and that our provider is in
 #      the resulting manifest under an authority that carries the app's package name.
-#      Profile archive and Thread archive are switched on for this: neither is selected
-#      by default, and both depend on the app's code.
+#      All of this bundle's patches are switched on for this: none is selected by
+#      default, and all depend on the app's code.
 #      With ANDROID_HOME set, it also reports which of our classes other patches
-#      rewrote, and checks the two places where the patches change Reddit's own code:
-#      its network client still calls the extension, and the object that keeps the
-#      account's settings still reports to it.
+#      rewrote, and checks the places where the patches change Reddit's own code:
+#      its network client still calls the extension, the object that keeps the
+#      account's settings still reports to it, and the Markdown preview is handed
+#      the text that is laid out and told which text is being written.
 #
 # Exit code 0 means compatible. Anything else prints what was found.
 # Build the bundle first:  ./gradlew :patches:buildAndroid
@@ -91,7 +92,7 @@ check_app() { # label, input file, package before patching
   local out="$WORK/$label-patched.apk" result="$WORK/$label-result.json" log="$WORK/$label.log"
   rm -f "$out" "$result"
   # Options that follow a bundle apply to that bundle.
-  local ours=(-p "$OURS" -e "Profile archive" -e "Thread archive")
+  local ours=(-p "$OURS" -e "Profile archive" -e "Thread archive" -e "Subreddit archive" -e "Markdown preview")
   MORPHE_DATA_DIR="$WORK/morphe-data" java -Xmx6g -jar "$CLI" patch -p "$OFFICIAL" "${ours[@]}" \
     -o "$out" -r "$result" -t "$WORK/tmp-$label" "$input" > "$log" 2>&1 || true
   if [ ! -s "$result" ]; then
@@ -109,7 +110,7 @@ def problem(text):
 if not r.get("success"):
     problem(f"patching failed. Failed patches: {r.get('failedPatches')}. Steps: {r.get('stepResults')}")
 applied = r.get("appliedPatches") or []
-for name in ["Profile archive", "Thread archive"]:
+for name in ["Profile archive", "Thread archive", "Subreddit archive", "Markdown preview"]:
     if name not in applied:
         problem(f"the {name} patch was not applied")
 if r.get("failedPatches"):
@@ -146,6 +147,14 @@ PY
         'Lapp/variablenine/archive/net/ClientHook;.onClientBuild' "$label" || fail=1
       # And the other one: the keeper of the account's settings reports where it is made.
       python3 "$ROOT/scripts/dex-diff.py" --keeper "$dexdump" "$out" "$label" || fail=1
+      # And the one line added to the official patches' own code: their settings screen hands
+      # itself to the extension, which adds this bundle's switches to it.
+      python3 "$ROOT/scripts/dex-diff.py" --calls "$dexdump" "$out" \
+        'Lapp/morphe/extension/reddit/settings/preference/RedditPreferenceFragment;' \
+        'Lapp/variablenine/archive/core/SettingsScreen;.add' "$label" || fail=1
+      # And the places of the Markdown preview: where a text is made ready to be laid out,
+      # and where the editor for comments tells which text is its own.
+      python3 "$ROOT/scripts/dex-diff.py" --preview "$dexdump" "$out" "$label" || fail=1
     fi
   fi
 }

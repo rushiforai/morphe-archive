@@ -219,9 +219,10 @@ val pureBlackThemePatch = bytecodePatch(
         // before inflating views. It is the only ()V method that checks this switch.
         var overlays: Method? = null
         var overlayCount = 0
-        // Material's colour resources loader creator: static (Context, Map<resId, colour>) ->
-        // ResourcesLoader, called by the helper Brave uses for Material You.
-        val creators = mutableSetOf<String>()
+        // Material's colour resources loader creator: static (Context or ContextThemeWrapper,
+        // Map<resId, colour>) -> ResourcesLoader, called by the helper Brave uses for Material You.
+        // Chromium 160 takes the activity as a ContextThemeWrapper.
+        val creators = mutableMapOf<String, String>()
         classDefForEach { classDef ->
             classDef.methods.forEach { method ->
                 val instructions = method.implementation?.instructions ?: return@forEach
@@ -235,19 +236,21 @@ val pureBlackThemePatch = bytecodePatch(
                 }
                 instructions.forEach {
                     val reference = (it as? ReferenceInstruction)?.reference as? MethodReference ?: return@forEach
+                    val parameters = reference.parameterTypes.map(CharSequence::toString)
                     if (it.opcode == Opcode.INVOKE_STATIC &&
                         reference.returnType == "Landroid/content/res/loader/ResourcesLoader;" &&
-                        reference.parameterTypes.map(CharSequence::toString) ==
-                        listOf("Landroid/content/Context;", "Ljava/util/Map;")
+                        parameters.size == 2 && parameters[1] == "Ljava/util/Map;" &&
+                        parameters[0] in setOf("Landroid/content/Context;", "Landroid/view/ContextThemeWrapper;")
                     ) {
-                        creators += "${reference.definingClass}->${reference.name}"
+                        creators["${reference.definingClass}->${reference.name}"] = parameters[0]
                     }
                 }
             }
         }
         if (overlayCount != 1) throw PatchException("Expected one Brave theme overlay method: $overlayCount")
-        val creator = creators.singleOrNull()
-            ?: throw PatchException("Expected one colour resources loader creator: $creators")
+        if (creators.size != 1) throw PatchException("Expected one colour resources loader creator: ${creators.keys}")
+        val creator = creators.keys.single()
+        val creatorContext = creators.getValue(creator)
         val overlayMethod = overlays!!
 
         val target = mutableClassDefBy(overlayMethod.definingClass).methods.single {
@@ -288,7 +291,7 @@ val pureBlackThemePatch = bytecodePatch(
                 invoke-static {p0}, $RUNTIME->colors(Landroid/app/Activity;)Ljava/util/Map;
                 move-result-object v0
                 if-eqz v0, :pure_black_skip
-                invoke-static {p0, v0}, $creator(Landroid/content/Context;Ljava/util/Map;)Landroid/content/res/loader/ResourcesLoader;
+                invoke-static {p0, v0}, $creator(${creatorContext}Ljava/util/Map;)Landroid/content/res/loader/ResourcesLoader;
                 move-result-object v0
                 if-eqz v0, :pure_black_skip
                 invoke-static {v0}, $RUNTIME->remember(Ljava/lang/Object;)V

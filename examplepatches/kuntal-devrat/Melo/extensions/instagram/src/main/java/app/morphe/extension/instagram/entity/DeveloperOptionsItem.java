@@ -40,22 +40,50 @@ public class DeveloperOptionsItem {
         this.paramId = this.getParamId(mobileConfigSpecifier);
     }
 
+    // Patched at build time by developerOptionsEntity (changeFirstString replaces the first
+    // string literal in getUniversalIdHelperClass with the APK's actual helper class).
+    private static final String[] UNIVERSAL_ID_HELPER_FALLBACKS = {"X.07z5", "X.0B3D"};
+
     private Class<?> getUniversalIdHelperClass() throws Exception {
         Class<?> cached = universalIdHelperClassCache;
         if (cached != null) return cached;
 
-        Class<?> resolved = Class.forName("X.0B3D");
-        universalIdHelperClassCache = resolved;
-        return resolved;
+        String primary = "X.07z5";
+        try {
+            Class<?> resolved = Class.forName(primary);
+            universalIdHelperClassCache = resolved;
+            return resolved;
+        } catch (ClassNotFoundException ignored) {
+            // Fall through to known names.
+        }
+
+        for (String name : UNIVERSAL_ID_HELPER_FALLBACKS) {
+            if (name.equals(primary)) continue;
+            try {
+                Class<?> resolved = Class.forName(name);
+                universalIdHelperClassCache = resolved;
+                return resolved;
+            } catch (ClassNotFoundException ignored) {
+                // Try the next known name for this Instagram version.
+            }
+        }
+        throw new ClassNotFoundException(primary);
     }
 
     public String getUniversalId(long mobileConfigSpecifier) {
+        // Direct-id form (bit 62 set): the universe id sits at bits 28..47, no table lookup.
+        // This matches Instagram's own extractor (LX/02ih.A00 / LX/07z9.A00 on 458).
+        if (((mobileConfigSpecifier >>> 62) & 1L) == 1L) {
+            return String.valueOf((mobileConfigSpecifier >>> 28) & 0xFFFFFL);
+        }
         try {
             Class<?> universalIdHelperClass = this.getUniversalIdHelperClass();
             int universalId = (int) new Entity().getMethod(universalIdHelperClass, "A00", new Class[]{long.class}, mobileConfigSpecifier);
             return String.valueOf(universalId);
         } catch (Exception e){
-            PikoUtils.logger(e);
+            // Never let logging break flag decoding (e.g. off-device, where PikoUtils
+            // static init touches Android classes that may not exist).
+            try { PikoUtils.logger(e); } catch (Throwable ignored) {}
         }
         return "0";
     }
@@ -64,7 +92,9 @@ public class DeveloperOptionsItem {
         try{
             long shifted = mobileConfigSpecifier >>> 16;
             boolean flag = ((mobileConfigSpecifier >>> 62) & 1L) == 1L;
-            Object paramId = flag ? (shifted & 0xffff) : (shifted & 0xfff);
+            // Same field split as Instagram's LX/07z9.A00: 12-bit param in the direct-id form,
+            // 16-bit param in the table-indexed form.
+            Object paramId = flag ? (shifted & 0xfff) : (shifted & 0xffff);
             return String.valueOf(paramId);
         } catch (Exception e){
             PikoUtils.logger(e);

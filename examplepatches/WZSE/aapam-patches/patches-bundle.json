@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T05:17:42",
-  "description": "## [1.11.0](https://github.com/WZSE/aapam-patches/compare/v1.10.0...v1.11.0) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **zee5:** support 5.92.4 with R8-resilient fingerprints and merge analytics patches ([f5e50f3](https://github.com/WZSE/aapam-patches/commit/f5e50f3915333133fa33cfb6d38c6551c40f5ee9))\n\n### ✨ New Features\n\n* **zee5:** add Fix Next Episode timing patch for 5.9x ([47d7373](https://github.com/WZSE/aapam-patches/commit/47d73734ff71366ef48af64a6da39df304ee2d78))",
-  "download_url": "https://github.com/WZSE/aapam-patches/releases/download/v1.11.0/patches-1.11.0.mpp",
+  "created_at": "2026-12-19T06:35:33",
+  "description": "## [1.12.0](https://github.com/WZSE/aapam-patches/compare/v1.11.0...v1.12.0) (2026-12-19)\n\n### ✨ New Features\n\n* **airtelxtream:** add Airtel Xstream Play TV patches for ads and tracking ([d97fb4c](https://github.com/WZSE/aapam-patches/commit/d97fb4c093e08cce3abd32788b9c35c6711065dc))",
+  "download_url": "https://github.com/WZSE/aapam-patches/releases/download/v1.12.0/patches-1.12.0.mpp",
   "signature_download_url": "",
-  "version": "1.11.0"
+  "version": "1.12.0"
 }

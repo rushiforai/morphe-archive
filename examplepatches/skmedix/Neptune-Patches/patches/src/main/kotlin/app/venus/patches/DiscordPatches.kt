@@ -1583,18 +1583,13 @@ internal fun keepDesktopQuestAgent(method: app.morphe.patcher.util.proxy.mutable
 @Suppress("unused")
 val questCompleter = bytecodePatch(
     name = "Complete Quests automatically",
-    description = "Finishes video, Play and Activity Quests in the background. Risky: Discord can warn your account for this and limit your Quest access."
+    description = "Finishes video and Activity Quests in the background. Risky: Discord can warn your account for this and limit your Quest access."
 ) {
     compatibleWith(discord)
     section(PLUGINS)
     dependsOn(venusSettings)
     execute {
         additionalSelections += "quests"
-        // Play and Activity time only counts when it comes from the desktop app.
-        if (!questAgentGuarded) {
-            questAgentGuarded = true
-            keepDesktopQuestAgent(UserAgentInterceptor.method)
-        }
     }
 }
 

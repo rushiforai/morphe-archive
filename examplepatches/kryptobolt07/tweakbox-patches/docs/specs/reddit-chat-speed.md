@@ -1,7 +1,7 @@
 # Reddit — Chat Speed
 
 - **Status:** `in-progress`
-- **Updated:** `2026-12-18`
+- **Updated:** `2026-12-19`
 - **Verified:** `2026.50.0`
 - **App:** `com.reddit.frontpage`
 - **Summary:** Shorten the wait after joining or creating a chat and include cached pins in the first Chats page.
@@ -17,7 +17,7 @@ Reddit waits for the Matrix session database to see a new room before proceeding
 
 ## Behaviour
 
-Opt in when patching. Extra features › Chats › Chat speed works with or without Chat Search. Separate switches for join, creation, first-page pins and 50-row pages. Join and creation start on. Pins and 50-row pages start off on a new install. An install that ran an earlier version keeps them on unless the user turned them off. The Matrix long poll defaults to 10 seconds. Diagnostics start off. Keep Reddit's sync loop, session, send path, ordering and membership checks. Never fabricate membership, retry a write or start another poller. The web extension's IndexedDB and background grace period do not apply.
+Opt in when patching. Extra features › Chats › Chat speed works with or without Chat Search. Separate switches for join, creation, first-page pins and 50-row pages. Join and creation start on. Pins and 50-row pages start off on a new install. An install that ran an earlier version keeps them on unless the user turned them off. The Matrix long poll defaults to 10 seconds. Only dev bundles offer the opt-in Patch diagnostics patch, which adds one session-only Diagnostics page under Extra features. Stable releases omit it. Keep Reddit's sync loop, session, send path, ordering and membership checks. Never fabricate membership, retry a write or start another poller. The web extension's IndexedDB and background grace period do not apply.
 
 ## Interaction contract
 
@@ -28,9 +28,19 @@ Opt in when patching. Extra features › Chats › Chat speed works with or with
 | I03 | Open Chats or page down | 50 summaries per local page when enabled, stock otherwise | Loader on reopen | Cursor and ordering | No new network read | Timing log |
 | I04 | Open with older pinned rooms | First update includes available pinned summaries once. Off restores normal queued updates | Initial preload | Later pin updates | One local missing-set lookup at most | Fixture + phone |
 | I05 | Choose Reddit default or 10, 15, 20, 25, 30 seconds and reopen | Selection persists. Next normal poll uses that value. Cancel preserves choice | Poll duration | Paused zero | Next poll | Unit + device |
-| I06 | Toggle timing | Only event kinds, numeric sizes, status classes and durations while enabled | Logging | All other choices | Immediate | Filtered log |
+| I06 | Enable diagnostics on a dev build | Only event kinds, numeric sizes, status classes and durations while enabled | Logging | All other choices | Immediate | Filtered log |
 | I07 | Open settings alone or with search, press Back | One Chats category, installed controls only, independently labelled rows and saved values | Page | Host navigation and theme | Native settings | Both patch sets |
 | I08 | Type "pinned" in the Extra features search field | Only "Show pinned chats first" appears and switches in place. Clearing the field shows the areas again | Results | Saved values | Immediate | Unit + device |
+| I09 | Open Extra features or search for Diagnostics | Only dev builds with Patch diagnostics selected offer the page. Old feature logging preferences never enable it. | Process restart or Off clears the report | Other settings | Immediate | Stable and dev builds |
+| I10 | Enable, hold then tap room search, return and copy | Private in-memory trace distinguishes touches over the button from button delivery, cancellation, tooltip handling and editor launch. Copy includes device/build and selected patch names when available, never patch values, identifiers, content or raw input. | Oldest events evicted | Normal gestures | No disk or network | Check report and disabled control |
+| I11 | Show or reattach a Tweakbox control during recording | Capture measured, laid-out and visible dimensions, visibility, enabled state and click readiness. Include zero-size first layouts even when no layout callback fires. Distinguish delegated controls from direct clicks. | Bounded per-role samples | Normal gestures and private data | Coalesce checks after layout | Check room, launcher, settings, search results, filters, calendar and dialogs |
+| I12 | Disable recording or omit the patch | Clear samples, unregister observers and cancel pending checks. No view scans, timers or report formatting while off. | Entire trace | App state | Immediate | Re-enable and verify a fresh report, inspect stable output |
+
+### Collecting a dev report
+
+Select **Patch diagnostics** in the dev bundle before installing. Open Settings → Extra features → Diagnostics. Enable Record diagnostics, repeat the issue, return and choose Review report. Share or copy only after review. Turning recording off clears the in-memory buffer. Android retains copies the user already shared. The last 180 events carry elapsed times. The installer can supply names from the current patch run, including third-party bundles. Names describe selection, not successful execution. Missing metadata must leave patching functional.
+
+For the room magnifier, compare a tap, a hold and the adjacent menu. A header hit without a button down points to hit testing. A button cancel points to gesture interception. A click with no editor points to binding or launch. A missing header event alone is inconclusive. Check for button attachment and the adjacent control first.
 
 ## Native integration
 
@@ -44,7 +54,7 @@ Observe only Matrix join, create, sync and send routes. Emit no body, URL, ident
 
 ## Target
 
-Experimental Reddit APKMs, 2026.50.0 (2650001) and 2026.49.0 (2649050 and 2649001).
+Stable Reddit APKMs, 2026.50.0 (2650001) and 2026.49.0 (2649050 and 2649001).
 
 ## Fingerprints & hooks
 
@@ -85,6 +95,7 @@ Experimental Reddit APKMs, 2026.50.0 (2650001) and 2026.49.0 (2649050 and 264900
 
 ## Verification record
 
+- 2026-12-19, API 35 x86_64, Reddit 2026.50.0. Diagnostics opened off and Review report appeared after enabling. The combined prototype report matched 95/95 patch names. The opt-in build `20261219-141442-xb2sep` embedded 96/96 selected names including official 2.6.0. Omitting selection skipped the patch. Stable MPP inspection found no diagnostic patch, resources or trace class. Remaining checks include Manager metadata availability, real phone input, clipboard and share targets.
 - [2026.50.0 port](../journal/2026-12-18-reddit-2026-50-port.md) · 2026-12-18. The SDK reads pins from a field and constructs the queued update inline. Prime the original mutable page before that constructor. Chats and global search opened on API 35. Pin order at cold start and sync wake timing still need a phone.
 - 2026-12-18. Applied with Chat Search and Signed-Out View on both 2026.49.0 APKMs. Search has its own initial pin ordering check in T-023. Joining, creating and sending remain user-only checks in T-022.
 

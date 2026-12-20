@@ -1,6 +1,6 @@
 package app.bin0culars.patches.reddit.layout.navbareditor
 
-import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.NAV_BUTTONS
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.NAV_TOP_BAR
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.NAVIGATION
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -315,7 +315,7 @@ private fun enableProfileButton() {
             summary = "Removes You from the navigation bar and shows your avatar in the Home top bar. Restart Reddit to apply.",
             aiHint = "Move your account icon back to the upper corner to free bottom space",
             default = false,
-            group = NAV_BUTTONS,
+            group = NAV_TOP_BAR,
         ),
     )
 }

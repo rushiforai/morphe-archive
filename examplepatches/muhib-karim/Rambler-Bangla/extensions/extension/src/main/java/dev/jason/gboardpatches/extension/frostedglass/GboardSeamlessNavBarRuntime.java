@@ -3,368 +3,174 @@ package dev.jason.gboardpatches.extension.frostedglass;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
-import android.view.View;
-import android.view.Window;
-import android.view.WindowInsetsController;
-import android.view.WindowManager;
-import java.lang.ref.WeakReference;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.ArrayDeque;
-import java.util.Map;
-import java.util.WeakHashMap;
+import android.view.*;
 import androidx.annotation.RequiresApi;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.*;
+import java.util.*;
 import dev.jason.gboardpatches.extension.flagsettings.GboardFlagRuntimeContext;
 
-/**
- * Seamless navigation bar integration for Gboard 18.5.4, folded into Frosted Glass.
- * Window navigation styling is taken over only while a frosted nav-strip surface exists.
- * Never changes IME geometry.
- */
 @RequiresApi(Build.VERSION_CODES.S)
 public final class GboardSeamlessNavBarRuntime {
-    private static final int EDGE_FLAGS = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
-    private static final int MAX_PENDING_DEPTH = 16;
+    private static final int EDGE_FLAGS = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION, MAX_PENDING_DEPTH = 16;
     private static final Map<Window, State> WINDOWS = new WeakHashMap<>();
     private static final ThreadLocal<Boolean> REPLAYING = ThreadLocal.withInitial(() -> false);
-    // rra.f reuses its Window register before returning; carry the entry Window to the exit.
-    private static final ThreadLocal<ArrayDeque<WeakReference<Window>>> PENDING =
-            new ThreadLocal<>();
+    private static final ThreadLocal<ArrayDeque<WeakReference<Window>>> PENDING = new ThreadLocal<>();
     private static volatile Params cachedParams;
 
     private GboardSeamlessNavBarRuntime() {}
-
     public static void validateParams(Class<?> type) throws ReflectiveOperationException { paramsFor(type); }
     public static boolean isReplaying() { return REPLAYING.get(); }
 
-    /** Patched entry of {@code rra.f(Window, rqz)}; returns the model the stock body applies. */
     static Object onApplyNavBarEntry(Window window, Object owner, Object params) {
         if (REPLAYING.get()) return params;
-        pushPendingWindow(window);
+        ArrayDeque<WeakReference<Window>> stack = PENDING.get(); if (stack == null) PENDING.set(stack = new ArrayDeque<>(4));
+        while (stack.size() >= MAX_PENDING_DEPTH) stack.removeLast(); stack.addFirst(new WeakReference<>(window));
         try {
-            if (window == null || params == null
-                    || !GboardFlagRuntimeContext.isUserUnlocked(window.getContext())) return params;
-            if (!GboardFrostedGlassSettingsRuntime.isSeamlessNavBarEnabled()) {
-                restore(window);
-                return params;
-            }
+            if (window == null || params == null || !GboardFlagRuntimeContext.isUserUnlocked(window.getContext())) return params;
+            if (!GboardFrostedGlassSettingsRuntime.isSeamlessNavBarEnabled()) { restore(window); return params; }
             return beforeApplyNavBar(window, owner, applyMethod(owner, params), params);
-        } catch (Throwable ignored) {
-            return params;
-        }
+        } catch (Throwable ignored) { return params; }
     }
 
-    /** Patched exit of {@code rra.f}; {@code params} is the model the stock body applied. */
     static void onApplyNavBarExit(Object params) {
         if (REPLAYING.get()) return;
-        Window window = popPendingWindow();
-        if (window == null || params == null) return;
+        ArrayDeque<WeakReference<Window>> stack = PENDING.get();
+        WeakReference<Window> ref = stack == null || stack.isEmpty() ? null : stack.removeFirst();
+        if (stack == null || stack.isEmpty()) PENDING.remove();
+        Window w = ref == null ? null : ref.get(); if (w == null || params == null) return;
         try {
-            if (!GboardFlagRuntimeContext.isUserUnlocked(window.getContext())) return;
-            if (GboardFrostedGlassSettingsRuntime.isSeamlessNavBarEnabled()) afterApplyNavBar(window, params);
-            else restore(window);
-        } catch (Throwable ignored) {
-            // Styling never changes a stock result.
-        }
+            if (!GboardFlagRuntimeContext.isUserUnlocked(w.getContext())) return;
+            if (GboardFrostedGlassSettingsRuntime.isSeamlessNavBarEnabled()) afterApplyNavBar(w, params); else restore(w);
+        } catch (Throwable ignored) {}
     }
 
-    private static void pushPendingWindow(Window window) {
-        ArrayDeque<WeakReference<Window>> stack = PENDING.get();
-        if (stack == null) {
-            stack = new ArrayDeque<>(4);
-            PENDING.set(stack);
-        }
-        while (stack.size() >= MAX_PENDING_DEPTH) {
-            stack.removeLast();
-        }
-        stack.addFirst(new WeakReference<>(window));
-    }
-
-    private static Window popPendingWindow() {
-        ArrayDeque<WeakReference<Window>> stack = PENDING.get();
-        if (stack == null || stack.isEmpty()) {
-            PENDING.remove();
-            return null;
-        }
-        WeakReference<Window> reference = stack.removeFirst();
-        if (stack.isEmpty()) {
-            PENDING.remove();
-        }
-        return reference == null ? null : reference.get();
-    }
-
-    /** The patched void (Window, model) method on the owner, used to replay stock paint. */
     static Method applyMethod(Object owner, Object params) {
-        if (owner == null || params == null) return null;
-        Method found = null;
-        for (Method method : owner.getClass().getDeclaredMethods()) {
-            Class<?>[] types = method.getParameterTypes();
-            if (Modifier.isStatic(method.getModifiers()) || method.getReturnType() != void.class
-                    || types.length != 2 || types[0] != Window.class
-                    || types[1] != params.getClass()) continue;
-            if (found != null) return null; // Ambiguous: never replay a guessed method.
-            found = method;
+        if (owner == null || params == null) return null; Method found = null;
+        for (Method m : owner.getClass().getDeclaredMethods()) {
+            Class<?>[] t = m.getParameterTypes();
+            if (Modifier.isStatic(m.getModifiers()) || m.getReturnType() != void.class || t.length != 2 || t[0] != Window.class || t[1] != params.getClass()) continue;
+            if (found != null) return null; found = m;
         }
-        if (found != null) found.setAccessible(true);
-        return found;
+        if (found != null) found.setAccessible(true); return found;
     }
 
     public static Object beforeApplyNavBar(Window window, Object owner, Method method, Object original) {
-        if (window == null || original == null
-                || !GboardFlagRuntimeContext.isUserUnlocked(window.getContext())) return original;
+        if (window == null || original == null || !GboardFlagRuntimeContext.isUserUnlocked(window.getContext())) return original;
         try {
-            Params fields = paramsFor(original.getClass());
-            State state = stateFor(window);
-            state.owner = new WeakReference<>(owner);
-            state.method = method;
-            state.original = original;
-            // Remember the stock model for a later successful glass surface, but do
-            // not sample colors or acquire Window styling while stock owns the area.
-            if (!state.glass) return original;
-            int nav = fields.nav.getInt(original);
-            int divider = fields.divider.getInt(original);
-            boolean light = fields.light.getBoolean(original);
-            if (state.windowStripAlpha >= 0) {
-                nav = translucent(nav, state.windowStripAlpha);
-                divider = translucent(divider, state.windowStripAlpha);
-            } else {
-                nav = divider = Color.TRANSPARENT;
-                light = dayIcons(window, light);
-            }
-            if (nav == fields.nav.getInt(original) && divider == fields.divider.getInt(original)
-                    && light == fields.light.getBoolean(original)) return original;
-            // rqz is immutable and may be retained by stock code. Replace the call argument;
-            // never overwrite its final fields or poison a cached stock theme model.
-            return fields.constructor.newInstance(nav, divider, fields.body.get(original),
-                    fields.header.get(original), light);
-        } catch (Throwable ignored) {
-            return original;
-        }
+            Params f = paramsFor(original.getClass()); State s = stateFor(window);
+            s.owner = new WeakReference<>(owner); s.method = method; s.original = original; if (!s.glass) return original;
+            int on = f.nav.getInt(original), od = f.divider.getInt(original); boolean ol = f.light.getBoolean(original);
+            int nav = s.windowStripAlpha >= 0 ? translucent(on, s.windowStripAlpha) : Color.TRANSPARENT;
+            int div = s.windowStripAlpha >= 0 ? translucent(od, s.windowStripAlpha) : Color.TRANSPARENT;
+            boolean light = s.windowStripAlpha >= 0 ? ol : dayIcons(window, ol);
+            return nav == on && div == od && light == ol ? original
+                    : f.constructor.newInstance(nav, div, f.body.get(original), f.header.get(original), light);
+        } catch (Throwable ignored) { return original; }
     }
 
     public static void afterApplyNavBar(Window window, Object params) {
-        if (window == null || params == null
-                || !GboardFlagRuntimeContext.isUserUnlocked(window.getContext())) return;
-        try {
-            Params fields = paramsFor(params.getClass());
-            State state = stateFor(window);
-            if (!state.glass) return;
-            applyWindow(window, state, fields.nav.getInt(params), fields.divider.getInt(params),
-                    fields.light.getBoolean(params));
-        } catch (Throwable ignored) {
-            restore(window);
-        }
+        if (window == null || params == null || !GboardFlagRuntimeContext.isUserUnlocked(window.getContext())) return;
+        try { Params f = paramsFor(params.getClass()); State s = stateFor(window);
+            if (s.glass) applyWindow(window, s, f.nav.getInt(params), f.divider.getInt(params), f.light.getBoolean(params)); }
+        catch (Throwable ignored) { restore(window); }
     }
 
-    /** Called only after a real keyboard-local glass backend has succeeded. */
-    public static boolean onFrostedSurfaceApplied(Window window) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
-        if (window == null || !GboardFlagRuntimeContext.isUserUnlocked(window.getContext())) return false;
+    public static boolean onFrostedSurfaceApplied(Window window) { return applyStrip(window, -1); }
+    public static boolean onWindowStripApplied(Window window, int alpha) { return applyStrip(window, alpha); }
+
+    private static boolean applyStrip(Window window, int alpha) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || window == null || !GboardFlagRuntimeContext.isUserUnlocked(window.getContext())) return false;
         try {
-            State state = stateFor(window);
-            state.windowStripAlpha = -1;
-            acquire(window, state);
-            applyWindow(window, state, Color.TRANSPARENT, Color.TRANSPARENT,
-                    dayIcons(window, stockLightIcons(state)));
+            State s = stateFor(window); s.windowStripAlpha = alpha;
+            boolean starting = !s.glass; if (starting) s.captureWindow(window); s.glass = true;
+            if (starting && s.original != null && s.method != null) {
+                Object owner = s.owner == null ? null : s.owner.get();
+                if (owner != null) {
+                    Object params = beforeApplyNavBar(window, owner, s.method, s.original); REPLAYING.set(true);
+                    try { s.method.invoke(owner, window, params); } catch (ReflectiveOperationException ignored) {} finally { REPLAYING.remove(); }
+                }
+            }
+            if (alpha < 0) applyWindow(window, s, Color.TRANSPARENT, Color.TRANSPARENT, dayIcons(window, stockLightIcons(s)));
+            else {
+                Params p = s.original == null ? null : paramsFor(s.original.getClass());
+                int nav = p == null ? s.nav : p.nav.getInt(s.original), div = p == null ? s.divider : p.divider.getInt(s.original);
+                applyWindow(window, s, translucent(nav, alpha), translucent(div, alpha), stockLightIcons(s));
+            }
             return true;
-        } catch (Throwable ignored) {
-            restore(window);
-            return false;
-        }
+        } catch (Throwable ignored) { restore(window); return false; }
     }
 
-    /**
-     * Called when the panel has glass but its strip is the system-drawn Window color. Stock keeps
-     * the color and the icon contrast it chose; only an opaque color takes {@code alpha}, and no
-     * layout flags are added, because nothing here takes over any InputView paint.
-     */
-    public static boolean onWindowStripApplied(Window window, int alpha) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
-        if (window == null || !GboardFlagRuntimeContext.isUserUnlocked(window.getContext())) return false;
-        try {
-            State state = stateFor(window);
-            state.windowStripAlpha = alpha;
-            acquire(window, state);
-            applyWindow(window, state, translucent(stockNav(state), alpha),
-                    translucent(stockDivider(state), alpha), stockLightIcons(state));
-            return true;
-        } catch (Throwable ignored) {
-            restore(window);
-            return false;
-        }
+    private static int translucent(int c, int a) { return Color.alpha(c) == 255 ? (c & 0x00ffffff) | (a << 24) : c; }
+    private static boolean stockLightIcons(State s) {
+        try { if (s.original != null) return paramsFor(s.original.getClass()).light.getBoolean(s.original); } catch (Throwable ignored) {}
+        return s.stockLightIcons;
     }
-
-    private static void acquire(Window window, State state) throws ReflectiveOperationException {
-        boolean starting = !state.glass;
-        if (starting) state.captureWindow(window);
-        state.glass = true;
-        if (!starting || state.original == null || state.method == null) return;
-        Object owner = state.owner == null ? null : state.owner.get();
-        if (owner == null) return;
-        Object params = beforeApplyNavBar(window, owner, state.method, state.original);
-        REPLAYING.set(true);
-        try { state.method.invoke(owner, window, params); }
-        catch (ReflectiveOperationException ignored) { /* Retain the local glass overlay. */ }
-        finally { REPLAYING.remove(); }
-    }
-
-    private static int translucent(int color, int alpha) {
-        return Color.alpha(color) == 255 ? (color & 0x00ffffff) | (alpha << 24) : color;
-    }
-
-    private static int stockNav(State state) throws ReflectiveOperationException {
-        return state.original == null ? state.nav : paramsFor(state.original.getClass()).nav.getInt(state.original);
-    }
-
-    private static int stockDivider(State state) throws ReflectiveOperationException {
-        return state.original == null ? state.divider : paramsFor(state.original.getClass()).divider.getInt(state.original);
-    }
-
-    private static boolean stockLightIcons(State state) {
-        try {
-            if (state.original != null) return paramsFor(state.original.getClass()).light.getBoolean(state.original);
-        } catch (Throwable ignored) { /* Use the captured Window appearance. */ }
-        return state.stockLightIcons;
-    }
-
-    private static boolean dayIcons(Window window, boolean stock) {
-        return (window.getContext().getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES ? stock : true;
+    private static boolean dayIcons(Window w, boolean stock) {
+        return (w.getContext().getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES || stock;
     }
 
     private static void applyWindow(Window window, State state, int nav, int divider, boolean light) {
         if ((window.getAttributes().flags & WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS) == 0) {
-            state.addedDrawsBackground = true;
-            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            state.addedDrawsBackground = true; window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         }
         if (window.getNavigationBarColor() != nav) window.setNavigationBarColor(nav);
         if (window.getNavigationBarDividerColor() != divider) window.setNavigationBarDividerColor(divider);
         if (window.isNavigationBarContrastEnforced()) window.setNavigationBarContrastEnforced(false);
-        View decor = window.getDecorView();
-        int flags = decor.getSystemUiVisibility();
+        View decor = window.getDecorView(); int flags = decor.getSystemUiVisibility();
         if (state.glass && state.windowStripAlpha < 0 && Build.VERSION.SDK_INT < 36) {
-            state.addedUiFlags |= EDGE_FLAGS & ~flags;
-            if ((flags & EDGE_FLAGS) != EDGE_FLAGS) decor.setSystemUiVisibility(flags | EDGE_FLAGS);
-        } else if (state.addedUiFlags != 0) {
-            decor.setSystemUiVisibility(flags & ~state.addedUiFlags);
-            state.addedUiFlags = 0;
-        }
-        WindowInsetsController controller = window.getInsetsController();
-        int mask = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-        int appearance = light ? mask : 0;
-        if (controller != null && (controller.getSystemBarsAppearance() & mask) != appearance)
-            controller.setSystemBarsAppearance(appearance, mask);
+            state.addedUiFlags |= EDGE_FLAGS & ~flags; if ((flags & EDGE_FLAGS) != EDGE_FLAGS) decor.setSystemUiVisibility(flags | EDGE_FLAGS);
+        } else if (state.addedUiFlags != 0) { decor.setSystemUiVisibility(flags & ~state.addedUiFlags); state.addedUiFlags = 0; }
+        WindowInsetsController c = window.getInsetsController(); int m = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS, a = light ? m : 0;
+        if (c != null && (c.getSystemBarsAppearance() & m) != a) c.setSystemBarsAppearance(a, m);
     }
 
     public static void restore(Window window) {
-        State state;
-        synchronized (WINDOWS) { state = WINDOWS.remove(window); }
-        if (state == null || !state.glass) return;
+        State state; synchronized (WINDOWS) { state = WINDOWS.remove(window); } if (state == null || !state.glass) return;
         try {
             Object owner = state.owner == null ? null : state.owner.get();
             if (owner != null && state.method != null && state.original != null) {
-                REPLAYING.set(true);
-                try { state.method.invoke(owner, window, state.original); }
-                finally { REPLAYING.remove(); }
+                REPLAYING.set(true); try { state.method.invoke(owner, window, state.original); } finally { REPLAYING.remove(); }
             }
-        } catch (Throwable ignored) {
-            // Stock input paint restoration is best effort; Window cleanup still runs.
-        }
+        } catch (Throwable ignored) {}
         int nav = state.nav, divider = state.divider;
-        try {
-            if (state.original != null) {
-                Params fields = paramsFor(state.original.getClass());
-                nav = fields.nav.getInt(state.original);
-                divider = fields.divider.getInt(state.original);
-            }
-        } catch (Throwable ignored) { /* Retain the original Window colors. */ }
-        int navColor = nav, dividerColor = divider;
-        cleanupStep(() -> window.setNavigationBarColor(navColor));
-        cleanupStep(() -> window.setNavigationBarDividerColor(dividerColor));
-        cleanupStep(() -> window.setNavigationBarContrastEnforced(state.contrast));
-        cleanupStep(() -> {
-            View decor = window.getDecorView();
-            decor.setSystemUiVisibility(decor.getSystemUiVisibility() & ~state.addedUiFlags);
-        });
-        if (state.addedDrawsBackground) cleanupStep(() ->
-                window.clearFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS));
-        cleanupStep(() -> {
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null) controller.setSystemBarsAppearance(
-                    stockLightIcons(state) ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0,
-                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-        });
+        try { if (state.original != null) { Params f = paramsFor(state.original.getClass()); nav = f.nav.getInt(state.original); divider = f.divider.getInt(state.original); } }
+        catch (Throwable ignored) {}
+        int nc = nav, dc = divider;
+        step(() -> window.setNavigationBarColor(nc)); step(() -> window.setNavigationBarDividerColor(dc)); step(() -> window.setNavigationBarContrastEnforced(state.contrast));
+        step(() -> { View d = window.getDecorView(); d.setSystemUiVisibility(d.getSystemUiVisibility() & ~state.addedUiFlags); });
+        if (state.addedDrawsBackground) step(() -> window.clearFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS));
+        step(() -> { WindowInsetsController c = window.getInsetsController(); if (c != null) c.setSystemBarsAppearance(
+                stockLightIcons(state) ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0, WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS); });
     }
 
-    private static void cleanupStep(Runnable step) {
-        try { step.run(); }
-        catch (Throwable ignored) { /* One unsupported Window operation must not abort cleanup. */ }
-    }
-
-    private static Params paramsFor(Class<?> type) throws ReflectiveOperationException {
-        Params cached = cachedParams;
-        if (cached != null && cached.type == type) return cached;
-        Params created = new Params(type);
-        cachedParams = created;
-        return created;
-    }
-
-    private static State stateFor(Window window) {
-        synchronized (WINDOWS) {
-            State state = WINDOWS.get(window);
-            if (state == null) { state = new State(); WINDOWS.put(window, state); }
-            return state;
-        }
-    }
+    private static void step(Runnable r) { try { r.run(); } catch (Throwable ignored) {} }
+    private static Params paramsFor(Class<?> t) throws ReflectiveOperationException { Params c = cachedParams; return c != null && c.type == t ? c : (cachedParams = new Params(t)); }
+    private static State stateFor(Window w) { synchronized (WINDOWS) { State s = WINDOWS.get(w); if (s == null) WINDOWS.put(w, s = new State()); return s; } }
 
     private static final class Params {
-        final Class<?> type;
-        final Field nav, divider, body, header, light;
-        final Constructor<?> constructor;
+        final Class<?> type; final Field nav, divider, body, header, light; final Constructor<?> constructor;
         Params(Class<?> type) throws ReflectiveOperationException {
-            this.type = type;
-            nav = field(type, "a", int.class);
-            divider = field(type, "b", int.class);
-            body = type.getDeclaredField("c");
-            header = field(type, "d", body.getType());
-            light = field(type, "e", boolean.class);
-            if (!Modifier.isFinal(body.getModifiers()) || Modifier.isStatic(body.getModifiers()))
-                throw new NoSuchFieldException("c must be a final instance field");
+            this.type = type; nav = field(type, "a", int.class); divider = field(type, "b", int.class);
+            body = type.getDeclaredField("c"); header = field(type, "d", body.getType()); light = field(type, "e", boolean.class);
+            if (!Modifier.isFinal(body.getModifiers()) || Modifier.isStatic(body.getModifiers())) throw new NoSuchFieldException("c must be a final instance field");
             body.setAccessible(true);
-            Method present = body.getType().getMethod("isPresent");
-            if (present.getReturnType() != boolean.class) throw new NoSuchMethodException("isPresent");
-            constructor = type.getDeclaredConstructor(int.class, int.class, body.getType(), body.getType(), boolean.class);
-            constructor.setAccessible(true);
+            if (body.getType().getMethod("isPresent").getReturnType() != boolean.class) throw new NoSuchMethodException("isPresent");
+            constructor = type.getDeclaredConstructor(int.class, int.class, body.getType(), body.getType(), boolean.class); constructor.setAccessible(true);
         }
-        private static Field field(Class<?> type, String name, Class<?> valueType) throws ReflectiveOperationException {
-            Field field = type.getDeclaredField(name);
-            if (field.getType() != valueType || Modifier.isStatic(field.getModifiers())
-                    || !Modifier.isFinal(field.getModifiers())) throw new NoSuchFieldException(name);
-            field.setAccessible(true);
-            return field;
+        private static Field field(Class<?> t, String n, Class<?> vt) throws ReflectiveOperationException {
+            Field f = t.getDeclaredField(n); if (f.getType() != vt || Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers())) throw new NoSuchFieldException(n);
+            f.setAccessible(true); return f;
         }
     }
 
     private static final class State {
-        int nav, divider;
-        boolean contrast, stockLightIcons;
-        boolean glass, addedDrawsBackground;
-        int addedUiFlags;
-        // >= 0: the strip is the Window color at this alpha; < 0: an overlay owns a clear Window.
-        int windowStripAlpha = -1;
-        WeakReference<Object> owner;
-        Method method;
-        Object original;
-        void captureWindow(Window window) {
-            nav = window.getNavigationBarColor();
-            divider = window.getNavigationBarDividerColor();
-            contrast = window.isNavigationBarContrastEnforced();
-            WindowInsetsController controller = window.getInsetsController();
-            int appearance = controller == null ? 0 : controller.getSystemBarsAppearance();
-            stockLightIcons = (appearance & WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS) != 0;
+        int nav, divider, addedUiFlags, windowStripAlpha = -1; boolean contrast, stockLightIcons, glass, addedDrawsBackground;
+        WeakReference<Object> owner; Method method; Object original;
+        void captureWindow(Window w) {
+            nav = w.getNavigationBarColor(); divider = w.getNavigationBarDividerColor(); contrast = w.isNavigationBarContrastEnforced();
+            WindowInsetsController c = w.getInsetsController();
+            stockLightIcons = c != null && (c.getSystemBarsAppearance() & WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS) != 0;
         }
     }
 }

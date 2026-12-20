@@ -189,7 +189,7 @@ val chatBubblesPatch =
             addBinocularsModsSetting(
                 BinocularsModsSetting(
                     key = "chat_bubbles",
-                    section = BinocularsModsSection.MISC,
+                    section = BinocularsModsSection.INBOX,
                     title = "Open chats as bubbles",
                     summary = "Long-press a chat in Inbox → Chats and tap Open as bubble to keep it in a floating window over other apps. The first time, choose All conversations can bubble in the Android page that opens.",
                     aiHint = "Floating chat heads, chat over other apps, pop out a chat",

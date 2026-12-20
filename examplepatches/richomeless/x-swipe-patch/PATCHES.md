@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.7.20** (`main`) · **10 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.7.23** (`main`) · **10 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -16,7 +16,7 @@
 
 ## Twitter (com.twitter.android)
 
-**Supported versions:** `12.50.0-prod.01`
+**Supported versions:** `12.53.0-prod.01`
 
 | Patch | Details |
 |---|---|

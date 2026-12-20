@@ -16,12 +16,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
+import app.variablenine.archive.core.Switches.Switch;
+import app.variablenine.archive.core.SwitchesTesting;
 import app.variablenine.archive.core.Times;
 import app.variablenine.archive.shift.ShiftTesting;
 import app.variablenine.archive.shift.Thing;
@@ -43,6 +46,7 @@ public class ForestTest {
 
     @After
     public void tearDown() {
+        SwitchesTesting.restore();
         ShiftTesting.restore();
     }
 
@@ -715,5 +719,201 @@ public class ForestTest {
         Set<String> names = new TreeSet<>();
         for (Iterator<String> keys = object.keys(); keys.hasNext(); ) names.add(keys.next());
         return names;
+    }
+
+    @Test
+    public void whatIsSwitchedOffAboutCommentsIsNotLookedFor() throws Exception {
+        sample.gap(0, null, "MODERATOR");
+        sample.comment(1, "t1_gone1", "c1", "x", "still here").put("authorInfo", ThreadSample.deleted());
+        sample.comment(0, null, "c2", "Someone", "changed").put("editedAt", Times.format(THEN + 600));
+        sample.comment(0, null, "c3", "x", "words").put("authorInfo", ThreadSample.suspended("Bob"));
+        assertEquals(Arrays.asList("gone1", "c1", "c2"), list(Forest.read(sample.text()).wanted()));
+        assertTrue(Forest.read(sample.text()).marks());
+
+        SwitchesTesting.off(Switch.COMMENTS);
+        Forest forest = Forest.read(sample.text());
+        assertEquals(Arrays.asList("c1", "c2"), list(forest.wanted()));
+        assertEquals(0, forest.gaps());
+        // Even handed the comment, nothing is put where Reddit shows a gap.
+        has(record("gone1", "Alice", "the text"));
+        Forest.Written out = forest.write(archive);
+        assertEquals(0, out.restored);
+        assertEquals("DeletedComment", ThreadSample.treesOf(out.text).getJSONObject(0).getJSONObject("node")
+                .getString("__typename"));
+
+        SwitchesTesting.off(Switch.EDITS);
+        assertEquals(Collections.singletonList("c1"), list(Forest.read(sample.text()).wanted()));
+        SwitchesTesting.off(Switch.NAMES);
+        forest = Forest.read(sample.text());
+        assertTrue(forest.wanted().isEmpty());
+        assertFalse(forest.marks());
+        assertNull(forest.write(archive).text);
+    }
+
+    // ---- comments Reddit no longer lists at all ----------------------------------------------------
+
+    /** A comment the archive has, made so many seconds after the others. */
+    private static Thing lost(String id, String parent, long after, String body) throws Exception {
+        Thing thing = Thing.comment(record(id, "Alice", body).put("parent_id", parent)
+                .put("created_utc", THEN + after));
+        assertNotNull(thing);
+        return thing;
+    }
+
+    private static List<String> ids(List<Thing> things) {
+        List<String> ids = new ArrayList<>();
+        for (Thing thing : things) ids.add(thing.id);
+        return ids;
+    }
+
+    private static Set<String> set(String... ids) {
+        return new HashSet<>(Arrays.asList(ids));
+    }
+
+    /** Each entry of an answer: how deep it is, and which comment it is, or "more" for such a line. */
+    private static List<String> shape(String answer) throws Exception {
+        List<String> shape = new ArrayList<>();
+        JSONArray trees = ThreadSample.treesOf(answer);
+        for (int i = 0; i < trees.length(); i++) {
+            JSONObject entry = trees.getJSONObject(i);
+            JSONObject node = entry.optJSONObject("node");
+            shape.add(entry.getInt("depth") + ":" + (node == null ? "more" : node.getString("id").substring(3)));
+        }
+        return shape;
+    }
+
+    @Test
+    public void everythingIsListedUnderACommentWithoutALineForMoreAndWithoutMoreAnswersThanAreHere()
+            throws Exception {
+        sample.comment(0, null, "c0", "x", "one");
+        sample.trees.getJSONObject(0).put("childCount", 1);
+        sample.comment(1, "t1_c0", "c1", "x", "an answer");
+        // Reddit counts two answers and lists none of them.
+        sample.comment(0, null, "c2", "x", "two");
+        sample.trees.getJSONObject(2).put("childCount", 2);
+        sample.comment(0, null, "c3", "x", "three");
+        sample.more(1, "t1_c3", 4);
+        Forest forest = Forest.read(sample.text());
+        assertEquals(set("c0", "c1", "c2", "c3"), forest.listed());
+        assertEquals(set("", "c0", "c1"), forest.complete(true));
+        // Of comments that follow others, or surround one, nothing says they are all of the post's.
+        assertEquals(set("c0", "c1"), forest.complete(false));
+        assertEquals(set("c0", "c1"), Forest.read(sample.textOfComment()).complete(true));
+
+        // More of the post's comments follow: said by a line, or by the word for it.
+        assertEquals(set("c0", "c1"),
+                Forest.read(sample.text().replace("\"hasNextPage\":false", "\"hasNextPage\":true")).complete(true));
+        sample.more(0, null, 9);
+        assertEquals(set("c0", "c1"), Forest.read(sample.text()).complete(true));
+    }
+
+    @Test
+    public void redditIsAskedFirstAboutWhatWouldBeListedAndThenAboutWhatMayNotBeLoaded() throws Exception {
+        List<Thing> has = new ArrayList<>();
+        has.add(lost("e", "t1_elsewhere", 5, "answers a comment that is not here"));
+        has.add(lost("a", "t3_post1", 10, "answered the post"));
+        has.add(lost("b", "t1_c2", 20, "answered a comment with more answers than are here"));
+        has.add(lost("c", "t1_c0", 30, "answered a comment that has all its answers here"));
+        has.add(lost("d", "t1_c", 40, "answered that one"));
+        has.add(lost("c1", "t1_c0", 50, "is listed"));
+        has.add(lost("f", "t3_post1", 60, "[removed]"));
+        Set<String> listed = set("", "c0", "c1", "c2");
+        Set<String> complete = set("", "c0", "c1");
+        Set<String> none = Collections.emptySet();
+
+        assertEquals(Arrays.asList("a", "c", "d", "b"), ids(Forest.missing(has, listed, complete, none, 10)));
+        assertEquals(Arrays.asList("a", "c"), ids(Forest.missing(has, listed, complete, none, 2)));
+        assertEquals(Arrays.asList("c", "d", "b"), ids(Forest.missing(has, listed, complete, set("a"), 10)));
+        // Without the start of the post's comments nothing that answered the post is asked about.
+        assertEquals(Arrays.asList("c", "d", "b"),
+                ids(Forest.missing(has, set("c0", "c1", "c2"), set("c0", "c1"), none, 10)));
+    }
+
+    @Test
+    public void whatRedditListsNoMoreIsPutBehindWhatItListsUnderTheSameComment() throws Exception {
+        sample.comment(0, null, "c0", "x", "one");
+        sample.comment(1, "t1_c0", "c1", "x", "an answer");
+        sample.comment(0, null, "c2", "x", "two");
+        List<Forest.Leaf> leaves = new ArrayList<>();
+        leaves.add(Forest.Leaf.of(lost("a", "t3_post1", 10, "answered the post"), null));
+        leaves.add(Forest.Leaf.of(lost("c", "t1_c1", 30, "answered the answer"), null));
+        leaves.add(Forest.Leaf.of(lost("d", "t1_c", 40, "answered what is gone itself"), null));
+        leaves.add(Forest.Leaf.of(lost("x", "t1_c2", 50, "answered the last comment"),
+                new JSONObject().put("__typename", "Comment").put("id", "t1_x").put("removedByCategory", "MODERATOR")));
+        leaves.add(Forest.Leaf.of(lost("y", "t3_post1", 60, "answered the post as well"), null));
+        leaves.add(Forest.Leaf.of(lost("z", "t1_elsewhere", 70, "answered a comment that is not here"), null));
+        leaves.add(Forest.Leaf.of(lost("c1", "t1_c0", 80, "is listed"), null));
+
+        Forest.Written out = Forest.read(sample.text()).write(archive, leaves, true);
+        assertEquals(5, out.added);
+        assertEquals(Arrays.asList("0:c0", "1:c1", "2:c", "3:d", "0:c2", "1:x", "0:a", "0:y"), shape(out.text));
+        JSONArray trees = ThreadSample.treesOf(out.text);
+        assertEquals("t1_c1", trees.getJSONObject(2).getString("parentId"));
+        assertEquals("t1_c", trees.getJSONObject(3).getString("parentId"));
+        assertTrue(trees.getJSONObject(6).isNull("parentId"));
+        JSONObject x = ThreadSample.nodeOf(out.text, "x");
+        assertEquals("Comment", x.getString("__typename"));
+        assertEquals("Alice", x.getJSONObject("authorInfo").getString("name"));
+        assertEquals("[Removed by moderators] answered the last comment", x.getJSONObject("content").getString("preview"));
+        assertEquals("[Removed or deleted] answered the post",
+                ThreadSample.nodeOf(out.text, "a").getJSONObject("content").getString("preview"));
+        // Written with the fields the app reads off any comment of Reddit's.
+        assertEquals(names(ThreadSample.nodeOf(Forest.read(gapText()).write(gapArchive()).text, "gone1")), names(x));
+
+        // Among comments that follow others, only what answers one of them is put in.
+        out = Forest.read(sample.text()).write(archive, leaves, false);
+        assertEquals(3, out.added);
+        assertEquals(Arrays.asList("0:c0", "1:c1", "2:c", "3:d", "0:c2", "1:x"), shape(out.text));
+        // And with nothing to put in, the answer is Reddit's own.
+        assertNull(Forest.read(sample.text()).write(archive, Collections.<Forest.Leaf>emptyList(), true).text);
+    }
+
+    private static String gapText() throws Exception {
+        ThreadSample gap = new ThreadSample();
+        gap.gap(0, null, "MODERATOR");
+        gap.comment(1, "t1_gone1", "c9", "x", "an answer");
+        return gap.text();
+    }
+
+    private static Map<String, Thing> gapArchive() throws Exception {
+        Map<String, Thing> has = new HashMap<>();
+        has.put("gone1", Thing.comment(record("gone1", "Alice", "the text")));
+        return has;
+    }
+
+    @Test
+    public void whereALineStandsForMoreAnswersWhatIsPutInGoesInFrontOfIt() throws Exception {
+        sample.comment(0, null, "c0", "x", "one");
+        sample.comment(1, "t1_c0", "c1", "x", "an answer");
+        sample.more(1, "t1_c0", 2);
+        sample.comment(0, null, "c2", "x", "two");
+        sample.more(0, null, 7);
+        List<Forest.Leaf> leaves = new ArrayList<>();
+        leaves.add(Forest.Leaf.of(lost("a", "t3_post1", 10, "answered the post"), null));
+        leaves.add(Forest.Leaf.of(lost("c", "t1_c0", 30, "answered the first comment"), null));
+        Forest.Written out = Forest.read(sample.text()).write(archive, leaves, true);
+        assertEquals(Arrays.asList("0:c0", "1:c1", "1:c", "1:more", "0:c2", "0:a", "0:more"), shape(out.text));
+    }
+
+    @Test
+    public void aPostWithoutAnyCommentListedGetsTheOnesThatAreGone() throws Exception {
+        List<Forest.Leaf> leaves = new ArrayList<>();
+        leaves.add(Forest.Leaf.of(lost("a", "t3_post1", 10, "answered the post"), null));
+        leaves.add(Forest.Leaf.of(lost("b", "t1_a", 20, "answered that"), null));
+        Forest forest = Forest.read(sample.text());
+        assertEquals(set(""), forest.complete(true));
+        assertEquals(Arrays.asList("0:a", "1:b"), shape(forest.write(archive, leaves, true).text));
+    }
+
+    @Test
+    public void aCommentRedditShowsToWhoeverAsksIsNotOneThatIsGone() throws Exception {
+        Thing thing = lost("a", "t3_post1", 10, "words");
+        JSONObject up = new JSONObject().put("__typename", "Comment").put("id", "t1_a")
+                .put("content", ThreadSample.content("words of today"));
+        assertNull(Forest.Leaf.of(thing, up));
+        // Nor is one of a kind that is not known here.
+        assertNull(Forest.Leaf.of(thing, new JSONObject().put("__typename", "SomethingNew").put("id", "t1_a")));
+        assertNotNull(Forest.Leaf.of(thing, new JSONObject().put("__typename", "DeletedComment").put("id", "t1_a")));
+        assertNotNull(Forest.Leaf.of(thing, null));
     }
 }

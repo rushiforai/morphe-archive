@@ -27,7 +27,8 @@ Install [Morphe Manager](https://github.com/MorpheApp/morphe-desktop/releases), 
 Re-signing the APK breaks Google Play Services auth. Sign in before patching, or use email/password instead of Google sign-in.
 
 **What versions are supported?**
-- Calistree: 5.8.5, 5.9.1
+- Calistree: 5.8.5, 5.9.1, 5.10.3, 6.1.5, 6.1.6, 6.1.7
+- MTools: 20261126_R1
 - Cube Solver: 5.0.3
 
 Other versions may work but aren't tested.

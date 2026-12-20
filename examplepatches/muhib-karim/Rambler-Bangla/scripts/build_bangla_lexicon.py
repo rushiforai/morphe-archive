@@ -1,421 +1,142 @@
 #!/usr/bin/env python3
-"""Generate GboardRamblerBanglaLexiconData.java from OpenBangla + LibreOffice bn_BD + FrequencyWords.
-
-Sources (all GPL-3.0 compatible; see ATTRIBUTION.md and THIRD-PARTY-NOTICES.md):
-- OpenBangla/OpenBangla-Keyboard dictionary.json (GPL-3.0, ~159k Bengali words)
-- LibreOffice/dictionaries bn_BD.dic (GPL-2.0+/LGPL/MPL, ~79k Bangladesh Bangla Academy roots)
-- HermitDave/FrequencyWords bn_full.txt (MIT / CC-BY-SA OpenSubtitles spoken frequency ranks)
-"""
-import argparse
+"""Generate GboardRamblerBanglaLexiconData.java from OpenBangla + LibreOffice bn_BD + FrequencyWords."""
+import argparse, json, os, sys
 from collections import Counter
-import json
-import os
 from pathlib import Path
-import sys
 
 _HERE = str(Path(__file__).resolve().parent)
-if _HERE not in sys.path:
-    sys.path.insert(0, _HERE)
+if _HERE not in sys.path: sys.path.insert(0, _HERE)
 
 from ml_java_emit import (  # noqa: E402
-    BN_INFLECT_SUFFIXES as _DEPRECATED_SUFFIXES,
-    BN_TOKEN_RE as _BN_TOKEN_FIND_RE,
-    BN_WORD_RE as BN_RE,
-    CANONICAL_SPELLING_MAP,
-    CHUNK_SIZE,
-    LEXICON_JAVA,
-    REPO,
-    b64_chunks as split_b64,
-    emit_java_data_class,
-    gzip_bytes,
-    nfc,
-    open_text_maybe_gz,
-    skeleton1 as _skel1,
+    BN_INFLECT_SUFFIXES as _DEPRECATED_SUFFIXES, BN_TOKEN_RE as _BN_TOKEN_FIND_RE, BN_WORD_RE as BN_RE,
+    CANONICAL_SPELLING_MAP, CHUNK_SIZE, LEXICON_JAVA, REPO, b64_chunks as split_b64,
+    emit_java_data_class, gzip_bytes, nfc, open_text_maybe_gz, skeleton1 as _skel1,
 )
 
-BUILD_DIR = "/tmp/bn_lexicon_build"
-REPO_ROOT = str(REPO)
-OUT_JAVA = str(LEXICON_JAVA)
-
-EXCLUDED_TYPOS = {
-    "শবকিছু", "শবকিছুই", "বুযে", "বুজে", "ভালে", "শুন্দর", "শময়", "শমস্যা",
-    "পোষাক", "খুশী", "খাছি", "পাছি", "কিসু", "কিচু", "বাঙ্গলা", "বাংগ্লা",
-    "ইংগলিশ", "ইংলীশ", "ওয়টেভার", "ওয়াটেভার", "ফনেটিকস", "ফনেটিক",
-    "জেটা", "জেগুলো", "পসন্দ", "আজবে", "আসকে", "বলেস", "রিলিস", "শেজ",
-}
+BUILD_DIR, REPO_ROOT, OUT_JAVA = "/tmp/bn_lexicon_build", str(REPO), str(LEXICON_JAVA)
+EXCLUDED_TYPOS = set("শবকিছু শবকিছুই বুযে বুজে ভালে শুন্দর শময় শমস্যা পোষাক খুশী খাছি পাছি কিসু কিচু বাঙ্গলা বাংগ্লা ইংগলিশ ইংলীশ ওয়টেভার ওয়াটেভার ফনেটিকস ফনেটিক জেটা জেগুলো পসন্দ আজবে আসকে বলেস রিলিস শেজ".split())
 DEPRECATED_BANGLA_ACADEMY = set(CANONICAL_SPELLING_MAP) | {"প্লীজ", "যাবত", "সাক্ষাত"}
-
-DISTINCT_SEMANTIC_ALLOWLIST = {
-    "করুন", "করুণ", "আসি", "আশি", "আস", "আশ", "মানি", "মানী", "করবি", "করবী",
-    "ভাবিনি", "ভাবিনী", "চাস", "চাষ", "শিট", "সিট", "নিচ", "নীচ", "নিলো", "নীলো",
-    "আনব", "আণব", "শেখান", "সেখান", "কিভাবে", "কীভাবে", "কিরকম", "কীরকম",
-    "কিসে", "কীসে", "আসিস", "আশিস", "রোস", "রোষ", "সো", "শো", "বেস", "বেশ",
-    "বন্দি", "বন্দী", "মুসা", "মূসা", "বানি", "বাণী", "কুল", "কূল", "দিন", "দীন",
-    "সুর", "শূর", "সত্য", "সত্ত", "নির", "নীর", "তরি", "তরী", "বিনা", "বীণা",
-    "বিষে", "বিশে", "শব", "সব", "শাপ", "সাপ", "শর", "সর", "সাল", "শাল",
-    "সোনা", "শোনা", "শোভা", "সোভা", "পাশ", "পাস", "সাড়া", "সারা", "বাড়ি", "বারি",
-    "পাড়", "পার", "পড়া", "পরা", "পড়ে", "পরে", "পড়তে", "পরতে", "পাড়ে", "পারে",
-    "গড়া", "গরা", "ছাড়া", "জোড়", "জোর", "নাড়া", "নারা", "তাড়া", "তারা",
-    "ঘোড়া", "ঘোরা", "ধরা", "ধড়া", "ভরা", "ভড়া", "সরা", "সড়া", "কড়া", "করা",
-}
-
+DISTINCT_SEMANTIC_ALLOWLIST = set(
+    "করুন করুণ আসি আশি আস আশ মানি মানী করবি করবী ভাবিনি ভাবিনী চাস চাষ শিট সিট নিচ নীচ নিলো নীলো আনব আণব শেখান সেখান কিভাবে কীভাবে কিরকম কীরকম কিসে কীসে আসিস আশিস রোস রোষ সো শো বেস বেশ বন্দি বন্দী মুসা মূসা "
+    "বানি বাণী কুল কূল দিন দীন সুর শূর সত্য সত্ত নির নীর তরি তরী বিনা বীণা বিষে বিশে শব সব শাপ সাপ শর সর সাল শাল সোনা শোনা শোভা সোভা পাশ পাস সাড়া সারা বাড়ি বারি পাড় পার পড়া পরা পড়ে পরে পড়তে পরতে পাড়ে পারে "
+    "গড়া গরা ছাড়া জোড় জোর নাড়া নারা তাড়া তারা ঘোড়া ঘোরা ধরা ধড়া ভরা ভড়া সরা সড়া কড়া করা".split()
+)
 _STRICT_VARIANT_TRANS = str.maketrans({"ী": "ি", "ঈ": "ই", "ূ": "ু", "ঊ": "উ", "ণ": "ন", "শ": "স", "ষ": "স", "ৎ": "ত"})
-
-
-def _strict_spelling_key(word):
-    return nfc(word).replace("ষ্ট", "স্ট").replace("ণ্ড", "ন্ড").translate(_STRICT_VARIANT_TRANS)
-
-
-def _is_deprecated_surface(word, deprecated_roots):
-    return word in deprecated_roots or any(
-        len(word) > len(s) + 1 and word.endswith(s) and word[:-len(s)] in deprecated_roots
-        for s in _DEPRECATED_SUFFIXES
-    )
-
-
-EXTRA_VALID_SPOKEN = [
-    "সবকিছুই", "বুঝে", "বুঝি", "বুঝতে", "বুঝলাম", "বুঝবে", "বুঝছে", "বুঝছি",
-    "বুঝতেছে", "বুঝতেছি", "বুঝেছে", "বুঝেছি", "ভালো", "ভালোই", "ভালোভাবে",
-    "ভালোবাসা", "ভালোবাসি", "সুন্দরভাবে", "সঠিকভাবে", "সহজভাবে", "সম্পূর্ণভাবে",
-    "স্বাভাবিকভাবে", "সাধারণভাবে", "ইংলিশ", "ইংলিশে", "বাংলা", "বাংলাতে",
-    "হোয়াটেভার", "ফোনেটিকস", "ফোনেটিক", "ক্লিয়ারলি", "আন্ডারস্ট্যান্ড",
-    "আন্ডারস্ট্যান্ডস", "আন্ডারস্ট্যান্ডিং", "কোম্পানি", "অফিস", "মিটিং",
-    "ক্লিপবোর্ড", "সেটিংস", "ফিচার", "আপডেট", "রিলিজ", "ডিক্টেশন", "স্পেলিং",
-    "পুরা", "পুরাটা", "আসতেছে", "আসতেছি", "করতেছে", "করতেছি", "বলতেছে",
-    "বলতেছি", "লিখতেছে", "লিখতেছি", "দেখতেছে", "দেখতেছি", "খুশি", "পোশাক",
-    "রাইট", "নাও", "সেয়িং", "রিটেন", "শুড", "অ্যাজ", "ওয়েল", "সাপোজড",
-    "এগুলো", "এগুলোর", "এগুলোকে", "এগুলোতে", "ওগুলা", "সেগুলা", "সবগুলা", "ভুলগুলা",
-    "মেয়েকে", "মেয়েদের", "মেয়েটার", "মেয়েটাকে", "লোকদের", "লোকটি",
-    "সরে", "পরতে", "শুকাতে", "বিয়েতে", "ঘুমাই", "ঘুমাব", "ঘুমাবো", "নানু",
-    "আত্মীয়রা", "ধরনি", "ঘুরলে", "ঘুরলেই", "রিকশায়", "প্ল্যাটফর্মে", "এগোবে",
-    "হেঁটেই", "ডেস্কটপে", "ছাড়াই", "সবসময়ই", "মতোই", "দিয়েই", "নিয়েই",
-    "তারাই", "তোমাকেও", "আমাকেও", "রাম্বলার", "রাম্বলারের", "থাকছিলাম", "পাঠাইছি",
-    "ইতোমধ্যে", "স্টেশন", "স্টেশনে", "স্টেশনটা", "জরুরি", "সরকারি", "গাড়ি",
-    "বাড়ি", "শাড়ি", "কাহিনি", "শ্রেণি", "ধরন", "ধারণা", "দূরে", "উচিত",
-    "জিনিস", "পুরস্কার", "নিশ্চয়ই", "ভূত", "বেশি", "দেরি", "বাকি", "নিচে",
-    "চাকরি", "দামি", "রাজি", "বিদেশি", "ডিগ্রি", "আসামি", "দাবি", "গরিব",
-    "ডাইনি", "মুরগি", "দাদি", "ঠান্ডা", "মুহূর্ত", "অদ্ভুত", "পরিষ্কার",
-    "আবিষ্কার", "সাধারণ", "কারণ", "দুর্ঘটনা", "দুর্নীতি", "দুর্বল", "ভুল",
-    "তৈরি", "ইংরেজি", "পাখি", "পৃথিবী", "মেঝে", "বলো", "বসো", "করছো",
-    "বসি", "দুর্গাপুজো", "পুজোয়", "সবজিওয়ালা", "দইটা",
-    "খোলো", "ব্যক্তি", "ব্যক্তিগত", "ব্যবহার", "ব্যবসা", "ব্যবস্থা", "ব্যথা", "ব্যতিক্রম", "ব্যবহৃত", "ব্যস্ত",
-    "জোরে",
-    "এটারে", "ওটারে", "কেমনে", "কইতে", "খাইতে", "ঘুমাইতে", "পাইনা", "ফালায়",
-    "রবীন্দ্রসঙ্গীত", "রবীন্দ্রসংগীত", "গ্রামবাংলা", "গ্রামবাংলার", "ধানক্ষেত", "ধানক্ষেতে",
-    "ইস্যু", "ইস্যুটা", "ইস্যুজ", "পডকাস্ট", "কনভারসেশন", "অ্যাকিউরেট", "অ্যাকিউরেটলি",
-    "অটোনোমাস", "অটোনোমাসলি", "প্যারালেল", "অ্যাগ্রেসিভ", "অ্যাম্বিশাস", "মাল্টিপল",
-    "পাওয়ারফুল", "ডিক্টেট", "সোয়ার্ম", "বাঞ্চ", "ইমপ্রুভ", "ইমপ্লিমেন্ট", "ইমপ্লিমেন্টেড",
-    "কোল্যাব", "জেমিনি", "ইউটিউবের", "পডকাস্টে", "ভিডিওস", "কন্টিনিউয়াসলি", "কাস্টমাইজ",
-    "ক্রিটিক", "পারমিশন", "প্রায়োরিটি", "ইউটিলাইজ", "ফ্যাক্টরি", "রিসোর্সেস", "মেথডস",
-    "অ্যাডভান্সড", "রিজিউম", "রিভিউ",
-]
-
-# Productive nominal inflection (evidence-driven over nominal-exclusive suffixes).
-INFLECTION_EVIDENCE_SUFFIXES = (
-    "ের", "র", "টা", "টি", "টার", "টায়", "টির", "টিতে", "টাকে", "টাও", "টাই",
-    "কে", "গুলো", "গুলোর", "গুলিতে", "রা", "দের", "েরও",
-)
-_VOWEL_SIGNS = frozenset("\u09be\u09bf\u09c0\u09c1\u09c2\u09c3\u09c4\u09c7\u09c8\u09cb\u09cc")
-_INDEPENDENT_VOWELS = frozenset("\u0985\u0986\u0987\u0988\u0989\u098a\u098b\u098f\u0990\u0993\u0994")
-_FINAL_CLASS = {"\u09be": "aa", "\u09bf": "i", "\u09c0": "ii", "\u09c7": "e", "\u09cb": "o"}
-_HASANTA = "\u09cd"
-_ALL_FINALS = frozenset(("cons", "aa", "i", "ii", "e", "o", "vowel", "indv"))
-_NOMINAL_INFLECTIONS = (
-    ("ের", ("cons",)), ("র", ("aa", "i", "ii", "e", "o", "vowel")), ("ে", ("cons",)),
-    ("তে", ("i", "ii")), ("য়", ("aa",)), ("টা", _ALL_FINALS),
-    ("ও", _ALL_FINALS), ("কে", ("cons", "aa", "i", "ii", "vowel")), ("গুলো", _ALL_FINALS),
-)
-_MAX_INFLECTED_LEN = 18
-
-
-def stem_final_class(word):
-    """Morphophonemic class of a stem's final character."""
-    last = word[-1]
-    if last in _FINAL_CLASS:
-        return _FINAL_CLASS[last]
-    if last in _VOWEL_SIGNS:
-        return "vowel"
-    return "indv" if last in _INDEPENDENT_VOWELS else "cons"
-
-
-def inflectable_stems(valid, freq):
-    """Stems already valid AND proven to inflect nominally by the spoken corpus."""
-    return {
-        word[:-len(suf)]
-        for word in freq
-        for suf in INFLECTION_EVIDENCE_SUFFIXES
-        if len(word) > len(suf) and word.endswith(suf) and word[:-len(suf)] in valid
-    }
-
-
-_CORE_C_VERB_STEMS = (
-    "কর", "বল", "দেখ", "পড়", "লিখ", "শুন", "বুঝ", "পার", "থাক", "রাখ", "চল",
-    "জান", "মান", "আন", "চিন", "ডাক", "ভাব", "ধর", "মার", "কাট", "খুল", "তুল",
-    "খেল", "বস", "উঠ", "নাম", "ঢুক", "ফির", "ঘুর", "জিত", "হার", "মর", "বাঁচ",
-    "ভাঙ", "ছাড়", "পৌঁছ", "কিন", "বেচ", "গুন", "খুঁজ", "মুছ", "লাগ", "জাগ",
-    "হাস", "কাঁদ", "ভুল", "ঝুল", "সাজ", "ভাজ", "মাজ", "টান", "রাঁধ", "বাঁধ",
-    "কাঁপ", "ফুট", "ছুট", "উড়", "সর", "নড়", "গল", "পচ", "ভাস", "ডুব",
-    "ভালবাস", "ভালোবাস", "জম", "কম", "বাড়", "ছড়", "চড়", "গড়", "ভর", "পর",
-    "আস", "বিক", "শুক", "ভিজ", "মিট", "ছিঁড়", "টুট", "লুট", "ঝাড়", "নাড়",
-    "তাড়", "ফাট", "চাপ", "মাপ", "ঘষ", "পুষ", "চুষ", "খোঁড়", "জ্বল", "মিল",
-)
-_C_VERB_ENDINGS = (
-    "তে", "তেছি", "তেছো", "তেছে", "তেছেন", "তেছিলাম", "তেছিলা", "তেছিল", "তেছিলো", "তেছিলেন",
-    "ছি", "ছো", "ছে", "ছেন", "ছিলাম", "ছিলা", "ছিল", "ছিলো", "ছিলেন",
-    "লাম", "লা", "লে", "লো", "ল", "লেন", "লি", "ব", "বো", "বা", "বে", "বেন", "বি",
-    "তাম", "তা", "তো", "ত", "তেন", "তি",
-    "েছি", "েছো", "েছে", "েছেন", "েছিলাম", "েছিলা", "েছিল", "েছিলো", "েছিলেন",
-    "ি", "ো", "ে", "েন", "িস", "ুক", "ুন",
-)
-_CORE_AA_VERB_STEMS = (
-    "ঘুমা", "পাঠা", "বানা", "চালা", "লাগা", "দেখা", "শেখা", "শোনা", "বুঝা", "জানা",
-    "মানা", "কামা", "দাঁড়া", "তাকা", "থামা", "বেড়া", "বাড়া", "কমা", "জমা", "ছড়া",
-    "হারা", "জিতা", "ভাসা", "হাসা", "কাঁদা", "জাগা", "পৌঁছা", "সাজা", "মিশা", "খেলা",
-    "জ্বালা", "পালা", "লুকা", "শুকা", "ভিজা", "চেঁচা", "চিল্লা", "নামা", "উঠা", "খোলা",
-    "তোলা", "ভরা", "ধরা", "কাটা", "বাঁচা", "ভাঙা", "টানা", "ভাজা", "মাজা", "ফেরা",
-    "ঘোরা", "দৌড়া", "উড়া", "সরা", "নড়া", "ভুলা", "ঝুলা", "বোঝা", "শোভা", "বেচা",
-)
-_AA_VERB_ENDINGS = (
-    "তে", "চ্ছি", "চ্ছো", "চ্ছে", "চ্ছেন", "চ্ছিলাম", "চ্ছিল", "চ্ছিলো",
-    "লাম", "লা", "লে", "লো", "ল", "লেন", "ব", "বো", "বা", "বে", "বেন",
-    "তাম", "তো", "তেন", "ই", "ও", "য়", "ন", "য়ে",
-    "ইতে", "ইতেছি", "ইতেছো", "ইতেছে", "ইতেছেন", "ইতেছিলাম", "ইতেছিল", "ইতেছিলো",
-    "ইছি", "ইছো", "ইছে", "ইছেন", "ইছিলাম", "ইছিল", "ইছিলো",
-    "ইলাম", "ইলা", "ইলে", "ইলো", "ইল", "ইবো", "ইবা", "ইবে", "ইব", "ইতাম", "ইতো", "ইতেন",
-)
+EXTRA_VALID_SPOKEN = (
+    "সবকিছুই বুঝে বুঝি বুঝতে বুঝলাম বুঝবে বুঝছে বুঝছি বুঝতেছে বুঝতেছি বুঝেছে বুঝেছি ভালো ভালোই ভালোভাবে ভালোবাসা ভালোবাসি সুন্দরভাবে সঠিকভাবে সহজভাবে সম্পূর্ণভাবে স্বাভাবিকভাবে সাধারণভাবে "
+    "ইংলিশ ইংলিশে বাংলা বাংলাতে হোয়াটেভার ফোনেটিকস ফোনেটিক ক্লিয়ারলি আন্ডারস্ট্যান্ড আন্ডারস্ট্যান্ডস আন্ডারস্ট্যান্ডিং কোম্পানি অফিস মিটিং ক্লিপবোর্ড সেটিংস ফিচার আপডেট রিলিজ ডিক্টেশন স্পেলিং "
+    "পুরা পুরাটা আসতেছে আসতেছি করতেছে করতেছি বলতেছে বলতেছি লিখতেছে লিখতেছি দেখতেছে দেখতেছি খুশি পোশাক রাইট নাও সেয়িং রিটেন শুড অ্যাজ ওয়েল সাপোজড এগুলো এগুলোর এগুলোকে এগুলোতে ওগুলা সেগুলা সবগুলা ভুলগুলা "
+    "মেয়েকে মেয়েদের মেয়েটার মেয়েটাকে লোকদের লোকটি সরে পরতে শুকাতে বিয়েতে ঘুমাই ঘুমাব ঘুমাবো নানু আত্মীয়রা ধরনি ঘুরলে ঘুরলেই রিকশায় প্ল্যাটফর্মে এগোবে হেঁটেই ডেস্কটপে ছাড়াই সবসময়ই মতোই দিয়েই নিয়েই তারাই তোমাকেও আমাকেও "
+    "রাম্বলার রাম্বলারের থাকছিলাম পাঠাইছি ইতোমধ্যে স্টেশন স্টেশনে স্টেশনটা জরুরি সরকারি গাড়ি বাড়ি শাড়ি কাহিনি শ্রেণি ধরন ধারণা দূরে উচিত জিনিস পুরস্কার নিশ্চয়ই ভূত বেশি দেরি বাকি নিচে চাকরি দামি রাজি বিদেশি ডিগ্রি আসামি "
+    "দাবি গরিব ডাইনি মুরগি দাদি ঠান্ডা মুহূর্ত অদ্ভুত পরিষ্কার আবিষ্কার সাধারণ কারণ দুর্ঘটনা দুর্নীতি দুর্বল ভুল তৈরি ইংরেজি পাখি পৃথিবী মেঝে বলো বসো করছো বসি দুর্গাপুজো পুজোয় সবজিওয়ালা দইটা খোলো ব্যক্তি ব্যক্তিগত ব্যবহার "
+    "ব্যবসা ব্যবস্থা ব্যথা ব্যতিক্রম ব্যবহৃত ব্যস্ত জোরে এটারে ওটারে কেমনে কইতে খাইতে ঘুমাইতে পাইনা ফালায় রবীন্দ্রসঙ্গীত রবীন্দ্রসংগীত গ্রামবাংলা গ্রামবাংলার ধানক্ষেত ধানক্ষেতে ইস্যু ইস্যুটা ইস্যুজ পডকাস্ট কনভারসেশন অ্যাকিউরেট "
+    "অ্যাকিউরেটলি অটোনোমাস অটোনোমাসলি প্যারালেল অ্যাগ্রেসিভ অ্যাম্বিশাস মাল্টিপল পাওয়ারফুল ডিক্টেট সোয়ার্ম বাঞ্চ ইমপ্রুভ ইমপ্লিমেন্ট ইমপ্লিমেন্টেড কোল্যাব জেমিনি ইউটিউবের পডকাস্টে ভিডিওস কন্টিনিউয়াসলি কাস্টমাইজ ক্রিটিক "
+    "পারমিশন প্রায়োরিটি ইউটিলাইজ ফ্যাক্টরি রিসোর্সেস মেথডস অ্যাডভান্সড রিজিউম রিভিউ"
+).split()
+INFLECTION_EVIDENCE_SUFFIXES = tuple("ের র টা টি টার টায় টির টিতে টাকে টাও টাই কে গুলো গুলোর গুলিতে রা দের েরও".split())
+_VOWEL_SIGNS, _INDEPENDENT_VOWELS = frozenset("\u09be\u09bf\u09c0\u09c1\u09c2\u09c3\u09c4\u09c7\u09c8\u09cb\u09cc"), frozenset("\u0985\u0986\u0987\u0988\u0989\u098a\u098b\u098f\u0990\u0993\u0994")
+_FINAL_CLASS, _HASANTA, _ALL_FINALS, _MAX_INFLECTED_LEN = {"\u09be": "aa", "\u09bf": "i", "\u09c0": "ii", "\u09c7": "e", "\u09cb": "o"}, "\u09cd", frozenset(("cons", "aa", "i", "ii", "e", "o", "vowel", "indv")), 18
+_NOMINAL_INFLECTIONS = (("ের", ("cons",)), ("র", ("aa", "i", "ii", "e", "o", "vowel")), ("ে", ("cons",)), ("তে", ("i", "ii")), ("য়", ("aa",)), ("টা", _ALL_FINALS), ("ও", _ALL_FINALS), ("কে", ("cons", "aa", "i", "ii", "vowel")), ("গুলো", _ALL_FINALS))
+_CORE_C_VERB_STEMS = "কর বল দেখ পড় লিখ শুন বুঝ পার থাক রাখ চল জান মান আন চিন ডাক ভাব ধর মার কাট খুল তুল খেল বস উঠ নাম ঢুক ফির ঘুর জিত হার মর বাঁচ ভাঙ ছাড় পৌঁছ কিন বেচ গুন খুঁজ মুছ লাগ জাগ হাস কাঁদ ভুল ঝুল সাজ ভাজ মাজ টান রাঁধ বাঁধ কাঁপ ফুট ছুট উড় সর নড় গল পচ ভাস ডুব ভালবাস ভালোবাস জম কম বাড় ছড় চড় গড় ভর পর আস বিক শুক ভিজ মিট ছিঁড় টুট লুট ঝাড় নাড় তাড় ফাট চাপ মাপ ঘষ পুষ চুষ খোঁড় জ্বল মিল".split()
+_C_VERB_ENDINGS = "তে তেছি তেছো তেছে তেছেন তেছিলাম তেছিলা তেছিল তেছিলো তেছিলেন ছি ছো ছে ছেন ছিলাম ছিলা ছিল ছিলো ছিলেন লাম লা লে লো ল লেন লি ব বো বা বে বেন বি তাম তা তো ত তেন তি েছি েছো েছে েছেন েছিলাম েছিলা েছিল েছিলো েছিলেন ি ো ে েন িস ুক ুন".split()
+_CORE_AA_VERB_STEMS = "ঘুমা পাঠা বানা চালা লাগা দেখা শেখা শোনা বুঝা জানা মানা কামা দাঁড়া তাকা থামা বেড়া বাড়া কমা জমা ছড়া হারা জিতা ভাসা হাসা কাঁদা জাগা পৌঁছা সাজা মিশা খেলা জ্বালা পালা লুকা শুকা ভিজা চেঁচা চিল্লা নামা উঠা খোলা তোলা ভরা ধরা কাটা বাঁচা ভাঙা টানা ভাজা মাজা ফেরা ঘোরা দৌড়া উড়া সরা নড়া ভুলা ঝুলা বোঝা শোভা বেচা".split()
+_AA_VERB_ENDINGS = "তে চ্ছি চ্ছো চ্ছে চ্ছেন চ্ছিলাম চ্ছিল চ্ছিলো লাম লা লে লো ল লেন ব বো বা বে বেন তাম তো তেন ই ও য় ন য়ে ইতে ইতেছি ইতেছো ইতেছে ইতেছেন ইতেছিলাম ইতেছিল ইতেছিলো ইছি ইছো ইছে ইছেন ইছিলাম ইছিল ইছিলো ইলাম ইলা ইলে ইলো ইল ইবো ইবা ইবে ইব ইতাম ইতো ইতেন".split()
 _IRREGULAR_BD_VERB_FORMS = (
-    "খাই", "খাও", "খায়", "খান", "খাস", "খেতে", "খাইতে", "খাচ্ছি", "খাচ্ছো", "খাচ্ছে", "খাচ্ছেন",
-    "খাইতেছি", "খাইতেছো", "খাইতেছে", "খাইতেছেন", "খাইতেছিলাম", "খাইতেছিল", "খাইতেছিলো",
-    "খাচ্ছিলাম", "খাচ্ছিল", "খাচ্ছিলো", "খেয়েছি", "খেয়েছো", "খেয়েছে", "খেয়েছেন",
-    "খেয়েছিলাম", "খেয়েছিল", "খেয়েছিলো", "খাইছি", "খাইছো", "খাইছে", "খাইছেন",
-    "খাইছিলাম", "খাইছিল", "খাইছিলো", "খেলাম", "খাইলাম", "খেলে", "খাইলে", "খেলো", "খাইলো",
-    "খেলা", "খাইলা", "খাব", "খাবো", "খাবা", "খাবে", "খাবেন", "খাবি", "খাইবো", "খাইবা", "খাইবে",
-    "খেতাম", "খাইতাম", "খেতো", "খাইতো", "খেত", "খেতেন", "খাইতেন", "খেয়ে", "খাইয়া", "খাওয়া",
-    "যাই", "যাও", "যায়", "যান", "যাস", "যেতে", "যাইতে", "যাচ্ছি", "যাচ্ছো", "যাচ্ছে", "যাচ্ছেন",
-    "যাইতেছি", "যাইতেছো", "যাইতেছে", "যাইতেছেন", "যাইতেছিলাম", "যাইতেছিল", "যাইতেছিলো",
-    "যাচ্ছিলাম", "যাচ্ছিল", "যাচ্ছিলো", "গিয়েছি", "গিয়েছো", "গিয়েছে", "গিয়েছেন",
-    "গিয়েছিলাম", "গিয়েছিল", "গিয়েছিলো", "গেছি", "গেছো", "গেছে", "গেছেন",
-    "গেছিলাম", "গেছিল", "গেছিলো", "গেলাম", "গেলা", "গেলে", "গেলো", "গেল", "গেলেন",
-    "যাইছি", "যাইছে", "যাইলাম", "যাব", "যাবো", "যাবা", "যাবে", "যাবেন", "যাবি",
-    "যাইবো", "যাইবা", "যাইবে", "যেতাম", "যাইতাম", "যেতো", "যাইতো", "যেত", "যেতেন", "যাইতেন", "গিয়ে", "যাওয়া",
-    "পাই", "পাও", "পায়", "পান", "পাস", "পেতে", "পাইতে", "পাচ্ছি", "পাচ্ছো", "পাচ্ছে", "পাচ্ছেন",
-    "পাইতেছি", "পাইতেছো", "পাইতেছে", "পাইতেছেন", "পাইতেছিলাম", "পাইতেছিল", "পাইতেছিলো",
-    "পাচ্ছিলাম", "পাচ্ছিল", "পাচ্ছিলো", "পেয়েছি", "পেয়েছো", "পেয়েছে", "পেয়েছেন",
-    "পেয়েছিলাম", "পেয়েছিল", "পেয়েছিলো", "পাইছি", "পাইছো", "পাইছে", "পাইছেন",
-    "পাইছিলাম", "পাইছিল", "পাইছিলো", "পেলাম", "পাইলাম", "পেলে", "পাইলে", "পেলো", "পাইলো",
-    "পেলা", "পাইলা", "পাব", "পাবো", "পাবা", "পাবে", "পাবেন", "পাবি", "পাইবো", "পাইবা", "পাইবে",
-    "পেতাম", "পাইতাম", "পেতো", "পাইতো", "পেত", "পেতেন", "পাইতেন", "পেয়ে", "পাইয়া", "পাওয়া",
-    "হই", "হও", "হয়", "হন", "হস", "হতে", "হইতে", "হচ্ছি", "হচ্ছো", "হচ্ছে", "হচ্ছেন",
-    "হইতেছি", "হইতেছো", "হইতেছে", "হইতেছেন", "হইতেছিলাম", "হইতেছিল", "হইতেছিলো",
-    "হচ্ছিলাম", "হচ্ছিল", "হচ্ছিলো", "হয়েছি", "হয়েছো", "হয়েছে", "হয়েছেন",
-    "হয়েছিলাম", "হয়েছিল", "হয়েছিলো", "হইছি", "হইছো", "হইছে", "হইছেন",
-    "হইছিলাম", "হইছিল", "হইছিলো", "হলাম", "হইলাম", "হলে", "হইলে", "হলো", "হইলো", "হল", "হইলা",
-    "হব", "হবো", "হবা", "হবে", "হবেন", "হবি", "হইবো", "হইবা", "হইবে",
-    "হতাম", "হইতাম", "হতো", "হইতো", "হত", "হতেন", "হইতেন", "হয়ে", "হইয়া", "হওয়া",
-    "দিই", "দেই", "দাও", "দেয়", "দেন", "দিস", "দিতে", "দিচ্ছি", "দিচ্ছো", "দিচ্ছে", "দিচ্ছেন",
-    "দিতেছি", "দিতেছো", "দিতেছে", "দিতেছেন", "দিতেছিলাম", "দিতেছিল", "দিতেছিলো",
-    "দিচ্ছিলাম", "দিচ্ছিল", "দিচ্ছিলো", "দিয়েছি", "দিয়েছো", "দিয়েছে", "দিয়েছেন",
-    "দিয়েছিলাম", "দিয়েছিল", "দিয়েছিলো", "দিছি", "দিছো", "দিছে", "দিছেন",
-    "দিছিলাম", "দিছিল", "দিছিলো", "দিলাম", "দিলা", "দিলে", "দিলো", "দিল", "দিলেন",
-    "দিব", "দিবো", "দিবা", "দিবে", "দিবেন", "দিবি", "দিতাম", "দিতো", "দিত", "দিতেন", "দিয়ে", "দেওয়া",
-    "নিই", "নেই", "নাও", "নেয়", "নেন", "নিস", "নিতে", "নিচ্ছি", "নিচ্ছো", "নিচ্ছে", "নিচ্ছেন",
-    "নিতেছি", "নিতেছো", "নিতেছে", "নিতেছেন", "নিতেছিলাম", "নিতেছিল", "নিতেছিলো",
-    "নিচ্ছিলাম", "নিচ্ছিল", "নিচ্ছিলো", "নিয়েছি", "নিয়েছো", "নিয়েছে", "নিয়েছেন",
-    "নিয়েছিলাম", "নিয়েছিল", "নিয়েছিলো", "নিছি", "নিছো", "নিছে", "নিছেন",
-    "নিছিলাম", "নিছিল", "নিছিলো", "নিলাম", "নিলা", "নিলে", "নিলো", "নিল", "নিলেন",
-    "নিব", "নিবো", "নিবা", "নিবে", "নিবেন", "নিবি", "নিতাম", "নিতো", "নিত", "নিতেন", "নিয়ে", "নেওয়া",
-    "চাই", "চাও", "চায়", "চান", "চাইতে", "চাইতেছি", "চাইতেছো", "চাইতেছে", "চাইতেছেন",
-    "চাইতেছিলাম", "চাইতেছিল", "চাইতেছিলো", "চাচ্ছি", "চাচ্ছে", "চাইছি", "চাইছো", "চাইছে",
-    "চাইছিলাম", "চাইছিল", "চাইলাম", "চাইলে", "চাইলো", "চাইবো", "চাইবে", "চাইতাম", "চাইতো",
-    "গাইতে", "গাইতেছি", "গাইতেছে", "গাইছি", "গাইছে", "গাইলাম", "গাইবো", "গাইবে",
-    "শুইতে", "শুইতেছি", "শুইতেছে", "শুইছি", "শুইছে", "শুইলাম", "শুয়েছি", "শুয়েছে", "শোবো", "শোবে",
-    "ধুইতে", "ধুইতেছি", "ধুইতেছে", "ধুইছি", "ধুইছে", "ধুইলাম", "ধুয়েছি", "ধুয়েছে",
-    "আছি", "আছো", "আছে", "আছেন", "আছিস", "ছিলাম", "ছিলা", "ছিলে", "ছিল", "ছিলো", "ছিলেন",
-)
+    "খাই খাও খায় খান খাস খেতে খাইতে খাচ্ছি খাচ্ছো খাচ্ছে খাচ্ছেন খাইতেছি খাইতেছো খাইতেছে খাইতেছেন খাইতেছিলাম খাইতেছিল খাইতেছিলো খাচ্ছিলাম খাচ্ছিল খাচ্ছিলো খেয়েছি খেয়েছো খেয়েছে খেয়েছেন খেয়েছিলাম খেয়েছিল খেয়েছিলো "
+    "খাইছি খাইছো খাইছে খাইছেন খাইছিলাম খাইছিল খাইছিলো খেলাম খাইলাম খেলে খাইলে খেলো খাইলো খেলা খাইলা খাব খাবো খাবা খাবে খাবেন খাবি খাইবো খাইবা খাইবে খেতাম খাইতাম খেতো খাইতো খেত খেতেন খাইতেন খেয়ে খাইয়া খাওয়া "
+    "যাই যাও যায় যান যাস যেতে যাইতে যাচ্ছি যাচ্ছো যাচ্ছে যাচ্ছেন যাইতেছি যাইতেছো যাইতেছে যাইতেছেন যাইতেছিলাম যাইতেছিল যাইতেছিলো যাচ্ছিলাম যাচ্ছিল যাচ্ছিলো গিয়েছি গিয়েছো গিয়েছে গিয়েছেন গিয়েছিলাম গিয়েছিল গিয়েছিলো "
+    "গেছি গেছো গেছে গেছেন গেছিলাম গেছিল গেছিলো গেলাম গেলা গেলে গেলো গেল গেলেন যাইছি যাইছে যাইলাম যাব যাবো যাবা যাবে যাবেন যাবি যাইবো যাইবা যাইবে যেতাম যাইতাম যেতো যাইতো যেত যেতেন যাইতেন গিয়ে যাওয়া "
+    "পাই পাও পায় পান পাস পেতে পাইতে পাচ্ছি পাচ্ছো পাচ্ছে পাচ্ছেন পাইতেছি পাইতেছো পাইতেছে পাইতেছেন পাইতেছিলাম পাইতেছিল পাইতেছিলো পাচ্ছিলাম পাচ্ছিল পাচ্ছিলো পেয়েছি পেয়েছো পেয়েছে পেয়েছেন পেয়েছিলাম পেয়েছিল পেয়েছিলো "
+    "পাইছি পাইছো পাইছে পাইছেন পাইছিলাম পাইছিল পাইছিলো পেলাম পাইলাম পেলে পাইলে পেলো পাইলো পেলা পাইলা পাব পাবো পাবা পাবে পাবেন পাবি পাইবো পাইবা পাইবে পেতাম পাইতাম পেতো পাইতো পেত পেতেন পাইতেন পেয়ে পাইয়া পাওয়া "
+    "হই হও হয় হন হস হতে হইতে হচ্ছি হচ্ছো হচ্ছে হচ্ছেন হইতেছি হইতেছো হইতেছে হইতেছেন হইতেছিলাম হইতেছিল হইতেছিলো হচ্ছিলাম হচ্ছিল হচ্ছিলো হয়েছি হয়েছো হয়েছে হয়েছেন হয়েছিলাম হয়েছিল হয়েছিলো হইছি হইছো হইছে হইছেন হইছিলাম হইছিল "
+    "হইছিলো হলাম হইলাম হলে হইলে হলো হইলো হল হইলা হব হবো হবা হবে হবেন হবি হইবো হইবা হইবে হতাম হইতাম হতো হইতো হত হতেন হইতেন হয়ে হইয়া হওয়া "
+    "দিই দেই দাও দেয় দেন দিস দিতে দিচ্ছি দিচ্ছো দিচ্ছে দিচ্ছেন দিতেছি দিতেছো দিতেছে দিতেছেন দিতেছিলাম দিতেছিল দিতেছিলো দিচ্ছিলাম দিচ্ছিল দিচ্ছিলো দিয়েছি দিয়েছো দিয়েছে দিয়েছেন দিয়েছিলাম দিয়েছিল দিয়েছিলো দিছি দিছো দিছে দিছেন "
+    "দিছিলাম দিছিল দিছিলো দিলাম দিলা দিলে দিলো দিল দিলেন দিব দিবো দিবা দিবে দিবেন দিবি দিতাম দিতো দিত দিতেন দিয়ে দেওয়া "
+    "নিই নেই নাও নেয় নেন নিস নিতে নিচ্ছি নিচ্ছো নিচ্ছে নিচ্ছেন নিতেছি নিতেছো নিতেছে নিতেছেন নিতেছিলাম নিতেছিল নিতেছিলো নিচ্ছিলাম নিচ্ছিল নিচ্ছিলো নিয়েছি নিয়েছো নিয়েছে নিয়েছেন নিয়েছিলাম নিয়েছিল নিয়েছিলো নিছি নিছো নিছে নিছেন "
+    "নিছিলাম নিছিল নিছিলো নিলাম নিলা নিলে নিলো নিল নিলেন নিব নিবো নিবা নিবে নিবেন নিবি নিতাম নিতো নিত নিতেন নিয়ে নেওয়া "
+    "চাই চাও চায় চান চাইতে চাইতেছি চাইতেছো চাইতেছে চাইতেছেন চাইতেছিলাম চাইতেছিল চাইতেছিলো চাচ্ছি চাচ্ছে চাইছি চাইছো চাইছে চাইছিলাম চাইছিল চাইলাম চাইলে চাইলো চাইবো চাইবে চাইতাম চাইতো "
+    "গাইতে গাইতেছি গাইতেছে গাইছি গাইছে গাইলাম গাইবো গাইবে শুইতে শুইতেছি শুইতেছে শুইছি শুইছে শুইলাম শুয়েছি শুয়েছে শোবো শোবে ধুইতে ধুইতেছি ধুইতেছে ধুইছি ধুইছে ধুইলাম ধুয়েছি ধুয়েছে আছি আছো আছে আছেন আছিস ছিলাম ছিলা ছিলে ছিল ছিললো ছিলেন"
+).split()
 
+def _strict_spelling_key(word): return nfc(word).replace("ষ্ট", "স্ট").replace("ণ্ড", "ন্ড").translate(_STRICT_VARIANT_TRANS)
+def _is_deprecated_surface(word, deprecated_roots): return word in deprecated_roots or any(len(word) > len(s) + 1 and word.endswith(s) and word[:-len(s)] in deprecated_roots for s in _DEPRECATED_SUFFIXES)
+def stem_final_class(word): return _FINAL_CLASS.get(last := word[-1]) or ("vowel" if last in _VOWEL_SIGNS else ("indv" if last in _INDEPENDENT_VOWELS else "cons"))
+def inflectable_stems(valid, freq): return {w[:-len(s)] for w in freq for s in INFLECTION_EVIDENCE_SUFFIXES if len(w) > len(s) and w.endswith(s) and w[:-len(s)] in valid}
 
 def expand_colloquial_verbs(valid, excluded):
-    """Generate authentic Bangladeshi colloquial & standard verbal paradigms."""
-    added = set()
-    for stems, endings in ((_CORE_C_VERB_STEMS, _C_VERB_ENDINGS), (_CORE_AA_VERB_STEMS, _AA_VERB_ENDINGS)):
-        for stem in stems:
-            stem_nfc = nfc(stem)
-            for end in endings:
-                form = nfc(stem_nfc + end)
-                if len(form) <= _MAX_INFLECTED_LEN and form not in excluded and BN_RE.match(form):
-                    added.add(form)
-    for raw in _IRREGULAR_BD_VERB_FORMS:
-        form = nfc(raw)
-        if form not in excluded and BN_RE.match(form):
-            added.add(form)
-    return added - valid
-
+    added = {f for stems, endings in ((_CORE_C_VERB_STEMS, _C_VERB_ENDINGS), (_CORE_AA_VERB_STEMS, _AA_VERB_ENDINGS))
+             for st in stems for end in endings if len(f := nfc(nfc(st) + end)) <= _MAX_INFLECTED_LEN and f not in excluded and BN_RE.match(f)}
+    return (added | {f for raw in _IRREGULAR_BD_VERB_FORMS if (f := nfc(raw)) not in excluded and BN_RE.match(f)}) - valid
 
 def expand_inflections(valid, freq):
-    """Add productive inflected forms of nominally-attested valid stems."""
-    added = set()
-    for stem in inflectable_stems(valid, freq):
-        if stem.endswith(_HASANTA):
-            continue
-        cls = stem_final_class(stem)
-        for suffix, allowed in _NOMINAL_INFLECTIONS:
-            if cls in allowed and len(stem) + len(suffix) <= _MAX_INFLECTED_LEN:
-                added.add(stem + suffix)
-    return added - valid
-
+    return {st + s for st in inflectable_stems(valid, freq) if not st.endswith(_HASANTA)
+            for cls in (stem_final_class(st),) for s, allowed in _NOMINAL_INFLECTIONS if cls in allowed and len(st) + len(s) <= _MAX_INFLECTED_LEN} - valid
 
 def count_youtube_spoken_tokens(path):
-    """Count authentic Bangladeshi spoken Bengali tokens (>=2 chars) from a plain or .gz corpus."""
     counts = Counter()
     with open_text_maybe_gz(path) as fh:
-        for line in fh:
-            for tok in _BN_TOKEN_FIND_RE.findall(nfc(line)):
-                if len(tok) >= 2 and BN_RE.match(tok):
-                    counts[tok] += 1
+        for line in fh: counts.update(tok for tok in _BN_TOKEN_FIND_RE.findall(nfc(line)) if len(tok) >= 2 and BN_RE.match(tok))
     return counts
 
-
 def load_sources(youtube_spoken_path=None):
-    with open(os.path.join(BUILD_DIR, "openbangla_dict.json"), encoding="utf-8") as fh:
-        ob = json.load(fh)
-    ob_words = {
-        w for v in ob.values() if isinstance(v, list)
-        for raw in v if len(w := nfc(raw.strip())) >= 2 and BN_RE.match(w)
-    }
-
+    ob = json.loads(Path(BUILD_DIR, "openbangla_dict.json").read_text(encoding="utf-8"))
+    ob_words = {w for v in ob.values() if isinstance(v, list) for raw in v if len(w := nfc(raw.strip())) >= 2 and BN_RE.match(w)}
     bd_words, deprecated = set(), set()
-    with open(os.path.join(BUILD_DIR, "bn_BD.dic"), encoding="utf-8", errors="ignore") as fh:
-        for line in fh.read().splitlines()[1:]:
-            w = line.split("/", 1)[0].strip()
-            if not w:
-                continue
-            if w.startswith("*"):
-                deprecated.add(nfc(w[1:]))
-            elif len(w := nfc(w)) >= 2 and BN_RE.match(w):
-                bd_words.add(w)
-
-    freq = {}
-    with open(os.path.join(BUILD_DIR, "bn_freq_full.txt"), encoding="utf-8") as fh:
-        for line in fh:
-            parts = line.strip().split()
-            if len(parts) == 2 and parts[1].isdigit() and len(w := nfc(parts[0])) >= 2 and BN_RE.match(w):
-                freq[w] = int(parts[1])
-
-    yt_counts = Counter()
-    if youtube_spoken_path:
-        yt_counts = count_youtube_spoken_tokens(youtube_spoken_path)
-        print(f"Counted {len(yt_counts)} unique spoken BD tokens from {youtube_spoken_path} (+3x spoken ranking)", flush=True)
-
-    deprecated_ba_roots = {nfc(x) for x in DEPRECATED_BANGLA_ACADEMY}
-    allowlist_nfc = {nfc(x) for x in DISTINCT_SEMANTIC_ALLOWLIST}
-    bd_strict_best = {}
+    for line in Path(BUILD_DIR, "bn_BD.dic").read_text(encoding="utf-8", errors="ignore").splitlines()[1:]:
+        if not (w := line.split("/", 1)[0].strip()): continue
+        if w.startswith("*"): deprecated.add(nfc(w[1:]))
+        elif len(w := nfc(w)) >= 2 and BN_RE.match(w): bd_words.add(w)
+    freq = {w: int(parts[1]) for line in Path(BUILD_DIR, "bn_freq_full.txt").read_text(encoding="utf-8").splitlines()
+            if len(parts := line.strip().split()) == 2 and parts[1].isdigit() and len(w := nfc(parts[0])) >= 2 and BN_RE.match(w)}
+    yt_counts = count_youtube_spoken_tokens(youtube_spoken_path) if youtube_spoken_path else Counter()
+    if youtube_spoken_path: print(f"Counted {len(yt_counts)} unique spoken BD tokens from {youtube_spoken_path} (+3x spoken ranking)", flush=True)
+    dep_roots, allow_nfc, bd_best = {nfc(x) for x in DEPRECATED_BANGLA_ACADEMY}, {nfc(x) for x in DISTINCT_SEMANTIC_ALLOWLIST}, {}
     for w in bd_words:
-        k, f = _strict_spelling_key(w), freq.get(w, 0)
-        if f > bd_strict_best.get(k, -1):
-            bd_strict_best[k] = f
-
-    clean_ob_words, ob_variant_rejected = set(), set()
+        if (f := freq.get(w, 0)) > bd_best.get(k := _strict_spelling_key(w), -1): bd_best[k] = f
+    clean_ob, ob_rej = set(), set()
     for w in ob_words:
-        if _is_deprecated_surface(w, deprecated_ba_roots):
-            ob_variant_rejected.add(w)
-        elif w not in bd_words and w not in allowlist_nfc and (k := _strict_spelling_key(w)) in bd_strict_best and freq.get(w, 0) <= bd_strict_best[k]:
-            ob_variant_rejected.add(w)
-        else:
-            clean_ob_words.add(w)
-
-    clean_bd_words = {w for w in bd_words if not _is_deprecated_surface(w, deprecated_ba_roots)}
-    excluded = {nfc(x) for x in EXCLUDED_TYPOS} | deprecated | deprecated_ba_roots | ob_variant_rejected
-    excluded.update(w for w in freq if _is_deprecated_surface(w, deprecated_ba_roots))
-
-    valid = (clean_ob_words | clean_bd_words) - excluded
+        (ob_rej if _is_deprecated_surface(w, dep_roots) or (w not in bd_words and w not in allow_nfc and (k := _strict_spelling_key(w)) in bd_best and freq.get(w, 0) <= bd_best[k]) else clean_ob).add(w)
+    clean_bd = {w for w in bd_words if not _is_deprecated_surface(w, dep_roots)}
+    excluded = {nfc(x) for x in EXCLUDED_TYPOS} | deprecated | dep_roots | ob_rej | {w for w in freq if _is_deprecated_surface(w, dep_roots)}
+    valid = (clean_ob | clean_bd) - excluded
     for raw in EXTRA_VALID_SPOKEN:
-        w = nfc(raw)
-        if w not in excluded:
-            valid.add(w)
-            freq[w] = max(freq.get(w, 0), 500)
-
-    # Admit attested modern -ো colloquial verb forms (never -্রো).
+        if (w := nfc(raw)) not in excluded: valid.add(w); freq[w] = max(freq.get(w, 0), 500)
     for w, f in list(freq.items()):
         if f >= 1 and len(w) >= 3 and w.endswith("\u09cb") and w not in excluded and w not in valid:
             stem = w[:-1]
-            if not stem.endswith("\u09cd\u09b0") and stem in valid and ("\u0995" <= stem[-1] <= "\u09b9") and (
-                (stem + "\u09c7") in valid or stem.endswith(("ছ", "ল", "ব"))
-            ):
-                valid.add(w)
-
-    # Protect genuine high-frequency spoken inflected Bengali words with no Level-1 collision.
-    auth_l1_keys = {_skel1(w) for w in valid}
-    for w, f in freq.items():
-        if f >= 25 and w not in excluded and w not in valid and _skel1(w) not in auth_l1_keys:
-            valid.add(w)
-
+            if not stem.endswith("\u09cd\u09b0") and stem in valid and ("\u0995" <= stem[-1] <= "\u09b9") and ((stem + "\u09c7") in valid or stem.endswith(("ছ", "ল", "ব"))): valid.add(w)
+    auth_l1 = {_skel1(w) for w in valid}
+    valid.update(w for w, f in freq.items() if f >= 25 and w not in excluded and w not in valid and _skel1(w) not in auth_l1)
     spoken_freq = dict(freq)
     if yt_counts:
         for w in valid:
-            yc = yt_counts.get(w, 0)
-            if yc >= 10 or (yc >= 1 and w in spoken_freq):
-                spoken_freq[w] = spoken_freq.get(w, 0) + 3 * yc
+            if (yc := yt_counts.get(w, 0)) >= 10 or (yc >= 1 and w in spoken_freq): spoken_freq[w] = spoken_freq.get(w, 0) + 3 * yc
     spoken_ranked = sorted([w for w in valid if spoken_freq.get(w, 0) >= 1], key=lambda w: (-spoken_freq[w], len(w), w))
-
-    lean_valid = set(spoken_ranked) | {w for w in clean_bd_words if w not in excluded and 2 <= len(w) <= 14}
-    stem_count = len(lean_valid)
-    inflected = expand_inflections(lean_valid, freq) - excluded
+    lean_valid = set(spoken_ranked) | {w for w in clean_bd if w not in excluded and 2 <= len(w) <= 14}
+    stem_count, inflected = len(lean_valid), expand_inflections(lean_valid, freq) - excluded
     verbs_added = expand_colloquial_verbs(lean_valid | inflected, excluded)
-    lean_valid |= inflected | verbs_added
-    all_sorted = sorted(lean_valid)
-
+    all_sorted = sorted(lean_valid | inflected | verbs_added)
     prev, pdelta = "", []
     for w in all_sorted:
-        lcp, m = 0, min(len(prev), len(w), 60)
-        while lcp < m and prev[lcp] == w[lcp]:
-            lcp += 1
-        pdelta.append(chr(33 + lcp) + w[lcp:])
-        prev = w
-
-    spoken_gz = gzip_bytes("\n".join(spoken_ranked).encode("utf-8"))
-    valid_gz = gzip_bytes("\n".join(pdelta).encode("utf-8"))
-    return spoken_ranked, all_sorted, spoken_gz, valid_gz, stem_count, len(inflected) + len(verbs_added)
-
+        lcp = 0
+        while lcp < min(len(prev), len(w), 60) and prev[lcp] == w[lcp]: lcp += 1
+        pdelta.append(chr(33 + lcp) + w[lcp:]); prev = w
+    return spoken_ranked, all_sorted, gzip_bytes("\n".join(spoken_ranked).encode("utf-8")), gzip_bytes("\n".join(pdelta).encode("utf-8")), stem_count, len(inflected) + len(verbs_added)
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(
-        description="Generate GboardRamblerBanglaLexiconData.java from OpenBangla + LibreOffice bn_BD + FrequencyWords."
-    )
-    parser.add_argument(
-        "--youtube-spoken", default=None,
-        help="Optional YouTube/BD spoken corpus (.txt or .txt.gz) merged into spoken frequency (+3x).",
-    )
-    args = parser.parse_args(argv)
+    ap = argparse.ArgumentParser(description="Generate GboardRamblerBanglaLexiconData.java from OpenBangla + LibreOffice bn_BD + FrequencyWords.")
+    ap.add_argument("--youtube-spoken", default=None); args = ap.parse_args(argv)
     spoken_ranked, all_sorted, spoken_gz, valid_gz, stem_count, inflected_count = load_sources(args.youtube_spoken)
     spoken_chunks, valid_chunks = split_b64(spoken_gz), split_b64(valid_gz)
-
     emit_java_data_class(
-        OUT_JAVA,
-        class_name="GboardRamblerBanglaLexiconData",
-        doc_lines=[
-            "Generated compressed Bengali orthography lexicon data.", "",
-            f"<p>Spoken frequency-ranked words: {len(spoken_ranked)} ({len(spoken_gz)} B gzip).</p>",
-            f"<p>All authoritative valid Bengali words: {len(all_sorted)} ({len(valid_gz)} B gzip, prefix-delta),",
-            f"of which {inflected_count} are productive inflected forms generated from {stem_count} stems.</p>", "",
-            "<p>Sources: OpenBangla Keyboard dictionary (GPL-3.0), LibreOffice bn_BD Hunspell dictionary",
-            "(GPL-2.0+/LGPL/MPL), and HermitDave FrequencyWords bn_full (MIT / CC-BY-SA). Generated by",
-            "{@code scripts/build_bangla_lexicon.py}.</p>",
-        ],
-        constants=[
-            f"static final int SPOKEN_COUNT = {len(spoken_ranked)};",
-            f"static final int VALID_COUNT = {len(all_sorted)};",
-        ],
-        chunk_blocks=[
-            ("static String[] spokenGzipBase64Chunks() {", spoken_chunks, False),
-            ("static String[] validDeltaGzipBase64Chunks() {", valid_chunks, False),
-        ],
+        OUT_JAVA, class_name="GboardRamblerBanglaLexiconData",
+        doc_lines=["Generated compressed Bengali orthography lexicon data.", "", f"<p>Spoken frequency-ranked words: {len(spoken_ranked)} ({len(spoken_gz)} B gzip).</p>",
+                   f"<p>All authoritative valid Bengali words: {len(all_sorted)} ({len(valid_gz)} B gzip, prefix-delta),", f"of which {inflected_count} are productive inflected forms generated from {stem_count} stems.</p>", "",
+                   "<p>Sources: OpenBangla Keyboard dictionary (GPL-3.0), LibreOffice bn_BD Hunspell dictionary", "(GPL-2.0+/LGPL/MPL), and HermitDave FrequencyWords bn_full (MIT / CC-BY-SA). Generated by {@code scripts/build_bangla_lexicon.py}.</p>"],
+        constants=[f"static final int SPOKEN_COUNT = {len(spoken_ranked)};", f"static final int VALID_COUNT = {len(all_sorted)};"],
+        chunk_blocks=[("static String[] spokenGzipBase64Chunks() {", spoken_chunks, False), ("static String[] validDeltaGzipBase64Chunks() {", valid_chunks, False)],
     )
-    print(
-        f"GENERATED {OUT_JAVA}: spoken={len(spoken_ranked)} ({len(spoken_gz)}B gz, {len(spoken_chunks)} chunks), "
-        f"valid={len(all_sorted)} ({len(valid_gz)}B gz, {len(valid_chunks)} chunks), "
-        f"stems={stem_count} inflected_added={inflected_count} java_size={os.path.getsize(OUT_JAVA)}B"
-    )
-
+    print(f"GENERATED {OUT_JAVA}: spoken={len(spoken_ranked)} ({len(spoken_gz)}B gz, {len(spoken_chunks)} chunks), valid={len(all_sorted)} ({len(valid_gz)}B gz, {len(valid_chunks)} chunks), stems={stem_count} inflected_added={inflected_count} java_size={os.path.getsize(OUT_JAVA)}B")
 
 if __name__ == "__main__":
     main()

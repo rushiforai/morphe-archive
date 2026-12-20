@@ -38,7 +38,8 @@ public class CategoryPref extends PreferenceCategory {
     protected View onCreateView(ViewGroup parent) {
         TextView title = new TextView(getContext());
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        title.setIncludeFontPadding(false);
         applyCategoryStyle(title);
         title.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -51,18 +52,19 @@ public class CategoryPref extends PreferenceCategory {
     protected void onBindView(View view) {
         TextView title = (TextView) view;
         title.setText(getTitle());
-        title.setTextColor(InstagramPreferenceStyle.primaryTextColor());
+        title.setTextColor(InstagramPreferenceStyle.sectionHeaderColor());
         applyCategoryStyle(title);
         title.setEnabled(isEnabled());
     }
 
     private void applyCategoryStyle(TextView title) {
-        int topPadding = firstCategory ? 20 : 30;
+        int topPadding = firstCategory ? 16 : 28;
+        int horizontalPadding = InstagramPreferenceStyle.dp(getContext(), 32);
         title.setPadding(
-                InstagramPreferenceStyle.dp(getContext(), 15),
+                horizontalPadding,
                 InstagramPreferenceStyle.dp(getContext(), topPadding),
-                InstagramPreferenceStyle.dp(getContext(), 15),
-                InstagramPreferenceStyle.dp(getContext(), 10)
+                horizontalPadding,
+                InstagramPreferenceStyle.dp(getContext(), 8)
         );
         title.setBackgroundColor(InstagramPreferenceStyle.backgroundColor());
     }

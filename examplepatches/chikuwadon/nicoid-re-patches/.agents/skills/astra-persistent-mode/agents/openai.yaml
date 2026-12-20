@@ -1,0 +1,5 @@
+interface:
+  display_name: "Astra: persistent mode"
+  short_description: "Decide on Persistent mode, start it, and write the long-run brief"
+policy:
+  allow_implicit_invocation: false

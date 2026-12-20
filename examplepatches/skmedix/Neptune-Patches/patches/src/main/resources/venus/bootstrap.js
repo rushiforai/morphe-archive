@@ -590,7 +590,7 @@
     if (features.experiments) selectModules([M.Dispatcher, M.UserStore, M.UserStoreUtils]);
     if (features.hideAnything) selectModules([M.CustomEmojiContent, M.StickerDetailActionSheet, M.DesignVoid, M.UserProfileOverflowMenu, M.SettingRenderer, M.SettingScreens, M.YouBannerDecorations, M.MediaKeyboardBottomSheetActions, M.useMobileQuestDock, M.QuestDock, M.ChatInputSendAndGiftButton, M.ChatInputActionButtonApps, M.ChatInputActionButtonGiftOrThread, M.ChatInputSendButton, M.VoiceMessageButton, M.PrivateChannelButtons, M.UserProfileContactButtons, M.AppContainer, M.MessagesHeader, M.ContextMenuItem, M.SegmentedControlState, M.SegmentedControlItem, M.UserProfileHeaderName, M.GuildSearchAndInvite, M.GuildActionSheetHeader, M.GuildActionSheetTabItems, M.GuildActionSheetActions, M.GuildActionSheetEmojiSection, M.Tabs, M.TabItem, M.UserProfileMutuals, M.UserProfileAboutMeCard, M.UserProfileRolesCard, M.UserProfileConnections, M.UserProfileNote, M.useMessagesSpecs, M.RedesignGuildHeader, M.ChatBeginningRow, M.ChatInputExpressionButton, M.UserProfileCustomStatusBubble, M.UserProfileYourFriendsCard, M.BalanceWidgetMenu, M.ChannelListStickyHeader, M.ChannelDetailsNavigationBar, M.useSearchSegmentedControlState, M.useMemberListAction, M.LongPressMessageActionSheet, M.EmojiRow, M.ArrowAngleRightUpIcon, M.ChatMarkUnreadIcon, M.BookmarkOutlineIcon, M.AnnouncementsIcon, M.FlagIcon]);
     if (features.voiceOptions) { targetModules[M.Dispatcher] = 1; targetModules[M.SoundUtils] = 1; targetModules[M.SelectedChannelActionCreators] = 1; }
-    const revision = "1.22.3";
+    const revision = "1.22.4-dev.1";
     // The Discord build these patches are pinned to (DiscordPatches.kt compatibleWith); shown on the About page.
     const DISCORD_VERSION = "358.15";
     // Module 120 owns setUpDefaltReactNativeEnvironment in this exact asset.
@@ -602,7 +602,7 @@
     const settings = { debugLog: true, crashScreen: true, picker: false, voice: false, copyBios: false, copyMention: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
         noTyping: false, noTypingWhere: "all", noTypingRules: "", quickDelete: false, noDelete: false, noDeleteSave: false, noDeleteLimit: 0, noDeleteEdits: true, noDeleteColor: "default", noDeleteBrightness: 50, noDeleteLogDeleted: true, noDeleteLogEdits: true, noDeleteLogOwn: false, noDeleteLogBots: false, noDeleteWhere: "all", noDeleteRules: "",
         jumpToTop: false, hiddenChannels: false, hiddenChannelsMenu: true, pastelize:false, pastelAll:false, pastelContent:false, pastelDms:false, pastelMembers:false, platformIndicators:false, piDmHeader:true, piUserList:true, piProfile:true, piHideMobile:true, reviewDB:false, reviewWarning:true, readAll:false, readAllMode:"guilds",
-        quests:false, questsVideo:true, questsPlay:true, questsActivity:true, questsEnroll:true,
+        quests:false, questsVideo:true, questsActivity:true, questsEnroll:true,
         badges:false, badgesGameTime:true, badgesUniqueGames:true, badgesCycleMinutes:15, badgesGamesAtOnce:2, systemFont:false, systemFontSource:"phone",
         systemEmoji:false, systemEmojiSource:"phone", gestures:false, gestureOwn:"edit", gestureTripleDelete:true,
         validUser:false, youBarSettings:false, splitMessages:false,
@@ -620,7 +620,7 @@
             debugLog: true, crashScreen: true, picker: false, voice: false, copyBios: false, copyMention: false, favouriteAnything: false, freeNitro: false, emojis: true, stickers: true, hyperlinks: true,
             noTyping: false, noTypingWhere: "all", noTypingRules: "", quickDelete: false, noDelete: false, noDeleteSave: false, noDeleteLimit: 0, noDeleteEdits: true, noDeleteColor: "default", noDeleteBrightness: 50, noDeleteLogDeleted: true, noDeleteLogEdits: true, noDeleteLogOwn: false, noDeleteLogBots: false, noDeleteWhere: "all", noDeleteRules: "",
             jumpToTop: false, hiddenChannels: false, hiddenChannelsMenu: true, pastelize: false, pastelAll: false, pastelContent: false, pastelDms: false, pastelMembers: false, platformIndicators: false, piDmHeader: true, piUserList: true, piProfile: true, piHideMobile: true, reviewDB: false, reviewWarning: true, readAll: false, readAllMode: "guilds",
-            quests: false, questsVideo: true, questsPlay: true, questsActivity: true, questsEnroll: true,
+            quests: false, questsVideo: true, questsActivity: true, questsEnroll: true,
             badges: false, badgesGameTime: true, badgesUniqueGames: true, badgesCycleMinutes: 15, badgesGamesAtOnce: 2, systemFont: false, systemFontSource: "phone",
             systemEmoji: false, systemEmojiSource: "phone", gestures: false, gestureOwn: "edit", gestureTripleDelete: true,
             validUser: false, youBarSettings: false, splitMessages: false,
@@ -895,7 +895,8 @@
         if (features.localEdit && localEdits.size) extra.localEdits = localEditData();
         if (features.timezones && timezoneUsers.size) extra.timezoneUsers = tzData();
         if (features.voiceOptions && voiceRejoin.saved) extra.voiceRejoin = voiceRejoin.saved;
-        if ((features.nitroThemes || features.accountSwitcher) && nitroThemeHasAny()) extra.nitroThemes = nitroThemeData();
+        if ((features.nitroThemes || features.accountSwitcher) && nitroThemeHasAny()) extra.nitroThemeLooks = nitroThemeData();
+        // Every extra key above must differ from every settings key: an extra with a setting's name replaces it in the file.
         return JSON.stringify(Object.keys(extra).length ? Object.assign({}, settings, extra) : settings);
     }
     function save() {
@@ -967,6 +968,14 @@
         // GIFs from used to be Tenor and Discord's GIFs, or only Tenor; now it's any of Tenor, Giphy and Klipy (#156).
         if (raw && typeof raw === "object" && raw.tenorGifsProviders === undefined && typeof raw.tenorGifsSource === "string")
             raw.tenorGifsProviders = raw.tenorGifsSource === "tenor" ? "tenor" : "tenor,klipy";
+        // 1.21.0 to 1.22.3 saved the kept Nitro themes under nitroThemes, over the switch of the same name, so Unlock Nitro themes
+        // read back as off once a gradient was kept. Gradients are only kept for an account while the switch is on, and turning it
+        // off clears them, so any kept for an account means it was on.
+        if (raw && typeof raw === "object" && raw.nitroThemes && typeof raw.nitroThemes === "object") {
+            const looks = raw.nitroThemes;
+            if (raw.nitroThemeLooks === undefined) raw.nitroThemeLooks = looks;
+            raw.nitroThemes = !!(looks.users && typeof looks.users === "object" && Object.keys(looks.users).length);
+        }
         return raw;
     }
     // A saved or imported value for one setting, cleaned up, or undefined when it can't be used. Shared by the settings
@@ -2425,7 +2434,7 @@
         withOptions("appearance", "customThemes", "VENUS_CUSTOMTHEMES", "Custom themes", "Install Revenge and Vendetta color themes from a link.", "Custom themes", CustomThemesSettings);
         withOptions("appearance", "iconPacks", "VENUS_ICONPACKS", "Icon packs", "Replace Discord's icons with community icon packs or a custom pack.", "Icon packs", IconPacksSettings);
         // Quests
-        withOptions("quests", "quests", "VENUS_QUESTS", "Complete Quests automatically", "Finishes video, Play and Activity Quests in the background.", "Quests", QuestSettings);
+        withOptions("quests", "quests", "VENUS_QUESTS", "Complete Quests automatically", "Finishes video and Activity Quests in the background.", "Quests", QuestSettings);
         // Advanced
         toggle("advanced", "experiments", "Unlock Discord experiments", "Adds Dev Tools to Settings, to try features Discord is still testing.");
         withOptions("advanced", "voiceOptions", "VENUS_VOICEOPTIONS", "Voice channel options", "Choose the volume, audio output and sounds for voice channels.", "Voice channel options", VoiceOptionsSettings);
@@ -6122,17 +6131,20 @@
     // Quest Completer: finds unfinished Quests and completes them in the background, with no screen.
     // Based on the community quest scripts (aamiaa's gist, CompleteDiscordQuest, Questify), rebuilt on
     // 350.8's own modules: QuestStore (9628), fetchCurrentQuests (9664), questUserStatusFromServer (9637)
-    // and the HTTP client (1287). Video, Play and Activity tasks are run; stream tasks need a real Go Live.
-    const QUEST_VIDEO_TASKS = ["WATCH_VIDEO_ON_MOBILE", "WATCH_VIDEO"], QUEST_ACTIVITY_TASK = "PLAY_ACTIVITY", QUEST_PLAY_TASK = "PLAY_ON_DESKTOP";
+    // and the HTTP client (1287). Video tasks and the Activity tasks Discord's phone app reports itself are run.
+    // Every Quest request goes out as the phone. Play, Stream and other Activity tasks only count from Discord for
+    // Windows, and Discord signs the phone out when its token sends Quest heartbeats dressed as Windows, so those
+    // Quests are left alone.
+    const QUEST_VIDEO_TASKS = ["WATCH_VIDEO_ON_MOBILE", "WATCH_VIDEO"], QUEST_ACTIVITY_TASK = "PLAY_ACTIVITY";
     // QuestContent.QUEST_HOME_MOBILE: where Discord's own app says a quest was accepted from.
     const QUEST_HOME_MOBILE = 12;
     // Video progress may run at most ~10 s ahead of the time since accepting; report about every 7 s like the player.
-    // Play and Activity heartbeats follow Discord's desktop QuestProgressManager: one a minute, and when less
+    // Activity heartbeats follow Discord's QuestProgressManager: one a minute, and when less
     // than a minute is left it waits exactly what's left plus one second.
     const QUEST_VIDEO_LEEWAY = 10, QUEST_VIDEO_POLL_MS = 5000, QUEST_HEARTBEAT_MS = 60000, QUEST_HEARTBEAT_TAIL_MS = 1000;
     // QuestVariants.MOBILE_ACTIVITY_QUEST: an Activity Quest that Discord's phone app reports itself.
     const QUEST_MOBILE_ACTIVITY = 36;
-    // Discord answers 401 when a phone reports play time, so Play and Activity heartbeats are sent as Discord
+    // The Windows desktop client Complete badges and Platform spoof describe, Discord
     // Stable for Windows: host 1.0.9267, web build 663810 (the client discord.com serves a desktop app on launch; the site
     // ships several builds a day and a desktop session keeps the one it loaded, so a recent one is as real as the newest),
     // updater metadata 97793 (what desktop sends as native_build_number), Electron 44.10.0, Chrome 152.0.7977.169.
@@ -6157,8 +6169,7 @@
     // Heartbeats in a row that Discord answers without counting any more time before Quest Completer gives up for now.
     const QUEST_STALLED_BEATS = 5;
     const quest = {store:null, dispatcher:null, generation:0, running:null, enrolling:false, skip:new Map(), enrollBlockedUntil:0,
-        scanTimer:undefined, refetchTimer:undefined, user:null, completed:0, last:"", error:"", desktop:null, executables:new Map(),
-        videoAt:new Map()};
+        scanTimer:undefined, refetchTimer:undefined, user:null, completed:0, last:"", error:"", desktop:null, videoAt:new Map()};
     function questSleep(ms) { return new Promise(resolve => { later(resolve, ms); }); }
     function questStore() {
         if (quest.store) return quest.store;
@@ -6194,8 +6205,8 @@
         cancel(error);
         return true;
     }
-    // desktop: send this request as the Windows desktop app. Only Play and Activity heartbeats (and the game
-    // lookup that names their executable) do; enrolling and video progress stay the phone, which Discord accepts.
+    // desktop: send this request as the Windows desktop app. Only Complete badges' /science events do. A Quest
+    // request never does: Discord signs the phone out when its token reports Quest progress as Windows.
     // headers: request headers of its own. Discord's prepareRequest only adds the signed-in token when the request
     // doesn't carry an Authorization header already, so Complete badges uses it to pin its account's token.
     function questRequest(url, body, desktop, method, active, headers) {
@@ -6326,7 +6337,7 @@
         const messages = item && item.config && item.config.messages;
         return messages && typeof messages.questName === "string" && messages.questName ? messages.questName : "a Quest";
     }
-    // The game a Play or Activity task counts time for. Since mid-2026 it lives on the task
+    // The Activity an Activity task counts time for. Since mid-2026 it lives on the task
     // (taskConfigV2.tasks.<TYPE>.applications[0].id); older quests carry it on config.application.
     function questApplication(item, task) {
         const apps = task && task.applications;
@@ -6350,22 +6361,13 @@
             const type = QUEST_VIDEO_TASKS[i], entry = all[type], target = entry && Number(entry.target);
             if (target > 0) return {type, target, kind:"video"};
         }
-        // "Play <game> for 15 minutes": the same heartbeat Discord's desktop app sends while the game runs.
-        if (settings.questsPlay) {
-            const play = all[QUEST_PLAY_TASK], playTarget = play && Number(play.target);
-            if (playTarget > 0) {
-                const playApp = questApplication(item, play);
-                if (playApp) return {type:QUEST_PLAY_TASK, target:playTarget, kind:"play", applicationId:playApp};
-            }
-        }
+        // Only a mobile Activity Quest: Discord answers a phone's heartbeat for any other one with 401.
         if (settings.questsActivity) {
             const activity = all[QUEST_ACTIVITY_TASK], target = activity && Number(activity.target);
-            if (target > 0) {
+            const features = config.features, mobile = Array.isArray(features) && features.includes(QUEST_MOBILE_ACTIVITY);
+            if (target > 0 && mobile) {
                 const activityApp = questApplication(item, activity);
-                if (activityApp) {
-                    const features = config.features, mobile = Array.isArray(features) && features.includes(QUEST_MOBILE_ACTIVITY);
-                    return {type:QUEST_ACTIVITY_TASK, target, kind:"activity", applicationId:activityApp, mobile};
-                }
+                if (activityApp) return {type:QUEST_ACTIVITY_TASK, target, kind:"activity", applicationId:activityApp};
             }
         }
         return null;
@@ -6399,7 +6401,7 @@
             if (!task) continue;
             expMap.set(item, Number.isFinite(expires) ? expires : Infinity);
             // A video Quest only plays on screen (questVideo), so in the background it must not hold the one running
-            // slot: Play and Activity Quests, which desktop reports while unfocused, go ahead of it instead.
+            // slot: an Activity Quest goes ahead of it instead.
             if (item.userStatus && item.userStatus.enrolledAt) { if (onScreen || task.kind !== "video") ready.push(item); }
             else if (settings.questsEnroll) waiting.push(item);
         }
@@ -6460,7 +6462,7 @@
         quest.running = entry;
         backgroundSync();
         notify("quests");
-        const work = task.kind === "video" ? questVideo(entry, item) : task.kind === "play" ? questPlay(entry) : questActivity(entry);
+        const work = task.kind === "video" ? questVideo(entry, item) : questActivity(entry);
         work.then(done => {
             if (!done || entry.generation !== quest.generation) return;
             quest.completed++;
@@ -6535,40 +6537,7 @@
         }
         return completed;
     }
-    // The executable_path desktop reports for a running game: the last two parts of its lowercase path, the way
-    // its QuestProgressManager trims exePath (973522 Ic). Discord's own list of the game's Windows executables
-    // is read once per game, and a test build, launcher or helper is never the one picked.
-    function questExecutableName(app) {
-        const all = app && Array.isArray(app.executables) ? app.executables : [];
-        const rank = name => (/(^|[\/_.-])(test|launcher|crash|helper|setup|update|install|unins)/i.test(name) ? 2 : 0) + (name.includes("/") ? 1 : 0);
-        const names = all.filter(e => e && e.os === "win32" && !e.is_launcher && typeof e.name === "string" && /\.exe$/i.test(e.name))
-            .map(e => e.name.replace(/^>/, "").replace(/\\/g, "/").toLowerCase()).filter(name => !/(^|\/)\.\.(\/|$)/.test(name));
-        names.sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
-        return names[0] || null;
-    }
-    function questExecutablePath(app, exe) {
-        const parts = exe.split("/").filter(Boolean);
-        if (parts.length >= 2) return parts.slice(-2).join("/");
-        const folder = String(app && app.name || "").toLowerCase().replace(/[<>:"\/\\|?*]/g, "").trim();
-        return folder ? folder + "/" + parts[0] : null;
-    }
-    async function questExecutable(applicationId) {
-        if (quest.executables.has(applicationId)) return quest.executables.get(applicationId);
-        let path = null;
-        try {
-            const response = await questRequest("/applications/public?application_ids=" + applicationId, undefined, true, "get");
-            const list = response && response.body, app = Array.isArray(list) ? list.find(a => a && String(a.id) === applicationId) : null;
-            const exe = questExecutableName(app);
-            if (exe) path = questExecutablePath(app, exe);
-            // Only Discord's answer is remembered. A dropped connection used to leave the game unnamed until Discord restarted.
-            if (quest.executables.size >= 64) quest.executables.delete(quest.executables.keys().next().value);
-            quest.executables.set(applicationId, path);
-        } catch (_) {}
-        // Unknown is fine: desktop sends no path for a game it can't place either.
-        return path;
-    }
-    // Same body as Discord's own sendHeartbeat (9664): application_id names the game or Activity, and a game
-    // also says which executable is running. Play and Activity heartbeats go out as Discord for Windows.
+    // Same body as Discord's own sendHeartbeat (QuestActionCreators): application_id names the Activity.
     function questHeartbeatItem(entry) {
         if (!questActive(entry)) return null;
         try {
@@ -6579,10 +6548,9 @@
             return item;
         } catch (_) { return null; }
     }
-    async function questHeartbeat(entry, desktop) {
+    async function questHeartbeat(entry) {
         const body = {application_id:entry.task.applicationId, terminal:false};
-        if (entry.executablePath) body.executable_path = entry.executablePath;
-        const response = await questRequest("/quests/" + entry.id + "/heartbeat", body, desktop, undefined, () => {
+        const response = await questRequest("/quests/" + entry.id + "/heartbeat", body, false, undefined, () => {
             const item = questHeartbeatItem(entry);
             return !!(item && !item.userStatus.completedAt);
         });
@@ -6599,7 +6567,7 @@
     // Desktop starts the next timer the moment it sends, without waiting for the answer, and works the delay out
     // from the progress it already had, so the answer to this beat only counts for the next one. The delay runs
     // from the send, which keeps beats 60 s apart instead of 60 s plus however long the answer took.
-    async function questBeat(entry, desktop) {
+    async function questBeat(entry) {
         const target = entry.task.target, type = entry.task.type;
         let best = -1, stalled = 0;
         while (questActive(entry)) {
@@ -6611,8 +6579,8 @@
             // less is left, else a minute. `left` comes from the store as it is before this beat's answer.
             const sentAt = Date.now(), left = Math.max(0, (target - questProgress(item, type)) * 1000);
             const wait = left <= QUEST_HEARTBEAT_MS ? left + QUEST_HEARTBEAT_TAIL_MS : QUEST_HEARTBEAT_MS;
-            entry.beating = desktop;
-            const beat = await questHeartbeat(entry, desktop);
+            entry.beating = true;
+            const beat = await questHeartbeat(entry);
             if (!questActive(entry)) return false;
             questProgressed(entry, beat.value);
             // Reaching the time target is not completion: Discord can confirm completed_at on a later beat.
@@ -6630,28 +6598,21 @@
     // the body is exactly {"terminal":true}. Quest Completer does the same when you switch it off on the same account;
     // logging out or switching accounts sends nothing, as the token would be another account's.
     function questTerminate(entry) {
-        if (!entry || entry.beating === undefined || entry.terminated || entry.generation !== quest.generation) return;
+        if (!entry || !entry.beating || entry.terminated || entry.generation !== quest.generation) return;
         entry.terminated = true;
-        const user = quest.user, desktop = entry.beating;
+        const user = quest.user;
         try {
             const store = questStore(), item = store && store.getQuest(entry.id);
             if (!item || !item.userStatus || !item.userStatus.enrolledAt || item.userStatus.completedAt ||
                 !(questTime(item.config && item.config.expiresAt) > Date.now())) return;
         } catch (_) { return; }
-        questRequest("/quests/" + entry.id + "/heartbeat", {terminal:true}, desktop, undefined, () => quest.user === user).then(response => {
+        questRequest("/quests/" + entry.id + "/heartbeat", {terminal:true}, false, undefined, () => quest.user === user).then(response => {
             const status = quest.user === user ? questUserStatus(response && response.body) : null;
             if (status) questDispatch({type:"QUESTS_SEND_HEARTBEAT_SUCCESS", questId:entry.id, userStatus:status});
         }, () => {});
     }
-    // Activity Quests: Discord counts time in the Activity without it being started. A mobile Activity Quest is
-    // one the phone app reports itself, so only the others are sent as desktop.
-    function questActivity(entry) { return questBeat(entry, !entry.task.mobile); }
-    // Play Quests: Discord counts time for the quest's game without it being installed or started.
-    async function questPlay(entry) {
-        entry.executablePath = await questExecutable(entry.task.applicationId);
-        if (!questActive(entry)) return false;
-        return questBeat(entry, true);
-    }
+    // Activity Quests: Discord counts time in the Activity without it being started.
+    function questActivity(entry) { return questBeat(entry); }
     // Mobile only loads Quests when you open them; ask for them once in a while, through Discord's own fetch.
     function questsFetch(force) {
         const store = questStore(), fetch = inspectedExport(M.QuestActionCreators, "fetchCurrentQuests");
@@ -6718,8 +6679,7 @@
         if (key === "quests") { questsStart(1000); return; }
         // Turning a quest type off stops that kind if it's the one running.
         const running = quest.running && quest.running.task;
-        if (!value && running && (key === "questsVideo" && running.kind === "video" || key === "questsActivity" && running.kind === "activity" ||
-            key === "questsPlay" && running.kind === "play")) {
+        if (!value && running && (key === "questsVideo" && running.kind === "video" || key === "questsActivity" && running.kind === "activity")) {
             questTerminate(quest.running);
             quest.generation++; quest.running = null; quest.enrolling = false;
             if (quest.scanTimer !== undefined && global.clearTimeout) global.clearTimeout(quest.scanTimer);
@@ -6747,7 +6707,7 @@
         const entry = quest.running, target = entry && entry.task && entry.task.target;
         return entry && target > 0 && typeof entry.progress === "number" ? entry.progress / target : null;
     }
-    function questTypesOn() { return !!(settings.questsVideo || settings.questsPlay || settings.questsActivity); }
+    function questTypesOn() { return !!(settings.questsVideo || settings.questsActivity); }
     function questStatusTitle() {
         if (quest.error) return tr("Something went wrong");
         if (quest.running) return tr("Completing a Quest");
@@ -6769,11 +6729,10 @@
                 footer:questShare() != null ? el(VenusProgress, {key:"progress:" + quest.running.id, value:questShare()}) : null}) : offCard("status", venusIcon(M.QuestsIcon, "QuestsIcon"), "quests"),
             el(Group, {key:"types", title:tr("Quests to complete")},
                 toggle("questsVideo", "Video Quests", "Reported as watched at normal speed, without playing the video.", rowIcon(M.VideoIcon, "VideoIcon")),
-                toggle("questsPlay", "Play Quests", "Play time counts without installing or opening the game.", rowIcon(M.GameControllerIcon, "GameControllerIcon")),
                 toggle("questsActivity", "Activity Quests", "Activity time counts without starting the Activity.", rowIcon(M.MagicWandIcon, "MagicWandIcon"))),
             el(Group, {key:"enroll", title:tr("New Quests")},
                 toggle("questsEnroll", "Accept new Quests", "Accepts new Quests for you, one at a time.", rowIcon(M.CircleCheckIcon, "CircleCheckIcon"))),
-            footnote("note", "You still claim rewards yourself. Stream Quests need a real stream, so they're skipped. Discord may pause Quests on accounts that complete them automatically.")];
+            footnote("note", "You still claim rewards yourself. Play, Stream and most Activity Quests only count from a computer, so they're skipped: Discord signs you out if your phone pretends to be one. Discord may pause Quests on accounts that complete them automatically.")];
         return settingsBody(ui, groups);
     }
     // Badge Completer (#81): Game Time (hours played), Game Variety (unique games played) and Account Age (years active).
@@ -6948,7 +6907,7 @@
     function badgeIconUrl(game, size) {
         return game && game.icon && /^[0-9a-f]{32}$/.test(game.icon) ? "https://cdn.discordapp.com/app-icons/" + game.id + "/" + game.icon + ".png?size=" + (size || 128) : null;
     }
-    // The Windows executable desktop names for a detected game, like questExecutableName with the two-part trim.
+    // The Windows executable desktop names for a detected game: the last two parts of its lowercase path.
     function badgeExecutable(game) {
         const list = game && Array.isArray(game.executables) ? game.executables : [];
         const rank = name => (/(^|[\/_.-])(test|launcher|crash|helper|setup|update|install|unins|benchmark|server|editor|dedicated)/i.test(name) ? 2 : 0) + (name.includes("/") ? 0 : 1);
@@ -11419,7 +11378,7 @@
     // PreloadedUserSettingsActionCreators.updateAsync("appearance") 5018), and Discord's servers drop a gradient an account
     // without Nitro isn't allowed. The next settings sync (USER_SETTINGS_PROTO_UPDATE) or reconnect (CONNECTION_OPEN)
     // then replaced the local copy with the server's, so the gradient vanished and the theme went back to Dark.
-    // Now the gradient and its base theme are kept on this phone (nitroThemes in the settings file), stripped from what
+    // Now the gradient and its base theme are kept on this phone (nitroThemeLooks in the settings file), stripped from what
     // is sent to Discord, and laid back over every copy of your settings that comes in, before any store reads it.
     // Accounts that really have Nitro are left alone: their gradient syncs like before.
     //
@@ -11473,7 +11432,7 @@
         return out;
     }
     function nitroThemeLoad(loaded) {
-        const data = loaded && loaded.nitroThemes;
+        const data = loaded && loaded.nitroThemeLooks;
         if (data && typeof data === "object") {
             if (data.users && typeof data.users === "object")
                 Object.keys(data.users).slice(0, NITRO_THEME_USERS).forEach(id => {

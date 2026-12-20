@@ -18,10 +18,10 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * prompt from ever becoming eligible. Pure setter — safe to no-op.
  */
 private object RecordUpdateInfoFingerprint : Fingerprint(
-    definingClass = "Lg75/b0;",
+    definingClass = "Lg81/b0;",
     name = "K",
     parameters = listOf(
-        "Lo75/b;",
+        "Lo84/b;",
         "Z",
     ),
     returnType = "V",
@@ -35,13 +35,23 @@ private object RecordUpdateInfoFingerprint : Fingerprint(
  * the patch makes every request take that path.
  */
 private object PlayReviewRequestFingerprint : Fingerprint(
-    definingClass = "Lo82/p;",
+    definingClass = "Lo91/p;",
     name = "B",
     parameters = emptyList(),
-    returnType = "Lo45/m;",
+    returnType = "Lo54/m;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     strings = listOf("requestInAppReview (%s)")
 )
+
+private fun reviewFailureSmali(): String =
+    """
+        new-instance v0, Lcom/google/android/play/core/review/ReviewException;
+        const/4 v1, -0x1
+        invoke-direct {v0, v1}, Lcom/google/android/play/core/review/ReviewException;-><init>(I)V
+        invoke-static {v0}, Lo54/q;->G(Ljava/lang/Exception;)Lo54/m;
+        move-result-object v0
+        return-object v0
+    """.trimIndent()
 
 @Suppress("unused")
 val claudeDisablePlayPromptsPatch = bytecodePatch(
@@ -54,17 +64,6 @@ val claudeDisablePlayPromptsPatch = bytecodePatch(
 
     execute {
         RecordUpdateInfoFingerprint.match().method.returnEarly()
-
-        PlayReviewRequestFingerprint.match().method.addInstructions(
-            0,
-            """
-                new-instance v0, Lcom/google/android/play/core/review/ReviewException;
-                const/4 v1, -0x1
-                invoke-direct {v0, v1}, Lcom/google/android/play/core/review/ReviewException;-><init>(I)V
-                invoke-static {v0}, Lo45/q;->G(Ljava/lang/Exception;)Lo45/m;
-                move-result-object v0
-                return-object v0
-            """.trimIndent()
-        )
+        PlayReviewRequestFingerprint.match().method.addInstructions(0, reviewFailureSmali())
     }
 }

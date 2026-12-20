@@ -24,6 +24,7 @@ val showExactCountsPatch = bytecodePatch(
     description = "Displays full viewer and follower counts (e.g. 24,213) instead of abbreviated numbers (e.g. 24.2K).",
     default = true,
 ) {
+    category("Twitch")
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
 

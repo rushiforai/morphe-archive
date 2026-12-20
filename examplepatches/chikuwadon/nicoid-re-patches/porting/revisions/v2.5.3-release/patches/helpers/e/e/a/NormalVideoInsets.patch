@@ -1,0 +1,672 @@
+--- a/e/e/a/NormalVideoInsets.smali
++++ b/e/e/a/NormalVideoInsets.smali
+@@ -47,6 +47,63 @@
+     return-void
+ .end method
+ 
++.method private static addGlassPanel253(Landroid/view/View;)V
++    .registers 7
++
++    instance-of v0, p0, Landroid/view/ViewGroup;
++
++    if-eqz v0, :cond_0
++
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->ownedGlass253(Landroid/view/View;)[Ljava/lang/Object;
++
++    move-result-object v0
++
++    if-nez v0, :cond_0
++
++    invoke-virtual {p0}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
++
++    move-result-object v0
++
++    instance-of v1, v0, Landroid/graphics/drawable/ColorDrawable;
++
++    if-eqz v1, :cond_0
++
++    move-object v1, v0
++
++    check-cast v1, Landroid/graphics/drawable/ColorDrawable;
++
++    invoke-virtual {v1}, Landroid/graphics/drawable/ColorDrawable;->getColor()I
++
++    move-result v1
++
++    ushr-int/lit8 v1, v1, 0x18
++
++    if-eqz v1, :cond_0
++
++    move-object v1, p0
++
++    check-cast v1, Landroid/view/ViewGroup;
++
++    new-instance v2, Le/e/a/FullscreenViewport209$Band;
++
++    const/4 v3, 0x1
++
++    invoke-direct {v2, v1, v3}, Le/e/a/FullscreenViewport209$Band;-><init>(Landroid/view/ViewGroup;Z)V
++
++    filled-new-array {v0, v2}, [Ljava/lang/Object;
++
++    move-result-object v0
++
++    const v3, 0x7e02486a
++
++    invoke-virtual {p0, v3, v0}, Landroid/view/View;->setTag(ILjava/lang/Object;)V
++
++    invoke-virtual {p0, v2}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
++
++    :cond_0
++    return-void
++.end method
++
+ .method public static clear(Landroid/view/View;)V
+     .registers 2
+ 
+@@ -68,6 +125,182 @@
+     return-void
+ .end method
+ 
++.method static nativeBackground253(Landroid/view/View;)Landroid/graphics/drawable/Drawable;
++    .registers 3
++
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->ownedGlass253(Landroid/view/View;)[Ljava/lang/Object;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_0
++
++    const/4 v1, 0x0
++
++    aget-object v0, v0, v1
++
++    check-cast v0, Landroid/graphics/drawable/Drawable;
++
++    return-object v0
++
++    :cond_0
++    invoke-virtual {p0}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
++
++    move-result-object v0
++
++    return-object v0
++.end method
++
++.method static nativeColor253(Landroid/view/View;I)V
++    .registers 6
++
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->ownedGlass253(Landroid/view/View;)[Ljava/lang/Object;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_1
++
++    ushr-int/lit8 v1, p1, 0x18
++
++    if-eqz v1, :cond_0
++
++    const/4 v1, 0x0
++
++    aget-object v2, v0, v1
++
++    check-cast v2, Landroid/graphics/drawable/ColorDrawable;
++
++    invoke-virtual {v2}, Landroid/graphics/drawable/ColorDrawable;->getColor()I
++
++    move-result v3
++
++    if-eq v3, p1, :cond_2
++
++    new-instance v2, Landroid/graphics/drawable/ColorDrawable;
++
++    invoke-direct {v2, p1}, Landroid/graphics/drawable/ColorDrawable;-><init>(I)V
++
++    aput-object v2, v0, v1
++
++    return-void
++
++    :cond_0
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->removeGlassPanel253(Landroid/view/View;)V
++
++    :cond_1
++    invoke-virtual {p0, p1}, Landroid/view/View;->setBackgroundColor(I)V
++
++    :cond_2
++    return-void
++.end method
++
++.method static nativeDrawable253(Landroid/view/View;Landroid/graphics/drawable/Drawable;)V
++    .registers 6
++
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->ownedGlass253(Landroid/view/View;)[Ljava/lang/Object;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_1
++
++    instance-of v1, p1, Landroid/graphics/drawable/ColorDrawable;
++
++    if-eqz v1, :cond_0
++
++    move-object v1, p1
++
++    check-cast v1, Landroid/graphics/drawable/ColorDrawable;
++
++    invoke-virtual {v1}, Landroid/graphics/drawable/ColorDrawable;->getColor()I
++
++    move-result v1
++
++    ushr-int/lit8 v1, v1, 0x18
++
++    if-eqz v1, :cond_0
++
++    const/4 v1, 0x0
++
++    aput-object p1, v0, v1
++
++    return-void
++
++    :cond_0
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->removeGlassPanel253(Landroid/view/View;)V
++
++    :cond_1
++    invoke-virtual {p0, p1}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
++
++    return-void
++.end method
++
++.method private static ownedGlass253(Landroid/view/View;)[Ljava/lang/Object;
++    .registers 6
++
++    if-eqz p0, :cond_0
++
++    const v0, 0x7e02486a
++
++    invoke-virtual {p0, v0}, Landroid/view/View;->getTag(I)Ljava/lang/Object;
++
++    move-result-object v0
++
++    instance-of v1, v0, [Ljava/lang/Object;
++
++    if-eqz v1, :cond_0
++
++    check-cast v0, [Ljava/lang/Object;
++
++    const/4 v1, 0x1
++
++    aget-object v1, v0, v1
++
++    instance-of v2, v1, Le/e/a/FullscreenViewport209$Band;
++
++    if-eqz v2, :cond_0
++
++    invoke-virtual {p0}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
++
++    move-result-object v2
++
++    if-ne v1, v2, :cond_0
++
++    return-object v0
++
++    :cond_0
++    const/4 v0, 0x0
++
++    return-object v0
++.end method
++
++.method private static removeGlassPanel253(Landroid/view/View;)V
++    .registers 5
++
++    if-eqz p0, :cond_0
++
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->ownedGlass253(Landroid/view/View;)[Ljava/lang/Object;
++
++    move-result-object v0
++
++    const v1, 0x7e02486a
++
++    const/4 v2, 0x0
++
++    invoke-virtual {p0, v1, v2}, Landroid/view/View;->setTag(ILjava/lang/Object;)V
++
++    if-eqz v0, :cond_0
++
++    const/4 v1, 0x0
++
++    aget-object v0, v0, v1
++
++    check-cast v0, Landroid/graphics/drawable/Drawable;
++
++    invoke-virtual {p0, v0}, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
++
++    :cond_0
++    return-void
++.end method
++
+ .method static requiredMargin(IIII)I
+     .registers 4
+ 
+@@ -89,6 +322,46 @@
+     return p0
+ .end method
+ 
++.method static restoreGlass253(Landroid/view/View;)V
++    .registers 5
++
++    if-eqz p0, :cond_0
++
++    const v0, 0x7e02486a
++
++    invoke-virtual {p0, v0}, Landroid/view/View;->getTag(I)Ljava/lang/Object;
++
++    move-result-object v1
++
++    instance-of v2, v1, [Landroid/view/View;
++
++    if-eqz v2, :cond_0
++
++    const/4 v2, 0x0
++
++    invoke-virtual {p0, v0, v2}, Landroid/view/View;->setTag(ILjava/lang/Object;)V
++
++    check-cast v1, [Landroid/view/View;
++
++    const/4 v0, 0x0
++
++    :goto_0
++    array-length v2, v1
++
++    if-ge v0, v2, :cond_0
++
++    aget-object v2, v1, v0
++
++    invoke-static {v2}, Le/e/a/NormalVideoInsets;->removeGlassPanel253(Landroid/view/View;)V
++
++    add-int/lit8 v0, v0, 0x1
++
++    goto :goto_0
++
++    :cond_0
++    return-void
++.end method
++
+ .method public static schedule(Landroid/view/View;)V
+     .registers 3
+ 
+@@ -149,3 +422,375 @@
+     :cond_0
+     return-void
+ .end method
++
++.method static updateGlass253(Landroid/view/View;Ljava/lang/Object;)V
++    .registers 10
++
++    if-eqz p0, :cond_6
++
++    instance-of v0, p1, Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    if-eqz v0, :cond_5
++
++    move-object v1, p1
++
++    check-cast v1, Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    iget-boolean v0, v1, Lcom/sauzask/nicoid/NicoidVideoFragment;->B0:Z
++
++    if-nez v0, :cond_5
++
++    invoke-static {p1}, Le/e/a/MiniSession225;->owns(Ljava/lang/Object;)Z
++
++    move-result v0
++
++    if-nez v0, :cond_5
++
++    invoke-static {p1}, Le/e/a/DirectBackground235;->owns(Ljava/lang/Object;)Z
++
++    move-result v0
++
++    if-nez v0, :cond_5
++
++    check-cast p1, Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    iget-object v0, p1, Lcom/sauzask/nicoid/NicoidVideoFragment;->A1:Landroidx/appcompat/app/AppCompatActivity;
++
++    if-eqz v0, :cond_5
++
++    iget-object v1, p1, Lcom/sauzask/nicoid/NicoidVideoFragment;->H1:Landroid/content/SharedPreferences;
++
++    if-eqz v1, :cond_5
++
++    const-string v2, "nicoid_glass_normal_controls"
++
++    const/4 v3, 0x0
++
++    invoke-static {v1, v2, v3}, Le/e/a/PlaybackPreferences;->booleanValue(Landroid/content/SharedPreferences;Ljava/lang/String;Z)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_5
++
++    sget v1, Landroid/os/Build$VERSION;->SDK_INT:I
++
++    const/16 v2, 0x1a
++
++    if-lt v1, v2, :cond_0
++
++    invoke-virtual {v0}, Landroid/app/Activity;->isInPictureInPictureMode()Z
++
++    move-result v0
++
++    if-nez v0, :cond_5
++
++    :cond_0
++    const-string v0, "titlebar"
++
++    invoke-static {p0, v0}, Le/e/a/Revision201;->find(Landroid/view/View;Ljava/lang/String;)Landroid/view/View;
++
++    move-result-object v0
++
++    const-string v1, "topmenulay"
++
++    invoke-static {p0, v1}, Le/e/a/Revision201;->find(Landroid/view/View;Ljava/lang/String;)Landroid/view/View;
++
++    move-result-object v1
++
++    if-eqz v1, :cond_1
++
++    invoke-static {v1}, Le/e/a/PlayerButtons192;->host(Landroid/view/View;)Landroid/view/View;
++
++    move-result-object v1
++
++    if-ne v1, v0, :cond_1
++
++    const/4 v1, 0x0
++
++    :cond_1
++    const-string v2, "controller"
++
++    invoke-static {p0, v2}, Le/e/a/Revision201;->find(Landroid/view/View;Ljava/lang/String;)Landroid/view/View;
++
++    move-result-object v2
++
++    const v3, 0x7e02486a
++
++    invoke-virtual {p0, v3}, Landroid/view/View;->getTag(I)Ljava/lang/Object;
++
++    move-result-object v4
++
++    instance-of v5, v4, [Landroid/view/View;
++
++    if-eqz v5, :cond_3
++
++    check-cast v4, [Landroid/view/View;
++
++    const/4 v5, 0x0
++
++    aget-object v6, v4, v5
++
++    if-ne v0, v6, :cond_2
++
++    const/4 v5, 0x1
++
++    aget-object v6, v4, v5
++
++    if-ne v1, v6, :cond_2
++
++    const/4 v5, 0x2
++
++    aget-object v6, v4, v5
++
++    if-eq v2, v6, :cond_4
++
++    :cond_2
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->restoreGlass253(Landroid/view/View;)V
++
++    :cond_3
++    filled-new-array {v0, v1, v2}, [Landroid/view/View;
++
++    move-result-object v4
++
++    invoke-virtual {p0, v3, v4}, Landroid/view/View;->setTag(ILjava/lang/Object;)V
++
++    :cond_4
++    invoke-static {v0}, Le/e/a/NormalVideoInsets;->addGlassPanel253(Landroid/view/View;)V
++
++    invoke-static {v1}, Le/e/a/NormalVideoInsets;->addGlassPanel253(Landroid/view/View;)V
++
++    invoke-static {v2}, Le/e/a/NormalVideoInsets;->addGlassPanel253(Landroid/view/View;)V
++
++    return-void
++
++    :cond_5
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->restoreGlass253(Landroid/view/View;)V
++
++    :cond_6
++    return-void
++.end method
++
++# Keep a weak link from the exact root to its player owner. Reel state is
++# refreshed on preferences/mount, never read from preferences at draw cadence.
++.method static bindGlass255(Landroid/view/View;Ljava/lang/Object;)V
++    .registers 7
++
++    if-eqz p0, :done
++
++    instance-of v0, p1, Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    if-eqz v0, :done
++
++    check-cast p1, Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    iget-object v0, p1, Lcom/sauzask/nicoid/NicoidVideoFragment;->x1:Landroid/view/View;
++
++    if-ne v0, p0, :done
++
++    const v0, 0x7e02486c
++
++    invoke-virtual {p0, v0}, Landroid/view/View;->getTag(I)Ljava/lang/Object;
++    move-result-object v1
++
++    instance-of v2, v1, [Ljava/lang/Object;
++
++    if-eqz v2, :create
++
++    check-cast v1, [Ljava/lang/Object;
++
++    const/4 v2, 0x0
++
++    aget-object v3, v1, v2
++
++    check-cast v3, Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {v3}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++    move-result-object v3
++
++    if-eq v3, p1, :ready
++
++    :create
++    new-instance v1, Ljava/lang/ref/WeakReference;
++
++    invoke-direct {v1, p1}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
++
++    sget-object v2, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
++
++    filled-new-array {v1, v2}, [Ljava/lang/Object;
++    move-result-object v1
++
++    invoke-virtual {p0, v0, v1}, Landroid/view/View;->setTag(ILjava/lang/Object;)V
++
++    :ready
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->glassPreferenceChanged255(Landroid/view/View;)V
++
++    :done
++    return-void
++.end method
++
++.method static glassPreferenceChanged255(Landroid/view/View;)V
++    .registers 7
++
++    if-eqz p0, :done
++
++    const v0, 0x7e02486c
++
++    invoke-virtual {p0, v0}, Landroid/view/View;->getTag(I)Ljava/lang/Object;
++    move-result-object v0
++
++    instance-of v1, v0, [Ljava/lang/Object;
++
++    if-eqz v1, :done
++
++    check-cast v0, [Ljava/lang/Object;
++
++    const/4 v1, 0x0
++
++    aget-object v2, v0, v1
++
++    check-cast v2, Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {v2}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++    move-result-object v2
++
++    if-eqz v2, :store
++
++    check-cast v2, Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    iget-object v3, v2, Lcom/sauzask/nicoid/NicoidVideoFragment;->H1:Landroid/content/SharedPreferences;
++
++    if-eqz v3, :store
++
++    const-string v4, "nicoid_glass_normal_controls"
++
++    invoke-static {v3, v4, v1}, Le/e/a/PlaybackPreferences;->booleanValue(Landroid/content/SharedPreferences;Ljava/lang/String;Z)Z
++    move-result v1
++
++    :store
++    invoke-static {v1}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
++    move-result-object v3
++
++    const/4 v4, 0x1
++
++    aput-object v3, v0, v4
++
++    if-eqz v1, :restore
++
++    invoke-static {p0, v2}, Le/e/a/NormalVideoInsets;->updateGlass253(Landroid/view/View;Ljava/lang/Object;)V
++
++    return-void
++
++    :restore
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->restoreGlass253(Landroid/view/View;)V
++
++    :done
++    return-void
++.end method
++
++# This hook is at the end of the existing player layout pass. It has no
++# recurring preference reads/allocations; when current faces still own their
++# views, addGlassPanel253 is a no-op. Native late scrim updates are repaired.
++.method static glassAfterLayout255(Landroid/view/View;)V
++    .registers 8
++
++    const v0, 0x7e02486c
++
++    invoke-virtual {p0, v0}, Landroid/view/View;->getTag(I)Ljava/lang/Object;
++    move-result-object v0
++
++    instance-of v1, v0, [Ljava/lang/Object;
++
++    if-eqz v1, :done
++
++    check-cast v0, [Ljava/lang/Object;
++
++    const/4 v1, 0x1
++
++    aget-object v1, v0, v1
++
++    sget-object v2, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
++
++    if-ne v1, v2, :done
++
++    const/4 v1, 0x0
++
++    aget-object v0, v0, v1
++
++    check-cast v0, Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++    move-result-object v0
++
++    if-eqz v0, :disable
++
++    check-cast v0, Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    iget-object v2, v0, Lcom/sauzask/nicoid/NicoidVideoFragment;->x1:Landroid/view/View;
++
++    if-ne p0, v2, :disable
++
++    iget-boolean v2, v0, Lcom/sauzask/nicoid/NicoidVideoFragment;->B0:Z
++
++    if-nez v2, :disable
++
++    invoke-static {v0}, Le/e/a/MiniSession225;->owns(Ljava/lang/Object;)Z
++    move-result v2
++
++    if-nez v2, :disable
++
++    invoke-static {v0}, Le/e/a/DirectBackground235;->owns(Ljava/lang/Object;)Z
++    move-result v2
++
++    if-nez v2, :disable
++
++    iget-object v2, v0, Lcom/sauzask/nicoid/NicoidVideoFragment;->A1:Landroidx/appcompat/app/AppCompatActivity;
++
++    if-eqz v2, :disable
++
++    sget v3, Landroid/os/Build$VERSION;->SDK_INT:I
++
++    const/16 v4, 0x1a
++
++    if-lt v3, v4, :views
++
++    invoke-virtual {v2}, Landroid/app/Activity;->isInPictureInPictureMode()Z
++    move-result v2
++
++    if-nez v2, :disable
++
++    :views
++    const v2, 0x7e02486a
++
++    invoke-virtual {p0, v2}, Landroid/view/View;->getTag(I)Ljava/lang/Object;
++    move-result-object v2
++
++    instance-of v3, v2, [Landroid/view/View;
++
++    if-nez v3, :loop_init
++
++    invoke-static {p0, v0}, Le/e/a/NormalVideoInsets;->updateGlass253(Landroid/view/View;Ljava/lang/Object;)V
++
++    return-void
++
++    :loop_init
++    check-cast v2, [Landroid/view/View;
++
++    :loop
++    array-length v3, v2
++
++    if-ge v1, v3, :done
++
++    aget-object v3, v2, v1
++
++    invoke-static {v3}, Le/e/a/NormalVideoInsets;->addGlassPanel253(Landroid/view/View;)V
++
++    add-int/lit8 v1, v1, 0x1
++
++    goto :loop
++
++    :disable
++    invoke-static {p0}, Le/e/a/NormalVideoInsets;->restoreGlass253(Landroid/view/View;)V
++
++    :done
++    return-void
++.end method

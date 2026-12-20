@@ -5,7 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -25,6 +24,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -33,6 +33,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
 public class AsrModelsTest {
     @Rule
@@ -40,6 +42,8 @@ public class AsrModelsTest {
 
     private Consumer<Runnable> savedPost;
     private AsrModels.Opener savedOpener;
+    private LongSupplier savedClock;
+    private Predicate<Context> savedOnline;
     private Context ctx;
     private File noBackupDir;
     private File filesDir;
@@ -48,7 +52,12 @@ public class AsrModelsTest {
     public void setUp() throws IOException {
         savedPost = AsrModels.post;
         savedOpener = AsrModels.opener;
+        savedClock = AsrModels.clock;
+        savedOnline = AsrModels.online;
         AsrModels.post = Runnable::run;
+        AsrModels.vadBusy.set(false);
+        AsrModels.vadFailures = 0;
+        AsrModels.vadRetryAt = 0L;
         noBackupDir = temp.newFolder("no_backup");
         filesDir = temp.newFolder("files");
         ctx = mock(Context.class);
@@ -61,18 +70,35 @@ public class AsrModelsTest {
     public void tearDown() {
         AsrModels.post = savedPost;
         AsrModels.opener = savedOpener;
+        AsrModels.clock = savedClock;
+        AsrModels.online = savedOnline;
         AsrModels.cancelDownload();
+        AsrModels.vadBusy.set(false);
+        AsrModels.vadFailures = 0;
+        AsrModels.vadRetryAt = 0L;
     }
 
     private static String sha256(byte[] data) throws Exception {
         return AsrModels.toHex(MessageDigest.getInstance("SHA-256").digest(data));
     }
 
+    private static byte[] fromHex(String hex) {
+        byte[] out = new byte[hex.length() / 2];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
+        }
+        return out;
+    }
+
     @Test
-    public void specCatalogFallbackDirAndDeleteWork() throws IOException {
+    public void specCatalogVadSpecFallbackDirAndDeleteWork() throws IOException {
         assertEquals(AsrModels.Q4, AsrModels.spec("q4"));
         assertEquals(AsrModels.Q4, AsrModels.spec("unknown"));
         assertEquals(AsrModels.Q8, AsrModels.spec("q8"));
+        assertEquals(AsrModels.VAD, AsrModels.spec("vad"));
+        assertEquals("silero-vad-v6.2-F32.gguf", AsrModels.VAD.fileName);
+        assertEquals(1_241_056L, AsrModels.VAD.sizeBytes);
+        assertEquals("0d871a800c420fdd5d1b17a3aea4296d1c39608f0ff4a9295eb76457eb1c88e6", AsrModels.VAD.sha256);
         assertEquals("319 MiB", AsrModels.formatMiB(AsrModels.Q4.sizeBytes));
         assertFalse(AsrModels.isInstalled(null, AsrModels.Q4));
         assertFalse(AsrModels.isInstalled(ctx, null));
@@ -80,6 +106,29 @@ public class AsrModelsTest {
         assertNull(AsrModels.resolveActive(ctx, "q4"));
         assertFalse(AsrModels.deleteModel(null, AsrModels.Q4));
         assertFalse(AsrModels.deleteModel(ctx, null));
+
+        // Non-empty directory at model and .part paths makes delete() return false cleanly
+        AsrModels.Spec unremovable = new AsrModels.Spec("u", "unrem.gguf", "U", "https://huggingface.co/u", 4, "00");
+        File dirTarget = AsrModels.modelFile(ctx, unremovable);
+        File dirPart = new File(dirTarget.getParentFile(), unremovable.fileName + ".part");
+        assertTrue(new File(dirTarget, "child").mkdirs());
+        assertTrue(new File(dirPart, "child").mkdirs());
+        assertFalse(AsrModels.deleteModel(ctx, unremovable));
+        new File(dirTarget, "child").delete();
+        dirTarget.delete();
+        new File(dirPart, "child").delete();
+        dirPart.delete();
+
+        // progressPercent returns 0 when totalBytes <= 0
+        java.lang.reflect.Field tbField;
+        try {
+            tbField = AsrModels.class.getDeclaredField("totalBytes");
+            tbField.setAccessible(true);
+            tbField.setLong(null, 0L);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        assertEquals(0, AsrModels.progressPercent());
 
         // Fallback to getFilesDir() when getNoBackupFilesDir() returns null
         Context fallbackCtx = mock(Context.class);
@@ -129,7 +178,7 @@ public class AsrModelsTest {
         HttpURLConnection ok = mock(HttpURLConnection.class);
         when(ok.getResponseCode()).thenReturn(200);
         when(ok.getContentLengthLong()).thenReturn((long) payload.length);
-        // Exercise zero-length read and multi-chunk read
+        // Exercise zero-length read and multi-chunk read + >250ms progress notify
         when(ok.getInputStream()).thenReturn(new InputStream() {
             int pos = 0;
             boolean returnedZero = false;
@@ -192,6 +241,156 @@ public class AsrModelsTest {
         assertTrue(AsrModels.deleteModel(ctx, tiny));
         assertFalse(existing.exists());
         assertFalse(part.exists());
+    }
+
+    @Test
+    public void downloadingQ4AutoInstallsCompanionVadAndEnsureVadAsyncBackfills() throws Exception {
+        byte[] stubBytes = "gguf-stub".getBytes(StandardCharsets.UTF_8);
+
+        MessageDigest q4Digest = mock(MessageDigest.class);
+        when(q4Digest.digest()).thenReturn(fromHex(AsrModels.Q4.sha256));
+        MessageDigest vadDigest = mock(MessageDigest.class);
+        when(vadDigest.digest()).thenReturn(fromHex(AsrModels.VAD.sha256));
+
+        AtomicInteger urlsFetched = new AtomicInteger();
+        AsrModels.opener = url -> {
+            urlsFetched.incrementAndGet();
+            HttpURLConnection conn = mock(HttpURLConnection.class);
+            when(conn.getResponseCode()).thenReturn(200);
+            when(conn.getContentLengthLong()).thenReturn((long) stubBytes.length);
+            when(conn.getInputStream()).thenReturn(new ByteArrayInputStream(stubBytes));
+            return conn;
+        };
+
+        AtomicInteger digestTurn = new AtomicInteger();
+        try (MockedStatic<MessageDigest> mdStatic = mockStatic(MessageDigest.class)) {
+            mdStatic.when(() -> MessageDigest.getInstance("SHA-256"))
+                    .thenAnswer(inv -> digestTurn.getAndIncrement() == 0 ? q4Digest : vadDigest);
+            AsrModels.runDownload(ctx, AsrModels.Q4);
+        }
+        assertEquals(2, urlsFetched.get());
+        File q4File = AsrModels.modelFile(ctx, AsrModels.Q4);
+        File vadFile = AsrModels.modelFile(ctx, AsrModels.VAD);
+        assertTrue(q4File.isFile());
+        assertTrue(vadFile.isFile());
+
+        // Set exact VAD file size so isInstalled(ctx, VAD) is true, then verify ensureVadAsync no-ops
+        try (RandomAccessFile raf = new RandomAccessFile(vadFile, "rw")) {
+            raf.setLength(AsrModels.VAD.sizeBytes);
+        }
+        assertTrue(AsrModels.isInstalled(ctx, AsrModels.VAD));
+        AsrModels.ensureVadAsync(null);
+        AsrModels.ensureVadAsync(ctx);
+        assertEquals(2, urlsFetched.get());
+
+        // Deleting last ASR model (Q4, with Q8 absent) also removes companion VAD + leftover .part
+        File vadPart = new File(vadFile.getParentFile(), AsrModels.VAD.fileName + ".part");
+        try (FileOutputStream fos = new FileOutputStream(vadPart)) {
+            fos.write(1);
+        }
+        assertTrue(AsrModels.deleteModel(ctx, AsrModels.Q4));
+        assertFalse(q4File.exists());
+        assertFalse(vadFile.exists());
+        assertFalse(vadPart.exists());
+
+        // Re-entrant vadBusy guard prevents duplicate background threads
+        AsrModels.vadBusy.set(true);
+        AsrModels.ensureVadAsync(ctx);
+        assertEquals(2, urlsFetched.get());
+        AsrModels.vadBusy.set(false);
+
+        // Silent background ensureVadAsync failure does not pollute UI lastError; valid retry installs VAD
+        AsrModels.opener = url -> {
+            throw new IOException("temporary offline");
+        };
+        AsrModels.download(ctx, AsrModels.VAD, false);
+        assertEquals("", AsrModels.lastError());
+
+        CountDownLatch vadAttempted = new CountDownLatch(1);
+        AsrModels.opener = url -> {
+            HttpURLConnection conn = mock(HttpURLConnection.class);
+            when(conn.getResponseCode()).thenReturn(200);
+            when(conn.getContentLengthLong()).thenReturn((long) stubBytes.length);
+            when(conn.getInputStream()).thenAnswer(inv -> {
+                vadAttempted.countDown();
+                return new ByteArrayInputStream(stubBytes);
+            });
+            return conn;
+        };
+        AsrModels.ensureVadAsync(ctx);
+        assertTrue(vadAttempted.await(5, TimeUnit.SECONDS));
+        for (int i = 0; i < 60 && AsrModels.vadBusy.get(); i++) {
+            Thread.sleep(20);
+        }
+        assertFalse(AsrModels.vadBusy.get());
+    }
+
+    @Test
+    public void ensureVadAsyncSkipsOfflineAppliesExponentialBackoffAndResetsOnManualDownload() throws Exception {
+        // Exercise default clock & online suppliers first
+        AsrModels.clock.getAsLong();
+        assertTrue(AsrModels.online.test(ctx));
+
+        long[] now = {1_000L};
+        boolean[] isOnline = {false};
+        AsrModels.clock = () -> now[0];
+        AsrModels.online = c -> isOnline[0];
+
+        AtomicInteger attempts = new AtomicInteger();
+        AsrModels.opener = url -> {
+            attempts.incrementAndGet();
+            throw new IOException("HTTP 503");
+        };
+
+        // 1. Offline: zero threads or HTTP requests spawned on tick
+        AsrModels.ensureVadAsync(ctx);
+        for (int w = 0; w < 100 && AsrModels.vadBusy.get(); w++) {
+            Thread.sleep(10);
+        }
+        assertEquals(0, attempts.get());
+        assertEquals(0, AsrModels.vadFailures);
+
+        // 2. Online, fails 4 times with 30s -> 120s -> 600s -> 600s exponential backoff
+        isOnline[0] = true;
+        long[] expectedDelays = {30_000L, 120_000L, 600_000L, 600_000L};
+        for (int i = 0; i < expectedDelays.length; i++) {
+            int before = attempts.get();
+            AsrModels.ensureVadAsync(ctx);
+            for (int w = 0; w < 200 && AsrModels.vadBusy.get(); w++) {
+                Thread.sleep(10);
+            }
+            assertEquals(before + 1, attempts.get());
+            assertEquals(i + 1, AsrModels.vadFailures);
+            assertEquals(now[0] + expectedDelays[i], AsrModels.vadRetryAt);
+
+            // Ticks before retry deadline must NOT spawn another download
+            now[0] += expectedDelays[i] - 1L;
+            AsrModels.ensureVadAsync(ctx);
+            for (int w = 0; w < 100 && AsrModels.vadBusy.get(); w++) {
+                Thread.sleep(10);
+            }
+            assertEquals(before + 1, attempts.get());
+
+            // Advance to exact retry deadline for next iteration
+            now[0] += 1L;
+        }
+
+        // 3. Manual download success resets VAD backoff state immediately
+        byte[] payload = "manual-ok".getBytes(StandardCharsets.UTF_8);
+        AsrModels.Spec manual = new AsrModels.Spec(
+                "man", "manual.gguf", "Manual",
+                "https://huggingface.co/manual.gguf", payload.length, sha256(payload));
+        AsrModels.opener = url -> {
+            HttpURLConnection ok = mock(HttpURLConnection.class);
+            when(ok.getResponseCode()).thenReturn(200);
+            when(ok.getContentLengthLong()).thenReturn((long) payload.length);
+            when(ok.getInputStream()).thenReturn(new ByteArrayInputStream(payload));
+            return ok;
+        };
+        AsrModels.runDownload(ctx, manual);
+        assertTrue(AsrModels.isInstalled(ctx, manual));
+        assertEquals(0, AsrModels.vadFailures);
+        assertEquals(0L, AsrModels.vadRetryAt);
     }
 
     @Test

@@ -26,11 +26,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketShareComposerFingerprint
+import me.toidicakhia.patches.locket.extractArgRegister
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -49,7 +49,6 @@ val locketRemoveShareWatermarksPatch = bytecodePatch(
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markRemoveShareWatermarksPatchApplied()V")
         }
 
@@ -69,7 +68,7 @@ val locketRemoveShareWatermarksPatch = bytecodePatch(
                 ?.contains("Landroid/graphics/Canvas;->drawBitmap(Landroid/graphics/Bitmap;FFLandroid/graphics/Paint;)V") == true
         } ?: throw PatchException("Could not locate the watermark draw call.")
 
-        val bitmapRegister = (body[drawIndex] as FiveRegisterInstruction).registerD
+        val bitmapRegister = extractArgRegister(body[drawIndex], 1, "watermark draw call")
         method.addInstructions(
             drawIndex,
             """

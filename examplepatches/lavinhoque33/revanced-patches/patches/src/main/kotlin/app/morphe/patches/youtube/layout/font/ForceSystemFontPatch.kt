@@ -5,21 +5,31 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Ported to RVX by lavinhoque33, 2026-10-15.
  * Modified by lavin33, 2026-12-04.
+ * Custom font file support inspired by Morphe's Custom font patch:
+ * https://github.com/MorpheApp/morphe-patches/pull/3673
  */
 
 package app.morphe.patches.youtube.layout.font
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.shared.layout.font.CUSTOM_FONT_EXTENSION_CLASS
+import app.morphe.patches.shared.layout.font.FontEnumTypefaceFingerprint
+import app.morphe.patches.shared.layout.font.FontResourceLoaderFingerprint
+import app.morphe.patches.shared.layout.font.hookFontEnumTypeface
+import app.morphe.patches.shared.layout.font.hookFontResourceLoader
+import app.morphe.patches.shared.layout.font.hookPlatformTypefaces
 import app.morphe.patches.shared.litho.context.conversionContextPatch
 import app.morphe.patches.shared.textcomponent.hookTextComponent
 import app.morphe.patches.shared.textcomponent.textComponentPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
+import app.morphe.patches.youtube.utils.extension.hooks.applicationInitHook
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.patch.PatchList.FORCE_SYSTEM_FONT
 import app.morphe.patches.youtube.utils.playservice.is_21_32_or_greater
@@ -65,10 +75,20 @@ val forceSystemFontPatch = bytecodePatch(
         addPreference(
             arrayOf(
                 "PREFERENCE_SCREEN: GENERAL",
-                "SETTINGS: FORCE_SYSTEM_FONT"
+                "SETTINGS: FORCE_SYSTEM_FONT",
+                "SETTINGS: CUSTOM_FONT_FILE",
+                "SETTINGS: CUSTOM_FONT_RESET"
             ),
             FORCE_SYSTEM_FONT
         )
+
+        // The font is chosen before any view is created. The hook goes after the extension context
+        // hook, which is at index 0.
+        applicationInitHook.fingerprint.method.addInstruction(
+            1,
+            "invoke-static { p0 }, $CUSTOM_FONT_EXTENSION_CLASS->initialize(Landroid/content/Context;)V"
+        )
+        hookPlatformTypefaces()
 
         // Typeface registry does not exist before 21.32.
         if (is_21_32_or_greater) {
@@ -82,45 +102,15 @@ val forceSystemFontPatch = bytecodePatch(
             hookTextComponent(EXTENSION_CLASS, "restoreElementsHeadingWeight")
         }
 
-        FontResourceLoaderFingerprint.method.apply {
-            val callbackSuccessMethod = Fingerprint(
-                definingClass = parameterTypes[4].toString(),
-                returnType = "V",
-                parameters = listOf("Landroid/graphics/Typeface;"),
-                custom = { method, _ ->
-                    !AccessFlags.ABSTRACT.isSet(method.accessFlags)
-                }
-            ).originalMethod
+        hookFontResourceLoader(
+            FontResourceLoaderFingerprint.method,
+            "$EXTENSION_CLASS->getSystemTypeface(Landroid/content/Context;II)$TYPEFACE"
+        )
 
-            val resourceHook = "$EXTENSION_CLASS->getSystemTypeface(Landroid/content/Context;II)$TYPEFACE"
-            addInstructionsWithLabels(
-                0,
-                """
-                    invoke-static { p0, p1, p3 }, $resourceHook
-                    move-result-object v0
-                    if-eqz v0, :original
-                    if-eqz p4, :callback_done
-                    invoke-virtual { p4, v0 }, $callbackSuccessMethod
-                    :callback_done
-                    return-object v0
-                """,
-                ExternalLabel("original", getInstruction(0))
-            )
-        }
-
-        val enumHook = "$EXTENSION_CLASS->getSystemTypeface(Ljava/lang/Enum;I)$TYPEFACE"
-        FontEnumTypefaceFingerprint.method.apply {
-            addInstructionsWithLabels(
-                0,
-                """
-                    invoke-static { p0, p2 }, $enumHook
-                    move-result-object v0
-                    if-eqz v0, :original
-                    return-object v0
-                """,
-                ExternalLabel("original", getInstruction(0))
-            )
-        }
+        hookFontEnumTypeface(
+            FontEnumTypefaceFingerprint.method,
+            "$EXTENSION_CLASS->getSystemTypeface(Ljava/lang/Enum;I)$TYPEFACE"
+        )
     }
 }
 

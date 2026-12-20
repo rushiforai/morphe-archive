@@ -47,9 +47,10 @@ class JsChunkEngineTest {
                     """function d({children:e,label:n="CODE",className:a,bodyClassName:r}){return(0,t.jsxs)("div",{className:(0,s.cn)("question-code-theme question-code-block flex w-full",a),children:[(0,t.jsx)("style",{dangerouslySetInnerHTML:{__html:o}}),(0,t.jsxs)("div",{className:"flex items-center gap-2.5 bg-[color:var(--browser-chrome-bg)] px-2.5 py-1",children:[(0,t.jsx)("div",{className:"flex-1"}),n&&(0,t.jsx)("div",{className:"rounded-full bg-[color:var(--browser-chrome-url-bg)] px-2.5 py-[2px]",children:(0,t.jsx)("span",{className:"block truncate font-mono text-[10px] leading-4 text-[color:var(--browser-chrome-url-text)]",children:n})})]}),(0,t.jsx)("div",{className:(0,s.cn)("overflow-auto p-3 font-mono text-sm leading-6 text-[color:var(--code-viewer-text)]",r),children:e})]})}""" +
                     """function g({code:e,label:a="CODE",className:r,pretty:i=!0,language:s,wrap:o=!0}){let g=l(s),u=(0,n.useMemo)(()=>c(e,i,g),[e,i,g]);return(0,t.jsx)(d,{label:a,className:r,bodyClassName:"p-0",children:u})}""",
             "${CHUNKS_PREFIX}quiz.js" to
-                    """function eT({state:e="disabled",label:t,onClick:i,onLearnWhy:r,showLearnWhy:n=!0,onShowAnswer:O,onSkipTask:s,canSkipTask:a=!1,isSubmitting:o=!1,isAnswerRevealed:l=!1,onToggleCode:c,isCodeShown:h=!1}){return(0,f.jsxs)("div",{children:[("correct"===e||"wrong"===e)&&(0,f.jsx)("p",{children:"Wrong Answer"})]})}""" +
+                    """function eT({state:e="disabled",label:t,onClick:i,onLearnWhy:r,showLearnWhy:n=!0,onShowAnswer:O,onSkipTask:s,canSkipTask:a=!1,isSubmitting:o=!1,isAnswerRevealed:l=!1,onToggleCode:c,isCodeShown:h=!1}){return(0,f.jsxs)("div",{children:[("correct"===e||"wrong"===e)&&(0,f.jsx)("p",{children:"Wrong Answer"}),"wrong"===e&&O&&(0,f.jsx)("button",{type:"button",onClick:O,children:"Show answer"})]})}""" +
                     """function Player(){let e$=(e,t,i=[])=>{g(e?t:null),P(e?i:[]),w([]),_([]),W(null),U(e)};""" +
-                    """return(0,f.jsx)(eT,{state:tO,label:F?.label??void 0,onClick:()=>{"next"===tO?F?.label?F.next():e7():j?eJ?e7():e0():(()=>{})()},onLearnWhy:()=>B(!0),showLearnWhy:!!e9,onShowAnswer:"fill-in-blank"===ef.type&&0===ef.options.length?()=>{if("fill-in-blank"!==ef.type)return;if(A){_(N.current),E(!1);return}let e=iI(ef);N.current=Z,_(e),E(!0)}:void 0,isAnswerRevealed:A})}""",
+                    """return(0,f.jsx)(eT,{state:tO,label:F?.label??void 0,onClick:()=>{"next"===tO?F?.label?F.next():e7():j?eJ?e7():e0():(()=>{})()},onLearnWhy:()=>B(!0),showLearnWhy:!!e9,onShowAnswer:"fill-in-blank"===ef.type&&0===ef.options.length?()=>{if("fill-in-blank"!==ef.type)return;if(A){_(N.current),E(!1);return}let e=iI(ef);N.current=Z,_(e),E(!0)}:void 0,isAnswerRevealed:A})}""" +
+                    """function Qi({h,r,d,b,u,p,s,g,A,X,J,q,U,I,L,k,Z,$,G,N,H,D,e}){return(0,f.jsxs)("div",{children:[(0,f.jsx)("div",{children:(0,f.jsx)("div",{children:h?(0,f.jsxs)(f.Fragment,{children:[(0,f.jsx)(Qe,{task:h,activitySelector:r.selector,answer:d,onAnswerChange:b,status:u,hasSubmitted:p||s,disabled:g||s,onRetryBeforeChange:()=>{A(!1),X()},showHelp:J,isHelpLoading:q,onHelp:()=>void U()})]}):null})}),(0,f.jsx)(eY.FixedFooter,{zIndex:20,noBorder:!0,children:(0,f.jsx)("div",{className:"flex w-full flex-col items-center bg-background",children:(0,f.jsx)(eT,{state:I,onClick:()=>{if(!g){if("SUCCEEDED"===u||"SKIPPED"===u||s)return void L();if("FAILED"===u){A(!1),X();return}k()}},onLearnWhy:()=>A(!0),onSkipTask:()=>void Z(),canSkipTask:$,isSubmitting:g})})}),(0,f.jsx)(e_.ExplanationDrawer,{isOpen:G,onClose:()=>A(!1),type:"SUCCEEDED"===u||s?"correct":"wrong",explanation:N,correctedCode:h?.taskType==="refactor_code"?h.suggestedSolution:void 0,correctedCodeLanguage:H,xpGained:"SUCCEEDED"===u&&"practice"!==e.mode?D:void 0})]})}""",
             "${CHUNKS_PREFIX}curriculum.js" to
                     """// resolveCurriculumAvailability UNLOCK ALL ACTIVITIES""" + "\n" +
                     """function f(e,t,r){let n=Math.max(0,Math.floor(t));if(!r)return{sequentialBoundaryIndex:n,bonusUnlockedIndex:null,isLocked:()=>!1,isAccessible:()=>!0};return null}""" +
@@ -102,6 +103,10 @@ class JsChunkEngineTest {
                     """function Sw({checked:e=!1,onCheckedChange:t}){return null}""" +
                     """function K({onOpenModal:e}){let t=(0,a.useRouter)(),{themePreference:n,setTheme:r}=(0,b.useTheme)(),{stage:o}=(0,c.useW3SConfig)(),i=(0,d.isDebugToolsEnv)(o),[u,s]=(0,R.useState)({}),[p,l]=(0,R.useState)(null),m=C.Capacitor.isNativePlatform(),h=(0,R.useSyncExternalStore)(H.subscribeHaptics,H.getHapticsEnabled,H.getHapticsEnabled);""" +
                     """return(0,j.jsxs)("div",{children:[(0,j.jsxs)("button",{type:"button",onClick:()=>{(0,B.redirectWebToPathfinderBilling)()||t.push("/billing/")},className:cls,style:st,children:[(0,j.jsx)("span",{className:tcls,children:"Billing"}),(0,j.jsx)(I.ChevronRightIcon,{})]}),(0,j.jsx)("div",{className:"w-full pt-2",children:(0,j.jsx)(V,{className:"text-center text-[color:var(--profile-settings-helper-text)]"})}),(0,j.jsx)(M.FullPageModal,{})]})}""",
+            "${CHUNKS_PREFIX}duel.js" to
+                    """let eD=(0,l.memo)(function({question:e,picked:t,answered:l,busy:s,onPick:r}){let n=e=>l?e===l.correctIndex?"correct":e===l.picked?"wrong":"default":t===e?"selected":"default",o=!!l||s,i=e.language?.toUpperCase(),c=l?l.correctIndex:t,d=!1,m="drag-drop"===e.type&&null!==c?e.code?.replace("___",e.options?.[c]??"___"):e.code;return(0,a.jsxs)("div",{className:"clash-question-in flex flex-col gap-6",children:[(0,a.jsx)("div",{className:"border-2 border-[color:var(--clash-line)] p-1.5",children:(0,a.jsx)("h2",{className:"px-4 py-3 font-mono text-sm leading-5 text-[color:var(--clash-text)]",children:e.prompt})}),"locate-error-line"===e.type&&e.code?(0,a.jsx)(eL,{code:e.code,language:e.language,stateOf:n,disabled:o,onPick:r}):(0,a.jsxs)(a.Fragment,{children:[m&&e.language&&(0,a.jsx)(eI.QuestionCodeBlock,{code:m,language:e.language,label:i,pretty:!1}),m&&!e.language&&(0,a.jsx)("p",{className:"font-mono text-sm leading-6",children:m}),(0,a.jsx)("div",{className:(0,x.cn)("pb-1",d?"grid grid-cols-2 gap-3":"space-y-3"),children:e.options?.map((t,l)=>(0,a.jsx)(ek.OptionCard,{state:n(l),disabled:o,onClick:()=>r(l),children:t},l))})]})]})});""" +
+                    """function e$({t,n,o,d,p,w,I,E,v,j,A}){return(0,a.jsxs)("div",{className:"flex h-full flex-col",children:[(0,a.jsxs)("main",{children:[t?(0,a.jsx)(eD,{question:t,picked:n,answered:o,busy:d,onPick:p}):(0,a.jsx)("p",{className:"font-mono text-sm text-[color:var(--clash-label)]",children:"Loading question…"}),(0,a.jsx)("p",{className:"sr-only","aria-live":"polite",children:o?o.correct?`Correct, plus ${'$'}{o.xp} XP`:w?"Time's up":"Not quite":""})]}),I&&o&&(0,a.jsxs)("footer",{className:"clash-fade-in shrink-0 border-t-2 border-[color:var(--clash-line)] bg-[color:var(--clash-bg)] pb-[var(--safe-area-bottom-full)] pt-3",children:[(0,a.jsx)(eN.ExplanationDrawer,{isOpen:A,onClose:()=>E(!1),type:"wrong",explanation:o.explanation})]})]})}""" +
+                    """async function ei(t){B(!0);try{let a=await e.submitAnswer(C.matchId,z,A.qId,t);a.correct?(0,W.successHaptic)():(0,W.errorHaptic)(),$(e=>{let l=[...e];return l[z]={...a,qIndex:z,picked:t},l}),B(!1)}catch(e){es(e,"Couldn't send your answer")}}""",
         )
 
         internal fun allProductionRules(): List<ChunkRule> =
@@ -128,7 +133,11 @@ class JsChunkEngineTest {
                     cleanTopBarRules() +
                     reduceMotionRules() +
                     JsChunkEngine.preservedStorageKeyRules(
-                        setOf(AkiraRuntime.STORAGE_KEY, DUEL_MUSIC_STORAGE_KEY),
+                        setOf(
+                            AkiraRuntime.STORAGE_KEY,
+                            DUEL_MUSIC_STORAGE_KEY,
+                            DUEL_CACHE_STORAGE_KEY,
+                        ),
                     )
 
         internal fun allProductionToggles(): List<AkiraToggleSpec> = listOf(
@@ -167,6 +176,7 @@ class JsChunkEngineTest {
                     REDUCE_MOTION_BOOTSTRAP_SNIPPET,
                     CUSTOM_FONT_BOOTSTRAP_SNIPPET,
                     CODE_THEME_BOOTSTRAP_SNIPPET,
+                    quizStudyHelperBootstrapSnippet(),
                 ),
             )
 
@@ -185,7 +195,7 @@ class JsChunkEngineTest {
     fun `all production JS rules and settings modal execute in one pass and produce valid JS`() {
         val report = applyAllProductionRules()
 
-        assertEquals(18, report.modifiedChunks.size)
+        assertEquals(19, report.modifiedChunks.size)
         assertTrue(report.hitsByRule.values.all { it.isNotEmpty() })
 
         val settingsOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}settings.js")
@@ -307,6 +317,7 @@ class JsChunkEngineTest {
 
         val updateOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}update.js")
         assertTrue(updateOut.contains(""""w3s-akira-patches","w3s-duel-music-muted""""))
+        assertTrue(updateOut.contains(""""w3s-akira-duel-cache""""))
         assertTrue(updateOut.contains("disablePushPrompts"))
 
         val codeblockOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}codeblock.js")
@@ -322,15 +333,28 @@ class JsChunkEngineTest {
         assertTrue(codeblockOut.contains("""__vis+(__lbl&&"CODE"!==__lbl?" "+__lbl:" code")"""))
 
         val quizOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}quiz.js")
+        assertTrue(report.hitsByRule.getValue("QuizStudyHelper.activityPlayerAutofill").isNotEmpty())
         assertTrue(quizOut.contains("""(0,f.jsx)("span",{className:"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]",children:"Fill answer"}"""))
         assertTrue(quizOut.contains("""(0,f.jsx)("span",{className:"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]",children:"Learn why"}"""))
         assertFalse(quizOut.contains("""(0,f.jsx)("p",{className:"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]",children:"Fill answer"}"""))
         assertFalse(quizOut.contains("""(0,f.jsx)("p",{className:"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]",children:"Learn why"}"""))
         assertTrue(quizOut.contains("akira-target akira-focus"))
+        assertTrue(quizOut.contains("actAns"))
+        assertTrue(quizOut.contains("showLearnWhy:"))
+
+        val duelOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}duel.js")
+        assertTrue(report.hitsByRule.getValue("QuizStudyHelper.duelRecordAnswer").contains("duel.js"))
+        assertTrue(report.hitsByRule.getValue("QuizStudyHelper.duelHighlightKnown").contains("duel.js"))
+        assertTrue(report.hitsByRule.getValue("QuizStudyHelper.duelFillKnownBar").contains("duel.js"))
+        assertTrue(duelOut.contains("Fill known answer"))
+        assertTrue(duelOut.contains("duel?.set"))
+        assertTrue(duelOut.contains("duel?.get"))
+        assertTrue(duelOut.contains("akira-target akira-focus"))
 
         val signinOut = report.modifiedChunks.getValue("${CHUNKS_PREFIX}signin.js")
         assertTrue(signinOut.contains("""==="w3s-akira-patches""""))
         assertTrue(signinOut.contains("""==="w3s-duel-music-muted""""))
+        assertTrue(signinOut.contains("""==="w3s-akira-duel-cache""""))
 
         verifySyntaxWithNodeIfAvailable(report.modifiedChunks)
     }
@@ -368,6 +392,46 @@ class JsChunkEngineTest {
             orderA.modifiedChunks.getValue("${CHUNKS_PREFIX}completed.js"),
             orderB.modifiedChunks.getValue("${CHUNKS_PREFIX}completed.js"),
         )
+    }
+
+    @Test
+    fun `QuizStudyHelper, HideUpgradePrompts, MuteDuelMusic, and SkipOnboardingTours compose identically on the duel chunk`() {
+        val combinedDuelChunk = mapOf(
+            "${CHUNKS_PREFIX}duel_combined.js" to (
+                syntheticChunks().getValue("${CHUNKS_PREFIX}duel.js") +
+                    "\n" +
+                    syntheticChunks().getValue("${CHUNKS_PREFIX}prompts.js")
+                ),
+        )
+        val duelHelperRules = quizStudyHelperRules().filter { it.id.startsWith("QuizStudyHelper.duel") }
+        val otherDuelRules =
+            hideUpgradePromptsRules().filter { it.id == "HideUpgradePrompts.duelGoUnlimited" } +
+                muteDuelMusicRules() +
+                skipOnboardingToursRules().filter { it.id == "SkipOnboardingTours.duelIntroModal" }
+
+        assertEquals(3, duelHelperRules.size)
+        val orderA = JsChunkEngine.apply(chunks = combinedDuelChunk, rules = duelHelperRules + otherDuelRules)
+        val orderB = JsChunkEngine.apply(chunks = combinedDuelChunk, rules = otherDuelRules.reversed() + duelHelperRules.reversed())
+        val outA = orderA.modifiedChunks.getValue("${CHUNKS_PREFIX}duel_combined.js")
+        val outB = orderB.modifiedChunks.getValue("${CHUNKS_PREFIX}duel_combined.js")
+        assertEquals(outA, outB, "Duel chunk rules must compose identically regardless of order")
+        for (rule in duelHelperRules + otherDuelRules) {
+            assertTrue(orderA.hitsByRule.getValue(rule.id).isNotEmpty(), "Expected hit for ${rule.id}")
+        }
+
+        // Verify 1.0.12 Fragment-wrapped eD shape inside e$ also matches and produces valid JS
+        val duel1012 = syntheticChunks().getValue("${CHUNKS_PREFIX}duel.js").replace(
+            "t?(0,a.jsx)(eD,{question:t,picked:n,answered:o,busy:d,onPick:p}):",
+            "t?(0,a.jsx)(a.Fragment,{children:(0,a.jsx)(eD,{question:t,picked:n,answered:o,busy:d,onPick:p})}):",
+        )
+        assertTrue(duel1012.contains("a.Fragment,{children:(0,a.jsx)(eD,"))
+        val report1012 = JsChunkEngine.apply(
+            chunks = mapOf("${CHUNKS_PREFIX}duel_1012.js" to duel1012),
+            rules = duelHelperRules,
+        )
+        assertTrue(report1012.hitsByRule.getValue("QuizStudyHelper.duelFillKnownBar").contains("duel_1012.js"))
+        assertTrue(report1012.modifiedChunks.getValue("${CHUNKS_PREFIX}duel_1012.js").contains("Fill known answer"))
+        verifySyntaxWithNodeIfAvailable(report1012.modifiedChunks)
     }
 
     @Test
@@ -496,7 +560,7 @@ class JsChunkEngineTest {
     }
 
     private fun verifySyntaxWithNodeIfAvailable(modifiedChunks: Map<String, String>) {
-        val nodeCmd = W3SchoolsRuntimeVmTest.resolveNodeCommand() ?: return
+        val nodeCmd = W3SchoolsRuntimeVmHarness.resolveNodeCommand() ?: return
         val tmpDir = Files.createTempDirectory("w3s_js_syntax_").toFile()
         val verifyScript = Files.createTempFile("w3s_js_syntax_", ".cjs").toFile()
         try {
@@ -508,7 +572,7 @@ class JsChunkEngineTest {
                 const fs = require('node:fs');
                 const path = require('node:path');
                 const vm = require('node:vm');
-                const dir = ${W3SchoolsRuntimeVmTest.quoteJs(tmpDir.absolutePath)};
+                const dir = ${W3SchoolsRuntimeVmHarness.quoteJs(tmpDir.absolutePath)};
                 for (const f of fs.readdirSync(dir)) {
                   new vm.Script(fs.readFileSync(path.join(dir, f), 'utf8'), { filename: f });
                 }

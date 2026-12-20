@@ -11,3 +11,5 @@ make_labels DriveText 'browse,stock,read,missing,recent,root,shared,stars,search
 make_labels AccountText 'access,missing,disabled,update,install,info,later' common
 make_labels PairText 'unknown,old,patch' common
 make_labels HapticText vibration,hideIcon common
+cmp <(cut -d '|' -f 1 common.psv) <(cut -d '|' -f 1 video.psv) || { echo 'Video language list differs' >&2; exit 1; }
+make_labels VideoText all,style,celebration,fun,creator,narrative video

@@ -1,8 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.features.zhuyinslide
 
-import dev.jason.gboardpatches.patches.gboard.shared.GboardSoftKeyFamilyFeature
-import dev.jason.gboardpatches.patches.gboard.shared.beforeDelegate
-import dev.jason.gboardpatches.patches.gboard.shared.gboardSoftKeyFamilyFeaturePatch
+import dev.jason.gboardpatches.patches.gboard.shared.*
 
 internal val ZHUYIN_SLIDE_SOFT_KEY_DELEGATE by lazy {
     GboardSoftKeyFamilyFeature.ZHUYIN_SLIDE.beforeDelegate()

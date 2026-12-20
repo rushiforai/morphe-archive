@@ -39,6 +39,7 @@ private const val MODEL = $$"Lapp/morphe/extension/music/patches/downloads/Strea
 private const val RESTRICT = "$BOUNDARY->restrictRadio(Ljava/lang/Object;)Z"
 private const val OPTIONAL = "Lj\$/util/Optional;"
 private const val EMPTY = "$OPTIONAL->empty()$OPTIONAL"
+private const val RESTORED = $$"Lapp/morphe/extension/music/patches/downloads/StreamShuffleBoundary$RestoredPlaylist;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val LIST = "Ljava/util/List;"
 private const val REGISTRY = "Lcom/google/protobuf/ExtensionRegistryLite;"
@@ -475,7 +476,37 @@ private fun Instruction.writes(register: Int): Boolean {
     return opcode.setsRegister() && (destination == register || opcode.setsWideRegister() && destination + 1 == register)
 }
 
-/** The first cached Watch Next panel is written with the root queue, before continuation panels are appended. */
+/**
+ * The saved queue state keeps the Watch Next response it was saved with (`currentWatchNextResponse`). Its playlist
+ * panel names the playlist of the restored primary lane, as the panel of the first live commit does.
+ *
+ * The state's `watchNextTrackingParams` list is a different thing: opaque tracking tokens that stock only hands to
+ * the server queue request. Parsing one as a Watch Next response ends in a truncated-message error.
+ */
+private class SavedResponse(val load: String, val toBytes: String)
+
+/** The saved response is the only byte-string member of the state: its class declares one `()[B` converter. */
+private fun BytecodePatchContext.savedResponse(state: String): SavedResponse {
+    fun converter(type: String) = classDefByOrNull(type)?.methods?.singleOrNull {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "[B"
+    }
+
+    val owner = classDefBy(state)
+    val fromFields = owner.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.mapNotNull { field ->
+        converter(field.type)?.let { SavedResponse("iget-object v1, p1, $field", "$it") }
+    }
+    val fromAccessors = owner.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() &&
+            method.name != "<init>" && method.returnType != "V"
+    }.mapNotNull { method ->
+        converter(method.returnType)?.let {
+            SavedResponse("invoke-virtual {p1}, $method\nmove-result-object v1", "$it")
+        }
+    }
+    return (fromFields + fromAccessors).singleOrNull() ?: error("unrecognized saved current Watch Next response")
+}
+
+/** Records the restored queue's playlist from the saved Watch Next response, never affecting stock restoration. */
 internal fun BytecodePatchContext.prepareRestoredShufflePlaylist(
     queue: MutableClass, panelExtractor: MethodReference, protoDefault: FieldReference, parser: MethodReference,
 ): (() -> Unit)? = try {
@@ -501,7 +532,10 @@ internal fun BytecodePatchContext.prepareRestoredShufflePlaylist(
         "unrecognized restored native queue replacement"
     }
 
-    // Follow the stock loop that copies the saved raw panels to the restored model, not the current-track reply.
+    val response = savedResponse(state)
+
+    // The stock loop that copies the saved tracking tokens to the restored model marks the hook point: the queue
+    // has been replaced and the model is live. Its token list is only used to find that point, never as data.
     val bytes = (modelCast + 4 until code.lastIndex - 1).single { index ->
         code[index].opcode == Opcode.CHECK_CAST && code[index].getReference<TypeReference>()?.type == "[B" &&
             code[index - 2].call()?.toString() == "$LIST->get(I)$OBJECT" &&
@@ -511,22 +545,21 @@ internal fun BytecodePatchContext.prepareRestoredShufflePlaylist(
     val listRegister = (code[bytes - 2] as FiveRegisterInstruction).registerC
     val read = (bytes - 3 downTo modelCast + 1).first { code[it].writes(listRegister) }
     val storage = code[read]
-    val (snapshot, loadRoots, loadIndex) = when (storage.opcode) {
+    val (snapshot, loadIndex) = when (storage.opcode) {
         Opcode.IGET_OBJECT -> {
-            val roots = checkNotNull(storage.field())
-            check(roots.definingClass == state)
-            Triple((storage as TwoRegisterInstruction).registerB, "iget-object v0, p1, $roots", read)
+            check(checkNotNull(storage.field()).definingClass == state)
+            (storage as TwoRegisterInstruction).registerB to read
         }
         Opcode.MOVE_RESULT_OBJECT -> {
             val invoke = code[read - 1] as FiveRegisterInstruction
-            val roots = checkNotNull(invoke.call())
+            val tokens = checkNotNull(invoke.call())
             check(invoke.opcode == Opcode.INVOKE_VIRTUAL && invoke.registerCount == 1 &&
-                roots.definingClass == state && roots.parameterTypes.isEmpty()) { "invalid saved panel accessor" }
-            Triple(invoke.registerC, "invoke-virtual {p1}, $roots\nmove-result-object v0", read - 1)
+                tokens.definingClass == state && tokens.parameterTypes.isEmpty()) { "invalid saved token accessor" }
+            invoke.registerC to read - 1
         }
-        else -> error("unknown saved panel list load")
+        else -> error("unknown saved token list load")
     }
-    // At the listener's null check, the stock root list load is next on the fallthrough. Both operands are
+    // At the listener's null check, the stock token list load is next on the fallthrough. Both operands are
     // live here even if an earlier exceptional branch reuses the snapshot register before throwing.
     val guardIndex = loadIndex - 1
     val listenerLoad = code[guardIndex - 1] as TwoRegisterInstruction
@@ -540,37 +573,35 @@ internal fun BytecodePatchContext.prepareRestoredShufflePlaylist(
     val install: () -> Unit = {
         val bridge = "rvxRecordRestoredShufflePlaylist"
         val commit = "${queue.type}->$COMMIT_SHUFFLE_PLAYLIST(${panelExtractor.returnType})V"
-        queue.addDownloadsBridge(bridge, listOf(state), "V", 5, """
-            $loadRoots
-            if-eqz v0, :missing
-            invoke-interface {v0}, $LIST->isEmpty()Z
-            move-result v1
-            if-nez v1, :missing
-            const/4 v1, 0x0
-            invoke-interface {v0, v1}, $LIST->get(I)$OBJECT
+        queue.interfaces.add(RESTORED)
+
+        // The only code stock runs before the extension: a field read and one call on the non-null saved state.
+        // The extension owns every step that can fail and reports through the two bridges below.
+        queue.addDownloadsBridge(bridge, listOf(state), "V", 4, """
+            const/4 v0, 0x0
+            ${response.load}
+            if-eqz v1, :record
+            invoke-virtual {v1}, ${response.toBytes}
             move-result-object v0
-            instance-of v1, v0, [B
-            if-eqz v1, :missing
-            check-cast v0, [B
-            sget-object v1, $protoDefault
+            :record
+            invoke-static {p0, v0}, $BOUNDARY->restoreShufflePlaylist($OBJECT[B)V
+            return-void
+        """)
+        queue.addDownloadsBridge("rvxParseRestoredPlaylist", listOf("[B"), OBJECT, 4, """
+            sget-object v0, $protoDefault
             invoke-static {}, $REGISTRY->getGeneratedRegistry()$REGISTRY
-            move-result-object v2
-            :parse_start
-            invoke-static {v1, v0, v2}, $parser
+            move-result-object v1
+            invoke-static {v0, p1, v1}, $parser
             move-result-object v0
-            :parse_end
             check-cast v0, ${protoDefault.type}
             invoke-static {v0}, $panelExtractor
             move-result-object v0
-            goto :commit
-            :invalid
-            move-exception v0
-            :missing
-            const/4 v0, 0x0
-            :commit
-            invoke-virtual {p0, v0}, $commit
+            return-object v0
+        """)
+        queue.addDownloadsBridge("rvxCommitRestoredPlaylist", listOf(OBJECT), "V", 2, """
+            check-cast p1, ${panelExtractor.returnType}
+            invoke-virtual {p0, p1}, $commit
             return-void
-            .catch Ljava/io/IOException; {:parse_start .. :parse_end} :invalid
         """)
         restore.addInstructionsAtControlFlowLabel(guardIndex,
             "invoke-virtual {v$model, v$snapshot}, ${queue.type}->$bridge($state)V")

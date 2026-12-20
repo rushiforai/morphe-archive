@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-18T19:50:35",
-  "description": "## [1.2.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.1.0...v1.2.0) (2026-12-18)\n\n### ✨ New Features\n\n* finish Reddit recovery search, saved history and chat speed work ([5c3d9cc](https://github.com/kryptobolt07/tweakbox-patches/commit/5c3d9ccacf6482335fa1ccc3a59eac9fb0477444))\n* support Reddit 2026.50.0 while retaining 2026.49.0 ([4b83344](https://github.com/kryptobolt07/tweakbox-patches/commit/4b83344cefda01460a04aee1a2ba33b61af5e2be))\n\n### 🐛 Bug Fixes\n\n* keep search in Extra features and clarify signed-out viewing ([8419c52](https://github.com/kryptobolt07/tweakbox-patches/commit/8419c52efaec0819ca6b6e9052fc6934714c580b))\n* publish only the current patch bundle ([992498b](https://github.com/kryptobolt07/tweakbox-patches/commit/992498b358e714aeec25695a07a20d3e8957b8dd))\n* scope Saved and History controls and limits to each account ([c9544d9](https://github.com/kryptobolt07/tweakbox-patches/commit/c9544d9c2291a1696116c0c22eb19a87bf0068b7))\n* scope signed-out profile reads and reconcile local Reddit lists ([425522c](https://github.com/kryptobolt07/tweakbox-patches/commit/425522c3e2acbe236789afc704cddb96e654afea))",
-  "download_url": "https://github.com/kryptobolt07/tweakbox-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "created_at": "2026-12-19T11:02:49",
+  "description": "## [1.3.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.2.2...v1.3.0) (2026-12-19)\n\n### ✨ New Features\n\n* add dev-only diagnostics patch and report for Reddit ([0c1b9ac](https://github.com/kryptobolt07/tweakbox-patches/commit/0c1b9acaaacd5e34bfd92553171901d672bae467))\n\n### 🐛 Bug Fixes\n\n* match signed-out community notice alongside Morphe subreddit dialog ([903c895](https://github.com/kryptobolt07/tweakbox-patches/commit/903c8957cab2c6a7fe5e9fbcc6de8e12f531b691))",
+  "download_url": "https://github.com/kryptobolt07/tweakbox-patches/releases/download/v1.3.0/patches-1.3.0.mpp",
   "signature_download_url": "",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "public_key": "uZEm76I7mJHtksHN0rv1zkhfSVTMjEp89fuMCi/mOAI="
 }

@@ -38,6 +38,18 @@ public final class TwitchTurboProxy {
     public static final int STATUS_UNHEALTHY = 3; // HTTP 503 or non-200
     public static final int STATUS_UNREACHABLE = 4; // Network/timeout error
 
+    // Active playback route (what the next stream request will use / what the last one used).
+    public static final int ROUTE_NONE = 0;
+    public static final int ROUTE_PRIMARY = 1;
+    public static final int ROUTE_TTV_FALLBACK = 2;
+    public static final int ROUTE_DIRECT = 3;
+
+    // Fallback relay state.
+    public static final int TTV_UNKNOWN = 0;
+    public static final int TTV_ACTIVE = 1;
+    public static final int TTV_UNREACHABLE = 2;
+    public static final int TTV_DISABLED = 3;
+
     private static final String USHER_HOST = "usher.ttvnw.net";
     private static final Pattern LIVE_CHANNEL = Pattern.compile(
             "/api/(?:v2/)?channel/hls/([A-Za-z0-9_]+)\\.m3u8");
@@ -52,6 +64,7 @@ public final class TwitchTurboProxy {
     private static final AtomicBoolean SCHEDULED = new AtomicBoolean(false);
     private static final AtomicBoolean CHECK_IN_FLIGHT = new AtomicBoolean(false);
     private static final AtomicInteger REDIRECTED_COUNT = new AtomicInteger(0);
+    private static final AtomicInteger FALLBACK_COUNT = new AtomicInteger(0);
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     private static volatile int healthStatus = STATUS_UNKNOWN;
@@ -59,6 +72,16 @@ public final class TwitchTurboProxy {
     private static volatile long lastLatencyMs = -1L;
     private static volatile long lastCheckTimeMs = 0L;
     private static volatile String lastCheckedServer = "";
+
+    private static volatile int activeRoute = ROUTE_NONE;
+    private static volatile String lastRouteChannel = "";
+    private static volatile long lastRouteTimeMs = 0L;
+    private static volatile String lastFallbackReason = "";
+
+    private static volatile int ttvStatus = TTV_UNKNOWN;
+    private static volatile long ttvLatencyMs = -1L;
+    private static volatile String ttvEndpoint = "";
+    private static volatile long ttvLastCheckMs = 0L;
 
     private TwitchTurboProxy() {
     }
@@ -95,6 +118,14 @@ public final class TwitchTurboProxy {
         lastLatencyMs = -1L;
         lastCheckTimeMs = 0L;
         lastCheckedServer = "";
+        activeRoute = ROUTE_NONE;
+        lastRouteChannel = "";
+        lastRouteTimeMs = 0L;
+        lastFallbackReason = "";
+        try {
+            TwitchTurboFallback.clearSessions();
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void checkHealthAsync(final HealthCallback callback) {
@@ -161,6 +192,18 @@ public final class TwitchTurboProxy {
             lastLatencyMs = latency;
             lastCheckTimeMs = System.currentTimeMillis();
             lastCheckedServer = server;
+            // Probe the fallback relay in the same pass so the status card reflects both paths.
+            try {
+                if (TwitchSettings.isProxyEnabled() && TwitchSettings.isAutoFallbackEnabled()) {
+                    TwitchTurboFallback.ProbeResult probe = TwitchTurboFallback.probeProxy();
+                    reportFallbackProxy(probe.ok, probe.latencyMs, probe.host, probe.ok ? 200 : 0);
+                } else {
+                    ttvStatus = TTV_DISABLED;
+                    ttvLatencyMs = -1L;
+                    ttvEndpoint = "";
+                }
+            } catch (Throwable ignored) {
+            }
             CHECK_IN_FLIGHT.set(false);
         }
         notifyCallback(callback, status, code, latency);
@@ -193,6 +236,89 @@ public final class TwitchTurboProxy {
 
     public static int getRedirectedCount() {
         return REDIRECTED_COUNT.get();
+    }
+
+    public static int getActiveRoute() {
+        return activeRoute;
+    }
+
+    public static String getLastRouteChannel() {
+        return lastRouteChannel;
+    }
+
+    public static long getLastRouteTimeMs() {
+        return lastRouteTimeMs;
+    }
+
+    public static String getLastFallbackReason() {
+        return lastFallbackReason;
+    }
+
+    public static int getFallbackCount() {
+        return FALLBACK_COUNT.get();
+    }
+
+    public static int getTtvStatus() {
+        return ttvStatus;
+    }
+
+    public static long getTtvLatencyMs() {
+        return ttvLatencyMs;
+    }
+
+    public static String getTtvEndpoint() {
+        return ttvEndpoint;
+    }
+
+    /**
+     * True when the primary proxy is currently healthy and the fallback relay should hand the
+     * stream back to it (checked on every relayed playlist poll, so recovery mid-stream returns too).
+     */
+    static boolean isPrimaryHealthyForReturn() {
+        return TwitchSettings.isProxyEnabled()
+                && healthStatus == STATUS_ACTIVE
+                && !lastCheckedServer.isEmpty()
+                && lastCheckedServer.equals(TwitchSettings.getServerUrl());
+    }
+
+    /** Called by the relay when it redirects a playlist request back to the recovered primary proxy. */
+    static void markPrimaryRestored(String channel) {
+        setRoute(ROUTE_PRIMARY, channel, "");
+    }
+
+    static String primaryServerUrl() {
+        return TwitchSettings.getServerUrl();
+    }
+
+    /** True while the fallback relay is permitted to fetch Twitch playlists. */
+    public static boolean shouldAttemptFallbackProxy() {
+        try {
+            return TwitchSettings.isProxyEnabled() && TwitchSettings.isAutoFallbackEnabled();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** Called by the relay after a fallback proxy attempt succeeds or fails. */
+    public static void reportFallbackProxy(boolean ok, long latencyMs, String endpoint, int code) {
+        ttvLastCheckMs = System.currentTimeMillis();
+        if (endpoint != null && !endpoint.isEmpty()) {
+            ttvEndpoint = endpoint;
+        }
+        if (ok) {
+            ttvStatus = TTV_ACTIVE;
+            ttvLatencyMs = latencyMs;
+        } else {
+            ttvStatus = TTV_UNREACHABLE;
+            ttvLatencyMs = -1L;
+        }
+    }
+
+    private static void setRoute(int route, String channel, String reason) {
+        activeRoute = route;
+        if (channel != null) lastRouteChannel = channel;
+        lastFallbackReason = reason == null ? "" : reason;
+        lastRouteTimeMs = System.currentTimeMillis();
     }
 
     public static boolean isValidServerUrl(String url) {
@@ -249,15 +375,6 @@ public final class TwitchTurboProxy {
         // Trigger async health refresh if stale.
         maybeRefreshHealth();
 
-        // Auto-fallback: if server is known to be unhealthy or unreachable, step aside so Twitch plays normally.
-        if (TwitchSettings.isAutoFallbackEnabled()) {
-            int status = healthStatus;
-            if (server.equals(lastCheckedServer)
-                    && (status == STATUS_UNHEALTHY || status == STATUS_UNREACHABLE)) {
-                return url;
-            }
-        }
-
         try {
             Uri uri = Uri.parse(url);
             String scheme = uri.getScheme();
@@ -270,6 +387,29 @@ public final class TwitchTurboProxy {
             if (!matcher.matches()) return url;
 
             String channel = matcher.group(1).toLowerCase(Locale.ROOT);
+
+            // Auto-fallback: if primary is known to be unhealthy/unreachable, relay through the fallback proxies
+            // (on-device ad-swap relay), and only if that cannot start, play directly from Twitch.
+            if (TwitchSettings.isAutoFallbackEnabled()) {
+                int status = healthStatus;
+                if (server.equals(lastCheckedServer)
+                        && (status == STATUS_UNHEALTHY || status == STATUS_UNREACHABLE)) {
+                    String reason = status == STATUS_UNHEALTHY
+                            ? ("HTTP " + lastHttpCode)
+                            : "unreachable";
+                    String relay = TwitchTurboFallback.createSession(channel, url);
+                    if (relay != null) {
+                        FALLBACK_COUNT.incrementAndGet();
+                        setRoute(ROUTE_TTV_FALLBACK, channel, reason);
+                        REDIRECTED_COUNT.incrementAndGet();
+                        return relay;
+                    }
+                    setRoute(ROUTE_DIRECT, channel, reason);
+                    return url;
+                }
+            }
+
+            setRoute(ROUTE_PRIMARY, channel, "");
             REDIRECTED_COUNT.incrementAndGet();
             return server + "/master/" + channel + ".m3u8";
         } catch (Throwable ignored) {

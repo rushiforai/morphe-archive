@@ -28,8 +28,10 @@ body:
         - G Navigation
         - HTTP Sniffer
         - Locket Widget
+        - NCT
         - NetMonster
         - Proxyman
+        - QuickEdit Text Editor
         - Scientific Calculator 991+
         - TeraBox
         - Universal Copy
@@ -44,7 +46,7 @@ body:
     attributes:
       label: App version
       description: The exact version of the app you patched. It must be a supported version, as listed in the [README table](https://github.com/toidicakhia/morphe-app-patches#whats-inside).
-      placeholder: "e.g. 2.4.1"
+      placeholder: "e.g. 2.6.2"
     validations:
       required: true
   - type: input
@@ -76,7 +78,7 @@ body:
     attributes:
       label: Device and versions
       description: Your device model, Android version, Morphe Manager/Desktop version, and patches bundle version if known. Examples help reproduce device-specific bugs.
-      placeholder: "e.g. Pixel 8, Android 16, Morphe Manager 1.0, patches 1.15.3"
+      placeholder: "e.g. Pixel 8, Android 16, Morphe Manager 1.0, patches 1.15.7"
   - type: textarea
     id: additional-context
     attributes:

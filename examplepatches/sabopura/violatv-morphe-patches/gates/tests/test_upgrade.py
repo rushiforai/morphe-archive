@@ -277,6 +277,23 @@ class Screen(unittest.TestCase):
         shown = {"paused": False, "values": upgrade.must_show(defaults, self.a, {"a.one", "a.two", "a.three"})}
         self.assertTrue(upgrade.screen_problems("x", shown, show, True))
 
+    def test_reveal_target_taps_preview_collapse_folded_controls_and_secret_show_only_when_unclipped(self):
+        # Clipped buttons (<48px tall) and ⓘ details buttons ("Show details for ...") are ignored.
+        clipped = node(upgrade.ADVANCED_CLOSED, bounds=(40, 2310, 600, 2337))
+        details = node("\u24d8", desc="Show details for Live captions", bounds=(800, 500, 926, 626))
+        self.assertIsNone(upgrade.reveal_target([clipped, details]))
+        # Preview collapse does not mark mid-scroll layout shift.
+        preview = node(upgrade.HIDE_PREVIEW, desc=upgrade.HIDE_PREVIEW, bounds=(723, 294, 1033, 420))
+        self.assertEqual(((878, 357), False), upgrade.reveal_target([details, preview]))
+        # Folded sub-controls toggle marks a layout shift so mid-page expansion triggers a clean top-to-bottom pass.
+        advanced = node(upgrade.ADVANCED_CLOSED, desc=upgrade.ADVANCED_CLOSED, bounds=(40, 900, 700, 1026))
+        self.assertEqual(((370, 963), True), upgrade.reveal_target([advanced]))
+        # Secret list Show toggle reveals raw stored value without shifting layout; once toggled to Hide, it stops.
+        secret_show = node("Show", desc="Show DeepL API key", bounds=(900, 1200, 1030, 1326))
+        secret_hide = node("Hide", desc="Hide DeepL API key", bounds=(900, 1200, 1030, 1326))
+        self.assertEqual(((965, 1263), False), upgrade.reveal_target([secret_show]))
+        self.assertIsNone(upgrade.reveal_target([secret_hide]))
+
 
 class Log(unittest.TestCase):
     package = "tv.twitch.android.app.violatv"

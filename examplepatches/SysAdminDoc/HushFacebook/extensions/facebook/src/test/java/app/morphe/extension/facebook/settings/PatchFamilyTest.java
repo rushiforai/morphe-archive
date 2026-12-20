@@ -205,6 +205,27 @@ public class PatchFamilyTest {
     }
 
     @Test
+    public void aMinimumAloneCountsAsReelCleanup() {
+        EnumSet<PatchFamily> build = EnumSet.of(PatchFamily.REEL_DECLUTTER);
+        try {
+            for (BooleanSetting setting : PatchFamily.REEL_DECLUTTER.switches) setting.save(false);
+            String off = PatchFamily.reportLines(build, false).get(0);
+            assertTrue(off, off.startsWith(FamilyNames.REEL_DECLUTTER + ": disabled by its switch ("));
+            Settings.REEL_VIEW_FLOOR.save("42");
+            assertTrue(PatchFamily.reportLines(build, false).get(0).startsWith(FamilyNames.REEL_DECLUTTER + ": on ("));
+            Settings.REEL_VIEW_FLOOR.save("");
+            Settings.REEL_COMMENT_FLOOR.save("5");
+            assertTrue(PatchFamily.reportLines(build, false).get(0).startsWith(FamilyNames.REEL_DECLUTTER + ": on ("));
+            assertTrue(PatchFamily.reportLines(build, true).get(0).startsWith(
+                    FamilyNames.REEL_DECLUTTER + ": disabled while paused (saved "));
+        } finally {
+            for (BooleanSetting setting : PatchFamily.REEL_DECLUTTER.switches) setting.resetToDefault();
+            Settings.REEL_VIEW_FLOOR.resetToDefault();
+            Settings.REEL_COMMENT_FLOOR.resetToDefault();
+        }
+    }
+
+    @Test
     public void aTopBarColorAloneCountsAsTheTabBarFamilyBeingOn() {
         try {
             String line = PatchFamily.reportLines(EnumSet.of(PatchFamily.BOTTOM_TAB_BAR), false).get(0);
@@ -538,7 +559,8 @@ public class PatchFamilyTest {
                         + "hushfacebook_hide_viewer_back_button=off, hushfacebook_burn_in_guard=OFF, "
                         + "hushfacebook_burn_in_wait=FIVE_SECONDS, hushfacebook_burn_in_level=25, "
                         + "hushfacebook_burn_in_stay_dim=off, hushfacebook_burn_in_tap_back=off, hushfacebook_burn_in_fade=off, "
-                        + "hushfacebook_gray_reels=off, hushfacebook_reels_minutes=off, hushfacebook_hide_reel_counts=off, hushfacebook_hide_reel_save_button=off, "
+                        + "hushfacebook_gray_reels=off, hushfacebook_reels_minutes=off, hushfacebook_hide_reel_counts=off, "
+                        + "hushfacebook_reel_button_row=off, hushfacebook_reel_button_accent=off, hushfacebook_hide_reel_save_button=off, "
                         + "hushfacebook_hide_reel_whatsapp_button=off, hushfacebook_hide_reel_like_button=off, "
                         + "hushfacebook_hide_reel_comment_button=off, hushfacebook_hide_reel_repost_button=off, "
                         + "hushfacebook_hide_reel_share_button=off, "
@@ -552,7 +574,8 @@ public class PatchFamilyTest {
                         + "hushfacebook_hide_slow_connection_message=off, hushfacebook_hide_up_next=off, "
                         + "hushfacebook_hide_reel_fullscreen_pill=off, hushfacebook_hide_feed_video_buttons=off, hushfacebook_feed_videos_alone=off, "
                         + "hushfacebook_shared_reels_alone=off, hushfacebook_hide_shared_reel_friend_sheet=off, hushfacebook_watch_again_in_place=off, "
-                        + "hushfacebook_saved_videos_in_player=off, hushfacebook_saved_videos_in_order=off, "
+                        + "hushfacebook_saved_videos_in_player=off, hushfacebook_saved_collections_az=off, "
+                        + "hushfacebook_saved_videos_in_order=off, "
                         + "hushfacebook_saved_videos_stay_on_end=off, hushfacebook_saved_posts_in_row=off, "
                         + "hushfacebook_feed_reels_row_in_order=off, "
                         + "hushfacebook_skip_still_watching=off, hushfacebook_fill_reels=off, "

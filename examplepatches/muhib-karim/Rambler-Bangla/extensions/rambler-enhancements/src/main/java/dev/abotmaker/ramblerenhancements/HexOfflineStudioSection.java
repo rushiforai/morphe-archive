@@ -9,764 +9,431 @@ package dev.abotmaker.ramblerenhancements;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
-import android.view.Gravity;
+import android.os.*;
 import android.view.View;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.TextView;
-import android.widget.Toast;
-
+import android.widget.*;
+import org.json.JSONObject;
 import java.io.File;
 import java.lang.ref.WeakReference;
-import java.util.List;
-import java.util.Locale;
-import java.util.WeakHashMap;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
 
 /** Renders the {@code SECTION_OFFLINE_VOICE} settings studio inside {@link RamblerEnhancementsActivity}. */
 final class HexOfflineStudioSection {
-    static final String TAG_READINESS_CARD = "hex_offline_readiness_card";
-    static final String TAG_PROGRESS_CARD = "hex_offline_progress_card";
-    static final String TAG_NMT_TOGGLE_ROW = "hex_offline_nmt_toggle_row";
+    static final String TAG_READINESS_CARD = "hex_offline_readiness_card",
+            TAG_PROGRESS_CARD = "hex_offline_progress_card", TAG_NMT_TOGGLE_ROW = "hex_offline_nmt_toggle_row",
+            TAG_ADVANCED_TOGGLE_ROW = "hex_offline_advanced_toggle_row";
 
-    interface SafHost {
-        void launchImportHexWords();
-        void launchExportHexWords();
-        void refreshUi();
-    }
+    interface SafHost { void launchImportHexWords(); void launchExportHexWords(); void refreshUi(); }
 
-    private static final WeakHashMap<Context, Boolean> TRANSLATE_PACKS_EXPANDED = new WeakHashMap<>();
-    private static final WeakHashMap<LinearLayout, StudioProgressController> ATTACHED_PROGRESS_CONTROLLERS =
-            new WeakHashMap<>();
+    private static final String[] STYLES = { HexOfflineSettings.STYLE_POLISHED, HexOfflineSettings.STYLE_CASUAL,
+            HexOfflineSettings.STYLE_FORMAL, HexOfflineSettings.STYLE_NOTES, HexOfflineSettings.STYLE_VERBATIM };
+    private static final String[] DICTATION_LANG_CODES = { "auto", "bn", "en", "hi", "ar", "es", "fr", "de", "ja", "zh", "ur" };
+    private static final String[] DICTATION_LANG_LABELS = { "Auto (Keyboard)", "Bangla", "English", "Hindi", "Arabic", "Spanish", "French", "German", "Japanese", "Chinese", "Urdu" };
+    private static final WeakHashMap<Context, Boolean> TRANSLATE_PACKS_EXPANDED = new WeakHashMap<>(),
+            ADVANCED_EXPANDED = new WeakHashMap<>();
+    private static final WeakHashMap<LinearLayout, StudioProgressController> ATTACHED_PROGRESS_CONTROLLERS = new WeakHashMap<>();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final ExecutorService PING_EXECUTOR = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "hex-studio-ping"); t.setDaemon(true); return t; });
 
     private HexOfflineStudioSection() {}
 
-    static void setTranslatePacksExpandedForTesting(Context ctx, boolean expanded) {
-        if (ctx != null) {
-            TRANSLATE_PACKS_EXPANDED.put(ctx, expanded);
-        }
-    }
+    static void setTranslatePacksExpandedForTesting(Context ctx, boolean expanded) { if (ctx != null) TRANSLATE_PACKS_EXPANDED.put(ctx, expanded); }
+    static boolean isTranslatePacksExpanded(Context ctx) { return ctx != null && Boolean.TRUE.equals(TRANSLATE_PACKS_EXPANDED.get(ctx)); }
+    static void setAdvancedExpandedForTesting(Context ctx, boolean expanded) { if (ctx != null) ADVANCED_EXPANDED.put(ctx, expanded); }
+    static boolean isAdvancedExpanded(Context ctx) { return ctx != null && Boolean.TRUE.equals(ADVANCED_EXPANDED.get(ctx)); }
 
-    static boolean isTranslatePacksExpanded(Context ctx) {
-        return ctx != null && Boolean.TRUE.equals(TRANSLATE_PACKS_EXPANDED.get(ctx));
-    }
-
-    static void build(
-            RamblerEnhancementsActivity act,
-            LinearLayout container,
-            SafHost safHost) {
+    static void build(RamblerEnhancementsActivity act, LinearLayout container, SafHost safHost) {
         detachProgressController(container);
-
         if (!RamblerEnhancementsSettings.isOfflineVoiceAvailable(act)) {
-            RamblerUiFactory.addDisabledRowWithSecretTap(
-                    act,
-                    container,
-                    "Offline Voice Studio",
+            RamblerUiFactory.addDisabledRowWithSecretTap(act, container, "Offline Voice Studio",
                     "Coming soon \u2014 100% on-device voice typing is being rebuilt to use the exact same interface as Rambler+ (Floating Voice Toolbar, Circular Orb & animations) and will unlock once every feature passes full end-to-end verification.",
-                    "Coming soon",
-                    () -> RamblerOfflineDevUnlockHelper.handleSecretTap(act, safHost::refreshUi));
+                    "Coming soon", () -> RamblerOfflineDevUnlockHelper.handleSecretTap(act, safHost::refreshUi));
             return;
         }
-
         RamblerWaveformDialogs.Palette pal = RamblerUiFactory.palette(act);
         HexOfflineSettings.Snapshot hex = HexOfflineSettings.snapshot(act);
         HexVocabularyStore.VocabSnapshot vocab = HexVocabularyStore.snapshot(act);
         List<HexLearnedFixesStore.FixRule> fixes = HexLearnedFixesStore.readAll(act);
-        RamblerVoiceTranslateSettings.Snapshot tCfg = RamblerVoiceTranslateSettings.snapshot(act);
         HexOfflineSettings.DiagnosticsSnapshot diag = HexOfflineSettings.readDiagnostics(act);
-        List<RamblerDirectAsrModelManager.ModelPackDescriptor> visibleAsrPacks =
-                RamblerOfflineModelCatalog.getVisibleOfflineVoicePacks();
+        List<RamblerDirectAsrModelManager.ModelPackDescriptor> asrPacks = RamblerOfflineModelCatalog.getVisibleOfflineVoicePacks();
         Context appCtx = act.getApplicationContext() != null ? act.getApplicationContext() : act;
-        long deviceRamMb = RamblerOfflineModelCatalog.queryDeviceTotalRamMb(act);
+        long devRamMb = RamblerOfflineModelCatalog.queryDeviceTotalRamMb(act);
 
-        // Wrapper root inside container ensures navigating to another section detaches progress listener cleanly
-        LinearLayout studioRoot = RamblerUiFactory.col(act);
-        container.addView(studioRoot, RamblerUiFactory.matchWrap());
+        LinearLayout root = RamblerUiFactory.col(act); container.addView(root, RamblerUiFactory.matchWrap());
+        buildReadinessCard(act, root, pal, asrPacks);
 
-        // 1. Top Offline Readiness Card (Mic permission, Native runtime, Active ASR packs)
-        buildReadinessCard(act, studioRoot, pal, visibleAsrPacks);
+        RamblerUiFactory.addSectionHeader(act, root, "Offline speech models", pal);
+        StudioProgressController pc = new StudioProgressController(act, safHost, buildProgressCard(act, root, pal, safHost));
+        attachProgressController(container, root, pc); pc.bindSnapshot(RamblerDirectAsrModelManager.getProgressSnapshot());
+        for (RamblerDirectAsrModelManager.ModelPackDescriptor p : asrPacks) addPackCatalogRow(act, root, appCtx, safHost, p, devRamMb);
 
-        // 2. On-Device ASR & Collapsible Translation Packs
-        RamblerUiFactory.addSectionHeader(act, studioRoot, "On-device ASR & translation packs", pal);
-        LinearLayout engineRow = RamblerUiFactory.addSettingsRow(
-                act, studioRoot, "Preferred ASR engine",
-                HexOfflineSettings.displayEngineName(hex.engine), "Select", true,
-                () -> showEnginePicker(act, safHost));
-        applyTouchAndA11y(act, engineRow, "Preferred ASR engine: " + HexOfflineSettings.displayEngineName(hex.engine));
+        RamblerUiFactory.addSectionHeader(act, root, "Essentials", pal);
+        String activeModelSum = HexOfflineSettings.ENGINE_AUTO.equals(hex.engine)
+                ? "Auto (Follows keyboard) \u00B7 English \u2192 Parakeet \u00B7 Bangla \u2192 Zipformer (install both for offline Mix BN+EN & phonetic English-in-Bangla)"
+                : (HexOfflineSettings.LANG_AUTO.equals(hex.language)
+                        ? HexOfflineSettings.displayEngineName(hex.engine) + " (switches automatically when keyboard language changes)"
+                        : HexOfflineSettings.displayEngineName(hex.engine));
+        addRowWithA11y(act, root, "Active model", activeModelSum,
+                "Select", true, "Active model: " + HexOfflineSettings.displayEngineName(hex.engine), () -> showEnginePicker(act, safHost));
+        addRowWithA11y(act, root, "Dictation language", displayDictationLanguage(hex.language),
+                "Select", true, "Dictation language: " + displayDictationLanguage(hex.language), () -> showLanguagePicker(act, safHost));
 
-        ProgressViews progressViews = buildProgressCard(act, studioRoot, pal, safHost);
-        StudioProgressController progressController =
-                new StudioProgressController(act, safHost, progressViews);
-        attachProgressController(container, studioRoot, progressController);
-        progressController.bindSnapshot(RamblerDirectAsrModelManager.getProgressSnapshot());
-
-        for (RamblerDirectAsrModelManager.ModelPackDescriptor pack : visibleAsrPacks) {
-            addPackCatalogRow(act, studioRoot, appCtx, safHost, pack, deviceRamMb);
-        }
-
-        List<RamblerDirectAsrModelManager.ModelPackDescriptor> translatePacks =
-                RamblerOfflineModelCatalog.getOfflineTranslatePacks();
-        int installedNmtCount = 0;
-        for (RamblerDirectAsrModelManager.ModelPackDescriptor tp : translatePacks) {
-            if (RamblerDirectAsrModelManager.isPackInstalled(act, tp)) {
-                installedNmtCount++;
+        boolean advExp = isAdvancedExpanded(act);
+        addRowWithA11y(act, root, "Advanced options",
+                advExp ? "Tap to collapse style, cleanup, vocabulary, overlay, and diagnostics." : "Style, cleanup, vocabulary, overlay, and diagnostics \u00B7 Tap to expand",
+                advExp ? "Hide" : "Show", true,
+                "Advanced options, " + (advExp ? "expanded" : "collapsed"), () -> { ADVANCED_EXPANDED.put(act, !advExp); safHost.refreshUi(); }).setTag(TAG_ADVANCED_TOGGLE_ROW);
+        if (advExp) {
+            RamblerUiFactory.addSectionHeader(act, root, "Hex post-processing & style", pal);
+            LinearLayout styleRow = RamblerUiFactory.rowCenter(act);
+            for (int i = 0; i < STYLES.length; i++) {
+                String sid = STYLES[i], name = HexOfflineSettings.displayStyleName(sid); boolean sel = sid.equals(hex.style);
+                TextView chip = RamblerUiFactory.chipButton(act, name, pal, sel, 10, pal.surface, 8, 8);
+                chip.setContentDescription("Writing style: " + name + (sel ? ", selected" : ""));
+                chip.setOnClickListener(v -> { HexOfflineSettings.writeStyle(act, sid); safHost.refreshUi(); });
+                styleRow.addView(chip, RamblerUiFactory.weight1(act, i == 0 ? 0 : 3, i == STYLES.length - 1 ? 0 : 3));
             }
-        }
-        boolean translateExpanded = isTranslatePacksExpanded(act);
-        String nmtSummary = translateExpanded
-                ? "Tap to collapse optional on-device translation packs."
-                : (installedNmtCount > 0
-                ? installedNmtCount + " of " + translatePacks.size() + " translation pack(s) installed \u00B7 Tap to expand"
-                : translatePacks.size() + " optional on-device translation packs \u00B7 Tap to expand");
-        LinearLayout nmtToggleRow = RamblerUiFactory.addSettingsRow(
-                act,
-                studioRoot,
-                "Offline translation packs (optional)",
-                nmtSummary,
-                translateExpanded ? "Hide" : "Show",
-                true,
-                () -> {
-                    TRANSLATE_PACKS_EXPANDED.put(act, !translateExpanded);
-                    safHost.refreshUi();
-                });
-        nmtToggleRow.setTag(TAG_NMT_TOGGLE_ROW);
-        applyTouchAndA11y(act, nmtToggleRow,
-                "Offline translation packs (optional), " + (translateExpanded ? "expanded" : "collapsed"));
-        if (translateExpanded) {
-            for (RamblerDirectAsrModelManager.ModelPackDescriptor pack : translatePacks) {
-                addPackCatalogRow(act, studioRoot, appCtx, safHost, pack, deviceRamMb);
-            }
-        }
+            root.addView(styleRow, RamblerUiFactory.matchWrap(act, 0, 10));
 
-        // 3. Hex Writing Style & Formatting
-        RamblerUiFactory.addSectionHeader(act, studioRoot, "Hex post-processing & style", pal);
-        LinearLayout styleRow = RamblerUiFactory.rowCenter(act);
-        String[] styles = {
-                HexOfflineSettings.STYLE_POLISHED,
-                HexOfflineSettings.STYLE_CASUAL,
-                HexOfflineSettings.STYLE_FORMAL,
-                HexOfflineSettings.STYLE_NOTES,
-                HexOfflineSettings.STYLE_VERBATIM
-        };
-        for (int i = 0; i < styles.length; i++) {
-            String sid = styles[i];
-            boolean selected = sid.equals(hex.style);
-            String styleName = HexOfflineSettings.displayStyleName(sid);
-            TextView chip = RamblerUiFactory.chipButton(
-                    act, styleName, pal, selected, 10, pal.surface, 8, 8);
-            chip.setContentDescription("Writing style: " + styleName + (selected ? ", selected" : ""));
-            chip.setOnClickListener(v -> {
-                HexOfflineSettings.writeStyle(act, sid);
-                safHost.refreshUi();
+            addHexBool(act, root, safHost, "Remove fillers & stutters", "Strips um/uh/\u0986\u09B9/\u0989\u09AE stutters (preserving Bengali reduplications like \u09A7\u09C0\u09B0\u09C7 \u09A7\u09C0\u09B0\u09C7).", HexOfflineSettings.PREF_KEY_REMOVE_FILLERS, hex.removeFillers);
+            addHexBool(act, root, safHost, "Smart lists (1. / bullets)", "Formats explicit \"number one ... number two\" or Notes clauses automatically.", HexOfflineSettings.PREF_KEY_SMART_LISTS, hex.smartLists);
+            addHexBool(act, root, safHost, "Spoken numbers & percentages", "Converts spoken numbers (twenty five -> 25 / \u09E8\u09EB on Bengali keyboard).", HexOfflineSettings.PREF_KEY_SPOKEN_NUMBERS, hex.spokenNumbers);
+            addBool(act, root, "Spoken punctuation & edit commands", "Converts \u09A6\u09BE\u09DC\u09BF/period/comma/new line and runs voice commands (scratch that, \u09AC\u09BE\u09A4\u09BF\u09B2 \u0995\u09B0\u09CB).", hex.punctuationCommands, v -> {
+                HexOfflineSettings.writeBoolean(act, HexOfflineSettings.PREF_KEY_PUNCTUATION_COMMANDS, v);
+                HexOfflineSettings.writeBoolean(act, HexOfflineSettings.PREF_KEY_VOICE_EDIT_COMMANDS, v); safHost.refreshUi();
             });
-            styleRow.addView(chip, RamblerUiFactory.weight1(act, i == 0 ? 0 : 3, i == styles.length - 1 ? 0 : 3));
+            addRowWithA11y(act, root, "Default signature suffix", hex.signature.isEmpty() ? "None configured (optional line appended after dictation)." : hex.signature,
+                    hex.signature.isEmpty() ? "Off" : "Set", true, "Default signature suffix",
+                    () -> RamblerUiFactory.showTextInputDialog(act, "Dictation signature", "Optional signature line appended to Offline dictations.",
+                            hex.signature, false, false, val -> { HexOfflineSettings.writeString(act, HexOfflineSettings.PREF_KEY_SIGNATURE, val); safHost.refreshUi(); }));
+
+            RamblerUiFactory.addSectionHeader(act, root, "Humming streaming & voice bar", pal);
+            addHexBool(act, root, safHost, "Live typing preview (experimental)", "Off by default (matches Rambler+ clean insert). Shows partial words while speaking.", HexOfflineSettings.PREF_KEY_VAD_STREAMING, hex.vadStreaming);
+            addBool(act, root, "Show offline controls overlay in header", "Display cancel, live partial text, and finish buttons over the waveform while dictating.", !hex.voiceOnlyBar,
+                    show -> { HexOfflineSettings.writeBoolean(act, HexOfflineSettings.PREF_KEY_VOICE_ONLY_BAR, !show); safHost.refreshUi(); });
+            addHexBool(act, root, safHost, "Dictation audio feedback sounds", "Play crisp start & commit tones when Offline dictation starts or inserts.", HexOfflineSettings.PREF_KEY_SOUNDS_ENABLED, hex.soundsEnabled);
+
+            RamblerUiFactory.addSectionHeader(act, root, "Vocabulary & replacements (.hexwords)", pal);
+            addRowWithA11y(act, root, "Offline vocabulary & replacements", vocab.words.size() + " custom word(s) \u00B7 " + vocab.replacements.size() + " replacement rule(s)",
+                    "Manage", true, "Offline vocabulary and replacements", () -> showVocabDialog(act, vocab, safHost));
+
+            LinearLayout hexActions = RamblerUiFactory.rowCenter(act);
+            addActionChip(act, hexActions, "Import .hexwords", "Import .hexwords vocabulary file", false, true, pal, 0, 4, safHost::launchImportHexWords);
+            addActionChip(act, hexActions, "Export .hexwords", "Export .hexwords vocabulary file", false, true, pal, 4, 4, safHost::launchExportHexWords);
+            boolean canUndo = HexVocabularyStore.canUndoLastImport(act);
+            addActionChip(act, hexActions, "Undo import", "Undo last .hexwords import", canUndo, canUndo, pal, 4, 0,
+                    () -> { if (HexVocabularyStore.undoLastImport(act)) { Toast.makeText(act, "Reverted last .hexwords import.", Toast.LENGTH_SHORT).show(); safHost.refreshUi(); } });
+            root.addView(hexActions, RamblerUiFactory.matchWrap(act, 0, 10));
+
+            addHexBool(act, root, safHost, "Learn from my fixes (2-strike rule)", "Learns spelling corrections after two matching edits offline (never in passwords/incognito).", HexOfflineSettings.PREF_KEY_LEARN_FROM_FIXES, hex.learnFromFixes);
+            addRowWithA11y(act, root, "Offline learned fixes", fixes.size() + " tracked correction rule(s)",
+                    "Inspect", !fixes.isEmpty(), "Offline learned fixes", fixes.isEmpty() ? null : () -> showLearnedFixesDialog(act, fixes, safHost));
+
+            RamblerUiFactory.addSectionHeader(act, root, "Session diagnostics & latency", pal);
+            String diagBody = diag.hasData() ? String.format(Locale.US, "Engine: %s\nCapture: %d ms \u00B7 ASR: %d ms \u00B7 Hex post: %d ms \u00B7 RTF: %.2fx\nOutput: %s",
+                    diag.engineUsed, diag.captureMs, diag.asrMs, diag.postMs, diag.rtf, diag.preview) : "No Offline dictation session recorded yet.";
+            RamblerUiFactory.addSettingsRow(act, root, "Last Offline session telemetry", diagBody, diag.hasData() ? String.format(Locale.US, "%.2fx RTF", diag.rtf) : "Idle", false, null);
+            addRowWithA11y(act, root, "Run Offline Self-Check", "Ping :offline_voice worker and inspect loaded runtimes & installed pack counts.",
+                    "Run", true, "Run Offline Self-Check", () -> runOfflineSelfCheck(act));
         }
-        studioRoot.addView(styleRow, RamblerUiFactory.matchWrap(act, 0, 10));
 
-        addBool(act, studioRoot, "Remove fillers & stutters",
-                "Strips um/uh/\u0986\u09B9/\u0989\u09AE stutters (preserving Bengali reduplications like \u09A7\u09C0\u09B0\u09C7 \u09A7\u09C0\u09B0\u09C7).",
-                hex.removeFillers, v -> {
-                    HexOfflineSettings.writeBoolean(act, HexOfflineSettings.PREF_KEY_REMOVE_FILLERS, v);
-                    safHost.refreshUi();
-                });
-        addBool(act, studioRoot, "Smart lists (1. / bullets)",
-                "Formats explicit \"number one ... number two\" or Notes clauses automatically.",
-                hex.smartLists, v -> {
-                    HexOfflineSettings.writeBoolean(act, HexOfflineSettings.PREF_KEY_SMART_LISTS, v);
-                    safHost.refreshUi();
-                });
-        addBool(act, studioRoot, "Spoken numbers & percentages",
-                "Converts spoken numbers (twenty five -> 25 / \u09E8\u09EB on Bengali keyboard).",
-                hex.spokenNumbers, v -> {
-                    HexOfflineSettings.writeBoolean(act, HexOfflineSettings.PREF_KEY_SPOKEN_NUMBERS, v);
-                    safHost.refreshUi();
-                });
-        addBool(act, studioRoot, "Spoken punctuation & edit commands",
-                "Converts \u09A6\u09BE\u09DC\u09BF/period/comma/new line and runs voice commands (scratch that, \u09AC\u09BE\u09A4\u09BF\u09B2 \u0995\u09B0\u09CB).",
-                hex.punctuationCommands, v -> {
-                    HexOfflineSettings.writeBoolean(act, HexOfflineSettings.PREF_KEY_PUNCTUATION_COMMANDS, v);
-                    HexOfflineSettings.writeBoolean(act, HexOfflineSettings.PREF_KEY_VOICE_EDIT_COMMANDS, v);
-                    safHost.refreshUi();
-                });
-        LinearLayout sigRow = RamblerUiFactory.addSettingsRow(act, studioRoot, "Default signature suffix",
-                hex.signature.isEmpty() ? "None configured (optional line appended after dictation)." : hex.signature,
-                hex.signature.isEmpty() ? "Off" : "Set", true, () ->
-                        RamblerUiFactory.showTextInputDialog(act, "Dictation signature",
-                                "Optional signature line appended to Offline dictations.", hex.signature,
-                                false, false, val -> {
-                                    HexOfflineSettings.writeString(act, HexOfflineSettings.PREF_KEY_SIGNATURE, val);
-                                    safHost.refreshUi();
-                                }));
-        applyTouchAndA11y(act, sigRow, "Default signature suffix");
-
-        // 4. Humming Streaming & Header Display
-        RamblerUiFactory.addSectionHeader(act, studioRoot, "Humming streaming & voice bar", pal);
-        addBool(act, studioRoot, "Instant VAD pause streaming",
-                "Stream partial words live during brief speech pauses (Humming 400ms segmentation).",
-                hex.vadStreaming, v -> {
-                    HexOfflineSettings.writeBoolean(act, HexOfflineSettings.PREF_KEY_VAD_STREAMING, v);
-                    safHost.refreshUi();
-                });
-        addBool(act, studioRoot, "Show live partial text in header",
-                "Display live spoken words and translate status inside the voice header while dictating.",
-                !hex.voiceOnlyBar, showPartial -> {
-                    HexOfflineSettings.writeBoolean(
-                            act, HexOfflineSettings.PREF_KEY_VOICE_ONLY_BAR, !showPartial);
-                    safHost.refreshUi();
-                });
-        addBool(act, studioRoot, "Dictation audio feedback sounds",
-                "Play crisp start & commit tones when Offline dictation starts or inserts.",
-                hex.soundsEnabled, v -> {
-                    HexOfflineSettings.writeBoolean(act, HexOfflineSettings.PREF_KEY_SOUNDS_ENABLED, v);
-                    safHost.refreshUi();
-                });
-
-        // 5. Universal Dictation Translation Mode
-        RamblerUiFactory.addSectionHeader(act, studioRoot, "Universal dictation translation", pal);
-        addBool(act, studioRoot, "Translation mode enabled",
-                "Dictate in " + RamblerVoiceTranslateSettings.displayName(tCfg.sourceLang)
-                        + " and output in " + RamblerVoiceTranslateSettings.displayName(tCfg.targetLang)
-                        + " across Offline, Rambler+, and Standard modes.",
-                tCfg.enabled, v -> {
-                    RamblerVoiceTranslateSettings.writeEnabled(act, v);
-                    RamblerVoiceTranslateRuntime.notifySettingsChanged();
-                    safHost.refreshUi();
-                });
-        addBool(act, studioRoot, "Show Translate button under strip",
-                "Exposes Voice Translate in toolbar catalog, Second Toolbar row, and strip pill.",
-                tCfg.showButtonUnderStrip, v -> {
-                    RamblerVoiceTranslateSettings.writeBoolean(
-                            act, RamblerVoiceTranslateSettings.PREF_KEY_UNDER_STRIP_BUTTON, v);
-                    RamblerToolbarAccessPoint.refreshRegisteredControllers(act);
-                    RamblerVoiceTranslateRuntime.notifySettingsChanged();
-                    safHost.refreshUi();
-                });
-        addBool(act, studioRoot, "Always show Translate pill under strip",
-                "Keep the Translate pill visible under the toolbar even in Standard & Rambler+ modes.",
-                tCfg.alwaysShowUnderStrip, v -> {
-                    RamblerVoiceTranslateSettings.writeBoolean(
-                            act, RamblerVoiceTranslateSettings.PREF_KEY_ALWAYS_SHOW_UNDER_STRIP, v);
-                    RamblerVoiceTranslateRuntime.notifySettingsChanged();
-                    safHost.refreshUi();
-                });
-        addBool(act, studioRoot, "Show 1-tap Undo original chip after translation",
-                "Offers an Undo chip on the suggestion strip to revert translated text to raw dictation.",
-                tCfg.showUndoOriginalChip, v -> {
-                    RamblerVoiceTranslateSettings.writeBoolean(
-                            act, RamblerVoiceTranslateSettings.PREF_KEY_UNDO_CHIP, v);
-                    safHost.refreshUi();
-                });
-
-        // 6. .hexwords Custom Vocabulary & Replacements
-        RamblerUiFactory.addSectionHeader(act, studioRoot, "Vocabulary & replacements (.hexwords)", pal);
-        LinearLayout vocabRow = RamblerUiFactory.addSettingsRow(act, studioRoot, "Offline vocabulary & replacements",
-                vocab.words.size() + " custom word(s) \u00B7 " + vocab.replacements.size() + " replacement rule(s)",
-                "Manage", true, () -> showVocabDialog(act, vocab, safHost));
-        applyTouchAndA11y(act, vocabRow, "Offline vocabulary and replacements");
-
-        LinearLayout hexActions = RamblerUiFactory.rowCenter(act);
-        TextView impBtn = RamblerUiFactory.chipButton(act, "Import .hexwords", pal, false, 10, pal.surface, 10, 10);
-        impBtn.setContentDescription("Import .hexwords vocabulary file");
-        impBtn.setOnClickListener(v -> safHost.launchImportHexWords());
-        hexActions.addView(impBtn, RamblerUiFactory.weight1(act, 0, 4));
-
-        TextView expBtn = RamblerUiFactory.chipButton(act, "Export .hexwords", pal, false, 10, pal.surface, 10, 10);
-        expBtn.setContentDescription("Export .hexwords vocabulary file");
-        expBtn.setOnClickListener(v -> safHost.launchExportHexWords());
-        hexActions.addView(expBtn, RamblerUiFactory.weight1(act, 4, 4));
-
-        boolean canUndo = HexVocabularyStore.canUndoLastImport(act);
-        TextView undoBtn = RamblerUiFactory.chipButton(act, "Undo import", pal, canUndo, 10, pal.surface, 10, 10);
-        undoBtn.setContentDescription("Undo last .hexwords import");
-        undoBtn.setAlpha(canUndo ? 1f : 0.45f);
-        undoBtn.setEnabled(canUndo);
-        undoBtn.setOnClickListener(v -> {
-            if (HexVocabularyStore.undoLastImport(act)) {
-                Toast.makeText(act, "Reverted last .hexwords import.", Toast.LENGTH_SHORT).show();
-                safHost.refreshUi();
-            }
-        });
-        hexActions.addView(undoBtn, RamblerUiFactory.weight1(act, 4, 0));
-        studioRoot.addView(hexActions, RamblerUiFactory.matchWrap(act, 0, 10));
-
-        // 7. 2-Strike Learned Fixes
-        addBool(act, studioRoot, "Learn from my fixes (2-strike rule)",
-                "Learns spelling corrections after two matching edits offline (never in passwords/incognito).",
-                hex.learnFromFixes, v -> {
-                    HexOfflineSettings.writeBoolean(act, HexOfflineSettings.PREF_KEY_LEARN_FROM_FIXES, v);
-                    safHost.refreshUi();
-                });
-        LinearLayout fixesRow = RamblerUiFactory.addSettingsRow(act, studioRoot, "Offline learned fixes",
-                fixes.size() + " tracked correction rule(s)", "Inspect", !fixes.isEmpty(),
-                fixes.isEmpty() ? null : () -> showLearnedFixesDialog(act, fixes, safHost));
-        applyTouchAndA11y(act, fixesRow, "Offline learned fixes");
-
-        // 8. Live Diagnostics Card
-        RamblerUiFactory.addSectionHeader(act, studioRoot, "Session diagnostics & latency", pal);
-        String diagBody = diag.hasData()
-                ? String.format(Locale.US,
-                "Engine: %s\nCapture: %d ms \u00B7 ASR: %d ms \u00B7 Hex post: %d ms \u00B7 RTF: %.2fx\nOutput: %s",
-                diag.engineUsed, diag.captureMs, diag.asrMs, diag.postMs, diag.rtf, diag.preview)
-                : "No Offline dictation session recorded yet.";
-        RamblerUiFactory.addSettingsRow(act, studioRoot, "Last Offline session telemetry",
-                diagBody, diag.hasData() ? String.format(Locale.US, "%.2fx RTF", diag.rtf) : "Idle", false, null);
-
-        if (!RamblerEnhancementsSettings.isOfflineVoicePubliclyAvailable()
-                && RamblerEnhancementsSettings.isOfflineVoiceDevUnlocked(act)) {
-            LinearLayout lockRow = RamblerUiFactory.addSettingsRow(
-                    act,
-                    studioRoot,
-                    "Lock Offline Voice preview",
-                    "Re-locks Offline Voice as Coming soon and restores Rambler+ voice typing.",
-                    "Developer Preview",
-                    true,
-                    () -> {
-                        RamblerEnhancementsSettings.writeOfflineVoiceDevUnlocked(act, false);
-                        RamblerOfflineVoiceSelectorRuntime.refreshVoiceMicIcon();
-                        Toast.makeText(act, "Offline Voice preview locked", Toast.LENGTH_SHORT).show();
-                        safHost.refreshUi();
+        if (!RamblerDynamicConfig.OFFLINE_VOICE_DEV_BUILD && !RamblerEnhancementsSettings.isOfflineVoicePubliclyAvailable() && RamblerEnhancementsSettings.isOfflineVoiceDevUnlocked(act)) {
+            addRowWithA11y(act, root, "Lock Offline Voice preview", "Re-locks Offline Voice as Coming soon and restores Rambler+ voice typing.",
+                    "Developer Preview", true, "Lock Offline Voice preview", () -> {
+                        RamblerEnhancementsSettings.writeOfflineVoiceDevUnlocked(act, false); RamblerOfflineVoiceSelectorRuntime.refreshVoiceMicIcon();
+                        Toast.makeText(act, "Offline Voice preview locked", Toast.LENGTH_SHORT).show(); safHost.refreshUi();
                     });
-            applyTouchAndA11y(act, lockRow, "Lock Offline Voice preview");
         }
     }
 
-    private static void buildReadinessCard(
-            RamblerEnhancementsActivity act,
-            LinearLayout container,
-            RamblerWaveformDialogs.Palette pal,
-            List<RamblerDirectAsrModelManager.ModelPackDescriptor> visibleAsrPacks) {
+    static void buildNmtPacksBlock(RamblerEnhancementsActivity act, LinearLayout container, LinearLayout root, Runnable refreshUi) {
+        detachProgressController(container);
+        SafHost host = new SafHost() {
+            @Override public void launchImportHexWords() {}
+            @Override public void launchExportHexWords() {}
+            @Override public void refreshUi() { refreshUi.run(); }
+        };
+        RamblerWaveformDialogs.Palette pal = RamblerUiFactory.palette(act);
+        Context appCtx = act.getApplicationContext() != null ? act.getApplicationContext() : act;
+        long devRamMb = RamblerOfflineModelCatalog.queryDeviceTotalRamMb(act);
+        List<RamblerDirectAsrModelManager.ModelPackDescriptor> nmtPacks = RamblerOfflineModelCatalog.getOfflineTranslatePacks();
+        int nmtCount = 0; for (RamblerDirectAsrModelManager.ModelPackDescriptor tp : nmtPacks) if (RamblerDirectAsrModelManager.isPackInstalled(act, tp)) nmtCount++;
+        boolean exp = isTranslatePacksExpanded(act);
+        String nmtSum = exp ? "Tap to collapse. Optional offline MarianMT packs for zero-internet translation."
+                : (nmtCount > 0 ? nmtCount + " of " + nmtPacks.size() + " installed \u00B7 Optional offline packs for zero-internet translation."
+                        : "Optional offline MarianMT packs for zero-internet translation.");
+        addRowWithA11y(act, root, "On-Device NMT packs (optional)", nmtSum, exp ? "Hide" : "Show", true,
+                "On-Device NMT packs (optional), " + (exp ? "expanded" : "collapsed"), () -> { TRANSLATE_PACKS_EXPANDED.put(act, !exp); host.refreshUi(); }).setTag(TAG_NMT_TOGGLE_ROW);
+        if (exp) {
+            StudioProgressController pc = new StudioProgressController(act, host, buildProgressCard(act, root, pal, host));
+            attachProgressController(container, root, pc); pc.bindSnapshot(RamblerDirectAsrModelManager.getProgressSnapshot());
+            for (RamblerDirectAsrModelManager.ModelPackDescriptor p : nmtPacks) addPackCatalogRow(act, root, appCtx, host, p, devRamMb);
+        }
+    }
+
+    private static void buildReadinessCard(RamblerEnhancementsActivity act, LinearLayout container, RamblerWaveformDialogs.Palette pal, List<RamblerDirectAsrModelManager.ModelPackDescriptor> asrPacks) {
         RamblerUiFactory.addSectionHeader(act, container, "Offline readiness", pal);
-        LinearLayout card = RamblerUiFactory.card(act, 16, 13, false);
-        card.setTag(TAG_READINESS_CARD);
-
-        // 1) Microphone permission
-        boolean micGranted = RamblerEnhancementsActivity.hasRecordAudioPermission(act);
-        LinearLayout micRow = RamblerUiFactory.rowCenter(act);
-        int minTouch = RamblerUiFactory.dp(act, 48);
-        micRow.setMinimumHeight(minTouch);
-        LinearLayout micText = RamblerUiFactory.col(act);
-        micText.addView(RamblerUiFactory.text(act, "Microphone permission", 14.5f, pal.primary, true));
-        micText.addView(RamblerUiFactory.text(
-                act,
-                micGranted ? "Granted for offline voice capture." : "Required before starting offline dictation.",
-                12.5f, pal.secondary, false), RamblerUiFactory.matchWrap(act, 2, 0));
-        micRow.addView(micText, RamblerUiFactory.weight1(act, 0, 10));
-
-        TextView micAction = RamblerUiFactory.chipButton(
-                act, micGranted ? "Granted" : "Grant", pal, micGranted, 99, pal.surface, 14, 6);
-        micAction.setContentDescription(micGranted
-                ? "Microphone permission granted"
-                : "Grant microphone permission");
-        micAction.setEnabled(!micGranted);
-        micAction.setClickable(!micGranted);
-        micAction.setFocusable(!micGranted);
-        if (!micGranted) {
-            View.OnClickListener grantClick = v -> act.requestMicrophonePermissionFromStudio();
-            micAction.setOnClickListener(grantClick);
-            micRow.setClickable(true);
-            micRow.setFocusable(true);
-            micRow.setContentDescription("Microphone permission not granted. Tap to grant.");
-            micRow.setOnClickListener(grantClick);
-        } else {
-            micRow.setContentDescription("Microphone permission granted.");
+        LinearLayout card = RamblerUiFactory.card(act, 16, 13, false); card.setTag(TAG_READINESS_CARD);
+        if (RamblerDynamicConfig.OFFLINE_VOICE_DEV_BUILD) {
+            LinearLayout devRow = RamblerUiFactory.rowCenter(act);
+            addReadinessText(act, devRow, pal, "Dev Preview \u00B7 Offline Unlocked", "Dedicated offline dev build \u2014 automatic updates skipped.");
+            devRow.addView(RamblerUiFactory.text(act, "DEV BUILD", 12f, pal.accent, true));
+            card.addView(devRow, RamblerUiFactory.matchWrap(act, 0, 10));
         }
-        micRow.addView(micAction);
-        card.addView(micRow, RamblerUiFactory.matchWrap(act, 0, 10));
+        LinearLayout betaRow = RamblerUiFactory.rowCenter(act);
+        addReadinessText(act, betaRow, pal, "Offline Mode (Beta)", "Beta stage \u2014 may be error-prone; actively improved across updates.");
+        betaRow.addView(RamblerUiFactory.text(act, "BETA", 12f, pal.accent, true));
+        card.addView(betaRow, RamblerUiFactory.matchWrap(act, 0, 10));
+        boolean micOk = RamblerEnhancementsActivity.hasRecordAudioPermission(act);
+        LinearLayout micRow = RamblerUiFactory.rowCenter(act); micRow.setMinimumHeight(RamblerUiFactory.dp(act, 48));
+        addReadinessText(act, micRow, pal, "Microphone permission", micOk ? "Granted for offline voice capture." : "Required before starting offline dictation.");
+        TextView micBtn = RamblerUiFactory.chipButton(act, micOk ? "Granted" : "Grant", pal, micOk, 99, pal.surface, 14, 6);
+        micBtn.setContentDescription(micOk ? "Microphone permission granted" : "Grant microphone permission");
+        micBtn.setEnabled(!micOk); micBtn.setClickable(!micOk); micBtn.setFocusable(!micOk);
+        if (!micOk) {
+            View.OnClickListener click = v -> act.requestMicrophonePermissionFromStudio();
+            micBtn.setOnClickListener(click); micRow.setClickable(true); micRow.setFocusable(true);
+            micRow.setContentDescription("Microphone permission not granted. Tap to grant."); micRow.setOnClickListener(click);
+        } else micRow.setContentDescription("Microphone permission granted.");
+        micRow.addView(micBtn); card.addView(micRow, RamblerUiFactory.matchWrap(act, 0, 10));
 
-        // 2) Native runtime ready (human-readable diagnostic only; never raw JSON dialog)
-        boolean nativeOk = RamblerDirectAsrModelManager.hasNativeRuntimeSupport(act);
-        boolean abiOk = RamblerOfflineNativeLoader.hasArm64AbiSupport();
-        String nativeErr = RamblerOfflineNativeLoader.getLastError();
-        String nativeSummary;
-        if (nativeOk) {
-            nativeSummary = "ONNX Runtime & Sherpa-ONNX (arm64-v8a) ready.";
-        } else if (!abiOk) {
-            nativeSummary = "Unsupported CPU ABI (arm64-v8a required for offline ASR).";
-        } else if (nativeErr != null && !nativeErr.trim().isEmpty()) {
-            nativeSummary = "Runtime diagnostic: " + nativeErr.trim();
-        } else {
-            nativeSummary = "Offline native runtime assets unavailable in this build.";
-        }
+        boolean nativeOk = RamblerDirectAsrModelManager.hasNativeRuntimeSupport(act), abiOk = RamblerOfflineNativeLoader.hasArm64AbiSupport();
+        String nErr = RamblerOfflineNativeLoader.getLastError();
+        String nSum = nativeOk ? "ONNX Runtime, Sherpa-ONNX & libhexspeech.so (arm64-v8a) ready."
+                : (!abiOk ? "Unsupported CPU ABI (arm64-v8a required for offline ASR)." : (nErr != null && !nErr.trim().isEmpty() ? "Runtime diagnostic: " + nErr.trim() : "Offline native runtime assets unavailable in this build."));
         LinearLayout nativeRow = RamblerUiFactory.rowCenter(act);
-        LinearLayout nativeText = RamblerUiFactory.col(act);
-        nativeText.addView(RamblerUiFactory.text(act, "Native runtime ready", 14.5f, pal.primary, true));
-        nativeText.addView(RamblerUiFactory.text(act, nativeSummary, 12.5f, pal.secondary, false),
-                RamblerUiFactory.matchWrap(act, 2, 0));
-        nativeRow.addView(nativeText, RamblerUiFactory.weight1(act, 0, 10));
-        TextView nativeBadge = RamblerUiFactory.text(
-                act, nativeOk ? "Yes" : "Unavailable", 13f, nativeOk ? pal.accent : pal.secondary, true);
-        nativeRow.addView(nativeBadge);
-        card.addView(nativeRow, RamblerUiFactory.matchWrap(act, 0, 10));
+        TextView nSumV = addReadinessText(act, nativeRow, pal, "Native runtime ready", nSum),
+                nBadge = RamblerUiFactory.text(act, nativeOk ? "Yes" : "Unavailable", 13f, nativeOk ? pal.accent : pal.secondary, true);
+        nativeRow.addView(nBadge); card.addView(nativeRow, RamblerUiFactory.matchWrap(act, 0, 10));
+        if (nativeOk) scheduleIsolatedWorkerPingCheck(act, card, nSumV, nBadge, pal);
 
-        // 3) Active ASR packs count
-        int installedAsrCount = 0;
-        for (RamblerDirectAsrModelManager.ModelPackDescriptor pack : visibleAsrPacks) {
-            if (RamblerDirectAsrModelManager.isPackInstalled(act, pack)) {
-                installedAsrCount++;
-            }
-        }
-        boolean vadInstalled = RamblerDirectAsrModelManager.isPackInstalled(
-                act, RamblerOfflineModelCatalog.PACK_SILERO_VAD);
-        String asrSummary = installedAsrCount > 0
-                ? installedAsrCount + " of " + visibleAsrPacks.size() + " ASR pack(s) ready"
-                + (vadInstalled ? " \u00B7 Silero VAD ready." : " \u00B7 Silero VAD auto-managed.")
-                : "No ASR pack installed yet. Download Shobdo Ear FC22 or Whisper Tiny below.";
+        int inst = 0; for (RamblerDirectAsrModelManager.ModelPackDescriptor p : asrPacks) if (RamblerDirectAsrModelManager.isPackInstalled(act, p)) inst++;
+        boolean vadOk = RamblerDirectAsrModelManager.isPackInstalled(act, RamblerOfflineModelCatalog.PACK_SILERO_VAD);
         LinearLayout asrRow = RamblerUiFactory.rowCenter(act);
-        LinearLayout asrText = RamblerUiFactory.col(act);
-        asrText.addView(RamblerUiFactory.text(act, "Active ASR packs", 14.5f, pal.primary, true));
-        asrText.addView(RamblerUiFactory.text(act, asrSummary, 12.5f, pal.secondary, false),
-                RamblerUiFactory.matchWrap(act, 2, 0));
-        asrRow.addView(asrText, RamblerUiFactory.weight1(act, 0, 10));
-        String asrBadgeText = installedAsrCount > 0 ? ("Installed (" + installedAsrCount + ")") : "Download below";
-        TextView asrBadge = RamblerUiFactory.text(
-                act, asrBadgeText, 13f, installedAsrCount > 0 ? pal.accent : pal.secondary, true);
-        asrRow.addView(asrBadge);
-        card.addView(asrRow, RamblerUiFactory.matchWrap());
-
-        container.addView(card, RamblerUiFactory.matchWrap(act, 0, 10));
+        addReadinessText(act, asrRow, pal, "Active ASR packs", inst > 0
+                ? inst + " of " + asrPacks.size() + " model(s) ready" + (vadOk ? " \u00B7 Silero VAD ready." : " \u00B7 Silero VAD auto-managed.")
+                : "Download Zipformer Bangla, Parakeet English, or Whisper Small below.");
+        asrRow.addView(RamblerUiFactory.text(act, inst > 0 ? ("Installed (" + inst + ")") : "Download below", 13f, inst > 0 ? pal.accent : pal.secondary, true));
+        card.addView(asrRow, RamblerUiFactory.matchWrap()); container.addView(card, RamblerUiFactory.matchWrap(act, 0, 10));
     }
 
-    private static ProgressViews buildProgressCard(
-            RamblerEnhancementsActivity act,
-            LinearLayout container,
-            RamblerWaveformDialogs.Palette pal,
-            SafHost safHost) {
-        LinearLayout card = RamblerUiFactory.card(act, 16, 12, false);
-        card.setTag(TAG_PROGRESS_CARD);
-        card.setVisibility(View.GONE);
+    private static TextView addReadinessText(Context act, LinearLayout row, RamblerWaveformDialogs.Palette pal, String t, String s) {
+        LinearLayout col = RamblerUiFactory.col(act); col.addView(RamblerUiFactory.text(act, t, 14.5f, pal.primary, true));
+        TextView sv = RamblerUiFactory.text(act, s, 12.5f, pal.secondary, false); col.addView(sv, RamblerUiFactory.matchWrap(act, 2, 0));
+        row.addView(col, RamblerUiFactory.weight1(act, 0, 10)); return sv;
+    }
 
-        LinearLayout header = RamblerUiFactory.rowCenter(act);
-        LinearLayout textCol = RamblerUiFactory.col(act);
-        TextView titleView = RamblerUiFactory.text(act, "Downloading model...", 14f, pal.primary, true);
-        TextView statusView = RamblerUiFactory.text(act, "", 12.5f, pal.secondary, false);
-        textCol.addView(titleView);
-        textCol.addView(statusView, RamblerUiFactory.matchWrap(act, 2, 0));
-        header.addView(textCol, RamblerUiFactory.weight1(act, 0, 10));
+    private static ProgressViews buildProgressCard(RamblerEnhancementsActivity act, LinearLayout container, RamblerWaveformDialogs.Palette pal, SafHost host) {
+        LinearLayout card = RamblerUiFactory.card(act, 16, 12, false); card.setTag(TAG_PROGRESS_CARD); card.setVisibility(View.GONE);
+        LinearLayout header = RamblerUiFactory.rowCenter(act), textCol = RamblerUiFactory.col(act);
+        TextView tv = RamblerUiFactory.text(act, "Downloading model...", 14f, pal.primary, true), sv = RamblerUiFactory.text(act, "", 12.5f, pal.secondary, false);
+        textCol.addView(tv); textCol.addView(sv, RamblerUiFactory.matchWrap(act, 2, 0)); header.addView(textCol, RamblerUiFactory.weight1(act, 0, 10));
+        TextView cancel = RamblerUiFactory.chipButton(act, "Cancel", pal, false, 99, pal.surface, 14, 6);
+        cancel.setContentDescription("Cancel active model download"); cancel.setOnClickListener(v -> { RamblerDirectAsrModelManager.cancelDownload(); host.refreshUi(); });
+        header.addView(cancel); card.addView(header, RamblerUiFactory.matchWrap(act, 0, 8));
+        ProgressBar bar = new ProgressBar(act, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(100); bar.setContentDescription("Model pack download progress");
+        card.addView(bar, RamblerUiFactory.matchWrap()); container.addView(card, RamblerUiFactory.matchWrap(act, 0, 10));
+        return new ProgressViews(card, tv, sv, bar);
+    }
 
-        TextView cancelBtn = RamblerUiFactory.chipButton(
-                act, "Cancel", pal, false, 99, pal.surface, 14, 6);
-        cancelBtn.setContentDescription("Cancel active model download");
-        cancelBtn.setOnClickListener(v -> {
-            RamblerDirectAsrModelManager.cancelDownload();
-            safHost.refreshUi();
+    private static void addPackCatalogRow(RamblerEnhancementsActivity act, LinearLayout container, Context appCtx, SafHost host,
+            RamblerDirectAsrModelManager.ModelPackDescriptor pack, long deviceRamMb) {
+        boolean inst = RamblerDirectAsrModelManager.isPackInstalled(act, pack);
+        String sz = String.format(Locale.US, "%.1f MB", pack.sizeBytes / (1024.0 * 1024.0)), ram = pack.minRamMb > 0 ? (" \u00B7 Min " + (pack.minRamMb / 1000.0) + " GB RAM") : "";
+        String sum = pack.description + " (" + sz + ram + ")" + (RamblerOfflineModelCatalog.fitsDeviceRam(pack, deviceRamMb) ? "" : " [Low RAM warning]");
+        addRowWithA11y(act, container, pack.displayName, sum, inst ? "Installed" : "Get", true,
+                pack.displayName + ", " + (inst ? "installed, tap to manage" : "tap to download"), () -> {
+                    if (inst) RamblerEnhancementsActivity.showTrackedDialog(act, new AlertDialog.Builder(act)
+                            .setTitle("Remove offline pack?").setMessage("Delete " + pack.displayName + " from local storage?")
+                            .setPositiveButton("Delete", (d, w) -> {
+                                RamblerDirectAsrModelManager.deletePack(appCtx, pack.id); RamblerOfflineVoiceBackendClient.getInstance().unloadIdleIfBound();
+                                Toast.makeText(act, "Deleted " + pack.displayName, Toast.LENGTH_SHORT).show(); host.refreshUi();
+                            }).setNegativeButton("Keep", null));
+                    else { RamblerDirectAsrModelManager.downloadPackAsync(appCtx, pack, new StudioDownloadCallback(appCtx, host, act)); Toast.makeText(act, "Downloading " + pack.displayName + "...", Toast.LENGTH_SHORT).show(); }
+                });
+    }
+
+    private static LinearLayout addRowWithA11y(Context ctx, LinearLayout c, String t, String s, String b, boolean en, String desc, Runnable click) {
+        LinearLayout r = RamblerUiFactory.addSettingsRow(ctx, c, t, s, b, en, click);
+        if (r != null) { r.setMinimumHeight(RamblerUiFactory.dp(ctx, 48)); if (desc != null && !desc.isEmpty()) r.setContentDescription(desc); }
+        return r;
+    }
+
+    private static void addActionChip(Context ctx, LinearLayout row, String lbl, String desc, boolean sel, boolean en,
+            RamblerWaveformDialogs.Palette pal, int sDp, int eDp, Runnable click) {
+        TextView btn = RamblerUiFactory.chipButton(ctx, lbl, pal, sel, 10, pal.surface, 10, 10);
+        btn.setContentDescription(desc); btn.setAlpha(en ? 1f : 0.45f); btn.setEnabled(en); btn.setOnClickListener(v -> click.run());
+        row.addView(btn, RamblerUiFactory.weight1(ctx, sDp, eDp));
+    }
+    private static void addHexBool(Context act, LinearLayout c, SafHost h, String t, String s, String k, boolean cur) {
+        addBool(act, c, t, s, cur, v -> { HexOfflineSettings.writeBoolean(act, k, v); h.refreshUi(); });
+    }
+    private static void addBool(Context act, LinearLayout c, String t, String s, boolean chk, Consumer<Boolean> cb) {
+        LinearLayout r = RamblerUiFactory.addToggleRow(act, c, t, null, s, chk, cb);
+        if (r != null) { r.setMinimumHeight(RamblerUiFactory.dp(act, 48)); r.setContentDescription(t + ". " + s); }
+    }
+
+    private static void attachProgressController(LinearLayout cont, LinearLayout root, StudioProgressController c) {
+        ATTACHED_PROGRESS_CONTROLLERS.put(cont, c); cont.addOnAttachStateChangeListener(c);
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { c.register(); }
+            @Override public void onViewDetachedFromWindow(View v) { c.unregister(); }
         });
-        header.addView(cancelBtn);
-        card.addView(header, RamblerUiFactory.matchWrap(act, 0, 8));
-
-        ProgressBar bar = new ProgressBar(act, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(100);
-        bar.setProgress(0);
-        bar.setContentDescription("Model pack download progress");
-        card.addView(bar, RamblerUiFactory.matchWrap());
-
-        container.addView(card, RamblerUiFactory.matchWrap(act, 0, 10));
-        return new ProgressViews(card, titleView, statusView, bar, cancelBtn);
+        if (cont.isAttachedToWindow()) c.register();
+    }
+    private static void detachProgressController(LinearLayout c) {
+        StudioProgressController prev = c == null ? null : ATTACHED_PROGRESS_CONTROLLERS.remove(c); if (prev != null) { c.removeOnAttachStateChangeListener(prev); prev.unregister(); }
     }
 
-    private static void addPackCatalogRow(
-            RamblerEnhancementsActivity act,
-            LinearLayout container,
-            Context appCtx,
-            SafHost safHost,
-            RamblerDirectAsrModelManager.ModelPackDescriptor pack,
-            long deviceRamMb) {
-        boolean installed = RamblerDirectAsrModelManager.isPackInstalled(act, pack);
-        boolean fitsRam = RamblerOfflineModelCatalog.fitsDeviceRam(pack, deviceRamMb);
-        String sizeStr = String.format(Locale.US, "%.1f MB", pack.sizeBytes / (1024.0 * 1024.0));
-        String ramNote = pack.minRamMb > 0 ? (" \u00B7 Min " + (pack.minRamMb / 1000.0) + " GB RAM") : "";
-        String summary = pack.description + " (" + sizeStr + ramNote + ")"
-                + (fitsRam ? "" : " [Low RAM warning]");
-        String badge = installed ? "Installed" : "Get";
-        LinearLayout row = RamblerUiFactory.addSettingsRow(act, container, pack.displayName, summary, badge, true, () -> {
-            if (installed) {
-                RamblerEnhancementsActivity.showTrackedDialog(act,
-                        new AlertDialog.Builder(act)
-                                .setTitle("Remove offline pack?")
-                                .setMessage("Delete " + pack.displayName + " from local storage?")
-                                .setPositiveButton("Delete", (d, w) -> {
-                                    RamblerDirectAsrModelManager.deletePack(appCtx, pack.id);
-                                    RamblerOfflineVoiceBackendClient.getInstance().unloadIdleIfBound();
-                                    Toast.makeText(act, "Deleted " + pack.displayName, Toast.LENGTH_SHORT).show();
-                                    safHost.refreshUi();
-                                })
-                                .setNegativeButton("Keep", null));
-            } else {
-                RamblerDirectAsrModelManager.downloadPackAsync(
-                        appCtx, pack, new StudioDownloadCallback(appCtx, safHost, act));
-                Toast.makeText(act, "Downloading " + pack.displayName + "...", Toast.LENGTH_SHORT).show();
+    static String[] pickerEngineIds() {
+        return new String[] { HexOfflineSettings.ENGINE_AUTO, HexOfflineSettings.ENGINE_ZIPFORMER_BN,
+                HexOfflineSettings.ENGINE_PARAKEET_TDT, HexOfflineSettings.ENGINE_HEX_WHISPER_SMALL };
+    }
+
+    private static void scheduleIsolatedWorkerPingCheck(RamblerEnhancementsActivity act, LinearLayout card, TextView sumV, TextView badgeV, RamblerWaveformDialogs.Palette pal) {
+        Context app = act.getApplicationContext();
+        WeakReference<RamblerEnhancementsActivity> aR = new WeakReference<>(act); WeakReference<LinearLayout> cR = new WeakReference<>(card);
+        WeakReference<TextView> sR = new WeakReference<>(sumV), bR = new WeakReference<>(badgeV);
+        PING_EXECUTOR.execute(() -> {
+            String errTxt = null;
+            try {
+                String raw = RamblerOfflineVoiceBackendClient.getInstance().pingIsolatedService(app);
+                if (raw != null && raw.trim().startsWith("{")) {
+                    JSONObject o = new JSONObject(raw); boolean nOk = o.optBoolean("nativeLoaded", false), hOk = o.optBoolean("hexSpeechLoaded", nOk);
+                    String err = o.optString("error", "").trim();
+                    if (!o.optBoolean("ok", false) || !nOk || !hOk) errTxt = err.isEmpty() ? "Isolated worker reported an unloaded native library." : "Isolated worker error: " + sanitizePingError(err);
+                }
+            } catch (Throwable err) {
+                String m = err.getMessage(); errTxt = (m != null && !m.trim().isEmpty()) ? "Isolated worker check failed: " + sanitizePingError(m) : "Isolated worker check unavailable.";
             }
+            if (errTxt == null) return; String fin = errTxt;
+            MAIN_HANDLER.post(() -> {
+                LinearLayout lc = cR.get(); TextView ls = sR.get(), lb = bR.get();
+                if (!RamblerUiFactory.isUsable(aR.get()) || lc == null || ls == null || !lc.isAttachedToWindow()) return;
+                ls.setText(fin); if (lb != null) { lb.setText("Check"); lb.setTextColor(pal.secondary); }
+            });
         });
-        applyTouchAndA11y(act, row, pack.displayName + ", " + (installed ? "installed, tap to manage" : "tap to download"));
     }
 
-    private static void addBool(
-            Context act, LinearLayout container, String title, String summary, boolean checked,
-            java.util.function.Consumer<Boolean> onToggle) {
-        LinearLayout row = RamblerUiFactory.addToggleRow(act, container, title, null, summary, checked, onToggle);
-        applyTouchAndA11y(act, row, title + ". " + summary);
-    }
-
-    private static void applyTouchAndA11y(Context ctx, View view, String contentDesc) {
-        if (view == null) return;
-        view.setMinimumHeight(RamblerUiFactory.dp(ctx, 48));
-        if (contentDesc != null && !contentDesc.isEmpty()) {
-            view.setContentDescription(contentDesc);
-        }
-    }
-
-    private static void attachProgressController(
-            LinearLayout container,
-            LinearLayout studioRoot,
-            StudioProgressController controller) {
-        ATTACHED_PROGRESS_CONTROLLERS.put(container, controller);
-        container.addOnAttachStateChangeListener(controller);
-        studioRoot.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(View v) {
-                controller.register();
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(View v) {
-                controller.unregister();
-            }
-        });
-        if (container.isAttachedToWindow()) {
-            controller.register();
-        }
-    }
-
-    private static void detachProgressController(LinearLayout container) {
-        if (container == null) return;
-        StudioProgressController prev = ATTACHED_PROGRESS_CONTROLLERS.remove(container);
-        if (prev != null) {
-            container.removeOnAttachStateChangeListener(prev);
-            prev.unregister();
-        }
-    }
+    private static String sanitizePingError(String raw) { String c = raw.replace('\n', ' ').replace('\r', ' ').trim(); return c.length() <= 96 ? c : (c.substring(0, 93) + "..."); }
 
     private static void showEnginePicker(RamblerEnhancementsActivity act, SafHost host) {
-        String[] ids = {
-                HexOfflineSettings.ENGINE_AUTO,
-                HexOfflineSettings.ENGINE_SHOBDO_BANGLA,
-                HexOfflineSettings.ENGINE_WHISPER_TINY
-        };
-        String[] labels = new String[ids.length];
-        for (int i = 0; i < ids.length; i++) labels[i] = HexOfflineSettings.displayEngineName(ids[i]);
-        RamblerEnhancementsActivity.showTrackedDialog(act,
-                new AlertDialog.Builder(act)
-                        .setTitle("Preferred offline ASR engine")
-                        .setItems(labels, (d, which) -> {
-                            HexOfflineSettings.writeEngine(act, ids[which]);
-                            host.refreshUi();
-                        })
-                        .setNegativeButton("Cancel", null));
+        String[] ids = pickerEngineIds(), labels = new String[ids.length]; for (int i = 0; i < ids.length; i++) labels[i] = HexOfflineSettings.displayEngineName(ids[i]);
+        RamblerEnhancementsActivity.showTrackedDialog(act, new AlertDialog.Builder(act).setTitle("Preferred offline ASR engine")
+                .setItems(labels, (d, w) -> { HexOfflineSettings.writeEngine(act, ids[w]); host.refreshUi(); }).setNegativeButton("Cancel", null));
     }
 
-    private static void showVocabDialog(
-            RamblerEnhancementsActivity act, HexVocabularyStore.VocabSnapshot vocab, SafHost host) {
-        String[] items = {"+ Add custom word", "+ Add word replacement (from -> to)"};
-        RamblerEnhancementsActivity.showTrackedDialog(act,
-                new AlertDialog.Builder(act)
-                        .setTitle("Hex vocabulary (" + vocab.words.size() + " words, "
-                                + vocab.replacements.size() + " replacements)")
-                        .setItems(items, (d, which) -> {
-                            if (which == 0) {
-                                RamblerUiFactory.showTextInputDialog(act, "Add custom word",
-                                        "Proper noun or jargon preserved during Hex cleanup.", "",
-                                        true, false, word -> {
-                                            if (HexVocabularyStore.addWord(act, word)) {
-                                                Toast.makeText(act, "Added word.", Toast.LENGTH_SHORT).show();
-                                                host.refreshUi();
-                                            }
-                                        });
-                            } else {
-                                RamblerUiFactory.showTextInputDialog(act, "Add replacement (from -> to)",
-                                        "Format: heard -> output (e.g. rambler bangla -> Rambler Bangla)", "",
-                                        true, false, raw -> {
-                                            String[] parts = raw.split("->", 2);
-                                            if (parts.length == 2 && HexVocabularyStore.upsertReplacement(
-                                                    act, parts[0], parts[1])) {
-                                                Toast.makeText(act, "Saved replacement rule.", Toast.LENGTH_SHORT).show();
-                                                host.refreshUi();
-                                            } else {
-                                                Toast.makeText(act, "Use format: from -> to", Toast.LENGTH_SHORT).show();
-                                            }
-                                        });
-                            }
-                        })
-                        .setNegativeButton("Close", null));
+    static String displayDictationLanguage(String code) {
+        String norm = HexOfflineSettings.normalizeLanguage(code);
+        for (int i = 0; i < DICTATION_LANG_CODES.length; i++) if (DICTATION_LANG_CODES[i].equals(norm)) return DICTATION_LANG_LABELS[i];
+        return norm.toUpperCase(Locale.ROOT);
     }
 
-    private static void showLearnedFixesDialog(
-            RamblerEnhancementsActivity act, List<HexLearnedFixesStore.FixRule> fixes, SafHost host) {
+    private static void showLanguagePicker(RamblerEnhancementsActivity act, SafHost host) {
+        RamblerEnhancementsActivity.showTrackedDialog(act, new AlertDialog.Builder(act).setTitle("Dictation language")
+                .setItems(DICTATION_LANG_LABELS, (d, w) -> { HexOfflineSettings.writeLanguage(act, DICTATION_LANG_CODES[w]); host.refreshUi(); }).setNegativeButton("Cancel", null));
+    }
+
+    private static void runOfflineSelfCheck(RamblerEnhancementsActivity act) {
+        Context app = act.getApplicationContext() != null ? act.getApplicationContext() : act;
+        WeakReference<RamblerEnhancementsActivity> aR = new WeakReference<>(act);
+        Toast.makeText(act, "Running offline self-check...", Toast.LENGTH_SHORT).show();
+        PING_EXECUTOR.execute(() -> {
+            String proc = "unknown", ortVer = "unknown", err = ""; boolean nativeOk = false, hexOk = false, pingOk = false;
+            try {
+                String raw = RamblerOfflineVoiceBackendClient.getInstance().pingIsolatedService(app);
+                if (raw != null && raw.trim().startsWith("{")) {
+                    JSONObject o = new JSONObject(raw);
+                    pingOk = o.optBoolean("ok", false);
+                    proc = o.optString("process", "unknown");
+                    ortVer = o.optString("ortVersion", "unknown");
+                    nativeOk = o.optBoolean("nativeLoaded", false);
+                    hexOk = o.optBoolean("hexSpeechLoaded", false);
+                    err = o.optString("error", "").trim();
+                } else err = raw == null ? "Empty ping response." : raw.trim();
+            } catch (Throwable t) {
+                err = (t.getMessage() != null && !t.getMessage().trim().isEmpty()) ? t.getMessage().trim() : t.getClass().getSimpleName();
+            }
+            int asrCount = 0; for (RamblerDirectAsrModelManager.ModelPackDescriptor p : RamblerOfflineModelCatalog.getVisibleOfflineVoicePacks()) if (RamblerDirectAsrModelManager.isPackInstalled(app, p)) asrCount++;
+            int vadCount = RamblerDirectAsrModelManager.isPackInstalled(app, RamblerOfflineModelCatalog.PACK_SILERO_VAD) ? 1 : 0;
+            int nmtCount = 0; for (RamblerDirectAsrModelManager.ModelPackDescriptor p : RamblerOfflineModelCatalog.getOfflineTranslatePacks()) if (RamblerDirectAsrModelManager.isPackInstalled(app, p)) nmtCount++;
+            String msg = "Status: " + (pingOk ? "OK" : "Check required")
+                    + "\nProcess: " + proc
+                    + "\nORT version: " + ortVer
+                    + "\nnativeLoaded: " + nativeOk
+                    + "\nhexSpeechLoaded: " + hexOk
+                    + "\nInstalled ASR packs: " + asrCount + " / " + RamblerOfflineModelCatalog.getVisibleOfflineVoicePacks().size()
+                    + "\nInstalled VAD packs: " + vadCount + " / 1"
+                    + "\nInstalled NMT packs: " + nmtCount + " / " + RamblerOfflineModelCatalog.getOfflineTranslatePacks().size()
+                    + (err.isEmpty() ? "" : "\nError: " + sanitizePingError(err));
+            MAIN_HANDLER.post(() -> {
+                RamblerEnhancementsActivity a = aR.get();
+                if (!RamblerUiFactory.isUsable(a)) return;
+                RamblerEnhancementsActivity.showTrackedDialog(a, new AlertDialog.Builder(a).setTitle("Offline Self-Check").setMessage(msg).setPositiveButton("OK", null));
+            });
+        });
+    }
+
+    private static void showVocabDialog(RamblerEnhancementsActivity act, HexVocabularyStore.VocabSnapshot vocab, SafHost host) {
+        RamblerEnhancementsActivity.showTrackedDialog(act, new AlertDialog.Builder(act)
+                .setTitle("Hex vocabulary (" + vocab.words.size() + " words, " + vocab.replacements.size() + " replacements)")
+                .setItems(new String[] {"+ Add custom word", "+ Add word replacement (from -> to)"}, (d, which) -> {
+                    if (which == 0) RamblerUiFactory.showTextInputDialog(act, "Add custom word", "Proper noun or jargon preserved during Hex cleanup.", "", true, false,
+                            w -> { if (HexVocabularyStore.addWord(act, w)) { Toast.makeText(act, "Added word.", Toast.LENGTH_SHORT).show(); host.refreshUi(); } });
+                    else RamblerUiFactory.showTextInputDialog(act, "Add replacement (from -> to)", "Format: heard -> output (e.g. rambler bangla -> Rambler Bangla)",
+                            "", true, false, raw -> {
+                                String[] p = raw.split("->", 2); boolean ok = p.length == 2 && HexVocabularyStore.upsertReplacement(act, p[0], p[1]);
+                                Toast.makeText(act, ok ? "Saved replacement rule." : "Use format: from -> to", Toast.LENGTH_SHORT).show(); if (ok) host.refreshUi();
+                            });
+                }).setNegativeButton("Close", null));
+    }
+
+    private static void showLearnedFixesDialog(RamblerEnhancementsActivity act, List<HexLearnedFixesStore.FixRule> fixes, SafHost host) {
         String[] labels = new String[fixes.size()];
         for (int i = 0; i < fixes.size(); i++) {
             HexLearnedFixesStore.FixRule r = fixes.get(i);
-            String st = r.contradictions > 0 ? "Blocked" : (r.promoted ? (r.enabled ? "Active" : "Paused") : "Pending");
-            labels[i] = r.heard + " \u2192 " + r.meant + " [" + st + " \u00D7" + r.count + "]";
+            labels[i] = r.heard + " \u2192 " + r.meant + " [" + (r.contradictions > 0 ? "Blocked" : (r.promoted ? (r.enabled ? "Active" : "Paused") : "Pending")) + " \u00D7" + r.count + "]";
         }
-        RamblerEnhancementsActivity.showTrackedDialog(act,
-                new AlertDialog.Builder(act)
-                        .setTitle("Offline learned fixes (" + fixes.size() + ")")
-                        .setItems(labels, (d, which) -> {
-                            HexLearnedFixesStore.FixRule chosen = fixes.get(which);
-                            HexLearnedFixesStore.setRuleEnabled(act, chosen.id, !chosen.enabled);
-                            host.refreshUi();
-                        })
-                        .setNeutralButton("Clear all", (d, w) -> {
-                            HexLearnedFixesStore.clearAll(act);
-                            host.refreshUi();
-                        })
-                        .setNegativeButton("Close", null));
+        RamblerEnhancementsActivity.showTrackedDialog(act, new AlertDialog.Builder(act).setTitle("Offline learned fixes (" + fixes.size() + ")")
+                .setItems(labels, (d, w) -> { HexLearnedFixesStore.setRuleEnabled(act, fixes.get(w).id, !fixes.get(w).enabled); host.refreshUi(); })
+                .setNeutralButton("Clear all", (d, w) -> { HexLearnedFixesStore.clearAll(act); host.refreshUi(); }).setNegativeButton("Close", null));
     }
 
-    private static final class ProgressViews {
-        final LinearLayout card;
-        final TextView titleView;
-        final TextView statusView;
-        final ProgressBar progressBar;
-        final TextView cancelBtn;
+    private static final class ProgressViews { final LinearLayout card; final TextView titleView, statusView; final ProgressBar progressBar; ProgressViews(LinearLayout c, TextView t, TextView s, ProgressBar p) { card = c; titleView = t; statusView = s; progressBar = p; } }
 
-        ProgressViews(
-                LinearLayout card,
-                TextView titleView,
-                TextView statusView,
-                ProgressBar progressBar,
-                TextView cancelBtn) {
-            this.card = card;
-            this.titleView = titleView;
-            this.statusView = statusView;
-            this.progressBar = progressBar;
-            this.cancelBtn = cancelBtn;
-        }
-    }
-
-    private static final class StudioProgressController
-            implements View.OnAttachStateChangeListener, RamblerDirectAsrModelManager.ProgressListener {
-        private final WeakReference<RamblerEnhancementsActivity> actRef;
-        private final SafHost safHost;
-        private final ProgressViews views;
-        private boolean registered;
-        private boolean sawInProgress;
-
-        StudioProgressController(
-                RamblerEnhancementsActivity act,
-                SafHost safHost,
-                ProgressViews views) {
-            this.actRef = new WeakReference<>(act);
-            this.safHost = safHost;
-            this.views = views;
-        }
-
-        void register() {
-            if (!registered) {
-                registered = true;
-                RamblerDirectAsrModelManager.addProgressListener(this);
-                bindSnapshot(RamblerDirectAsrModelManager.getProgressSnapshot());
-            }
-        }
-
-        void unregister() {
-            if (registered) {
-                registered = false;
-                RamblerDirectAsrModelManager.removeProgressListener(this);
-            }
-        }
-
-        @Override
-        public void onViewAttachedToWindow(View v) {
-            register();
-        }
-
-        @Override
-        public void onViewDetachedFromWindow(View v) {
-            unregister();
-        }
-
-        @Override
-        public void onSnapshotChanged(RamblerDirectAsrModelManager.DownloadProgressSnapshot snapshot) {
-            MAIN_HANDLER.post(() -> bindSnapshot(snapshot));
-        }
-
-        void bindSnapshot(RamblerDirectAsrModelManager.DownloadProgressSnapshot snap) {
-            RamblerEnhancementsActivity act = actRef.get();
-            if (!RamblerUiFactory.isUsable(act)) return;
-            if (snap == null || !snap.inProgress) {
+    private static final class StudioProgressController implements View.OnAttachStateChangeListener, RamblerDirectAsrModelManager.ProgressListener {
+        private final WeakReference<RamblerEnhancementsActivity> actRef; private final SafHost host; private final ProgressViews views; private boolean registered, sawInProgress;
+        StudioProgressController(RamblerEnhancementsActivity a, SafHost h, ProgressViews v) { actRef = new WeakReference<>(a); host = h; views = v; }
+        void register() { if (!registered) { registered = true; RamblerDirectAsrModelManager.addProgressListener(this); bindSnapshot(RamblerDirectAsrModelManager.getProgressSnapshot()); } }
+        void unregister() { if (registered) { registered = false; RamblerDirectAsrModelManager.removeProgressListener(this); } }
+        @Override public void onViewAttachedToWindow(View v) { register(); }
+        @Override public void onViewDetachedFromWindow(View v) { unregister(); }
+        @Override public void onSnapshotChanged(RamblerDirectAsrModelManager.DownloadProgressSnapshot s) { MAIN_HANDLER.post(() -> bindSnapshot(s)); }
+        void bindSnapshot(RamblerDirectAsrModelManager.DownloadProgressSnapshot s) {
+            if (!RamblerUiFactory.isUsable(actRef.get())) return;
+            if (s == null || !s.inProgress) {
                 views.card.setVisibility(View.GONE);
-                if (sawInProgress && snap != null
-                        && (snap.completed || (snap.errorMessage != null && !snap.errorMessage.isEmpty()))) {
-                    sawInProgress = false;
-                    safHost.refreshUi();
-                }
+                if (sawInProgress && s != null && (s.completed || (s.errorMessage != null && !s.errorMessage.isEmpty()))) { sawInProgress = false; host.refreshUi(); }
                 return;
             }
-            sawInProgress = true;
-            views.card.setVisibility(View.VISIBLE);
-            RamblerDirectAsrModelManager.ModelPackDescriptor pack =
-                    RamblerDirectAsrModelManager.findPackById(snap.packId);
-            String label = pack != null ? pack.displayName : snap.packId;
-            views.titleView.setText((snap.verifying ? "Preparing " : "Downloading ") + label);
-            views.statusView.setText(snap.statusMessage);
-            boolean indeterminate = snap.verifying && snap.percent <= 0;
-            views.progressBar.setIndeterminate(indeterminate);
-            if (!indeterminate) {
-                views.progressBar.setProgress(snap.percent);
-            }
+            sawInProgress = true; views.card.setVisibility(View.VISIBLE);
+            RamblerDirectAsrModelManager.ModelPackDescriptor pack = RamblerDirectAsrModelManager.findPackById(s.packId);
+            views.titleView.setText((s.verifying ? "Preparing " : "Downloading ") + (pack != null ? pack.displayName : s.packId));
+            views.statusView.setText(s.statusMessage); boolean ind = s.verifying && s.percent <= 0; views.progressBar.setIndeterminate(ind); if (!ind) views.progressBar.setProgress(s.percent);
         }
     }
 
     private static final class StudioDownloadCallback implements RamblerDirectAsrModelManager.DownloadCallback {
-        private final Context appCtx;
-        private final SafHost safHost;
-        private final WeakReference<RamblerEnhancementsActivity> actRef;
-
-        StudioDownloadCallback(Context appCtx, SafHost safHost, RamblerEnhancementsActivity act) {
-            this.appCtx = appCtx;
-            this.safHost = safHost;
-            this.actRef = new WeakReference<>(act);
-        }
-
-        @Override
-        public void onProgress(RamblerDirectAsrModelManager.DownloadProgressSnapshot snapshot) {
-            // Live UI updates flow through ProgressListener attached to the view lifecycle.
-        }
-
-        @Override
-        public void onCompleted(
-                RamblerDirectAsrModelManager.ModelPackDescriptor pack,
-                File packDir,
-                String verifiedSha256) {
-            if (appCtx != null && pack != null) {
-                HexOfflineSettings.DiagnosticsSnapshot diag = HexOfflineSettings.readDiagnostics(appCtx);
-                if (!diag.hasData()) {
-                    HexOfflineSettings.writeString(appCtx, HexOfflineSettings.PREF_KEY_ENGINE,
-                            HexOfflineSettings.ENGINE_AUTO);
-                }
-            }
-            RamblerEnhancementsActivity act = actRef.get();
-            if (RamblerUiFactory.isUsable(act)) {
-                act.runOnUiThread(() -> {
-                    if (!RamblerUiFactory.isUsable(act)) return;
-                    Toast.makeText(act, "Installed " + (pack != null ? pack.displayName : "pack"),
-                            Toast.LENGTH_SHORT).show();
-                    safHost.refreshUi();
-                });
-            }
-        }
-
-        @Override
-        public void onError(String packId, String message) {
-            RamblerEnhancementsActivity act = actRef.get();
-            if (RamblerUiFactory.isUsable(act)) {
-                act.runOnUiThread(() -> {
-                    if (!RamblerUiFactory.isUsable(act)) return;
-                    Toast.makeText(act, "Download failed: " + message, Toast.LENGTH_LONG).show();
-                    safHost.refreshUi();
-                });
-            }
+        private final SafHost host; private final WeakReference<RamblerEnhancementsActivity> actRef;
+        StudioDownloadCallback(Context appCtx, SafHost h, RamblerEnhancementsActivity a) { host = h; actRef = new WeakReference<>(a); }
+        @Override public void onProgress(RamblerDirectAsrModelManager.DownloadProgressSnapshot s) {}
+        @Override public void onCompleted(RamblerDirectAsrModelManager.ModelPackDescriptor p, File d, String sha) { postToast("Installed " + (p != null ? p.displayName : "pack"), Toast.LENGTH_SHORT); }
+        @Override public void onError(String id, String msg) { postToast("Download failed: " + msg, Toast.LENGTH_LONG); }
+        private void postToast(String txt, int dur) {
+            RamblerEnhancementsActivity act = actRef.get(); if (!RamblerUiFactory.isUsable(act)) return;
+            act.runOnUiThread(() -> { if (RamblerUiFactory.isUsable(act)) { Toast.makeText(act, txt, dur).show(); host.refreshUi(); } });
         }
     }
 }

@@ -29,15 +29,15 @@
 ## 💊 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.8.8](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.8.8)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;52 patches total
+> **[v1.8.9](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.8.9)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;53 patches total
 <details open>
-<summary>📦 Lidl Plus&nbsp;&nbsp;•&nbsp;&nbsp;16 patches</summary>
+<summary>📦 Lidl Plus&nbsp;&nbsp;•&nbsp;&nbsp;17 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 17.13.6 | 17.14.6 | 17.14.7 | 17.14.21 | 17.14.23 | 17.14.24 |
-| :---: | :---: | :---: | :---: | :---: | :---: |
+| 17.13.6 | 17.14.6 | 17.14.7 | 17.14.21 | 17.14.23 | 17.14.24 | 17.14.25 |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -57,6 +57,7 @@
 | [Hide recipes and inspirations](#hide-recipes-and-inspirations) | Removes the recipes carousel and the product showcase (inspiration) carousels from the home screen. |  |
 | [Hide sponsored ads](#hide-sponsored-ads) | Removes the sponsored brand deal slots (brandDeals_slot_a and brandDeals_slot_b) from the home screen. Their ad requests and view tracking are never made. |  |
 | [Hide store header](#hide-store-header) | Removes the usual store header (store name, opening hours and store picker) from the home screen. |  |
+| [Spoof signing certificate](#spoof-signing-certificate) | Reports Lidl's original signing certificate to Firebase, so features set up by remote configuration (such as the bottle deposit screen) work after the app is re-signed by patching. |  |
 
 </details>
 
@@ -66,8 +67,8 @@
 
 **🎯 Supported versions:**
 
-| 26.9.0 | 26.10.0 | 26.11.0 |
-| :---: | :---: | :---: |
+| 26.8.1 | 26.9.0 | 26.10.0 | 26.11.0 |
+| :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -75,7 +76,7 @@
 | [Bypass Android Auto certificate checks](#bypass-android-auto-certificate-checks) | Bypasses the Car App Library host certificate validation so Yanosik works on Android Auto. |  |
 | [Home screen dark mode](#home-screen-dark-mode) | Makes the home screen, user profile settings and achievements follow the system light or dark theme. |  |
 | [Remove Yanosik ads](#remove-yanosik-ads) | Removes banner ads, splash/start adverts, voice adverts, sponsored map and route POIs and "Enable PRO" upsells, and selects the ad-free map style. |  |
-| [Remove Yanosik radio](#remove-yanosik-radio) | Removes the built-in Radio Yanosik from the main screen and the map button, and stops its player, so the app no longer takes over the media controls (the player stays on 26.9.0). |  |
+| [Remove Yanosik radio](#remove-yanosik-radio) | Removes the built-in Radio Yanosik from the main screen and the map button, and stops its player, so the app no longer takes over the media controls (the player stays on 26.8.1 and 26.9.0). |  |
 | [Remove map settings button](#remove-map-settings-button) | Removes the settings cog button from the map. |  |
 | [Tiny map shelf](#tiny-map-shelf) | Leaves only a floating search box at the bottom of the map. |  |
 | [Unlock Yanosik PRO](#unlock-yanosik-pro) | Reports an active premium entitlement and unlocks the PRO-only settings (view after launch, floating icon). |  |
@@ -141,8 +142,8 @@
 
 **🎯 Supported versions:**
 
-| 5.188.3 | 5.189.0 | 5.190.0 |
-| :---: | :---: | :---: |
+| 5.188.3 | 5.189.0 | 5.190.0 | 5.191.4 |
+| :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -192,8 +193,8 @@
 
 **🎯 Supported versions:**
 
-| 4.50.0 | 4.51.2 | 4.52.1 |
-| :---: | :---: | :---: |
+| 4.50.0 | 4.51.2 | 4.52.1 | 4.53.2 |
+| :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|

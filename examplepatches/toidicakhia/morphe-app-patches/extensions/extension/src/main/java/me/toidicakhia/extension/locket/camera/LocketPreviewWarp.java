@@ -116,7 +116,7 @@ public final class LocketPreviewWarp {
                         try {
                             return method.invoke(currentProvider, args);
                         } catch (InvocationTargetException error) {
-                            throw error.getCause();
+                            throw error.getCause() != null ? error.getCause() : error;
                         }
                     }
                     if ("equals".equals(name)) {
@@ -139,7 +139,7 @@ public final class LocketPreviewWarp {
                     try {
                         return method.invoke(currentProvider, args);
                     } catch (InvocationTargetException error) {
-                        throw error.getCause();
+                        throw error.getCause() != null ? error.getCause() : error;
                     }
                 };
                 Object proxy = Proxy.newProxyInstance(
@@ -243,7 +243,7 @@ public final class LocketPreviewWarp {
             method.invoke(provider, request);
             return null;
         } catch (InvocationTargetException error) {
-            Throwable cause = error.getCause();
+            Throwable cause = error.getCause() != null ? error.getCause() : error;
             if (cause instanceof RuntimeException) {
                 throw (RuntimeException) cause;
             }
@@ -489,10 +489,16 @@ public final class LocketPreviewWarp {
         // not retrieve native Surface" / GRAPH_ERROR, so release is
         // deferred (renderer thread) and capped.
         private final List<Session> retired = new ArrayList<>();
+        private static final int DRAW_ERROR_INITIAL_BURST = 3;
+        private static final long DRAW_ERROR_LOG_INTERVAL_MS = 10_000L;
+
         private WeakReference<View> displayViewRef;
         private SurfaceTexture displayTexture;
         private int displayTextureWidth;
         private int displayTextureHeight;
+        private int drawErrorCount;
+        private long lastDrawErrorLogMs;
+        private int suppressedDrawErrors;
 
         Renderer() {
             thread.start();
@@ -654,6 +660,9 @@ public final class LocketPreviewWarp {
                 }
                 pending = null;
                 current = session;
+                drawErrorCount = 0;
+                suppressedDrawErrors = 0;
+                lastDrawErrorLogMs = 0L;
                 LocketLogger.d(TAG, "Fisheye live preview engaged ("
                         + session.streamWidth + "x" + session.streamHeight + ")");
             } catch (Throwable error) {
@@ -679,53 +688,102 @@ public final class LocketPreviewWarp {
             if (eglDisplay != EGL14.EGL_NO_DISPLAY && programWarp != 0) {
                 return true;
             }
-            EGLDisplay display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
-            if (display == EGL14.EGL_NO_DISPLAY) {
-                return false;
+            EGLDisplay display = EGL14.EGL_NO_DISPLAY;
+            EGLContext context = EGL14.EGL_NO_CONTEXT;
+            EGLSurface pbuffer = EGL14.EGL_NO_SURFACE;
+            int orientProgram = 0;
+            int warpProgram = 0;
+            boolean displayInitialized = false;
+            boolean madeCurrent = false;
+            try {
+                display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
+                if (display == EGL14.EGL_NO_DISPLAY) {
+                    return false;
+                }
+                int[] version = new int[2];
+                if (!EGL14.eglInitialize(display, version, 0, version, 1)) {
+                    return false;
+                }
+                displayInitialized = true;
+                int[] configAttribs = {
+                        EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8,
+                        EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
+                        EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+                        EGL14.EGL_NONE};
+                EGLConfig[] configs = new EGLConfig[1];
+                int[] numConfigs = new int[1];
+                if (!EGL14.eglChooseConfig(display, configAttribs, 0, configs, 0, 1,
+                        numConfigs, 0) || numConfigs[0] == 0) {
+                    return false;
+                }
+                EGLConfig config = configs[0];
+                int[] contextAttribs = {EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE};
+                context = EGL14.eglCreateContext(
+                        display, config, EGL14.EGL_NO_CONTEXT, contextAttribs, 0);
+                if (context == EGL14.EGL_NO_CONTEXT) {
+                    return false;
+                }
+                int[] pbufferAttribs = {
+                        EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE};
+                pbuffer = EGL14.eglCreatePbufferSurface(
+                        display, config, pbufferAttribs, 0);
+                if (pbuffer == EGL14.EGL_NO_SURFACE) {
+                    return false;
+                }
+                if (!EGL14.eglMakeCurrent(display, pbuffer, pbuffer, context)) {
+                    return false;
+                }
+                madeCurrent = true;
+                orientProgram = createProgram(QUAD_VERTEX, ORIENT_FRAGMENT);
+                if (orientProgram == 0) {
+                    return false;
+                }
+                warpProgram = createProgram(QUAD_VERTEX, WARP_FRAGMENT);
+                if (warpProgram == 0) {
+                    return false;
+                }
+                FloatBuffer quad = makeQuadBuffer();
+                if (!checkGlError("init")) {
+                    return false;
+                }
+                eglDisplay = display;
+                eglConfig = config;
+                eglContext = context;
+                pbufferSurface = pbuffer;
+                programOrient = orientProgram;
+                programWarp = warpProgram;
+                quadBuffer = quad;
+                display = EGL14.EGL_NO_DISPLAY;
+                context = EGL14.EGL_NO_CONTEXT;
+                pbuffer = EGL14.EGL_NO_SURFACE;
+                orientProgram = 0;
+                warpProgram = 0;
+                displayInitialized = false;
+                madeCurrent = false;
+                return true;
+            } finally {
+                if (orientProgram != 0) {
+                    GLES20.glDeleteProgram(orientProgram);
+                }
+                if (warpProgram != 0) {
+                    GLES20.glDeleteProgram(warpProgram);
+                }
+                if (display != EGL14.EGL_NO_DISPLAY) {
+                    if (madeCurrent) {
+                        EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE,
+                                EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+                    }
+                    if (pbuffer != EGL14.EGL_NO_SURFACE) {
+                        EGL14.eglDestroySurface(display, pbuffer);
+                    }
+                    if (context != EGL14.EGL_NO_CONTEXT) {
+                        EGL14.eglDestroyContext(display, context);
+                    }
+                    if (displayInitialized) {
+                        EGL14.eglTerminate(display);
+                    }
+                }
             }
-            int[] version = new int[2];
-            if (!EGL14.eglInitialize(display, version, 0, version, 1)) {
-                return false;
-            }
-            int[] configAttribs = {
-                    EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8,
-                    EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
-                    EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
-                    EGL14.EGL_NONE};
-            EGLConfig[] configs = new EGLConfig[1];
-            int[] numConfigs = new int[1];
-            if (!EGL14.eglChooseConfig(display, configAttribs, 0, configs, 0, 1,
-                    numConfigs, 0) || numConfigs[0] == 0) {
-                return false;
-            }
-            EGLConfig config = configs[0];
-            int[] contextAttribs = {EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE};
-            EGLContext context = EGL14.eglCreateContext(
-                    display, config, EGL14.EGL_NO_CONTEXT, contextAttribs, 0);
-            if (context == EGL14.EGL_NO_CONTEXT) {
-                return false;
-            }
-            int[] pbufferAttribs = {
-                    EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE};
-            EGLSurface pbuffer = EGL14.eglCreatePbufferSurface(
-                    display, config, pbufferAttribs, 0);
-            if (pbuffer == EGL14.EGL_NO_SURFACE) {
-                return false;
-            }
-            if (!EGL14.eglMakeCurrent(display, pbuffer, pbuffer, context)) {
-                return false;
-            }
-            eglDisplay = display;
-            eglConfig = config;
-            eglContext = context;
-            pbufferSurface = pbuffer;
-            programOrient = createProgram(QUAD_VERTEX, ORIENT_FRAGMENT);
-            programWarp = createProgram(QUAD_VERTEX, WARP_FRAGMENT);
-            if (programOrient == 0 || programWarp == 0) {
-                return false;
-            }
-            quadBuffer = makeQuadBuffer();
-            return checkGlError("init");
         }
 
         private void createInputSurface(Session session) {
@@ -858,7 +916,7 @@ public final class LocketPreviewWarp {
                 provide.invoke(session.request, session.inputSurface,
                         CALLBACK_EXECUTOR, consumer);
             } catch (InvocationTargetException error) {
-                throw new RuntimeException(error.getCause());
+                throw new RuntimeException(error.getCause() != null ? error.getCause() : error);
             } catch (IllegalAccessException error) {
                 throw new RuntimeException(error);
             }
@@ -937,7 +995,24 @@ public final class LocketPreviewWarp {
                 drawQuad(GLES20.glGetAttribLocation(programWarp, "aPos"));
                 EGL14.eglSwapBuffers(eglDisplay, eglSurface);
             } catch (Throwable error) {
-                LocketLogger.e(TAG, "Preview warp draw failed", error);
+                logDrawError(error);
+            }
+        }
+
+        private void logDrawError(Throwable error) {
+            long nowMs = System.nanoTime() / 1_000_000L;
+            drawErrorCount++;
+            if (drawErrorCount <= DRAW_ERROR_INITIAL_BURST
+                    || nowMs - lastDrawErrorLogMs >= DRAW_ERROR_LOG_INTERVAL_MS) {
+                int suppressed = suppressedDrawErrors;
+                suppressedDrawErrors = 0;
+                lastDrawErrorLogMs = nowMs;
+                String msg = suppressed > 0
+                        ? "Preview warp draw failed (" + suppressed + " similar errors suppressed)"
+                        : "Preview warp draw failed";
+                LocketLogger.e(TAG, msg, error);
+            } else {
+                suppressedDrawErrors++;
             }
         }
 
@@ -1090,11 +1165,20 @@ public final class LocketPreviewWarp {
 
     private static int createProgram(String vertexSource, String fragmentSource) {
         int vertex = loadShader(GLES20.GL_VERTEX_SHADER, vertexSource);
+        if (vertex == 0) {
+            return 0;
+        }
         int fragment = loadShader(GLES20.GL_FRAGMENT_SHADER, fragmentSource);
-        if (vertex == 0 || fragment == 0) {
+        if (fragment == 0) {
+            GLES20.glDeleteShader(vertex);
             return 0;
         }
         int program = GLES20.glCreateProgram();
+        if (program == 0) {
+            GLES20.glDeleteShader(vertex);
+            GLES20.glDeleteShader(fragment);
+            return 0;
+        }
         GLES20.glAttachShader(program, vertex);
         GLES20.glAttachShader(program, fragment);
         GLES20.glLinkProgram(program);

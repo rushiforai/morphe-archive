@@ -146,7 +146,8 @@ public final class TwitchBackupStream {
         volatile String lastPlaylist;
         /** Requests sent to a backup since one was answered. */
         int unanswered;
-        /** Where served segments change sessions. */
+        /** Discontinuities in the player's timeline, independent of either session's counters. */
+        long discontinuityBase = -1;
         final List<Long> discontinuities = new ArrayList<>();
 
         Media(Stream stream, Rendition rendition) {
@@ -587,7 +588,7 @@ public final class TwitchBackupStream {
     /** What the player gets of [playlist] from [source]; records it. Null when that is the playlist as is. */
     private static String serve(Media known, Playlist playlist, Source source) {
         if (!TwitchRequest.active()) return known.lastPlaylist;
-        if (playlist.lastSeq() + source.offset < known.servedFirst && known.lastPlaylist != null) {
+        if (playlist.lastSeq() + source.offset < known.servedLast && known.lastPlaylist != null) {
             return known.lastPlaylist;
         }
         if (known.lastSource != null && known.lastSource != source && known.servedLast >= 0
@@ -596,7 +597,7 @@ public final class TwitchBackupStream {
         }
         known.lastSource = source;
         if (source.backup) TwitchBackupState.servedBackup(known.stream.channel);
-        if (source == known.stream.own && known.discontinuities.isEmpty()
+        if (source == known.stream.own && known.discontinuityBase < 0 && known.discontinuities.isEmpty()
                 && playlist.firstSeq >= known.servedFirst) {
             known.servedFirst = Math.max(known.servedFirst, playlist.firstSeq);
             known.servedLast = Math.max(known.servedLast, playlist.lastSeq());
@@ -608,11 +609,21 @@ public final class TwitchBackupStream {
         if (!source.backup && source != known.stream.own && !out.hasAdAfter(known.servedLast)) {
             out = out.withoutAdCues();
         }
-        for (int i = known.discontinuities.size() - 1; i >= 0; i--) {
-            long seq = known.discontinuities.get(i);
-            if (seq < out.firstSeq) known.discontinuities.remove(i);
-            else out.markDiscontinuity(seq);
+        // Seed from the last unmodified playlist once. A switch can land on a native marker,
+        // so count boundaries by media sequence, never once per source (RFC 8216 section 6.2.2).
+        if (known.discontinuityBase < 0) {
+            Playlist previous = known.lastPlaylist == null ? out : Playlist.parse(known.lastPlaylist);
+            known.discontinuityBase = previous.discontinuitySequence();
+            previous.rememberDiscontinuities(known.discontinuities, -1);
         }
+        out.rememberDiscontinuities(known.discontinuities, known.servedLast);
+        for (int i = known.discontinuities.size() - 1; i >= 0; i--) {
+            if (known.discontinuities.get(i) < out.firstSeq) {
+                known.discontinuities.remove(i);
+                known.discontinuityBase++;
+            }
+        }
+        out.applyDiscontinuities(known.discontinuities, known.discontinuityBase);
         known.servedFirst = Math.max(known.servedFirst, out.firstSeq);
         known.servedLast = Math.max(known.servedLast, out.lastSeq());
         known.lastPlaylist = out.text();
@@ -862,9 +873,11 @@ public final class TwitchBackupStream {
             }
             Playlist out = copyHeader(seq, true);
             if (segments.isEmpty() || lastSeq() < seq) out.trailer.clear();
+            long sequence = discontinuitySequence();
             List<String> carried = new ArrayList<>();
             for (Segment s : segments) {
                 if (s.seq < seq) {
+                    if (s.tags.contains(DISCONTINUITY)) sequence++;
                     for (String tag : s.tags) if (tag.startsWith("#EXT-X-DATERANGE") && !adCue(tag)) carried.add(tag);
                     continue;
                 }
@@ -876,6 +889,7 @@ public final class TwitchBackupStream {
                 }
                 out.segments.add(new Segment(tags, s.uri, s.seq, s.pdt, s.ad));
             }
+            out.setDiscontinuitySequence(sequence);
             return out;
         }
 
@@ -891,13 +905,50 @@ public final class TwitchBackupStream {
             return out;
         }
 
-        /** Marks the segment numbered [seq], if listed, as the first after a discontinuity. */
-        void markDiscontinuity(long seq) {
+        private static final String DISCONTINUITY = "#EXT-X-DISCONTINUITY";
+        private static final String SEQUENCE = DISCONTINUITY + "-SEQUENCE:";
+
+        long discontinuitySequence() {
+            for (String line : header) {
+                if (line.startsWith(SEQUENCE)) {
+                    try {
+                        return Math.max(0, Long.parseLong(line.substring(SEQUENCE.length()).trim()));
+                    } catch (NumberFormatException ignored) {
+                        return 0;
+                    }
+                }
+            }
+            return 0;
+        }
+
+        private void setDiscontinuitySequence(long sequence) {
+            for (int i = 0; i < header.size(); i++) {
+                if (header.get(i).startsWith(SEQUENCE)) {
+                    header.set(i, SEQUENCE + sequence);
+                    return;
+                }
+            }
+            if (sequence > 0) header.add(SEQUENCE + sequence);
+        }
+
+        void rememberDiscontinuities(List<Long> boundaries, long after) {
+            for (Segment s : segments) {
+                if (s.seq > after && s.tags.contains(DISCONTINUITY) && !boundaries.contains(s.seq)) {
+                    boundaries.add(s.seq);
+                }
+            }
+        }
+
+        /** Reloads must give overlapping segments the same discontinuity number. */
+        void applyDiscontinuities(List<Long> boundaries, long sequence) {
+            setDiscontinuitySequence(sequence);
             for (int i = 0; i < segments.size(); i++) {
                 Segment s = segments.get(i);
-                if (s.seq != seq || s.tags.contains("#EXT-X-DISCONTINUITY")) continue;
+                boolean boundary = boundaries.contains(s.seq);
+                if (boundary == s.tags.contains(DISCONTINUITY)) continue;
                 List<String> tags = new ArrayList<>(s.tags);
-                tags.add(0, "#EXT-X-DISCONTINUITY");
+                if (boundary) tags.add(0, DISCONTINUITY);
+                else tags.remove(DISCONTINUITY);
                 segments.set(i, new Segment(tags, s.uri, s.seq, s.pdt, s.ad));
             }
         }

@@ -14,6 +14,14 @@ public final class OnlineAudio {
         return source != null && OnlineSearch.streamUri(source.toString()) != null;
     }
 
+    public static boolean warmIfOnline(String path) {
+        Uri source = OnlineSearch.streamUri(path);
+        if (source == null) return false;
+        // Resolve on a network worker and let the native engine clear its speculative next source.
+        YouTubeAudioProvider.warm(source);
+        return true;
+    }
+
     public static void prepare(MediaPlayer player, Context context, Uri source, AudioAttributes attributes)
             throws IOException {
         try {

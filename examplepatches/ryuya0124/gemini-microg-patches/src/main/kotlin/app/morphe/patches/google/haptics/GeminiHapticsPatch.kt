@@ -173,19 +173,29 @@ val geminiHapticsPatch = bytecodePatch(
                 (it as? ReferenceInstruction)?.reference?.toString() == grouped.anchorStrings.single()
             }) { "Gemini grouped Preferences section changed" }
             // This sequence is on the initial coroutine path. Resumes restore the group and jump past it.
+            val beforeBuilder = grouped.integers["groupBeforeBuilder"] == 1
             val entry = sectionInstructions.windowed(3).withIndex().single { (_, instructions) ->
-                val (cast, loadOwner, readFlag) = instructions
+                val (cast, loadOwner, next) = instructions
                 cast.opcode == Opcode.CHECK_CAST &&
                     (cast as ReferenceInstruction).reference.toString() == group.type &&
                     loadOwner.opcode == Opcode.IGET_OBJECT &&
-                    readFlag.opcode == Opcode.IGET_BOOLEAN &&
-                    (loadOwner as TwoRegisterInstruction).registerA == (readFlag as TwoRegisterInstruction).registerB
+                    if (beforeBuilder) {
+                        // The first builder now runs before the notification flag is read.
+                        next.opcode == Opcode.IPUT_OBJECT &&
+                            (next as TwoRegisterInstruction).registerA == (cast as OneRegisterInstruction).registerA &&
+                            next.registerB == (loadOwner as TwoRegisterInstruction).registerB
+                    } else {
+                        next.opcode == Opcode.IGET_BOOLEAN &&
+                            (loadOwner as TwoRegisterInstruction).registerA == (next as TwoRegisterInstruction).registerB
+                    }
             }
             val groupRegister = (entry.value[0] as OneRegisterInstruction).registerA
-            // The next instruction overwrites this register with the notification flag.
-            val scratch = (entry.value[2] as TwoRegisterInstruction).registerA
-            check(scratch != groupRegister && scratch != (entry.value[2] as TwoRegisterInstruction).registerB)
-            section.addInstructions(entry.index + 2, """
+            // Borrow only a register immediately overwritten by the original instruction.
+            val offset = if (beforeBuilder) 1 else 2
+            val load = entry.value[offset] as TwoRegisterInstruction
+            val scratch = load.registerA
+            check(scratch != groupRegister && scratch != load.registerB)
+            section.addInstructions(entry.index + offset, """
                 const-string v$scratch, "$names"
                 invoke-static {v$groupRegister, v$scratch}, $RUNTIME->addListPreference(Ljava/lang/Object;Ljava/lang/String;)V
             """.trimIndent())

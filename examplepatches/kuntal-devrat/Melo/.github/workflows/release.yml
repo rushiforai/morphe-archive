@@ -15,6 +15,22 @@ on:
         required: false
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      version:
+        description: 'Release version without leading v'
+        required: true
+        type: string
+      prerelease:
+        description: 'Publish as GitHub pre-release'
+        required: false
+        type: boolean
+        default: true
+      ref:
+        description: 'Git ref to check out'
+        required: false
+        type: string
+        default: 'dev'
 
 permissions:
   contents: write
@@ -27,6 +43,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       - name: Set up JDK 17
@@ -40,9 +57,14 @@ jobs:
         id: version
         shell: bash
         run: |
-          INPUT_VER="${{ github.event.inputs.version }}"
+          INPUT_VER="${{ inputs.version || github.event.inputs.version }}"
+          INPUT_PRERELEASE="${{ inputs.prerelease }}"
+          if [[ -z "$INPUT_PRERELEASE" ]]; then
+            INPUT_PRERELEASE="${{ github.event.inputs.prerelease }}"
+          fi
+          INPUT_REF="${{ inputs.ref }}"
           TAG_VER=""
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+          if [[ "${{ github.ref }}" == refs/tags/v* && -z "$INPUT_VER" ]]; then
             TAG_VER="${GITHUB_REF_NAME#v}"
           fi
           PROP_VER="$(grep -E '^version\s*=' gradle.properties | head -n1 | cut -d= -f2 | xargs)"
@@ -50,7 +72,7 @@ jobs:
 
           IS_PRERELEASE="false"
           TARGET_BRANCH="main"
-          if [[ "${{ github.event.inputs.prerelease }}" == "true" ]] || [[ "${{ github.ref }}" == "refs/heads/dev" ]] || [[ "$VERSION" == *-* ]]; then
+          if [[ "$INPUT_PRERELEASE" == "true" ]] || [[ "$INPUT_REF" == "dev" ]] || [[ "${{ github.ref }}" == "refs/heads/dev" ]] || [[ "$VERSION" == *-* ]]; then
             IS_PRERELEASE="true"
             TARGET_BRANCH="dev"
           fi
@@ -85,13 +107,48 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           python3 - <<'PY'
-          import datetime, json, os, re
+          import datetime, json, os, re, subprocess
 
           version = os.environ["VERSION"]
           is_prerelease = os.environ["IS_PRERELEASE"] == "true"
           branch = os.environ["TARGET_BRANCH"]
           repo = os.environ["REPO"]
           now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+
+          def notes_from_commits():
+              base_tag = subprocess.run(
+                  ["git", "describe", "--tags", "--abbrev=0", "HEAD"],
+                  capture_output=True, text=True
+              ).stdout.strip()
+              rev_range = f"{base_tag}..HEAD" if base_tag else "HEAD~20..HEAD"
+              raw = subprocess.run(
+                  ["git", "log", rev_range, "--no-merges", "--pretty=format:%h%x09%s%x09%an"],
+                  capture_output=True, text=True
+              ).stdout.splitlines()
+              feats, fixes, others = [], [], []
+              for line in raw:
+                  parts = line.split("\t", 2)
+                  if len(parts) < 2:
+                      continue
+                  sha, subj = parts[0], parts[1]
+                  if subj.startswith("chore: Release ") or "[skip ci]" in subj:
+                      continue
+                  entry = f"- {subj} (`{sha}`)"
+                  low = subj.lower()
+                  if low.startswith("feat"):
+                      feats.append(entry)
+                  elif low.startswith("fix"):
+                      fixes.append(entry)
+                  else:
+                      others.append(entry)
+              sections = []
+              if feats:
+                  sections.append("#### New Features\n" + "\n".join(feats))
+              if fixes:
+                  sections.append("#### Bug Fixes\n" + "\n".join(fixes))
+              if others:
+                  sections.append("#### Improvements\n" + "\n".join(others))
+              return "\n\n".join(sections)
 
           notes = ""
           if os.path.exists("CHANGELOG.md"):
@@ -101,6 +158,8 @@ jobs:
                   m = re.search(r"^##\s+(?:Unreleased|dev)\s*\n(.*?)(?=^##\s+|\Z)", text, re.M | re.S | re.I)
               if m:
                   notes = m.group(1).strip()
+          if not notes and is_prerelease:
+              notes = notes_from_commits()
 
           channel_label = "Pre-release" if is_prerelease else "Release"
           summary = f"Melo v{version} ({channel_label}) for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)"
@@ -168,6 +227,7 @@ jobs:
             gh release edit "$TAG" --title "Melo $TAG" --notes-file .release-notes.md $PRERELEASE_FLAG
           else
             gh release create "$TAG" "$MPP" patches-bundle.json patches-list.json \
+              --target "$(git rev-parse HEAD)" \
               --title "Melo $TAG" \
               --notes-file .release-notes.md \
               $PRERELEASE_FLAG

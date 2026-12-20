@@ -17,11 +17,11 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.2.0](https://github.com/pogman-code/PackPatches/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.3.0](https://github.com/pogman-code/PackPatches/releases/tag/v1.3.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**10 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Deliveries**](PATCHES.md#deliveries-deorrsdeliveries) | 9 | `6.0.2` | [`de.orrs.deliveries`](https://play.google.com/store/apps/details?id=de.orrs.deliveries) |
+| 1 | [**Deliveries**](PATCHES.md#deliveries-deorrsdeliveries) | 10 | `6.0.2` | [`de.orrs.deliveries`](https://play.google.com/store/apps/details?id=de.orrs.deliveries) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally

@@ -1,7 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.features.emojisize
 
-import dev.jason.gboardpatches.patches.gboard.shared.GboardFlagFamilyFeature
-import dev.jason.gboardpatches.patches.gboard.shared.gboardFlagFamilyFeaturePatch
+import dev.jason.gboardpatches.patches.gboard.shared.*
 
 internal val gboardEmojiSizeFlagValuePatch = gboardFlagFamilyFeaturePatch(
     description = "在 emoji_scale_supported 原始結果後套用使用者設定值",

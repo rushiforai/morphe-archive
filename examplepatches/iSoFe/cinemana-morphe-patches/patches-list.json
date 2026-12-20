@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.54.0",
+  "version": "1.59.1",
   "patches": [
     {
       "name": "Account lists overview for landscape tablets",
@@ -32,6 +32,33 @@
     {
       "name": "All episodes for tablets",
       "description": "Two compact columns and season selection in the native View All episodes dialog on landscape tablets.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shabakaty.cinemana",
+          "name": "Cinemana",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.3.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Astra identity",
+      "description": "Adds a theme-colored Astra suffix to Cinemana's branded main toolbar and rounds its background without changing native navigation.",
       "default": true,
       "category": null,
       "compatiblePackages": [

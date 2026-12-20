@@ -27,7 +27,7 @@ import me.toidicakhia.extension.shared.settings.PrefsProvider;
  * the value itself instead of going through
  * {@code LocketSettings.isApplied(id)} / {@code isActive(id, setting)}.
  */
-public final class FeatureBoolSetting extends BoolSetting {
+public class FeatureBoolSetting extends BoolSetting {
 
     private final String featureId;
 

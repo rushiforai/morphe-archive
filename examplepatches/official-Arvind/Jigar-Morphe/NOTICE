@@ -1,0 +1,116 @@
+Jigar Morphe NOTICE
+===================
+
+Copyright (C) 2026 Arvind Ji (official-Arvind)
+https://github.com/official-Arvind/Jigar-Morphe
+
+This project is licensed under the GNU General Public License v3.0 (GPL-3.0),
+together with the following Additional Terms permitted under Section 7 of the
+GNU General Public License v3.0.
+
+All forks, derivative works, ports, redistributed source files, and compiled
+patch bundles (.mpp) MUST comply with these terms:
+
+1. GPLv3 Section 7(b) — Preservation of Legal Notices & Mandatory Attribution
+-----------------------------------------------------------------------------
+
+When conveying this material or modified versions of it, in source or binary
+form (including compiled Morphe patch bundles and patched applications):
+
+  a. You MUST preserve all original copyright headers, the LICENSE file, and
+     this NOTICE file intact.
+
+  b. If the work or any derivative displays an interactive user interface
+     (such as an in-app settings menu, About screen, or patch manager listing),
+     its Appropriate Legal Notices MUST prominently include either:
+       - "Copyright (C) Arvind Ji — Jigar Morphe", or
+       - "Contains material by Arvind Ji (Jigar Morphe)"
+     along with a link to https://github.com/official-Arvind/Jigar-Morphe.
+
+2. GPLv3 Section 7(c) — Prohibiting Misrepresentation of Origin
+---------------------------------------------------------------
+
+You are strictly prohibited from misrepresenting the origin of this Program or
+claiming any patch, extension, UI, or script from this repository as your own
+original work.
+
+Any modified version, fork, or redistribution MUST be clearly and prominently
+marked as modified and distinct from the official Jigar Morphe release, with
+changes and authorship accurately recorded so as not to cause confusion
+regarding origin.
+
+3. GPLv3 Section 7(e) — Declining Grant of Trademark & Branding Rights
+----------------------------------------------------------------------
+
+This License does not grant any rights or permission under trademark law to
+use the names "Jigar Morphe", "Jigar Patches", the Jigar logo/mark, or any
+confusingly similar name, logo, or branding as the title or primary identity
+of any fork, redistribution, or derivative work.
+
+Factual descriptive references (such as "based on Jigar Morphe" or "contains
+patches from official-Arvind/Jigar-Morphe") are permitted solely in a
+secondary attribution context and must not imply endorsement by Arvind Ji.
+
+
+Morphe NOTICE
+=============
+
+Jigar Morphe is an independent third-party patch bundle built for use with
+Morphe (https://morphe.software). It is not affiliated with or endorsed by the
+Morphe project.
+
+Code and compatibility patterns derived from MorpheApp/morphe-patches carry
+the Morphe NOTICE reproduced below as published:
+
+----
+
+Morphe NOTICE
+
+https://github.com/MorpheApp/morphe-patches
+
+=============
+
+GPLv3 Section 7b: Preservation of User Notices
+
+All derivative works (source code and binaries) must include this
+NOTICE text and provide it to the software user.
+
+Portions of this software are provided "AS IS" by the Morphe software project.
+Any express or implied warranties, including the implied warranties of
+merchantability and fitness for a particular purpose, are disclaimed.
+
+
+GPLv3 Section 7c: Prohibiting Misrepresentation of Origin
+
+You are prohibited from misrepresenting the origin of the Program,
+and modified versions of the Program must be identified and marked in
+reasonable ways as different from the original version so as not to cause
+confusion regarding their origin.
+
+
+GPLv3 Section 7e: Declining Grant of Trademark Rights
+
+This License does not grant any rights or permission under trademark law
+to use the name "Morphe" or any of the Program's trade names, trademarks,
+service marks, or logos.
+
+----
+
+
+Third-Party Credits
+===================
+
+- MorpheApp / morphe-patches (GPL-3.0)
+  https://github.com/MorpheApp/morphe-patches
+  Morphe Patcher API, GmsCore support architecture, and build tooling.
+
+- Akash-Sriram / morphe-google-photos (GPL-3.0)
+  https://github.com/Akash-Sriram/morphe-google-photos
+  Google Photos dedup-breaker container logic adapted in
+  extensions/extension/src/main/java/app/jigar/extension/PhotosDedupBreaker.java
+  (original upstream attribution header preserved; listed in spotless/header-exempt.txt).
+
+- Stockfish (GPL-3.0)
+  https://github.com/official-stockfish/Stockfish
+  Optional on-demand chess engine binary (arm64-v8a) used by the Chess.com
+  Bundle Stockfish 19 patch.

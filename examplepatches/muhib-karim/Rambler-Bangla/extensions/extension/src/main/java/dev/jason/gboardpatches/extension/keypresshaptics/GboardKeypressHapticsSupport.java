@@ -1,11 +1,8 @@
 package dev.jason.gboardpatches.extension.keypresshaptics;
 
 import android.content.Context;
-import android.os.Build;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
+import android.os.*;
 
-/** Read-only device capability, not proof that Gboard is currently using the effect. */
 public final class GboardKeypressHapticsSupport {
     private GboardKeypressHapticsSupport() {}
 

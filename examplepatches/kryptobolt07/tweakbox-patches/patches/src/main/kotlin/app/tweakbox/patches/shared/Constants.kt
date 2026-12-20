@@ -23,14 +23,12 @@ object Constants {
             // APKMirror universal, Android 12L+ (2650001).
             AppTarget(
                 version = "2026.50.0",
-                minSdk = 32,
-                isExperimental = true
+                minSdk = 32
             ),
             // APKMirror's universal and arm64 bundles share identical dex (checked 2026-12-09).
             AppTarget(
                 version = "2026.49.0",
-                minSdk = 32,
-                isExperimental = true
+                minSdk = 32
             )
         )
     )

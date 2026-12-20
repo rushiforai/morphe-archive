@@ -209,6 +209,7 @@ final class ChatFilters {
         scrim = new FrameLayout(context);
         scrim.setBackgroundColor(Color.argb(0x52, 0, 0, 0));
         scrim.setClickable(true);
+        if (Diagnostics.RECORDING) Diagnostics.watch(scrim, "filters.dismiss");
         scrim.setOnClickListener(v -> dismissMenu());
 
         int cardWidth = Math.min(dp(context, 272), Math.max(dp(context, 232), hostWidth - dp(context, 40)));
@@ -299,6 +300,7 @@ final class ChatFilters {
             clear.setMinHeight(dp(context, 48));
             clear.setPaddingRelative(dp(context, 18), dp(context, 10), dp(context, 18), dp(context, 10));
             clear.setBackgroundResource(attribute(context, android.R.attr.selectableItemBackground));
+            if (Diagnostics.RECORDING) Diagnostics.watch(clear, "filters.clear");
             clear.setOnClickListener(v -> {
                 dismissMenu();
                 clearAll();
@@ -349,6 +351,7 @@ final class ChatFilters {
         main.setMinimumHeight(dp(context, 52));
         main.setPaddingRelative(dp(context, 18), dp(context, 10), dp(context, active ? 4 : 16), dp(context, 10));
         main.setBackgroundResource(attribute(context, android.R.attr.selectableItemBackground));
+        if (Diagnostics.RECORDING) Diagnostics.watch(main, "filters.option");
         main.setOnClickListener(v -> onSelect.run());
 
         LinearLayout labels = new LinearLayout(context);
@@ -390,6 +393,7 @@ final class ChatFilters {
             remove.setImageTintList(ColorStateList.valueOf(color(context, "rdt_meta_text_color")));
             remove.setBackgroundResource(attribute(context, android.R.attr.selectableItemBackgroundBorderless));
             remove.setContentDescription(context.getString(string(context, "remove")));
+            if (Diagnostics.RECORDING) Diagnostics.watch(remove, "filters.remove");
             remove.setOnClickListener(v -> onRemove.run());
             row.addView(remove, new LinearLayout.LayoutParams(dp(context, 48), dp(context, 52)));
         }

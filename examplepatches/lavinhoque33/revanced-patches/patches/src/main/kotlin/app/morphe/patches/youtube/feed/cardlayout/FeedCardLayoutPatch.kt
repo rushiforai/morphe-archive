@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-24
  * Modified by lavinhoque33, 2026-12-10
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.feed.cardlayout
@@ -56,6 +57,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 private const val EXTENSION_CLASS = "$FEED_PATH/FeedCardLayoutPatch;"
 
 private const val EXTENSION_ELEMENT_ITEM_INTERFACE = $$"$$FEED_PATH/FeedCardLayoutPatch$ElementItemInterface;"
+
+private const val FILTER_TRANSITION_SOURCE =
+    "$FEED_PATH/AvatarTransitionPatch;->filterTransitionSource(Ljava/lang/Object;)Ljava/lang/Object;"
 
 private const val RECYCLER_VIEW_CLASS = "Landroid/support/v7/widget/RecyclerView;"
 private const val FLOW_LAYOUT_MANAGER_CLASS = "Lcom/google/android/libraries/elements/converters/layout/FlowLayoutManager;"
@@ -215,6 +219,30 @@ private fun BytecodePatchContext.hookFeedSectionRowGap() {
 }
 
 /**
+ * The Elements library zooms the picture of a tapped element, such as the avatar of a feed video, into the page
+ * that the element opens, and back when the page is closed. The transition only starts when its manager has
+ * remembered the tapped element, so the extension drops the element when the option is turned on.
+ */
+private fun BytecodePatchContext.hookAvatarTransition() {
+    val managerType = ContinuityAnimationFinishFingerprint.methodOrNull?.definingClass
+    val sourceMethod = managerType?.let { ContinuityAnimationSourceFingerprint(it).methodOrNull }
+    if (sourceMethod == null) {
+        printWarn("Feed card layout: the avatar zoom transition was not found; the option has no effect.")
+        return
+    }
+
+    val sourceType = sourceMethod.parameterTypes.first()
+    sourceMethod.addInstructions(
+        0,
+        """
+            invoke-static { p1 }, $FILTER_TRANSITION_SOURCE
+            move-result-object p1
+            check-cast p1, $sourceType
+        """
+    )
+}
+
+/**
  * Calls the extension method with the list and the parameter at the start of a method of the list,
  * which overrides a method of ViewGroup. If the list doesn't override the method, the method is added
  * and calls the method of ViewGroup first.
@@ -277,6 +305,8 @@ val feedCardLayoutPatch = bytecodePatch(
             ),
             FEED_CARD_LAYOUT
         )
+
+        hookAvatarTransition()
 
         // The layout is chosen by the experiments that the server sends in the context of every element.
         hookElement("$EXTENSION_CLASS->setFeedCardLayout([B)[B")

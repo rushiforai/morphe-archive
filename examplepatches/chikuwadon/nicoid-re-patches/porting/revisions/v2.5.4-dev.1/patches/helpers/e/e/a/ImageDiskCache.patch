@@ -1,0 +1,56 @@
+--- ImageDiskCache.smali
++++ ImageDiskCache.smali
+@@ -127,6 +127,8 @@
+ 
+     mul-int/lit8 v1, v1, 0x2
+ 
++    add-int/lit8 v1, v1, 0x4
++
+     new-array v1, v1, [C
+ 
+     const/4 v2, 0x0
+@@ -140,27 +142,23 @@
+ 
+     iget-object v0, p0, Le/e/a/ImageDiskCache;->directory:Ljava/io/File;
+ 
+-    new-instance v2, Ljava/lang/StringBuilder;
+-
+-    new-instance v3, Ljava/lang/String;
+-
+-    invoke-direct {v3, v1}, Ljava/lang/String;-><init>([C)V
+-
+-    invoke-static {v3}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
+-
+-    move-result-object v1
+-
+-    invoke-direct {v2, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+-
+-    const-string v1, ".img"
+-
+-    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+-
+-    move-result-object v1
+-
+-    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+-
+-    move-result-object v1
++    const-string v2, ".img"
++
++    const/4 v3, 0x0
++
++    const/4 v4, 0x4
++
++    array-length v5, v1
++
++    sub-int/2addr v5, v4
++
++    invoke-virtual {v2, v3, v4, v1, v5}, Ljava/lang/String;->getChars(II[CI)V
++
++    new-instance v2, Ljava/lang/String;
++
++    invoke-direct {v2, v1}, Ljava/lang/String;-><init>([C)V
++
++    move-object v1, v2
+ 
+     invoke-direct {p1, v0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+ 

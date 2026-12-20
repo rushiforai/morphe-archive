@@ -1,112 +1,44 @@
 package dev.jason.gboardpatches.patches.gboard.registry
 
-import com.google.gson.JsonParser
 import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardSignatureBypassBytecodePatch
-import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
-import java.nio.file.Path
+import dev.jason.gboardpatches.patches.gboard.shared.repoJson
+import dev.jason.gboardpatches.patches.gboard.shared.repoText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GboardSignatureBypassPatchContractTest {
-    private val repositoryRoot = findRepositoryRoot()
-
     @Test
     fun `public patch stays one exact 1853 registry entry`() {
-        val patch = gboardSignatureBypassPatch
-        assertEquals("Add Gboard Signature Bypass", patch.name)
-        assertEquals(SIGNATURE_BYPASS_DESCRIPTION, patch.description)
-        assertTrue(patch.default)
-        assertTrue(patch.options.isEmpty())
-        assertEquals(1, patch.dependencies.size)
-        assertSame(gboardSignatureBypassBytecodePatch, patch.dependencies.single())
-
-        val compatibilities = checkNotNull(patch.compatibility)
-        assertEquals(1, compatibilities.size)
-        assertSame(COMPATIBILITY_GBOARD, compatibilities.single())
-        assertEquals(GBOARD_PACKAGE, compatibilities.single().packageName)
-        assertEquals(
-            listOf(TARGET_VERSION),
-            compatibilities.single().targets.map { target -> target.version },
-        )
-
-        val patches = generatedPublishedPatches()
-        assertMatchesPublishedRegistrationCount(patches.size)
-        val signatureRows = patches.filter { row ->
-            row.get("name").asString == "Add Gboard Signature Bypass"
-        }
-        assertEquals(1, signatureRows.size)
-        val row = signatureRows.single()
-        assertTrue(row.get("use").asBoolean)
-        assertEquals(SIGNATURE_BYPASS_DESCRIPTION, row.get("description").asString)
-        val packages = row.getAsJsonObject("compatiblePackages")
-        assertEquals(setOf(GBOARD_PACKAGE), packages.keySet())
-        assertEquals(
-            listOf(TARGET_VERSION),
-            packages.getAsJsonArray(GBOARD_PACKAGE).map { it.asString },
-        )
+        assertGboardPublicPatch(gboardSignatureBypassPatch, "Add Gboard Signature Bypass", listOf(gboardSignatureBypassBytecodePatch), SIGNATURE_BYPASS_DESCRIPTION, emptyOptions = true)
+        assertPublishedInventoryRow("Add Gboard Signature Bypass", SIGNATURE_BYPASS_DESCRIPTION)
     }
 
     @Test
     fun `production source uses only canonical1853 sfr normal return patch`() {
-        val source = readSource(SIGNATURE_PATCH_PATH)
-        assertTrue(source.contains("Lsfr;"))
-        assertTrue(source.contains("Lses;->b:Z"))
-        assertFalse(source.contains("Lrpv;"))
-        assertFalse(source.contains("Lrox;"))
-        assertTrue(source.contains("findGboardSignatureBypassTargetOrThrow"))
-        assertTrue(source.contains("applyGboardSignatureBypass"))
-        assertFalse(source.contains("Lqvi;"))
-        assertFalse(source.contains("Lpuo;"))
-        assertFalse(source.contains("17.0.10"))
-        assertFalse(source.contains("addInstructions(0, SIGNATURE_BYPASS_DELEGATE)"))
-        assertFalse(source.contains("SIGNATURE_BYPASS_DELEGATE"))
-        assertFalse(source.contains("Ljava/lang/String;->equals"))
-        assertFalse(source.contains("contains(\"com.google.android.inputmethod.latin\")"))
+        val source = repoText("patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/signaturebypass/GboardSignatureBypassBytecodePatch.kt", false)
+        listOf("Lsfr;", "Lses;->b:Z", "findGboardSignatureBypassTargetOrThrow", "applyGboardSignatureBypass").forEach { assertTrue(source.contains(it)) }
+        listOf("Lrpv;", "Lrox;", "Lqvi;", "Lpuo;", "17.0.10", "addInstructions(0, SIGNATURE_BYPASS_DELEGATE)", "SIGNATURE_BYPASS_DELEGATE", "Ljava/lang/String;->equals", "contains(\"com.google.android.inputmethod.latin\")")
+            .forEach { assertFalse(source.contains(it)) }
     }
 
     @Test
     fun `signature bypass uses reviewed1853 exact helper without flag factory`() {
-        val profile = JsonParser.parseString(readSource(BINDINGS_PROFILE_PATH)).asJsonObject
+        val profile = repoJson("patches/src/main/resources/gboard/gboard-version-bindings.json")
         assertEquals("18.5.4", profile.get("target_version").asString)
         val bindings = profile.getAsJsonObject("bindings")
-        val signature = bindings.getAsJsonObject("signature_check")
-        assertEquals("method", signature.get("kind").asString)
-        assertEquals("Lsfr;", signature.get("class_type").asString)
-        assertEquals("a", signature.get("method_name").asString)
-        assertEquals(listOf("Landroid/content/Context;", "Ljava/lang/String;"),
-            signature.getAsJsonArray("parameter_types").map { it.asString })
-        assertEquals("Z", signature.get("return_type").asString)
+        val sig = bindings.getAsJsonObject("signature_check")
+        assertEquals("method", sig.get("kind").asString)
+        assertEquals("Lsfr;", sig.get("class_type").asString)
+        assertEquals("a", sig.get("method_name").asString)
+        assertEquals(listOf("Landroid/content/Context;", "Ljava/lang/String;"), sig.getAsJsonArray("parameter_types").map { it.asString })
+        assertEquals("Z", sig.get("return_type").asString)
         assertFalse(bindings.has("flag_factory"))
     }
 
-    private fun readSource(relativePath: String): String = Files.readString(
-        repositoryRoot.resolve(relativePath),
-        StandardCharsets.UTF_8,
-    )
-
-    private fun findRepositoryRoot(): Path {
-        var current = Path.of("").toAbsolutePath().normalize()
-        while (true) {
-            if (Files.isRegularFile(current.resolve("settings.gradle.kts"))) return current
-            current = current.parent ?: error("Could not resolve repository root")
-        }
-    }
-
     private companion object {
-        const val GBOARD_PACKAGE = "com.google.android.inputmethod.latin"
-        const val TARGET_VERSION = "18.5.4.993608717-release-arm64-v8a"
         const val SIGNATURE_BYPASS_DESCRIPTION =
-            "攔截 Gboard 的簽章白名單檢查並強制通過\n" +
-                "Bypass Gboard signature whitelist checks and force them to pass."
-        const val SIGNATURE_PATCH_PATH =
-            "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/" +
-                "signaturebypass/GboardSignatureBypassBytecodePatch.kt"
-        const val BINDINGS_PROFILE_PATH =
-            "patches/src/main/resources/gboard/gboard-version-bindings.json"
+            "攔截 Gboard 的簽章白名單檢查並強制通過\nBypass Gboard signature whitelist checks and force them to pass."
     }
 }

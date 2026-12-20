@@ -48,7 +48,7 @@ public final class KeyboardCommentsPatch {
      * The body is replaced at patch time with the key chosen in the patch options.
      */
     static int getKeyCode() {
-        return KeyEvent.KEYCODE_M;
+        return KeyEvent.KEYCODE_Y;
     }
 
     /**

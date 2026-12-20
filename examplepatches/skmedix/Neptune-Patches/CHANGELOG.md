@@ -1,3 +1,14 @@
+## 1.22.4-dev.1 (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **Discord - Complete Quests automatically:** Fixed Discord signing you out while it worked on Play and Activity Quests, which it reported as Discord for Windows
+* **Discord - Unlock Nitro themes:** Fixed the switch turning itself off after Discord fully restarts once you had picked a gradient theme ([#181](https://github.com/VenusIsJaded/Venus-Patches/issues/181))
+
+### 🔧 Improvements
+
+* **Discord - Complete Quests automatically:** Removed the Play Quests option; Play, Stream and Activity Quests that only count on a computer are now skipped
+
 ## 1.22.3 (2026-12-17)
 
 ### 🐛 Bug Fixes

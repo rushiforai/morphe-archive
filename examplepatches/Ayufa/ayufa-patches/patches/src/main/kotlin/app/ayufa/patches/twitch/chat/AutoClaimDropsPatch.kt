@@ -35,6 +35,7 @@ val autoClaimDropsPatch = bytecodePatch(
     description = "Automatically claims eligible Drops from channel notifications.",
     default = true,
 ) {
+    category("Twitch")
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
 

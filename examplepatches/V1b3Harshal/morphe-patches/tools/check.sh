@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Verify the patch still applies to an app build before releasing.
-# Usage: tools/check.sh /path/to/app.apk
+# Verify the Imou patches apply to a supported APKS bundle before releasing.
+# Usage: tools/check.sh /path/to/imou-stock.apks [patch-name]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source tools/lib.sh
 
-APK="${1:?Usage: tools/check.sh /path/to/app.apk}"
+APK="${1:?Usage: tools/check.sh /path/to/imou-stock.apks [patch-name]}"
+PATCH="${2:-Enable Imou premium}"
 VERSION="$(cat VERSION)"
 [ -f "$APK" ] || { echo "No such file: $APK" >&2; exit 1; }
 ensure_toolchain
@@ -18,7 +19,7 @@ rm -f "$OUT"
 set +e
 LOG="$(java -jar "$MORPHE_JAR" patch --unsigned \
     -p "$DIST_DIR/patches-$VERSION.mpp" \
-    -e "Enable premium" \
+    -e "$PATCH" \
     -o "$OUT" -t "$TOOLS_DIR/tmp" "$APK" 2>&1)"
 STATUS=$?
 set -e
@@ -27,8 +28,7 @@ printf '%s\n' "$LOG" | grep -E "Applied|ERROR|Error|error|fingerprint|Fingerprin
 
 if [ $STATUS -ne 0 ] || [ ! -f "$OUT" ]; then
     echo
-    echo "Patch did NOT apply. If a fingerprint failed, update the matching entry in"
-    echo "patches/src/main/kotlin/app/v1b3harshal/patches/vpngate/premium/Fingerprints.kt."
+    echo "Patch did NOT apply. Check the Imou patch entry and fingerprints."
     exit 1
 fi
-echo "OK: patch applied to $(basename "$APK") -> $OUT"
+echo "OK: $PATCH applied to $(basename "$APK") -> $OUT"

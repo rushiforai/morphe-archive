@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-19T01:47:15",
+  "description": "## [1.0.2](https://github.com/Ashishsri2018/quickedit-patches/compare/v1.0.1...v1.0.2) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* restore exit and save-success dialogs ([b5251f8](https://github.com/Ashishsri2018/quickedit-patches/commit/b5251f8550ec894c8ecdba6132320433f21e6ac3))",
+  "download_url": "https://github.com/Ashishsri2018/quickedit-patches/releases/download/v1.0.2/patches-1.0.2.mpp",
+  "signature_download_url": "",
+  "version": "1.0.2"
+}

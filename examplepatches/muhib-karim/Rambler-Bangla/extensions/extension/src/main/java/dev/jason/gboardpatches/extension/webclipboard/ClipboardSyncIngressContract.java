@@ -10,7 +10,5 @@ public final class ClipboardSyncIngressContract {
     public static final String SERVICE_CLASS_NAME =
             "dev.jason.gboardpatches.extension.webclipboard.ClipboardSyncService";
 
-    private ClipboardSyncIngressContract() {
-    }
+    private ClipboardSyncIngressContract() {}
 }
-

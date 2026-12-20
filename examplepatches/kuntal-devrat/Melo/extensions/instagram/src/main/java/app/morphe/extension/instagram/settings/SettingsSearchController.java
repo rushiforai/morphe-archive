@@ -175,6 +175,10 @@ public final class SettingsSearchController {
         updateQuery("");
     }
 
+    public View getSearchBarView() {
+        return searchContainer;
+    }
+
     public void attach(FrameLayout stableParent) {
         if (stableParent == null || this.stableParent != null) {
             return;
@@ -186,11 +190,6 @@ public final class SettingsSearchController {
 
     public View createSearchEntryView() {
         FrameLayout entry = new FrameLayout(context);
-        entry.setPaddingRelative(
-                InstagramPreferenceStyle.dp(context, 16), 0,
-                InstagramPreferenceStyle.dp(context, 16),
-                InstagramPreferenceStyle.dp(context, 10)
-        );
         entry.setContentDescription(str("piko_settings_search_hint"));
         entry.setFocusable(true);
         entry.setOnClickListener(view -> enterSearchMode());
@@ -224,8 +223,13 @@ public final class SettingsSearchController {
         bar.setLayoutDirection(View.LAYOUT_DIRECTION_LOCALE);
         GradientDrawable background = new GradientDrawable();
         background.setColor(InstagramPreferenceStyle.searchBackgroundColor());
-        background.setCornerRadius(InstagramPreferenceStyle.dp(context, 12));
+        background.setCornerRadius(InstagramPreferenceStyle.dp(context, 999));
+        background.setStroke(
+                Math.max(1, InstagramPreferenceStyle.dp(context, 1)),
+                InstagramPreferenceStyle.searchBorderColor()
+        );
         bar.setBackground(background);
+        bar.setElevation(InstagramPreferenceStyle.dp(context, 4));
         ImageView icon = new ImageView(context);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int horizontalPadding = InstagramPreferenceStyle.dp(context, 11);
@@ -341,10 +345,10 @@ public final class SettingsSearchController {
                 InstagramPreferenceStyle.dp(context, 48)
         );
         params.gravity = Gravity.START | Gravity.TOP;
-        params.setMarginStart(InstagramPreferenceStyle.dp(
-                context, GlassNavigationBar.isEffectsActive() ? 66 : 51));
+        params.setMarginStart(InstagramPreferenceStyle.dp(context, 66));
         params.setMarginEnd(InstagramPreferenceStyle.dp(context, 15));
-        params.topMargin = InstagramPreferenceStyle.dp(context, 11);
+        params.topMargin = InstagramPreferenceStyle.dp(
+                context, GlassNavigationBar.isEffectsActive() ? 11 : 4);
         return params;
     }
 

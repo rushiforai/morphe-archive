@@ -147,7 +147,7 @@ fun main(args: Array<String>) {
     check(otaGuarded.take(OTA_GUARD_SIZE).map { it.opcode } == listOf(Opcode.IF_NEZ, Opcode.CONST_4, Opcode.RETURN_OBJECT, Opcode.NOP))
     // Static (updater, flags, callback, mask): the callback is p2, the third register from the end.
     check((otaGuarded[0] as OneRegisterInstruction).registerA == ota.implementation!!.registerCount - 2) { "OTA guard must test the callback" }
-    // Quest Completer's User-Agent guard, assembled on Discord's real interceptor (a detached fixture, not a Patcher run).
+    // Complete badges' User-Agent guard, assembled on Discord's real interceptor (a detached fixture, not a Patcher run).
     val interceptorMethod = found("User-Agent interceptor") { m, c -> isUserAgentInterceptor(m, c) }
     val untouched = interceptorMethod.implementation!!.instructions.map { it.opcode }
     val interceptor = MutableMethod(interceptorMethod)
@@ -742,7 +742,7 @@ fun main(args: Array<String>) {
             check(calls.single().definingClass == "Ljava/lang/Throwable;" && calls.single().name == "toString")
         } else check(calls.isEmpty())
     }
-    println("PASS: 101 pinned HBC targets (none sharing a body with another function), all 7 HBC selection combinations, valid footers, unchanged unrelated bytes, rejection of changed inputs, 139 exact native ABIs and assembled register-safe early-return/Promise/callback guards, native result shapes, 64 dependency selections, cached-bundle pinning, corrupt-header/footer rejection combined prelude compatibility the Quest Completer desktop User-Agent guard, the Force system font guards, the passkey error hint and one branch-safe guard per FileModule bridge (getSize, fileExists, readAsset); no APK patched")
+    println("PASS: 101 pinned HBC targets (none sharing a body with another function), all 7 HBC selection combinations, valid footers, unchanged unrelated bytes, rejection of changed inputs, 139 exact native ABIs and assembled register-safe early-return/Promise/callback guards, native result shapes, 64 dependency selections, cached-bundle pinning, corrupt-header/footer rejection combined prelude compatibility the Complete badges desktop User-Agent guard, the Force system font guards, the passkey error hint and one branch-safe guard per FileModule bridge (getSize, fileExists, readAsset); no APK patched")
 }
 
 

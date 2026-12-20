@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.2** (`main`) · **2 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0** (`main`) · **2 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -8,11 +8,11 @@
 
 <img src="https://publicmetadata.co.uk/com.zhiliaoapp.musically" width="48" height="48" alt="">
 
-**Supported versions:** `47.4.3`
+**Supported versions:** `47.9.3` `47.4.3`
 
 | Patch | Details |
 |---|---|
-| **MergenV1 UI Enhancer** | Modern UI &amp; interaction enhancer for stock TikTok and TikTok You (Android 13+): 120Hz spring animations with selectable profiles, swipe gestures, radial action menu, creator peek drawer, quick control sheet, camera-notch alerts, kinetic seekbar, 1:1 scrubbed Danmaku comments, and switchable Obsidian &amp; Liquid Glass themes. |
+| **MergenV1 UI Enhancer** | Modern UI &amp; interaction enhancer for stock TikTok and TikTok You (47.9.3 / 47.4.3, Android 13+): 120Hz spring animations, customizable 6-slot radial menu, swipe gestures, quick controls, camera-notch alerts, kinetic seekbar, Danmaku comments, Mergen Studio Cloud Sync, 6-char Preset Hub, and switchable Obsidian &amp; Liquid Glass themes. |
 
 ---
 
@@ -22,6 +22,6 @@
 
 | Patch | Details |
 |---|---|
-| **MergenV1 UI Enhancer** | Modern UI &amp; interaction enhancer for stock TikTok and TikTok You (Android 13+): 120Hz spring animations with selectable profiles, swipe gestures, radial action menu, creator peek drawer, quick control sheet, camera-notch alerts, kinetic seekbar, 1:1 scrubbed Danmaku comments, and switchable Obsidian &amp; Liquid Glass themes. |
+| **MergenV1 UI Enhancer** | Modern UI &amp; interaction enhancer for stock TikTok and TikTok You (47.9.3 / 47.4.3, Android 13+): 120Hz spring animations, customizable 6-slot radial menu, swipe gestures, quick controls, camera-notch alerts, kinetic seekbar, Danmaku comments, Mergen Studio Cloud Sync, 6-char Preset Hub, and switchable Obsidian &amp; Liquid Glass themes. |
 
 ---

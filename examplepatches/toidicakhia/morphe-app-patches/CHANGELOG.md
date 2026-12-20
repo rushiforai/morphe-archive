@@ -1,3 +1,35 @@
+## [1.15.7](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.6...v1.15.7) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **gms:** opt in PendingIntent BAL for AndroidX Credential hidden activities ([f8b16ce](https://github.com/toidicakhia/morphe-app-patches/commit/f8b16ce96705cd4025bb4561f766960aa3f8b809)), closes [#181](https://github.com/toidicakhia/morphe-app-patches/issues/181)
+* **locket:** mirror front preview and capture via CameraX config ([#188](https://github.com/toidicakhia/morphe-app-patches/issues/188)) ([b03f167](https://github.com/toidicakhia/morphe-app-patches/commit/b03f1672f95b01e37f61f969b5855abc8f50ebaa))
+* **locket:** unblock zero-local zoom init and location fingerprint ([#189](https://github.com/toidicakhia/morphe-app-patches/issues/189)) ([73d793f](https://github.com/toidicakhia/morphe-app-patches/commit/73d793fac2fabc009766a80617a0b7c4df833981))
+
+### ✨ New Features
+
+* **locket:** add 3-level logging, storage auto-delete intervals, and error-handling hardening ([#187](https://github.com/toidicakhia/morphe-app-patches/issues/187)) ([16e575c](https://github.com/toidicakhia/morphe-app-patches/commit/16e575ca4b61895db2638b2029c5dcabd1223964))
+* **w3schools:** expand Quiz study helper to Activity Player and Battle Area ([#184](https://github.com/toidicakhia/morphe-app-patches/issues/184)) ([4bf4db8](https://github.com/toidicakhia/morphe-app-patches/commit/4bf4db859fe60b3cefebaab72611d08464b77033))
+
+## [1.15.6](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.5...v1.15.6) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **claude:** make MicroG-RE support structural and stub Play Integrity gate ([#177](https://github.com/toidicakhia/morphe-app-patches/issues/177)) ([fc95a46](https://github.com/toidicakhia/morphe-app-patches/commit/fc95a46b27459174ac41395b40594019adf3bfef))
+* **locket:** fix runtime hooks and document 2.5.2 verification ([#151](https://github.com/toidicakhia/morphe-app-patches/issues/151)) ([564ce19](https://github.com/toidicakhia/morphe-app-patches/commit/564ce19daa857349e42c79d1152afff05b2ceb87))
+* **release:** upload only the current patch bundle ([7617ef5](https://github.com/toidicakhia/morphe-app-patches/commit/7617ef57b1308320b04ca27cb6ee788b3e40f815))
+
+### ✨ New Features
+
+* **claude:** support 1.261217.19 ([#175](https://github.com/toidicakhia/morphe-app-patches/issues/175)) ([db0c63a](https://github.com/toidicakhia/morphe-app-patches/commit/db0c63a003e4e26e41a00377bbd32d1cd5d72b40))
+* **ezviz:** support 7.6.12.1208 (2280) ([#174](https://github.com/toidicakhia/morphe-app-patches/issues/174)) ([0811f21](https://github.com/toidicakhia/morphe-app-patches/commit/0811f219cdc564f7b881b8bc65a307730bc2a1ec))
+* **locket:** restore old-project features, native Compose pills/drawer, Extra Settings redesign, and stability hardening ([#176](https://github.com/toidicakhia/morphe-app-patches/issues/176)) ([f2b702c](https://github.com/toidicakhia/morphe-app-patches/commit/f2b702cbc54f72b2de1f0a10f21e3731af9ec77a))
+* **locket:** support Locket Widget 2.6.2 (688) ([#173](https://github.com/toidicakhia/morphe-app-patches/issues/173)) ([3e2823f](https://github.com/toidicakhia/morphe-app-patches/commit/3e2823f5aee8f596ba730d5bd290e8f208b5313c))
+* **nct:** add NCT 8.5.04 patches ([#178](https://github.com/toidicakhia/morphe-app-patches/issues/178)) ([6ab256d](https://github.com/toidicakhia/morphe-app-patches/commit/6ab256d7874a9d4c5c829173cd2610019e967674))
+* **quickedit:** add QuickEdit Text Editor 1.11.7 (235) ([#171](https://github.com/toidicakhia/morphe-app-patches/issues/171)) ([261f605](https://github.com/toidicakhia/morphe-app-patches/commit/261f605bfba5e0370ae6ec8d59375369d76401ae))
+* **quickedit:** support 1.12.13 (286) ([#180](https://github.com/toidicakhia/morphe-app-patches/issues/180)) ([885ef06](https://github.com/toidicakhia/morphe-app-patches/commit/885ef061da1ea8dcc4b3438450e67e0e3f0c9866))
+* **universalcopy:** support 8.0.2 (116) ([#172](https://github.com/toidicakhia/morphe-app-patches/issues/172)) ([71e9fba](https://github.com/toidicakhia/morphe-app-patches/commit/71e9fbafa66761bb51d5fbf364bf1041858edb9f))
+
 ## [1.15.5](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.4...v1.15.5) (2026-12-19)
 
 ### ✨ New Features

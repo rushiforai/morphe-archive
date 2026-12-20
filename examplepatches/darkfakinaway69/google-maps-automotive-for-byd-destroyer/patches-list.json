@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.7",
+  "version": "1.3.0",
   "patches": [
     {
       "name": "Android 10 support",
@@ -21,7 +21,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": "26.11.300002.E",
+              "version": "26.11.300005.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -31,66 +31,6 @@
         }
       ],
       "options": []
-    },
-    {
-      "name": "Assistant autoplay",
-      "description": "Lets the BYD Destroyer Assistant play songs in the background, like Google Assistant (no YouTube Music or Spotify screen). In YouTube Music it also plays the top result for its (or, optionally, any app's) play-from-search requests instead of only showing the search results.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.youtube.music",
-          "name": "YouTube Music",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
-            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.35.54",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.spotify.music",
-          "name": "Spotify",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1DB954",
-          "signatures": [
-            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.2.14.22",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "everyRequest",
-          "title": "Every request",
-          "description": "YouTube Music: play the top result for every \"play from search\" request, not only the BYD Destroyer Assistant's (which asks for it with its AUTOPLAY extra).",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": false,
-          "values": null
-        }
-      ]
     },
     {
       "name": "Assistant button",
@@ -111,7 +51,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": "26.11.300002.E",
+              "version": "26.11.300005.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -141,7 +81,37 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": "26.11.300002.E",
+              "version": "26.11.300005.E",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "BYD battery planner",
+      "description": "Maps' own electric-car planner (battery on arrival, charging) with the car's battery and battery size from BYD Destroyer Services. For plug-in hybrids (DM-i) the battery on arrival stops at the level the car keeps, and Maps adds no charging stops unless chosen. Off, EV or Hybrid in BYD Settings → Battery. Don't use it with another patch that feeds Maps the battery.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": "26.11.300005.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -171,7 +141,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": "26.11.300002.E",
+              "version": "26.11.300005.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -201,7 +171,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": "26.11.300002.E",
+              "version": "26.11.300005.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -231,7 +201,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": "26.11.300002.E",
+              "version": "26.11.300005.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -261,7 +231,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": "26.11.300002.E",
+              "version": "26.11.300005.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -292,56 +262,6 @@
       ]
     },
     {
-      "name": "Live card: Now playing support",
-      "description": "Lets Google Maps Automotive show the song of YouTube Music or Spotify on its \"Live card: Now playing\". Nothing else changes in the music app.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.youtube.music",
-          "name": "YouTube Music",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
-            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.35.54",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.spotify.music",
-          "name": "Spotify",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1DB954",
-          "signatures": [
-            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.2.14.22",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "MicroG-RE support",
       "description": "Lets Google Maps Automotive run without Google Play services, using MicroG-RE (app.revanced.android.gms) for sign-in, location and traffic. The app becomes app.morphe.android.apps.maps by default, so it installs next to stock Maps (Package name option). MicroG-RE must be installed.",
       "default": true,
@@ -360,7 +280,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": "26.11.300002.E",
+              "version": "26.11.300005.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -415,7 +335,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": "26.11.300002.E",
+              "version": "26.11.300005.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -461,7 +381,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": "26.11.300002.E",
+              "version": "26.11.300005.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -491,7 +411,7 @@
           "formFactor": "AUTOMOTIVE",
           "targets": [
             {
-              "version": "26.11.300002.E",
+              "version": "26.11.300005.E",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,

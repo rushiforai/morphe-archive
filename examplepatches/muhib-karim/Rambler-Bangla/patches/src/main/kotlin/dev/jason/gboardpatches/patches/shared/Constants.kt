@@ -20,11 +20,6 @@ internal object Constants {
         apkFileType = GboardTargetAdmission.apkFileType,
         appIconColor = 0x1A73E8,
         signatures = GboardTargetAdmission.signatures,
-        targets = GboardTargetAdmission.versionNames.map { versionName ->
-            AppTarget(
-                version = versionName,
-                isExperimental = false,
-            )
-        },
+        targets = GboardTargetAdmission.versionNames.map { AppTarget(version = it, isExperimental = false) },
     )
 }

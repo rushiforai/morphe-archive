@@ -4,6 +4,8 @@
 
 > **[v2.0.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v2.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**63 patches** across **10 apps**
 
+These tables describe the stable release linked above. For the exact compatibility of any selected bundle, including development previews, open its tag's source tree from [Releases](https://github.com/XBadFellaX/BadFella-Patches/releases) and use that tag's `patches-list.json`. Check the app version and, where declared, the version code for your ABI.
+
 ## Brams Keyboard (`com.adrienmaciel.bramskeyboard`)
 
 **Play Store:** [`com.adrienmaciel.bramskeyboard`](https://play.google.com/store/apps/details?id=com.adrienmaciel.bramskeyboard)

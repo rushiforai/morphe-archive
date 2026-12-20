@@ -7,7 +7,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
- * Modified by lavinhoque33, 2026-12-10, 2026-12-11.
+ * Modified by lavinhoque33, 2026-12-10, 2026-12-11, 2026-12-18.
  * Modified by lavin33, 2026-12-04.
  */
 
@@ -143,6 +143,11 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
     private static final ByteArrayFilterGroup MOVIE_CARD_BUFFER = new ByteArrayFilterGroup(null, "movie_card.e");
 
     /**
+     * Browse id that the post lockups open.
+     */
+    private static final String POST_HOME_BROWSE_ID = "FEpost_home";
+
+    /**
      * Pages of the Explore menu, other than the pages ending with {@link #EXPLORE_PAGE_BROWSE_ID_SUFFIX},
      * such as Podcasts. Music, Live, Gaming, Sports, News, Fashion &amp; beauty and Learning are
      * channels of YouTube.
@@ -265,30 +270,12 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                 "chips_shelf"
         );
 
-        communityPosts = new StringFilterGroup(
-                null,
-                "images_post_responsive",
-                "images_post_root",
-                "images_post_slim",
-                "options_post_responsive_root",
-                "options_post_root",
-                "poll_post_responsive_root",
-                "poll_post_root",
-                "post_base_wrapper",
-                "post_responsive_root",
-                "post_shelf_slim",
-                "shared_post_responsive_root",
-                "shared_post_root",
-                "text_post_responsive_root",
-                "text_post_root",
-                "videos_post_responsive_root",
-                "videos_post_root"
-        );
+        communityPosts = new StringFilterGroup(null, HorizontalShelfHeader.COMMUNITY_POST_TEMPLATES);
 
         // New community posts use a shared lockup instead of a post-specific template.
         // The path names the actual template even when the conversion inherits a different identifier.
         communityPostLockup = new StringFilterGroup(null, "lockup.e");
-        communityPostLockupBuffer = new ByteArrayFilterGroup(null, "FEpost_home");
+        communityPostLockupBuffer = new ByteArrayFilterGroup(null, POST_HOME_BROWSE_ID);
 
         final StringFilterGroup expandableShelf = new StringFilterGroup(
                 Settings.HIDE_EXPANDABLE_SHELF,
@@ -694,23 +681,61 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                 || (isElementRoot(path) && HorizontalShelfHeader.linksToMovieStorefront(bytes));
     }
 
+    /**
+     * Hides a whole shelf of community posts: the shelf of a channel, which opens the community page from its
+     * header and has a 'Create a post' card, and the shelf 'Communities you may like', whose header has no link.
+     * Hiding only the post cards leaves the header and the space of the shelf.
+     */
     private boolean hideCommunitiesShelf(String path, Buffer buffer) {
-        return Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get()
-                && BROWSE_ID_SUBSCRIPTION.equals(browseId)
-                && path.startsWith("horizontal_shelf.e")
-                && isElementRoot(path)
-                && !RootView.isPlayerActive()
-                && !RootView.isSearchBarActive()
-                && HorizontalShelfHeader.linksToCommunities(buffer.get());
+        if (!Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get()
+                || !BROWSE_ID_SUBSCRIPTION.equals(browseId)
+                || !isElementRoot(path)
+                || RootView.isPlayerActive()
+                || RootView.isSearchBarActive()) {
+            return false;
+        }
+
+        final byte[] bytes = buffer.get();
+        final boolean hide = HorizontalShelfHeader.linksToCommunities(bytes)
+                || HorizontalShelfHeader.holdsCommunityPosts(bytes);
+        if (hide) {
+            Logger.printDebug(() -> "Hiding the community posts shelf: " + path);
+        }
+
+        return hide;
     }
 
     static final class HorizontalShelfHeader {
+        /**
+         * Templates of the community posts, which are the cards of a shelf of community posts.
+         */
+        static final String[] COMMUNITY_POST_TEMPLATES = {
+                "images_post_responsive",
+                "images_post_root",
+                "images_post_slim",
+                "options_post_responsive_root",
+                "options_post_root",
+                "poll_post_responsive_root",
+                "poll_post_root",
+                "post_base_wrapper",
+                "post_responsive_root",
+                "post_shelf_slim",
+                "shared_post_responsive_root",
+                "shared_post_root",
+                "text_post_responsive_root",
+                "text_post_root",
+                "videos_post_responsive_root",
+                "videos_post_root"
+        };
+
         // Params for the Browse tab, not a series or curated collection within the Movies storefront.
         private static final String MOVIES_PAGE_BROWSE_TAB_PARAMS = "ogUCKAU%3D";
         private static final ByteArrayFilterGroup MOVIES_PAGE_BUFFER =
                 new ByteArrayFilterGroup(null, MOVIES_PAGE_BROWSE_ID);
         private static final ByteArrayFilterGroup COMMUNITY_PAGE_BUFFER =
                 new ByteArrayFilterGroup(null, COMMUNITY_PAGE_BROWSE_ID);
+        private static final ByteArrayFilterGroup COMMUNITY_POSTS_BUFFER =
+                new ByteArrayFilterGroup(null, COMMUNITY_POST_TEMPLATES, POST_HOME_BROWSE_ID.getBytes());
 
         private static final int[] HEADER_FIELDS = {
                 Element.TYPE_FIELD_NUMBER,
@@ -727,6 +752,14 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
             ShelfHeaderData header = readHeader(bytes);
             return header != null
                     && (opensMovieStorefront(header.getOnTap()) || opensMovieStorefront(header.getButton().getOnTap()));
+        }
+
+        /**
+         * The buffer of the shelf holds the templates of its cards, so a shelf of community posts is found even if
+         * its header has no link, such as the header 'Communities you may like'.
+         */
+        static boolean holdsCommunityPosts(byte[] bytes) {
+            return COMMUNITY_POSTS_BUFFER.check(bytes).isFiltered();
         }
 
         static boolean linksToCommunities(byte[] bytes) {

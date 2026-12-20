@@ -25,22 +25,21 @@ Third-party attribution
 
 The 1Weather patches (patches/src/main/kotlin/dev/hyzor/patches/oneweather) are derived
 from hxreborn/morphe-patches (https://github.com/hxreborn/morphe-patches), GPL-3.0-only,
-re-resolved for 1Weather 13.2.0.
+re-resolved for the supported target.
 
 The Calm patch (patches/src/main/kotlin/dev/hyzor/patches/calm) is derived from
 rushiforai/morphe-patches (https://github.com/rushiforai/morphe-patches), GPLv3, with
-additional Calm 7.6.1 support.
+additional support in this repository.
 
 The chess.com patches (patches/src/main/kotlin/dev/hyzor/patches/chesscom and
 extensions/chesscom) are derived from Noam's Morphe Patches
-(https://github.com/ImNoammm/Noams-Morphe-Patches), GPLv3, with additional
-chess.com 4.10.27 and 4.10.33 support. The chess.com clone patch is derived from
+(https://github.com/ImNoammm/Noams-Morphe-Patches), GPLv3, with additional support in this
+repository. The chess.com clone patch is derived from
 PrathxmOp/Prathxm-Patches (https://github.com/PrathxmOp/Prathxm-Patches), GPL-3.0.
 
 The Sleep as Android patches (patches/src/main/kotlin/dev/hyzor/patches/sleep) descend from
 Entree3k/Morning-Entree-Patches (https://github.com/Entree3k/Morning-Entree-Patches), GPLv3,
-with additional 20261206 support, fingerprint hooks, a cloud patch and a Disable tracking
-patch.
+with additional support, fingerprint hooks, a cloud patch and a Disable tracking patch.
 
 The SnoreLab patch (patches/src/main/kotlin/dev/hyzor/patches/snorelab) is derived from
 hoo-dles/morphe-patches (https://github.com/hoo-dles/morphe-patches), GPLv3.
@@ -50,53 +49,53 @@ rushiranpise/morphe-patches (https://github.com/rushiranpise/morphe-patches), GP
 
 The Duolingo patches (patches/src/main/kotlin/dev/hyzor/patches/duolingo) are derived
 from hoo-dles/morphe-patches (https://github.com/hoo-dles/morphe-patches), GPLv3, with
-additional Duolingo 6.104.3 support. The AMOLED dark theme patch
+additional support in this repository. The AMOLED dark theme patch
 (patches/src/main/kotlin/dev/hyzor/patches/duolingo/misc/theme) is ported from
 hxreborn/morphe-patches (https://github.com/hxreborn/morphe-patches), GPL-3.0-only,
-re-resolved for Duolingo 6.107.4.
+re-resolved for the supported target.
 
 The Nova Launcher patches (patches/src/main/kotlin/dev/hyzor/patches/nova) are derived from
 rushiranpise/morphe-patches (https://github.com/rushiranpise/morphe-patches) and
 hoo-dles/morphe-patches (https://github.com/hoo-dles/morphe-patches), both GPLv3, with
-additional Nova Launcher 9.0.1 support. The privacy patches ("Disable telemetry" and
+additional support in this repository. The privacy patches ("Disable telemetry" and
 "Remove internet & tracking permissions") are ported from springfurst/morphe-patches
-(https://github.com/springfurst/morphe-patches), GPLv3, re-resolved for 9.0.1; that bundle's
-own Enable Prime patch was in turn ported from this repository.
+(https://github.com/springfurst/morphe-patches), GPLv3, re-resolved for the supported target;
+that bundle's own Enable Prime patch was in turn ported from this repository.
 
 The FolderSync patch (patches/src/main/kotlin/dev/hyzor/patches/foldersync) is derived from
 arandomhooman/hoomans-morphe-patches (https://github.com/arandomhooman/hoomans-morphe-patches),
-GPLv3, with additional FolderSync 4.14.0 support.
+GPLv3, with additional support in this repository.
 
 The Projectivy Launcher patches (patches/src/main/kotlin/dev/hyzor/patches/projectivy) are
 derived from two upstream works: "Unlock Premium" from Entree3k/Morning-Entree-Patches
 (https://github.com/Entree3k/Morning-Entree-Patches), GPLv3; and "Disable tracking" from
 hxreborn/revanced-patches (https://gitlab.com/hxreborn/revanced-patches), GPL-3.0-only, via
 nl-morphe-patches (https://gitlab.com/johninnld/nl-morphe-patches). Both are re-resolved for
-Projectivy Launcher 4.74, with additional port work in this repository.
+the supported target, with additional port work in this repository.
 
 The Solid Explorer patch (patches/src/main/kotlin/dev/hyzor/patches/solidexplorer) is derived
 from hoo-dles/morphe-patches (https://github.com/hoo-dles/morphe-patches), GPLv3, with
-additional Solid Explorer 3.6.5 support. The `isPro()` license condition, the à-la-carte
+additional support in this repository. The `isPro()` license condition, the à-la-carte
 product hook and the "Disable telemetry" patch are adapted from BholeyKaBhakt/android-patches-xtra
 (https://github.com/BholeyKaBhakt/android-patches-xtra), GPLv3.
 
 The nzb360 patch (patches/src/main/kotlin/dev/hyzor/patches/nzb360) is derived from
 rushiranpise/morphe-patches (https://github.com/rushiranpise/morphe-patches), GPLv3, with
-additional nzb360 25.3 support.
+additional support in this repository.
 
 The Trakt patch (patches/src/main/kotlin/dev/hyzor/patches/trakt) is derived from
 ineednotitle/Proteus-Patches (https://github.com/ineednotitle/Proteus-Patches), GPLv3, with
-additional Trakt 3.28.0 support.
+additional support in this repository.
 
 The Trakt `Fix sign-in` patch (patches/src/main/kotlin/dev/hyzor/patches/trakt/auth) is original
 to this bundle.
 
 The Sparkle TV patch (patches/src/main/kotlin/dev/hyzor/patches/sparkle) is derived from
 HSlightsteel/slight-patches (https://github.com/HSlightsteel/slight-patches), GPLv3, with
-additional Sparkle TV 2.4.0 support.
+additional support in this repository.
 
 The Notesnook patches (patches/src/main/kotlin/dev/hyzor/patches/notesnook and
 extensions/notesnook) are derived from hxreborn/morphe-patches
-(https://github.com/hxreborn/morphe-patches), GPL-3.0-only, with additional Notesnook 3.4.18
-support. The extension classes carry hxreborn's GPLv3 notice with the Section 7(b) credit
-term; the patches and hooks are re-resolved for 3.4.18 in this repository.
+(https://github.com/hxreborn/morphe-patches), GPL-3.0-only, with additional support in this
+repository. The extension classes carry hxreborn's GPLv3 notice with the Section 7(b) credit
+term; the patches and hooks are re-resolved for the supported target in this repository.

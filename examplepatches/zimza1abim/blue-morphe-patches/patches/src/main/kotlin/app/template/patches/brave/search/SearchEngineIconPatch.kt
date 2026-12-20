@@ -4,7 +4,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.brave.braveCompatibility
-import app.template.patches.brave.braveNightlyCompatibility
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -26,7 +25,7 @@ val searchEngineIconPatch = bytecodePatch(
     description = "Shows site icons for search engines without one, such as Naver and Daum.",
     default = true,
 ) {
-    compatibleWith(braveCompatibility(), braveNightlyCompatibility())
+    compatibleWith(braveCompatibility())
     extendWith("extensions/extension.mpe")
 
     execute {

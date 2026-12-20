@@ -39,6 +39,21 @@ public final class Comments implements Feed {
     }
 
     @Override
+    public boolean community() {
+        return false;
+    }
+
+    @Override
+    public boolean archiveOnly() {
+        return false;
+    }
+
+    @Override
+    public boolean unwanted(Thing thing, Notes notes) {
+        return false;
+    }
+
+    @Override
     public String user(JSONObject variables) {
         // The archive's list is sorted by time and reaches back to the start. Only a list
         // of the same kind can take its rows. The app asks for no other kind here.

@@ -4,10 +4,19 @@
  */
 package app.morphe.extension.facebook.media;
 
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.widget.EditText;
+
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.facebook.reels.PostTextSelect;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.settings.ShimmerTitle;
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -50,17 +59,94 @@ public final class AudioDelay {
     /** The delay the last move was logged for, so each delay is logged once. */
     private static volatile long loggedUs;
 
-    private AudioDelay() {
+    // The renderer reads this on every clock tick. Keep a choice on the playback it belongs to,
+    // so even a late dialog callback after a swipe can only update the old playback.
+    @Nullable private static volatile AudioDelay playing;
+    private final String id;
+    @Nullable private volatile Integer overrideMs;
+
+    private AudioDelay(String id) {
+        this.id = id;
     }
 
-    /**
-     * Injection point, each audio renderer's read of how far its sound has played, [positionUs].
-     * Answers the position the renderer goes on with.
-     */
+    /** A pause or seek can start the same video again. A different or unidentified video resets it. */
+    static void started(@Nullable Object player) {
+        try {
+            ResumePlayback.Facts facts = player != null && Utils.settingsReady() && Settings.AUDIO_DELAY.get()
+                    ? ResumePlayback.facts(player) : null;
+            AudioDelay last = playing;
+            if (facts == null || facts.ad || facts.gif || facts.audioOnly) playing = null;
+            else if (last == null || !last.id.equals(facts.videoId)) playing = new AudioDelay(facts.videoId);
+        } catch (Throwable failure) {
+            playing = null;
+            HookStatus.threw(FAMILY, "video start", failure);
+        }
+    }
+
+    /** Handler for this video's More sheet or post menu. The sheet sometimes omits its id. */
+    @Nullable
+    public static AudioDelay forReel(@Nullable String id) {
+        try {
+            AudioDelay current = playing;
+            return current != null && (id == null || id.isEmpty() || current.id.equals(id))
+                    && Utils.settingsReady() && Settings.AUDIO_DELAY.get() ? current : null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "video menu", failure);
+            return null;
+        }
+    }
+
+    public String title() {
+        try {
+            return L10n.t("Sound delay");
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "menu title", failure);
+            return "Sound delay";
+        }
+    }
+
+    /** Called through the More sheet's click interface. */
+    public void run() {
+        open(TapToPlay.currentScreen());
+    }
+
+    public void open(@Nullable Activity screen) {
+        try {
+            if (screen == null || screen.isFinishing() || screen.isDestroyed() || forReel(id) != this) return;
+            AlertDialog.Builder builder = new AlertDialog.Builder(screen, PostTextSelect.dark(screen)
+                    ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert);
+            EditText input = new EditText(builder.getContext());
+            input.setId(android.R.id.edit);
+            input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED);
+            input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(MAX_CHARS)});
+            input.setText(String.valueOf(delayUs(id) / 1000));
+            input.setSelectAllOnFocus(true);
+            AlertDialog dialog = builder.setTitle(title())
+                    .setMessage(L10n.f("How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in "
+                            + "front to play the sound that much before the picture instead. Leave it blank for 0.", MAX_MS))
+                    .setView(input)
+                    .setPositiveButton(android.R.string.ok, (box, which) -> {
+                        if (forReel(id) == this) overrideMs = ms(input.getText().toString());
+                    })
+                    .setNeutralButton(L10n.t("Reset to defaults"), (box, which) -> overrideMs = null)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            ShimmerTitle.wearTitleOf(dialog);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "sound delay editor", failure);
+        }
+    }
+
+    /** A renderer with no known owner still gets the saved delay. */
     public static long shift(long positionUs) {
+        return shift(null, positionUs);
+    }
+
+    /** The renderer supplies its own request's id, including a final read as another video starts. */
+    public static long shift(@Nullable String videoId, long positionUs) {
         if (positionUs == Long.MIN_VALUE) return positionUs;
         try {
-            long delayUs = delayUs();
+            long delayUs = delayUs(videoId);
             if (delayUs == 0) return positionUs;
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, "audio clock");
@@ -77,8 +163,11 @@ public final class AudioDelay {
     }
 
     /** The delay to apply now, in microseconds: 0 with the switch off, paused or before the settings are ready. */
-    static long delayUs() {
+    private static long delayUs(@Nullable String videoId) {
         if (!Utils.settingsReady() || !Settings.AUDIO_DELAY.get()) return 0;
+        AudioDelay current = playing;
+        Integer local = current != null && current.id.equals(videoId) ? current.overrideMs : null;
+        if (local != null) return local * 1000L;
         String text = Settings.AUDIO_DELAY_MS.get();
         Parsed last = parsed;
         if (last != null && last.text.equals(text)) return last.us;
@@ -120,6 +209,7 @@ public final class AudioDelay {
     }
 
     static void resetForTests() {
+        playing = null;
         parsed = null;
         loggedUs = 0;
     }

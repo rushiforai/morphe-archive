@@ -1,0 +1,5 @@
+interface:
+  display_name: "Astra: evals"
+  short_description: "Check that a rule or skill really helps before you keep it"
+policy:
+  allow_implicit_invocation: false

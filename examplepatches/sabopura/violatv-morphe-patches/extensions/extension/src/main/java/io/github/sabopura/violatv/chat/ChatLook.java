@@ -243,13 +243,20 @@ public final class ChatLook {
         return (0.299 * ((color >> 16) & 0xFF) + 0.587 * ((color >> 8) & 0xFF) + 0.114 * (color & 0xFF)) / 255;
     }
 
-    /** Keeps one chat list's rows as chosen, before each frame it draws. */
+    /** Keeps one chat list's visible rows as chosen, before each frame it draws, with zero steady-frame allocations. */
     static final class Look implements ViewTreeObserver.OnPreDrawListener {
+        private static final WeakReference<TextView> NO_TEXT = new WeakReference<>(null);
         private final ViewGroup list;
-        /** For each text: the size Twitch gave it, and the size this gave it. */
+        /** Cached primary TextView for each visible row ViewHolder root so steady frames avoid recursive tree walks. */
+        private final Map<View, WeakReference<TextView>> texts = new WeakHashMap<>();
+        /** For each text: the size Twitch gave it, and the size this gave it (updated in place). */
         private final Map<TextView, float[]> sized = new WeakHashMap<>();
-        /** For each row: the padding above and below Twitch gave it, and the padding this gave it. */
+        /** For each row: [twitchTop, twitchBottom, wantedTop, wantedBottom] (updated in place). */
         private final Map<View, int[]> padded = new WeakHashMap<>();
+        /** For each row: [oddFlag, shade] so RowPaint is called only when stripe parity, shade, or background changes. */
+        private final Map<View, int[]> painted = new WeakHashMap<>();
+        /** Last observed background Drawable per row so RowPaint is called again when Twitch replaces the background. */
+        private final Map<View, Drawable> backgrounds = new WeakHashMap<>();
 
         Look(ViewGroup list) {
             this.list = list;
@@ -262,9 +269,10 @@ public final class ChatLook {
                 float scale = scale(Settings.choice(Features.CHOICE_CHAT_LOOK_TEXT_SIZE));
                 float spacing = spacing(Settings.choice(Features.CHOICE_CHAT_LOOK_SPACING));
                 boolean rows = "tinted".equals(Settings.choice(Features.CHOICE_CHAT_LOOK_ROWS));
-                for (int i = 0; i < list.getChildCount(); i++) {
+                for (int i = 0, count = list.getChildCount(); i < count; i++) {
                     View row = list.getChildAt(i);
-                    TextView text = size(row, scale, spacing);
+                    TextView text = textOf(row);
+                    if (text != null) size(text, scale, spacing);
                     space(row, text == null ? 0 : gap(spacing, text.getTextSize()));
                     paint(row, rows && positionOf(row) % 2 == 1, text);
                 }
@@ -274,28 +282,42 @@ public final class ChatLook {
             return true;
         }
 
-        /** Sizes and spaces the texts of [view] as chosen; returns the last text found. */
-        private TextView size(View view, float scale, float spacing) {
-            if (view instanceof TextView) {
-                TextView text = (TextView) view;
-                float now = text.getTextSize();
-                float[] was = sized.get(text);
-                float twitch = was != null && was[1] == now ? was[0] : now;
-                float wanted = twitch * scale;
-                if (wanted != now) text.setTextSize(TypedValue.COMPLEX_UNIT_PX, wanted);
-                sized.put(text, new float[] {twitch, wanted});
-                if (text.getLineSpacingMultiplier() != spacing) text.setLineSpacing(text.getLineSpacingExtra(), spacing);
-                return text;
-            }
+        /** Returns the cached TextView of [row], walking [row]'s view subtree only once when first seen. */
+        private TextView textOf(View row) {
+            WeakReference<TextView> cached = texts.get(row);
+            if (cached != null) return cached.get();
+            TextView found = findText(row);
+            texts.put(row, found == null ? NO_TEXT : new WeakReference<>(found));
+            return found;
+        }
+
+        private static TextView findText(View view) {
+            if (view instanceof TextView) return (TextView) view;
             TextView last = null;
             if (view instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup) view;
-                for (int i = 0; i < group.getChildCount(); i++) {
-                    TextView found = size(group.getChildAt(i), scale, spacing);
+                for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                    TextView found = findText(group.getChildAt(i));
                     if (found != null) last = found;
                 }
             }
             return last;
+        }
+
+        /** Sizes and spaces [text] as chosen, mutating only when Twitch reset or choices changed. */
+        private void size(TextView text, float scale, float spacing) {
+            float now = text.getTextSize();
+            float[] was = sized.get(text);
+            float twitch = was != null && was[1] == now ? was[0] : now;
+            float wanted = twitch * scale;
+            if (wanted != now) text.setTextSize(TypedValue.COMPLEX_UNIT_PX, wanted);
+            if (was == null) {
+                sized.put(text, new float[] {twitch, wanted});
+            } else {
+                was[0] = twitch;
+                was[1] = wanted;
+            }
+            if (text.getLineSpacingMultiplier() != spacing) text.setLineSpacing(text.getLineSpacingExtra(), spacing);
         }
 
         /** Gives [row] [gap] more room above and below than Twitch gave it, again after Twitch pads it again. */
@@ -306,13 +328,37 @@ public final class ChatLook {
             boolean ours = was != null && was[2] == top && was[3] == bottom;
             int twitchTop = ours ? was[0] : top;
             int twitchBottom = ours ? was[1] : bottom;
-            if (twitchTop + gap != top || twitchBottom + gap != bottom) row.setPadding(row.getPaddingLeft(), twitchTop + gap, row.getPaddingRight(), twitchBottom + gap);
-            padded.put(row, new int[] {twitchTop, twitchBottom, twitchTop + gap, twitchBottom + gap});
+            int wantedTop = twitchTop + gap;
+            int wantedBottom = twitchBottom + gap;
+            if (wantedTop != top || wantedBottom != bottom) {
+                row.setPadding(row.getPaddingLeft(), wantedTop, row.getPaddingRight(), wantedBottom);
+            }
+            if (was == null) {
+                padded.put(row, new int[] {twitchTop, twitchBottom, wantedTop, wantedBottom});
+            } else {
+                was[0] = twitchTop;
+                was[1] = twitchBottom;
+                was[2] = wantedTop;
+                was[3] = wantedBottom;
+            }
         }
 
-        /** Stripes [row] when [odd], in a shade that suits its text. */
+        /** Stripes [row] when [odd], in a shade that suits its text, skipping RowPaint when nothing changed. */
         private void paint(View row, boolean odd, TextView text) {
-            RowPaint.stripe(row, odd, tint(text == null ? Color.WHITE : text.getCurrentTextColor()));
+            int shade = tint(text == null ? Color.WHITE : text.getCurrentTextColor());
+            int oddFlag = odd ? 1 : 0;
+            Drawable bg = row.getBackground();
+            int[] was = painted.get(row);
+            if (was == null || was[0] != oddFlag || was[1] != shade || backgrounds.get(row) != bg) {
+                RowPaint.stripe(row, odd, shade);
+                if (was == null) {
+                    painted.put(row, new int[] {oddFlag, shade});
+                } else {
+                    was[0] = oddFlag;
+                    was[1] = shade;
+                }
+                backgrounds.put(row, row.getBackground());
+            }
         }
     }
 

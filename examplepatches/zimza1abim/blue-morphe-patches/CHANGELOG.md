@@ -1,3 +1,17 @@
+## [0.5.16](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.15...v0.5.16) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare:** restore custom font patch on Bare 2.1.1
+* remove Brave Nightly support
+* support Brave 1.102.72
+
+### 🚀 Updated App Support
+
+* support Joplin 3.7.15
+* support Orca 0.0.79
+
+
 ## [0.5.15](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.14...v0.5.15) (2026-12-18)
 
 ### 🚀 Updated App Support

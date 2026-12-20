@@ -52,6 +52,33 @@ public class TwitchAsyncProbe {
         Object stream=make("Stream","https://usher.ttvnw.net/api/channel/hls/a.m3u8","a",variants);
         Object own=get(stream,"own"),known=make("Media",stream,rendition);
         call(TYPE,"onMedia",known,own,playlist(100,"own"));
+        if (scenario.equals("timeline")) {
+            Class<?> type = Class.forName(TYPE.getName() + "$Playlist");
+            String sequence = "#EXT-X-DISCONTINUITY-SEQUENCE:";
+            String marker = "#EXT-X-DISCONTINUITY\n";
+            String original = playlist(100, "main").replace("#EXT-X-TARGET", sequence + "7\n#EXT-X-TARGET")
+                    .replace("main1.ts\n", "main1.ts\n" + marker);
+            call(TYPE, "serve", known, call(type, "parse", original), own);
+            Object trimmed = call(call(type, "parse", original), "trimmedBelow", 102L);
+            check(((String) call(trimmed, "text")).contains(sequence + "8\n"), "trim lost a native boundary");
+            Object backup = make("Source", variants, 0L, null, true, "backup");
+            String overlap = playlist(101, "backup").replace("#EXT-X-TARGET", sequence + "38\n#EXT-X-TARGET")
+                    .replace("backup1.ts\n", "backup1.ts\n" + marker);
+            String switched = (String) call(TYPE, "serve", known, call(type, "parse", overlap), backup);
+            check(switched.contains(sequence + "7\n") && switched.split(marker).length == 3,
+                    "switch lost the old boundary or doubled the new one");
+            String next = (String) call(TYPE, "serve", known, call(type, "parse", playlist(102, "backup")), backup);
+            check(next.contains(sequence + "8\n") && next.contains(marker), "overlapping boundary lost");
+            String moved = (String) call(TYPE, "serve", known, call(type, "parse", playlist(103, "backup")), backup);
+            check(moved.contains(sequence + "9\n") && !moved.contains(marker), "sliding past switch reset the clock");
+            check(moved.equals(call(TYPE, "serve", known, call(type, "parse", playlist(102, "old")), backup)),
+                    "a late reload moved the live edge backwards");
+            String back = (String) call(TYPE, "serve", known, call(type, "parse", playlist(104, "main")), own);
+            check(back.contains(sequence + "9\n") && back.contains(marker), "return lost the backup clock");
+            String later = (String) call(TYPE, "serve", known, call(type, "parse", playlist(106, "main")), own);
+            check(later.contains(sequence + "10\n") && !later.contains(marker), "return boundary lost");
+            return;
+        }
         if (scenario.equals("midroll")) {
             Class<?> type = Class.forName(TYPE.getName() + "$Playlist");
             String live = playlist(100, "live");

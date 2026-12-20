@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "patches": [
     {
       "name": "Account switcher private mode",
@@ -47,7 +47,7 @@
       "name": "Always show Hide",
       "description": "Keeps the Hide option in the post menu on Home, even when Reddit swaps it for recommendation options. Turn it on in Settings → bin0culars mods.",
       "default": true,
-      "category": "Posts and comments",
+      "category": "Feed",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -58,6 +58,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -109,7 +116,7 @@
       "name": "AutoModerator comments",
       "description": "Collapses or hides comments from u/AutoModerator, other bot accounts and comments moderators pin at the top. Choose in Settings → bin0culars mods.",
       "default": true,
-      "category": "Posts and comments",
+      "category": "Comments",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -120,6 +127,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -274,6 +288,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -336,6 +357,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -386,7 +414,7 @@
       "name": "Collapse all comments",
       "description": "Adds a button next to the comment count on a post that collapses or expands all comments. Choose what it collapses in Settings → bin0culars mods.",
       "default": true,
-      "category": "Posts and comments",
+      "category": "Comments",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -397,6 +425,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -460,6 +495,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -510,7 +552,7 @@
       "name": "Colorize comment indent lines",
       "description": "Gives each reply level in a comment thread its own line colour. Turn it on in Settings → bin0culars mods.",
       "default": true,
-      "category": "Posts and comments",
+      "category": "Comments",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -521,6 +563,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -572,7 +621,7 @@
       "name": "Comment emoji reply",
       "description": "Press and hold a comment to reply with an emoji. Turn it on or off in Settings → bin0culars mods.",
       "default": true,
-      "category": "Posts and comments",
+      "category": "Comments",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -583,6 +632,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -673,6 +729,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -735,6 +798,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -796,6 +866,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -886,6 +963,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -947,6 +1031,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -1010,6 +1101,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -1071,6 +1169,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -1134,6 +1239,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -1195,6 +1307,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -1273,7 +1392,7 @@
       "name": "Double-tap to upvote",
       "description": "Double-tap a post in the feed to upvote it and show an upvote animation.",
       "default": true,
-      "category": "Posts and comments",
+      "category": "Posts",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -1284,6 +1403,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -1335,7 +1461,7 @@
       "name": "Download all from gallery",
       "description": "Tapping Download on a gallery post asks whether to save just the current item or every item in the gallery.",
       "default": true,
-      "category": "Media viewer",
+      "category": "Media",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -1346,6 +1472,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -1436,6 +1569,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -1497,6 +1637,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -1602,7 +1749,7 @@
       "name": "Full-screen reply",
       "description": "Opens replies in the older full-screen editor that shows the comment you're replying to, with a button to quote it. Turn it on in Settings → bin0culars mods.",
       "default": true,
-      "category": "Posts and comments",
+      "category": "Comments",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -1613,6 +1760,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -1745,7 +1899,7 @@
       "name": "Hide exit hint",
       "description": "Adds an option to hide the \"If you're trying to exit the app, swipe again\" hint when pressing back on Home. Turn it on in Settings → bin0culars mods.",
       "default": true,
-      "category": "Feed",
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -1756,6 +1910,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -1807,7 +1968,7 @@
       "name": "Hide suspension banner",
       "description": "Adds an option to hide the banner Reddit shows while your account is suspended or permanently banned. Turn it on in Settings → bin0culars mods.",
       "default": true,
-      "category": "Feed",
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -1818,6 +1979,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -1881,6 +2049,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -1943,6 +2118,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -2004,6 +2186,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -2175,6 +2364,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -2237,6 +2433,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -2298,6 +2501,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -2430,7 +2640,7 @@
       "name": "Post quick buttons",
       "description": "Adds options to choose the two buttons on the right of the bar under posts (Repost, Share, Download, Copy link, Copy text, Award, Save, Follow post, Hide) or hide them. Set them in Settings → bin0culars mods.",
       "default": true,
-      "category": "Posts and comments",
+      "category": "Posts",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -2441,6 +2651,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -2492,7 +2709,7 @@
       "name": "Post side panel",
       "description": "Opens posts in a panel on the right on tablets in landscape, or in a bottom sheet on phones. Each can be turned on or off in Settings → bin0culars mods.",
       "default": true,
-      "category": "Posts and comments",
+      "category": "Posts",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -2503,6 +2720,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -2689,7 +2913,7 @@
       "name": "Rounded post cards",
       "description": "Adds an option to show feed posts as rounded cards with space between them.",
       "default": true,
-      "category": "Appearance",
+      "category": "Feed",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -2700,6 +2924,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -2751,7 +2982,7 @@
       "name": "Same-subreddit full-screen media",
       "description": "Lets full-screen videos and images show only posts from the subreddit you opened. Turn it on in Settings → bin0culars mods.",
       "default": true,
-      "category": "Media viewer",
+      "category": "Media",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -2762,6 +2993,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -2852,6 +3090,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -2914,6 +3159,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -2964,7 +3216,7 @@
       "name": "Skip mature post dialog",
       "description": "Adds an option to open 18+ posts without the \"Mature post\" confirmation when Mature content is on in your Reddit settings. Turn it on in Settings → bin0culars mods.",
       "default": true,
-      "category": "Posts and comments",
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -2975,6 +3227,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -3037,6 +3296,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -3154,6 +3420,82 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.50.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.49.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.48.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.47.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.45.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Swipe posts",
+      "description": "Swipe a post in the feed left or right to hide it, save it or run another action. Turn it on in Settings → bin0culars mods.",
+      "default": true,
+      "category": "Posts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -3204,7 +3546,7 @@
       "name": "Swipe up for comments",
       "description": "In the full-screen video player, swiping up opens the comments and the next video is a sideways swipe away. Turn it on in Settings → bin0culars mods.",
       "default": true,
-      "category": "Media viewer",
+      "category": "Media",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -3215,6 +3557,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -3277,6 +3626,82 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.50.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.49.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.48.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.47.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2026.45.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Theme editor",
+      "description": "Changes the background, canvas, box and accent colors of the light and dark themes, can follow your wallpaper colors, and colors the Reddit logo. Replaces Wallpaper colors. If you also use Morphe's own patches, turn off their Theme patch: Theme editor steps aside while it is applied. Set it up in Settings → bin0culars mods → Appearance.",
+      "default": true,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -3436,7 +3861,7 @@
       "name": "Video picture-in-picture",
       "description": "Lets a playing full-screen video continue in a small window or in the background when you leave the app. Settings → bin0culars mods.",
       "default": true,
-      "category": "Media viewer",
+      "category": "Media",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -3447,6 +3872,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -3498,7 +3930,7 @@
       "name": "Video playback speed",
       "description": "Adds Reddit's playback speed controls to the full-screen video player. Turn it on in Settings → bin0culars mods.",
       "default": true,
-      "category": "Media viewer",
+      "category": "Media",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -3509,6 +3941,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.51.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.50.0",
               "versionCodes": null,
@@ -3587,7 +4026,7 @@
       "name": "Volume key navigation",
       "description": "Volume down jumps to the next post on feeds and the next top-level comment on a post's page; volume up goes back. Normal volume while media plays. Turn it on in Settings → bin0culars mods.",
       "default": true,
-      "category": "Posts and comments",
+      "category": "Posts",
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -3599,67 +4038,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2026.50.0",
+              "version": "2026.51.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
-            {
-              "version": "2026.49.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2026.48.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2026.47.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2026.46.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2026.45.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Wallpaper colors",
-      "description": "Recolors Reddit's blue accents and grey surfaces to match your wallpaper (Android 12+). Turn it on in Settings → bin0culars mods.",
-      "default": true,
-      "category": "Appearance",
-      "compatiblePackages": [
-        {
-          "packageName": "com.reddit.frontpage",
-          "name": "Reddit",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FF4500",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
             {
               "version": "2026.50.0",
               "versionCodes": null,

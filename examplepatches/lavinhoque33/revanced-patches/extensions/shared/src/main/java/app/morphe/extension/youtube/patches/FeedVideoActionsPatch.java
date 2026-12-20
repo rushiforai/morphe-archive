@@ -296,7 +296,7 @@ public final class FeedVideoActionsPatch {
 
             if (FeedVideoCardsPatch.isCardPlayingInline(host)) {
                 if (!badge.drawnInline) return false;
-                x -= WatchLaterBadge.inlineOffset(host);
+                x -= badge.inlineOffset(host);
             }
             Rect bounds = badge.getBounds();
             final int slop = dp(host, BADGE_TOUCH_SLOP_DP);
@@ -308,8 +308,9 @@ public final class FeedVideoActionsPatch {
     /**
      * Round dark button with the clock icon of the app, like on the desktop site.
      */
-    private static final class WatchLaterBadge extends Drawable {
+    static final class WatchLaterBadge extends Drawable {
         private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final InlinePlayerControls inlineControls = new InlinePlayerControls();
         @Nullable
         private final GlassThumbnailBadgesPatch.Glass glass = GlassThumbnailBadgesPatch.ENABLED
                 ? new GlassThumbnailBadgesPatch.Glass() : null;
@@ -340,6 +341,7 @@ public final class FeedVideoActionsPatch {
             }
 
             final boolean inline = FeedVideoCardsPatch.isCardPlayingInline(host);
+            if (!inline) inlineControls.stopWatching();
             if (inline && glass == null) return;
 
             Rect bounds = getBounds();
@@ -370,10 +372,19 @@ public final class FeedVideoActionsPatch {
 
         void releaseGlass() {
             drawnInline = false;
+            inlineControls.stopWatching();
             if (glass != null) glass.releaseWindowBlur();
         }
 
-        private static int inlineOffset(View host) {
+        /**
+         * @return How far the button moves while the card plays inline: away from the mute and captions
+         *         buttons of the inline player, but only where the player shows them. The Subscriptions feed
+         *         does not, so the button stays in the corner there.
+         */
+        int inlineOffset(View host) {
+            inlineControls.watch(host);
+            if (!inlineControls.areShown(host)) return 0;
+
             final int offset = dp(host, INLINE_CONTROL_SPACE_DP);
             return host.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? offset : -offset;
         }

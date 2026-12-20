@@ -246,7 +246,6 @@ public abstract class BaseSearchResultItem {
         public final Preference preference;
         final String searchableText;
         final String semanticSearchText;
-        final CharSequence originalTitle;
         final CharSequence originalSummary;
         final CharSequence originalSummaryOn;
         final CharSequence originalSummaryOff;
@@ -261,9 +260,8 @@ public abstract class BaseSearchResultItem {
         PreferenceSearchItem(Preference pref, String navPath, List<PreferenceScreen> screenPath) {
             super(navPath, screenPath, determineType(pref));
             this.preference = pref;
-            this.originalTitle = pref.getTitle() != null ? pref.getTitle() : "";
             this.originalSummary = pref.getSummary();
-            this.highlightedTitle = this.originalTitle;
+            this.highlightedTitle = currentTitle();
             this.highlightedSummary = this.originalSummary != null ? this.originalSummary : "";
             this.color = 0;
             this.lastQueryPattern = null;
@@ -277,6 +275,15 @@ public abstract class BaseSearchResultItem {
             // Build searchable text.
             this.searchableText = buildSearchableText(pref);
             this.semanticSearchText = buildSemanticSearchText();
+        }
+
+        /**
+         * The title the preference has now. It is read each time, not saved when the search data is built,
+         * because the new setting dot is added to and removed from the title after that.
+         */
+        private CharSequence currentTitle() {
+            CharSequence title = preference.getTitle();
+            return title != null ? title : "";
         }
 
         private static class FieldInitializationResult {
@@ -316,7 +323,7 @@ public abstract class BaseSearchResultItem {
          */
         private String buildSearchableText(Preference pref) {
             StringBuilder searchBuilder = new StringBuilder();
-            appendText(searchBuilder, NewIndicatorSpan.removeFrom(originalTitle));
+            appendText(searchBuilder, NewIndicatorSpan.removeFrom(currentTitle()));
             appendText(searchBuilder, originalSummary);
 
             // Add type-specific searchable content.
@@ -348,7 +355,7 @@ public abstract class BaseSearchResultItem {
         /** Builds semantic-search input from visible labels without saved or internal values. */
         private String buildSemanticSearchText() {
             StringBuilder searchBuilder = new StringBuilder();
-            appendText(searchBuilder, NewIndicatorSpan.removeFrom(originalTitle));
+            appendText(searchBuilder, NewIndicatorSpan.removeFrom(currentTitle()));
             appendText(searchBuilder, originalSummary);
             appendText(searchBuilder, originalSummaryOn);
             appendText(searchBuilder, originalSummaryOff);
@@ -431,7 +438,7 @@ public abstract class BaseSearchResultItem {
         void applyHighlighting(Pattern queryPattern) {
             this.lastQueryPattern = queryPattern;
             // Highlight the title.
-            highlightedTitle = highlightSearchQuery(originalTitle, queryPattern);
+            highlightedTitle = highlightSearchQuery(currentTitle(), queryPattern);
 
             // Get the current effective summary and highlight it.
             CharSequence currentSummary = getCurrentEffectiveSummary();
@@ -447,8 +454,8 @@ public abstract class BaseSearchResultItem {
         void clearHighlighting() {
             if (!highlightingApplied) return;
 
-            // Restore original title.
-            highlightedTitle = originalTitle;
+            // Restore the current title.
+            highlightedTitle = currentTitle();
 
             // Restore current effective summary without highlighting.
             highlightedSummary = getCurrentEffectiveSummary();
@@ -463,8 +470,11 @@ public abstract class BaseSearchResultItem {
          */
         public void refreshHighlighting() {
             if (highlightingApplied && lastQueryPattern != null) {
+                highlightedTitle = highlightSearchQuery(currentTitle(), lastQueryPattern);
                 CharSequence currentSummary = getCurrentEffectiveSummary();
                 highlightedSummary = highlightSearchQuery(currentSummary, lastQueryPattern);
+            } else {
+                highlightedTitle = currentTitle();
             }
         }
 

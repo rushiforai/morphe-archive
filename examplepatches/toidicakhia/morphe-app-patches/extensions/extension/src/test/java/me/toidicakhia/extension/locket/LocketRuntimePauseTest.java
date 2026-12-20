@@ -23,10 +23,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import android.content.SharedPreferences;
+
+import java.lang.reflect.Field;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketRuntimePauseTest {
 
@@ -38,6 +45,7 @@ class LocketRuntimePauseTest {
         LocketSettings.markStreakSilencerPatchApplied();
         LocketSettings.markFastCameraPatchApplied();
         LocketSettings.markBackCameraPatchApplied();
+        LocketSettings.markCameraRotationPatchApplied();
         LocketSettings.markHistoryAdsPatchApplied();
         LocketSettings.markRecordVideoPatchApplied();
         LocketSettings.markUnsendMessagePatchApplied();
@@ -73,9 +81,11 @@ class LocketRuntimePauseTest {
             assertFalse(values.containsKey("android_qr_code_config"));
             assertFalse(values.containsKey("android_upload_debug"));
             assertFalse(values.containsKey("android_back_camera"));
+            assertFalse(values.containsKey("android_orientation_rotation_enabled"));
             assertFalse(values.containsKey("android_history_friend_card_enabled"));
         } finally {
             LocketSettings.setPausedForTest(null);
+            LocketSettings.unmarkApplied("cameraRotation");
         }
     }
 
@@ -87,6 +97,7 @@ class LocketRuntimePauseTest {
         LocketSettings.markStreakSilencerPatchApplied();
         LocketSettings.markFastCameraPatchApplied();
         LocketSettings.markBackCameraPatchApplied();
+        LocketSettings.markCameraRotationPatchApplied();
         LocketSettings.markHistoryAdsPatchApplied();
         LocketSettings.markRecordVideoPatchApplied();
         LocketSettings.markUnsendMessagePatchApplied();
@@ -108,6 +119,7 @@ class LocketRuntimePauseTest {
             LocketRuntime.addGoldConfigConstants(values);
             LocketRuntime.addCameraConfigConstant(values);
             LocketRuntime.addBackCameraConfigConstant(values);
+            LocketRuntime.addCameraRotationConfigConstant(values);
             LocketRuntime.addHistoryAdsConfigConstant(values);
             LocketRuntime.addRecordVideoConfigConstant(values);
             LocketRuntime.addUnsendMessageConfigConstant(values);
@@ -123,6 +135,51 @@ class LocketRuntimePauseTest {
             assertEquals("{\"a\":true}", values.get("streak_config"));
         } finally {
             LocketSettings.setPausedForTest(null);
+            LocketSettings.unmarkApplied("cameraRotation");
+        }
+    }
+
+    @Test
+    void cameraRotationConfigConstantEmitsTrueWhenEnabledFalseWhenDisabledAndOmitsWhenUnappliedOrPaused()
+            throws Exception {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        setPreferencesField("appContext", null);
+        setPreferencesField("cachedPreferences", prefs);
+        LocketSettings.unmarkApplied("cameraRotation");
+        LocketSettings.setPausedForTest(false);
+        try {
+            // Unapplied: key is omitted.
+            Map<String, String> unapplied = new HashMap<>();
+            LocketRuntime.addCameraRotationConfigConstant(unapplied);
+            assertFalse(unapplied.containsKey("android_orientation_rotation_enabled"));
+
+            // Applied + enabled (default true): emits "true".
+            LocketSettings.markCameraRotationPatchApplied();
+            Map<String, String> enabled = new HashMap<>();
+            LocketRuntime.addCameraRotationConfigConstant(enabled);
+            assertEquals("true", enabled.get("android_orientation_rotation_enabled"));
+
+            // Applied + toggled OFF: explicitly emits "false" so stock default-true is overridden.
+            prefs.edit().putBoolean(LocketSettings.CAMERA_ROTATION.key(), false).apply();
+            Map<String, String> disabled = new HashMap<>();
+            LocketRuntime.addCameraRotationConfigConstant(disabled);
+            assertEquals("false", disabled.get("android_orientation_rotation_enabled"));
+
+            // Applied + paused: key is omitted regardless of toggle state.
+            LocketSettings.setPausedForTest(true);
+            Map<String, String> pausedOff = new HashMap<>();
+            LocketRuntime.addCameraRotationConfigConstant(pausedOff);
+            assertFalse(pausedOff.containsKey("android_orientation_rotation_enabled"));
+
+            prefs.edit().putBoolean(LocketSettings.CAMERA_ROTATION.key(), true).apply();
+            Map<String, String> pausedOn = new HashMap<>();
+            LocketRuntime.addCameraRotationConfigConstant(pausedOn);
+            assertFalse(pausedOn.containsKey("android_orientation_rotation_enabled"));
+        } finally {
+            LocketSettings.setPausedForTest(null);
+            LocketSettings.unmarkApplied("cameraRotation");
+            setPreferencesField("cachedPreferences", null);
+            setPreferencesField("appContext", null);
         }
     }
 
@@ -190,5 +247,11 @@ class LocketRuntimePauseTest {
         LocketSettings.markHistoryReactionContext();
         assertTrue(LocketSettings.consumeHistoryReaction());
         assertFalse(LocketSettings.consumeHistoryReaction());
+    }
+
+    private static void setPreferencesField(String name, Object value) throws Exception {
+        Field field = LocketPreferences.class.getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(null, value);
     }
 }

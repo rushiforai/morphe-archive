@@ -37,6 +37,18 @@ public final class NezumiSettings {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_MESSAGE_INPUT_LINES);
     }
 
+    public static void attachSendLongTextAsFile(View root, View anchor) {
+        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_SEND_LONG_TEXT_AS_FILE);
+    }
+
+    public static void attachConfirmBeforeCalling(View root, View anchor) {
+        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_CONFIRM_BEFORE_CALLING);
+    }
+
+    public static void attachGroupNotificationsByConversation(View root, View anchor) {
+        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_GROUP_NOTIFICATIONS);
+    }
+
     public static void attachMediaBox(View root, View anchor) {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_MEDIA_BOX);
     }
@@ -165,6 +177,9 @@ public final class NezumiSettings {
             case "attachConversationProtection": return NezumiSettingsPage.FEATURE_CONVERSATION_PROTECTION;
             case "attachRichText": return NezumiSettingsPage.FEATURE_RICH_TEXT;
             case "attachMessageInputLines": return NezumiSettingsPage.FEATURE_MESSAGE_INPUT_LINES;
+            case "attachSendLongTextAsFile": return NezumiSettingsPage.FEATURE_SEND_LONG_TEXT_AS_FILE;
+            case "attachConfirmBeforeCalling": return NezumiSettingsPage.FEATURE_CONFIRM_BEFORE_CALLING;
+            case "attachGroupNotificationsByConversation": return NezumiSettingsPage.FEATURE_GROUP_NOTIFICATIONS;
             case "attachMediaBox": return NezumiSettingsPage.FEATURE_MEDIA_BOX;
             case "attachBusinessBox": return NezumiSettingsPage.FEATURE_BUSINESS_BOX;
             case "attachOAMessages": return NezumiSettingsPage.FEATURE_OA_MESSAGES;

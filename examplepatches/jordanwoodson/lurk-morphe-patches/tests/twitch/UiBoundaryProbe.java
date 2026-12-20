@@ -102,10 +102,7 @@ public final class UiBoundaryProbe {
  public static void main(String[] args) {
   try {
    if(Looper.getMainLooper()==null)Looper.prepareMainLooper();
-   android.graphics.fonts.Font font=new android.graphics.fonts.Font.Builder(new java.io.File("/system/fonts/Roboto-Regular.ttf")).build();
-   Method makeFace=Typeface.class.getDeclaredMethod("createFromFamilies",String.class,android.graphics.fonts.FontFamily[].class);makeFace.setAccessible(true);
-   Typeface face=(Typeface)makeFace.invoke(null,"sans-serif",new android.graphics.fonts.FontFamily[]{new android.graphics.fonts.FontFamily.Builder(font).build()});
-   Method fonts=Typeface.class.getDeclaredMethod("setSystemFontMap",Map.class);fonts.setAccessible(true);fonts.invoke(null,Map.of("sans-serif",face,"serif",face,"monospace",face));
+   ProbeFonts.install();
    Object thread=Class.forName("android.app.ActivityThread").getMethod("systemMain").invoke(null);
    Context system=(Context)thread.getClass().getMethod("getSystemContext").invoke(thread);
    SharedPreferences preferences=(SharedPreferences)Proxy.newProxyInstance(SharedPreferences.class.getClassLoader(),new Class[]{SharedPreferences.class},(p,m,a)->prefs.getOrDefault((String)a[0],a[1]));

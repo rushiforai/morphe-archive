@@ -1,180 +1,85 @@
 package dev.jason.gboardpatches.extension.webclipboard;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
-import android.app.Service;
-import android.content.ClipData;
-import android.content.ClipDescription;
-import android.content.ClipboardManager;
-import android.content.ContentValues;
-import android.content.Context;
-import android.content.Intent;
-import android.content.SharedPreferences;
+import android.app.*;
+import android.content.*;
 import android.content.pm.ServiceInfo;
 import android.net.Uri;
-import android.os.Build;
-import android.os.IBinder;
-import android.os.PersistableBundle;
-import android.os.SystemClock;
+import android.os.*;
 import android.util.Log;
 import android.widget.Toast;
-
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
-
-import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsActivity;
 
 public final class ClipboardSyncService extends Service {
-    private static final String TAG = "GboardWebClipboard";
-    private static final String LOG_PREFIX = "[gboard-clipboard-sync]";
-    private static final String SERVICE_LABEL = "Web Clipboard";
-    private static final String BIND_FAILED_TOAST =
-            "Web Clipboard could not start on this port.";
-    private static final String ACTION_START_OR_UPDATE =
-            "dev.jason.gboardpatches.extension.webclipboard.action.START_OR_UPDATE";
-    private static final String ACTION_STOP =
-            "dev.jason.gboardpatches.extension.webclipboard.action.STOP";
-    private static final String ACTION_LOCAL_CLIP =
-            "dev.jason.gboardpatches.extension.webclipboard.action.LOCAL_CLIP";
-    private static final String EXTRA_TEXT = "text";
-    static final String EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE";
-    private static final String NOTIFICATION_CHANNEL_ID = "web_clipboard";
-    private static final int NOTIFICATION_ID = 1002;
-    private static final int MAX_INCOMING_IMAGE_FILES = 20;
-    private static final String INCOMING_IMAGE_DIR_NAME = "clipboard_image";
+    private static final String TAG = "GboardWebClipboard", LOG_PREFIX = "[gboard-clipboard-sync]", SERVICE_LABEL = "Web Clipboard";
+    private static final String BIND_FAILED_TOAST = "Web Clipboard could not start on this port.";
+    private static final String ACTION_START_OR_UPDATE = "dev.jason.gboardpatches.extension.webclipboard.action.START_OR_UPDATE";
+    private static final String ACTION_STOP = "dev.jason.gboardpatches.extension.webclipboard.action.STOP";
+    private static final String ACTION_LOCAL_CLIP = "dev.jason.gboardpatches.extension.webclipboard.action.LOCAL_CLIP";
+    private static final String EXTRA_TEXT = "text", NOTIFICATION_CHANNEL_ID = "web_clipboard", INCOMING_IMAGE_DIR_NAME = "clipboard_image";
+    static final String EXTRA_IS_SENSITIVE = GboardWebClipboardCaptureBootstrap.EXTRA_IS_SENSITIVE;
     static final String INCOMING_IMAGE_PREFIX = "web-clip-";
+    private static final int NOTIFICATION_ID = 1002, MAX_INCOMING_IMAGE_FILES = 20;
     private static final long DUPLICATE_SUPPRESSION_WINDOW_MS = 750L;
-    private static final AtomicLong START_COMMAND_SEQUENCE = new AtomicLong(1L);
-    private static final AtomicLong INCOMING_IMAGE_SEQUENCE = new AtomicLong(1L);
-    private static final AtomicLong LAST_HISTORY_CLIP_ID = new AtomicLong(0L);
+    private static final AtomicLong START_COMMAND_SEQUENCE = new AtomicLong(1L), INCOMING_IMAGE_SEQUENCE = new AtomicLong(1L), LAST_HISTORY_CLIP_ID = new AtomicLong(0L);
     private static volatile ClipboardSyncService activeService;
     private static volatile ClipboardSyncWebPortal activePortal;
 
-    private final Object incomingImageFileLock = new Object();
-    private final Object lastPublishedLock = new Object();
-
+    private final Object incomingImageFileLock = new Object(), lastPublishedLock = new Object();
+    private final WebClipboardEchoSuppressor webClipboardEchoSuppressor = new WebClipboardEchoSuppressor(DUPLICATE_SUPPRESSION_WINDOW_MS);
+    private final WebClipboardEchoSuppressor webImageEchoSuppressor = new WebClipboardEchoSuppressor(DUPLICATE_SUPPRESSION_WINDOW_MS);
+    private final ExecutorService clipboardPublishExecutor = Executors.newSingleThreadExecutor();
     private ClipboardManager serviceClipboardManager;
     private ClipboardManager.OnPrimaryClipChangedListener serviceClipboardListener;
-    private boolean foregroundRefused;
+    private boolean foregroundRefused, currentPairingRequired;
     private volatile ClipboardSyncWebPortal webPortal;
     private int currentPortalPort;
-    private boolean currentPairingRequired;
-    private String currentPairingCode = WebClipboardPreferences.DEFAULT_PAIRING_CODE;
-    private String currentLoopbackIngressToken =
-            WebClipboardPreferences.DEFAULT_LOOPBACK_INGRESS_TOKEN;
-    private String lastPublishedText = "";
-    private long lastPublishedAtElapsedMs;
-    private String lastPublishedImageHash = "";
-    private long lastPublishedImageAtElapsedMs;
-    private final WebClipboardEchoSuppressor webClipboardEchoSuppressor =
-            new WebClipboardEchoSuppressor(DUPLICATE_SUPPRESSION_WINDOW_MS);
-    private final WebClipboardEchoSuppressor webImageEchoSuppressor =
-            new WebClipboardEchoSuppressor(DUPLICATE_SUPPRESSION_WINDOW_MS);
-    private final ExecutorService clipboardPublishExecutor = Executors.newSingleThreadExecutor();
+    private String currentPairingCode = WebClipboardPreferences.DEFAULT_PAIRING_CODE, currentLoopbackIngressToken = WebClipboardPreferences.DEFAULT_LOOPBACK_INGRESS_TOKEN;
+    private String lastPublishedText = "", lastPublishedImageHash = "";
+    private long lastPublishedAtElapsedMs, lastPublishedImageAtElapsedMs;
 
     public static void startOrUpdate(Context context) {
-        if (context == null || !WebClipboardLocalNetworkPermission.isGranted(context)) {
-            return;
-        }
-        Context appContext = context.getApplicationContext() != null
-                ? context.getApplicationContext()
-                : context;
-        Intent intent = new Intent(appContext, ClipboardSyncService.class);
-        intent.setAction(ACTION_START_OR_UPDATE);
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                appContext.startForegroundService(intent);
-            } else {
-                appContext.startService(intent);
-            }
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to start Web Clipboard service", throwable);
-        }
+        if (context != null && WebClipboardLocalNetworkPermission.isGranted(context)) dispatch(context, ACTION_START_OR_UPDATE, null, false);
     }
 
-    public static void requestStop(Context context) {
-        if (context == null) {
-            return;
-        }
-        Context appContext = context.getApplicationContext() != null
-                ? context.getApplicationContext()
-                : context;
-        Intent intent = new Intent(appContext, ClipboardSyncService.class);
-        intent.setAction(ACTION_STOP);
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                appContext.startForegroundService(intent);
-            } else {
-                appContext.startService(intent);
-            }
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to request Web Clipboard service stop", throwable);
-            appContext.stopService(new Intent(appContext, ClipboardSyncService.class));
-        }
-    }
+    public static void requestStop(Context context) { if (context != null) dispatch(context, ACTION_STOP, null, true); }
 
     public static void submitLocalClipboard(Context context, String text) {
-        if (context == null || !hasClipboardText(text) || isManualIncognitoActive()) {
-            return;
-        }
-        Context appContext = context.getApplicationContext() != null
-                ? context.getApplicationContext()
-                : context;
-        Intent intent = new Intent(appContext, ClipboardSyncService.class);
-        intent.setAction(ACTION_LOCAL_CLIP);
-        intent.putExtra(EXTRA_TEXT, text);
+        if (context != null && hasText(text) && !isManualIncognitoActive()) dispatch(context, ACTION_LOCAL_CLIP, text, false);
+    }
+
+    private static void dispatch(Context context, String action, String extraText, boolean stopOnError) {
+        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        Intent i = new Intent(app, ClipboardSyncService.class).setAction(action);
+        if (extraText != null) i.putExtra(EXTRA_TEXT, extraText);
         try {
-            Log.i(TAG, LOG_PREFIX + " submit local clipboard len=" + text.length());
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                appContext.startForegroundService(intent);
-            } else {
-                appContext.startService(intent);
-            }
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to submit local clipboard event", throwable);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(i);
+            else app.startService(i);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed service action " + action, t);
+            if (stopOnError) app.stopService(new Intent(app, ClipboardSyncService.class));
         }
     }
 
-    public static List<ClipboardSyncWebPortal.ConnectedClientSnapshot>
-            getConnectedClientSnapshots() {
-        ClipboardSyncWebPortal portal = activePortal;
-        return portal == null ? Collections.emptyList() : portal.getConnectedClients();
+    public static List<ClipboardSyncWebPortal.ConnectedClientSnapshot> getConnectedClientSnapshots() {
+        ClipboardSyncWebPortal p = activePortal;
+        return p == null ? Collections.emptyList() : p.getConnectedClients();
     }
 
-    /** Sources that are blocked right now for wrong pairing codes; empty when not running. */
     public static List<WebClipboardPairingGuard.ActiveBlock> getActivePairingBlocks() {
-        ClipboardSyncWebPortal portal = activePortal;
-        return portal == null ? Collections.emptyList() : portal.getActivePairingBlocks();
+        ClipboardSyncWebPortal p = activePortal;
+        return p == null ? Collections.emptyList() : p.getActivePairingBlocks();
     }
 
-    public static boolean kickConnectedClient(String clientId) {
-        ClipboardSyncWebPortal portal = activePortal;
-        return portal != null && portal.kickClient(clientId);
-    }
+    public static boolean kickConnectedClient(String clientId) { ClipboardSyncWebPortal p = activePortal; return p != null && p.kickClient(clientId); }
 
     public static boolean publishPhoneClipboardIfActive(String text) {
-        ClipboardSyncService service = activeService;
-        if (service == null || !hasClipboardText(text) || isManualIncognitoActive()) {
-            return false;
-        }
-        if (service.webPortal == null) {
-            return false;
-        }
-        service.publishClipboardToPortal(text);
+        ClipboardSyncService s = activeService;
+        if (s == null || s.webPortal == null || !hasText(text) || isManualIncognitoActive()) return false;
+        s.publishClipboardToPortal(text);
         return true;
     }
 
@@ -183,773 +88,263 @@ public final class ClipboardSyncService extends Service {
         try {
             super.onCreate();
             activeService = this;
-            Log.i(TAG, LOG_PREFIX + " service onCreate");
             ensureNotificationChannel();
-            try {
-                startForeground("Starting Web Clipboard");
-            } catch (RuntimeException failure) {
-                Log.w(TAG, LOG_PREFIX + " foreground start refused; stopping", failure);
-                foregroundRefused = true;
-                stopSelf();
-                return;
-            }
+            try { startForeground("Starting Web Clipboard"); }
+            catch (RuntimeException e) { foregroundRefused = true; stopSelf(); return; }
             WebClipboardTileController.markRuntimeActive(this, false);
             registerClipboardListener();
             refreshWebPortal();
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Web Clipboard service onCreate failed", throwable);
-            stopSelf();
-        }
+        } catch (Throwable t) { Log.w(TAG, "Web Clipboard service onCreate failed", t); stopSelf(); }
     }
 
     @Override
     public void onTimeout(int startId, int fgsType) {
-        try {
-            Log.w(TAG, LOG_PREFIX + " foreground service timeout type=" + fgsType + "; stopping");
-            stopWebPortal();
-        } catch (Throwable ignored) {
-        }
+        try { Log.w(TAG, LOG_PREFIX + " foreground service timeout type=" + fgsType); stopWebPortal(); } catch (Throwable ignored) {}
         stopSelf();
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         try {
+            if (foregroundRefused) { stopSelf(); return START_NOT_STICKY; }
             String action = intent != null ? intent.getAction() : ACTION_START_OR_UPDATE;
-            long commandSeq = START_COMMAND_SEQUENCE.getAndIncrement();
-            if (foregroundRefused) {
-                stopSelf();
-                return START_NOT_STICKY;
-            }
-            Log.i(TAG, LOG_PREFIX + " onStartCommand"
-                    + " seq=" + commandSeq
-                    + ", action=" + action
-                    + ", startId=" + startId
-                    + ", portal=" + describePortal(webPortal));
+            START_COMMAND_SEQUENCE.getAndIncrement();
             if (ACTION_STOP.equals(action)) {
-                SharedPreferences preferences = WebClipboardPreferences.preferences(this);
-                Log.i(TAG, LOG_PREFIX + " stop requested"
-                        + " seq=" + commandSeq
-                        + ", enabled=" + WebClipboardPreferences.isEnabled(preferences));
-                if (!WebClipboardTileController.shouldStopService(preferences)) {
-                    Log.i(TAG, LOG_PREFIX + " stop ignored because Web Clipboard was re-enabled"
-                            + " seq=" + commandSeq);
-                    refreshWebPortal();
-                    return START_STICKY;
-                }
+                SharedPreferences prefs = WebClipboardPreferences.preferences(this);
+                if (!WebClipboardTileController.shouldStopService(prefs)) { refreshWebPortal(); return START_STICKY; }
                 stopSelf();
                 return START_NOT_STICKY;
             }
             if (ACTION_LOCAL_CLIP.equals(action)) {
                 String text = intent != null ? intent.getStringExtra(EXTRA_TEXT) : null;
-                if (!isManualIncognitoActive() && hasClipboardText(text)) {
-                    Log.i(TAG, LOG_PREFIX + " service local clip received action=" + action
-                            + ", len=" + text.length()
-                            + ", seq=" + commandSeq);
-                    publishClipboardToPortal(text);
-                }
+                if (!isManualIncognitoActive() && hasText(text)) publishClipboardToPortal(text);
             }
             refreshWebPortal();
             return START_STICKY;
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Web Clipboard service onStartCommand failed", throwable);
-            return START_NOT_STICKY;
-        }
+        } catch (Throwable t) { Log.w(TAG, "Web Clipboard service onStartCommand failed", t); return START_NOT_STICKY; }
     }
 
     @Override
     public void onDestroy() {
         try {
-            Log.i(TAG, LOG_PREFIX + " service onDestroy portal=" + describePortal(webPortal));
-            if (activeService == this) {
-                activeService = null;
-            }
+            if (activeService == this) activeService = null;
             unregisterClipboardListener();
             clipboardPublishExecutor.shutdownNow();
             stopWebPortal();
             WebClipboardTileController.requestTileRefresh(this);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                stopForeground(STOP_FOREGROUND_REMOVE);
-            } else {
-                stopForeground(true);
-            }
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Web Clipboard service onDestroy cleanup failed", throwable);
-        } finally {
-            super.onDestroy();
-        }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE);
+            else stopForeground(true);
+        } catch (Throwable t) { Log.w(TAG, "Web Clipboard service onDestroy cleanup failed", t); }
+        finally { super.onDestroy(); }
     }
 
-    @Override
-    public IBinder onBind(Intent intent) {
-        return null;
-    }
+    @Override public IBinder onBind(Intent intent) { return null; }
 
     private void refreshWebPortal() {
-        SharedPreferences preferences = WebClipboardPreferences.preferences(this);
-        boolean enabled = WebClipboardPreferences.isEnabled(preferences);
-        int desiredPort = WebClipboardPreferences.getPort(preferences);
-        boolean pairingRequired = WebClipboardPreferences.isPairingRequired(preferences);
-        String pairingCode = WebClipboardPreferences.getPairingCode(preferences);
-        String loopbackIngressToken = WebClipboardPreferences.getLoopbackIngressToken(preferences);
-        boolean needsRestart = webPortal == null
-                || currentPortalPort != desiredPort
-                || currentPairingRequired != pairingRequired
-                || !currentPairingCode.equals(pairingCode)
-                || !currentLoopbackIngressToken.equals(loopbackIngressToken);
-        Log.i(TAG, LOG_PREFIX + " refresh portal"
-                + " enabled=" + enabled
-                + ", desiredPort=" + desiredPort
-                + ", pairingRequired=" + pairingRequired
-                + ", pairingCode=" + summarizePairingCode(pairingCode)
-                + ", loopbackToken=" + summarizeLoopbackToken(loopbackIngressToken)
-                + ", currentPortal=" + describePortal(webPortal)
-                + ", currentPort=" + currentPortalPort
-                + ", currentPairingRequired=" + currentPairingRequired
-                + ", currentPairingCode=" + summarizePairingCode(currentPairingCode)
-                + ", currentLoopbackToken=" + summarizeLoopbackToken(currentLoopbackIngressToken)
-                + ", needsRestart=" + needsRestart);
-        if (!WebClipboardLocalNetworkPermission.isGranted(this)) {
-            stopWebPortal();
-            WebClipboardTileController.markRuntimeActive(this,false);
-            stopSelf();return;
-        }
-        if (!enabled) {
-            Log.i(TAG, LOG_PREFIX + " refresh portal stopping because feature disabled");
-            stopWebPortal();
-            stopSelf();
-            return;
-        }
-        if (needsRestart) {
-            Log.i(TAG, LOG_PREFIX + " refresh portal restarting current=" + describePortal(webPortal));
-            stopWebPortal();
-            if (!startWebPortal(desiredPort, pairingRequired, pairingCode, loopbackIngressToken)) {
-                return;
-            }
-        } else {
-            WebClipboardTileController.markRuntimeActive(this, true);
-        }
-        updateNotification("Open " + firstUrl(desiredPort));
-        WebClipboardTileController.requestTileRefresh(this);
+        SharedPreferences prefs = WebClipboardPreferences.preferences(this);
+        boolean enabled = WebClipboardPreferences.isEnabled(prefs), pairingReq = WebClipboardPreferences.isPairingRequired(prefs);
+        int port = WebClipboardPreferences.getPort(prefs);
+        String code = WebClipboardPreferences.getPairingCode(prefs), token = WebClipboardPreferences.getLoopbackIngressToken(prefs);
+        boolean needsRestart = webPortal == null || currentPortalPort != port || currentPairingRequired != pairingReq
+                || !currentPairingCode.equals(code) || !currentLoopbackIngressToken.equals(token);
+        if (!WebClipboardLocalNetworkPermission.isGranted(this)) { stopWebPortal(); WebClipboardTileController.markRuntimeActive(this, false); stopSelf(); return; }
+        if (!enabled) { stopWebPortal(); stopSelf(); return; }
+        if (needsRestart) { stopWebPortal(); if (!startWebPortal(port, pairingReq, code, token)) return; }
+        else WebClipboardTileController.markRuntimeActive(this, true);
+        updateNotification("Open " + firstUrl(port)); WebClipboardTileController.requestTileRefresh(this);
     }
 
-    private boolean startWebPortal(int port, boolean pairingRequired, String pairingCode,
-            String loopbackIngressToken) {
+    private boolean startWebPortal(int port, boolean pairingReq, String pairingCode, String token) {
         ClipboardSyncWebPortal.ClipboardBridge bridge = new ClipboardSyncWebPortal.ClipboardBridge() {
-            @Override
-            public void applyDesktopClipboard(String text) {
-                applyWebClipboardToPhone(text);
-            }
-
-            @Override
-            public void applyDesktopClipboardImage(byte[] imageBytes, String mimeType,
-                    String fileName) {
-                applyWebClipboardImageToPhone(imageBytes, mimeType, fileName);
-            }
+            @Override public void applyDesktopClipboard(String text) { applyWebClipboardToPhone(text); }
+            @Override public void applyDesktopClipboardImage(byte[] bytes, String mime, String name) { applyWebClipboardImageToPhone(bytes, mime, name); }
         };
-        File mediaCacheRoot = new File(getCacheDir(), "web-clipboard-media");
-        ClipboardSyncWebPortal portal = new ClipboardSyncWebPortal(
-                port,
-                bridge,
-                ClipboardSyncWebPortal.WebAssets.from(this),
-                mediaCacheRoot,
-                new ClipboardSyncWebPortal.SecurityConfig(
-                        pairingRequired,
-                        pairingCode,
-                        loopbackIngressToken));
-        Context appContext = getApplicationContext() != null ? getApplicationContext() : this;
-        portal.setPairingBlockListener((source, blockedAtWallMs) -> {
-            Log.i(TAG, LOG_PREFIX + " pairing blocked source=" + source);
-            WebClipboardPreferences.recordPairingBlock(
-                    WebClipboardPreferences.preferences(appContext), source, blockedAtWallMs);
-        });
+        ClipboardSyncWebPortal portal = new ClipboardSyncWebPortal(port, bridge, ClipboardSyncWebPortal.WebAssets.from(this),
+                new File(getCacheDir(), "web-clipboard-media"), new ClipboardSyncWebPortal.SecurityConfig(pairingReq, pairingCode, token));
+        Context app = getApplicationContext() != null ? getApplicationContext() : this;
+        portal.setPairingBlockListener((source, at) -> WebClipboardPreferences.recordPairingBlock(WebClipboardPreferences.preferences(app), source, at));
         try {
             portal.start();
-            webPortal = portal;
-            activePortal = portal;
-            currentPortalPort = port;
-            currentPairingRequired = pairingRequired;
-            currentPairingCode = pairingCode;
-            currentLoopbackIngressToken = loopbackIngressToken;
-            seedPortalFromCurrentClipboard(portal);
-            WebClipboardTileController.markRuntimeActive(this, true);
-            Log.i(TAG, LOG_PREFIX + " startWebPortal success"
-                    + " instance=" + describePortal(portal)
-                    + ", port=" + port
-                    + ", pairingRequired=" + pairingRequired
-                    + ", pairingCode=" + summarizePairingCode(pairingCode)
-                    + ", loopbackToken=" + summarizeLoopbackToken(loopbackIngressToken));
+            webPortal = portal; activePortal = portal;
+            currentPortalPort = port; currentPairingRequired = pairingReq; currentPairingCode = pairingCode; currentLoopbackIngressToken = token;
+            seedPortalFromCurrentClipboard(portal); WebClipboardTileController.markRuntimeActive(this, true);
             return true;
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to start Web Clipboard portal", throwable);
-            portal.stop();
-            handlePortalStartFailure();
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to start Web Clipboard portal", t); portal.stop();
+            SharedPreferences prefs = WebClipboardPreferences.preferences(this);
+            WebClipboardTileController.setEnabled(prefs, false); WebClipboardTileController.setRuntimeActive(prefs, false);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(
+                    () -> Toast.makeText(getApplicationContext(), BIND_FAILED_TOAST, Toast.LENGTH_LONG).show());
+            WebClipboardTileController.requestTileRefresh(this); stopSelf();
             return false;
         }
     }
 
-    private void handlePortalStartFailure() {
-        SharedPreferences preferences = WebClipboardPreferences.preferences(this);
-        WebClipboardTileController.setEnabled(preferences, false);
-        WebClipboardTileController.setRuntimeActive(preferences, false);
-        new android.os.Handler(android.os.Looper.getMainLooper()).post(
-                () -> Toast.makeText(getApplicationContext(), BIND_FAILED_TOAST,
-                        Toast.LENGTH_LONG).show());
-        WebClipboardTileController.requestTileRefresh(this);
-        stopSelf();
-    }
-
     private void stopWebPortal() {
-        ClipboardSyncWebPortal portal = webPortal;
-        Log.i(TAG, LOG_PREFIX + " stopWebPortal"
-                + " current=" + describePortal(portal)
-                + ", active=" + describePortal(activePortal));
-        webPortal = null;
-        if (activePortal == portal) {
-            activePortal = null;
-        }
-        currentPortalPort = 0;
-        currentPairingRequired = false;
-        currentPairingCode = WebClipboardPreferences.DEFAULT_PAIRING_CODE;
-        currentLoopbackIngressToken = WebClipboardPreferences.DEFAULT_LOOPBACK_INGRESS_TOKEN;
-        if (portal != null) {
-            portal.stop();
-        }
+        ClipboardSyncWebPortal p = webPortal; webPortal = null;
+        if (activePortal == p) activePortal = null;
+        currentPortalPort = 0; currentPairingRequired = false;
+        currentPairingCode = WebClipboardPreferences.DEFAULT_PAIRING_CODE; currentLoopbackIngressToken = WebClipboardPreferences.DEFAULT_LOOPBACK_INGRESS_TOKEN;
+        if (p != null) p.stop();
         WebClipboardTileController.markRuntimeActive(this, false);
     }
 
     private void registerClipboardListener() {
-        ClipboardManager clipboardManager = getSystemService(ClipboardManager.class);
-        if (clipboardManager == null) {
-            return;
-        }
+        ClipboardManager cm = getSystemService(ClipboardManager.class);
+        if (cm == null) return;
         ClipboardManager.OnPrimaryClipChangedListener listener = () -> {
-            try {
-                if (isManualIncognitoActive()) {
-                    return;
-                }
-                ClipData clipData = currentPrimaryClip(clipboardManager);
-                if (clipData == null || isWebClipboardEcho(clipData) || isSensitiveClip(clipData)) {
-                    return;
-                }
-                Uri imageUri = extractImageClipUri(clipData);
-                if (imageUri != null) {
-                    String mimeType = resolveImageClipMimeType(clipData, imageUri);
-                    Log.i(TAG, LOG_PREFIX + " service clipboard listener fired image"
-                            + ", portal=" + describePortal(webPortal));
-                    publishClipboardImageUriToPortal(imageUri, mimeType);
-                    return;
-                }
-                CharSequence currentText = extractClipboardText(clipData);
-                if (currentText != null) {
-                    Log.i(TAG, LOG_PREFIX + " service clipboard listener fired"
-                            + " len=" + currentText.length()
-                            + ", portal=" + describePortal(webPortal));
-                    publishClipboardToPortalIfNotWebEcho(currentText.toString());
-                }
-            } catch (Throwable throwable) {
-                Log.w(TAG, LOG_PREFIX + " clipboard listener callback failed", throwable);
-            }
+            try { dispatchPrimaryClip(cm, null); }
+            catch (Throwable t) { Log.w(TAG, LOG_PREFIX + " clipboard listener callback failed", t); }
         };
-        try {
-            clipboardManager.addPrimaryClipChangedListener(listener);
-            serviceClipboardManager = clipboardManager;
-            serviceClipboardListener = listener;
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to register clipboard listener", throwable);
-        }
+        try { cm.addPrimaryClipChangedListener(listener); serviceClipboardManager = cm; serviceClipboardListener = listener; }
+        catch (Throwable t) { Log.w(TAG, "Failed to register clipboard listener", t); }
     }
 
     private void unregisterClipboardListener() {
-        if (serviceClipboardManager == null || serviceClipboardListener == null) {
-            return;
-        }
-        try {
-            serviceClipboardManager.removePrimaryClipChangedListener(serviceClipboardListener);
-        } catch (Throwable ignored) {
-            // Best effort.
+        if (serviceClipboardManager != null && serviceClipboardListener != null) {
+            try { serviceClipboardManager.removePrimaryClipChangedListener(serviceClipboardListener); } catch (Throwable ignored) {}
         }
         serviceClipboardManager = null;
         serviceClipboardListener = null;
     }
 
     private void applyWebClipboardToPhone(String text) {
-        if (!hasClipboardText(text)) {
-            return;
-        }
-        ClipboardManager clipboardManager = serviceClipboardManager;
-        if (clipboardManager == null) {
-            clipboardManager = getSystemService(ClipboardManager.class);
-        }
-        if (clipboardManager == null) {
-            return;
-        }
-        try {
-            webClipboardEchoSuppressor.markWebApplied(text, SystemClock.elapsedRealtime());
-            clipboardManager.setPrimaryClip(ClipData.newPlainText(
-                    ClipboardSyncIngressContract.WEB_CLIPBOARD_LABEL,
-                    text));
-        } catch (Throwable throwable) {
-            webClipboardEchoSuppressor.clearWebApplied();
-            Log.w(TAG, "Failed to apply web clipboard to phone", throwable);
-            return;
-        }
+        ClipboardManager cm = hasText(text) ? resolveClipboardManager() : null;
+        if (cm == null) return;
+        try { webClipboardEchoSuppressor.markWebApplied(text, SystemClock.elapsedRealtime()); cm.setPrimaryClip(ClipData.newPlainText(ClipboardSyncIngressContract.WEB_CLIPBOARD_LABEL, text)); }
+        catch (Throwable t) { webClipboardEchoSuppressor.clearWebApplied(); Log.w(TAG, "Failed to apply web clipboard", t); return; }
         updateNotification("Clipboard applied from Web");
     }
 
-    private void applyWebClipboardImageToPhone(byte[] imageBytes, String mimeType,
-            String fileName) {
-        if (imageBytes == null || imageBytes.length == 0
-                || imageBytes.length > WebClipboardMediaStore.MAX_IMAGE_BYTES) {
-            throw new IllegalArgumentException("Invalid clipboard image payload");
-        }
+    private void applyWebClipboardImageToPhone(byte[] imageBytes, String mimeType, String fileName) {
+        if (imageBytes == null || imageBytes.length == 0 || imageBytes.length > WebClipboardMediaStore.MAX_IMAGE_BYTES) throw new IllegalArgumentException("Invalid clipboard image payload");
         String resolvedMime = WebClipboardMediaStore.detectMimeType(imageBytes, mimeType);
-        if (resolvedMime == null) {
-            throw new IllegalArgumentException("Unsupported clipboard image type");
-        }
-        ClipboardManager clipboardManager = serviceClipboardManager;
-        if (clipboardManager == null) {
-            clipboardManager = getSystemService(ClipboardManager.class);
-        }
-        if (clipboardManager == null) {
-            throw new IllegalStateException("ClipboardManager unavailable");
-        }
-        String sha256 = WebClipboardMediaStore.sha256Hex(imageBytes);
-        long clipTimestampMs = nextMonotonicClipTimestampMs(System.currentTimeMillis());
-        File targetFile = writeIncomingImageFile(imageBytes, resolvedMime, clipTimestampMs);
-        Uri contentUri = buildIncomingImageFileProviderUri(targetFile);
-        ClipDescription description = new ClipDescription(
-                ClipboardSyncIngressContract.WEB_CLIPBOARD_LABEL,
-                new String[] { resolvedMime });
-        ClipData clipData = new ClipData(description, new ClipData.Item(contentUri));
+        if (resolvedMime == null) throw new IllegalArgumentException("Unsupported clipboard image type");
+        ClipboardManager cm = resolveClipboardManager(); if (cm == null) throw new IllegalStateException("ClipboardManager unavailable");
+        long ts = nextMonotonicClipTimestampMs(System.currentTimeMillis());
+        File target = writeIncomingImageFile(imageBytes, resolvedMime, ts);
+        Uri uri = new Uri.Builder().scheme("content").authority(getPackageName() + ".fileprovider").appendPath(INCOMING_IMAGE_DIR_NAME).appendPath(target.getName()).build();
         try {
-            webImageEchoSuppressor.markWebApplied(sha256, SystemClock.elapsedRealtime());
-            clipboardManager.setPrimaryClip(clipData);
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to apply web clipboard image to phone", throwable);
-            throw new IllegalStateException("Failed to apply web clipboard image", throwable);
-        }
-        insertImageIntoClipboardHistoryBestEffort(contentUri, clipTimestampMs);
-        updateNotification("Image applied from Web");
+            webImageEchoSuppressor.markWebApplied(WebClipboardMediaStore.sha256Hex(imageBytes), SystemClock.elapsedRealtime());
+            cm.setPrimaryClip(new ClipData(new ClipDescription(ClipboardSyncIngressContract.WEB_CLIPBOARD_LABEL, new String[]{resolvedMime}), new ClipData.Item(uri)));
+        } catch (Throwable t) { throw new IllegalStateException("Failed to apply web clipboard image", t); }
+        insertImageIntoClipboardHistoryBestEffort(uri, ts); updateNotification("Image applied from Web");
     }
 
-    static long nextMonotonicClipTimestampMs(long nowMs) {
-        long safeNow = Math.max(1L, nowMs);
-        return LAST_HISTORY_CLIP_ID.updateAndGet(previous -> Math.max(safeNow, previous + 1L));
-    }
+    private ClipboardManager resolveClipboardManager() { return serviceClipboardManager != null ? serviceClipboardManager : getSystemService(ClipboardManager.class); }
+    static long nextMonotonicClipTimestampMs(long nowMs) { return LAST_HISTORY_CLIP_ID.updateAndGet(prev -> Math.max(Math.max(1L, nowMs), prev + 1L)); }
 
     private File writeIncomingImageFile(byte[] imageBytes, String mimeType, long timestampMs) {
         synchronized (incomingImageFileLock) {
             File dir = new File(getFilesDir(), INCOMING_IMAGE_DIR_NAME);
-            if (!dir.exists() && !dir.mkdirs() && !dir.isDirectory()) {
-                throw new IllegalStateException("Unable to create incoming image directory");
+            if (!dir.exists() && !dir.mkdirs() && !dir.isDirectory()) throw new IllegalStateException("Unable to create incoming image directory");
+            File target = new File(dir, INCOMING_IMAGE_PREFIX + timestampMs + "-" + INCOMING_IMAGE_SEQUENCE.getAndIncrement() + WebClipboardMediaStore.extensionForMimeType(mimeType));
+            try (FileOutputStream out = new FileOutputStream(target)) { out.write(imageBytes); out.flush(); }
+            catch (Throwable t) { throw new IllegalStateException("Failed to write incoming image file", t); }
+            File[] files = dir.listFiles((d, name) -> name != null && name.startsWith(INCOMING_IMAGE_PREFIX));
+            if (files != null && files.length > MAX_INCOMING_IMAGE_FILES) {
+                Arrays.sort(files, Comparator.comparingLong(File::lastModified).thenComparing(File::getName).reversed());
+                String keepName = target.getName(); int kept = 0;
+                for (File f : files) { if (keepName.equals(f.getName()) || kept < MAX_INCOMING_IMAGE_FILES) kept++; else try { f.delete(); } catch (Throwable ignored) {} }
             }
-            String ext = WebClipboardMediaStore.extensionForMimeType(mimeType);
-            String stem = INCOMING_IMAGE_PREFIX + timestampMs + "-"
-                    + INCOMING_IMAGE_SEQUENCE.getAndIncrement();
-            File targetFile = new File(dir, stem + ext);
-            try (FileOutputStream output = new FileOutputStream(targetFile)) {
-                output.write(imageBytes);
-                output.flush();
-            } catch (Throwable throwable) {
-                throw new IllegalStateException("Failed to write incoming image file", throwable);
-            }
-            pruneIncomingImageFilesLocked(dir, targetFile);
-            return targetFile;
+            return target;
         }
-    }
-
-    private Uri buildIncomingImageFileProviderUri(File targetFile) {
-        return new Uri.Builder()
-                .scheme("content")
-                .authority(getPackageName() + ".fileprovider")
-                .appendPath(INCOMING_IMAGE_DIR_NAME)
-                .appendPath(targetFile.getName())
-                .build();
     }
 
     private void insertImageIntoClipboardHistoryBestEffort(Uri contentUri, long timestampMs) {
-        if (contentUri == null) {
-            return;
-        }
+        if (contentUri == null) return;
         try {
-            Uri clipsUri = new Uri.Builder()
-                    .scheme("content")
-                    .authority(getPackageName() + ".clipboard_content")
-                    .appendPath("clips")
-                    .build();
-            ContentValues values = new ContentValues();
-            values.put("_id", timestampMs);
-            values.put("text", "");
-            values.put("html_text", "");
-            values.put("timestamp", timestampMs);
-            values.put("item_type", 0);
-            values.put("entity_type", 0);
-            values.put("uri", contentUri.toString());
-            values.put("sensitive", false);
-            getContentResolver().insert(clipsUri, values);
-        } catch (Throwable throwable) {
-            Log.w(TAG, LOG_PREFIX + " clipboard history image insert skipped", throwable);
-        }
-    }
-
-    private void pruneIncomingImageFilesLocked(File dir, File keepFile) {
-        File[] files = dir.listFiles((currentDir, name) ->
-                name != null && name.startsWith(INCOMING_IMAGE_PREFIX));
-        if (files == null || files.length <= MAX_INCOMING_IMAGE_FILES) {
-            return;
-        }
-        Arrays.sort(files, Comparator.comparingLong(File::lastModified)
-                .thenComparing(File::getName)
-                .reversed());
-        String keepName = keepFile == null ? "" : keepFile.getName();
-        int kept = 0;
-        for (File file : files) {
-            if (keepName.equals(file.getName()) || kept < MAX_INCOMING_IMAGE_FILES) {
-                kept++;
-                continue;
-            }
-            try {
-                //noinspection ResultOfMethodCallIgnored
-                file.delete();
-            } catch (Throwable ignored) {
-                // Best effort cleanup.
-            }
-        }
-    }
-
-    private void publishClipboardToPortalIfNotWebEcho(String text) {
-        if (webClipboardEchoSuppressor.shouldSuppressClipboardEvent(
-                text,
-                SystemClock.elapsedRealtime())) {
-            Log.i(TAG, LOG_PREFIX + " service clipboard listener suppressed web echo"
-                    + " len=" + text.length());
-            return;
-        }
-        publishClipboardToPortal(text);
+            Uri clipsUri = new Uri.Builder().scheme("content").authority(getPackageName() + ".clipboard_content").appendPath("clips").build();
+            ContentValues v = new ContentValues();
+            v.put("_id", timestampMs); v.put("text", ""); v.put("html_text", ""); v.put("timestamp", timestampMs);
+            v.put("item_type", 0); v.put("entity_type", 0); v.put("uri", contentUri.toString()); v.put("sensitive", false);
+            getContentResolver().insert(clipsUri, v);
+        } catch (Throwable t) { Log.w(TAG, LOG_PREFIX + " clipboard history image insert skipped", t); }
     }
 
     private void seedPortalFromCurrentClipboard(ClipboardSyncWebPortal portal) {
-        if (portal == null || isManualIncognitoActive()) {
+        if (portal != null) dispatchPrimaryClip(resolveClipboardManager(), portal);
+    }
+
+    private void dispatchPrimaryClip(ClipboardManager cm, ClipboardSyncWebPortal seedPortal) {
+        if (isManualIncognitoActive()) return;
+        ClipData clip = currentPrimaryClip(cm);
+        if (clip == null || GboardWebClipboardCaptureBootstrap.isWebClipboardEcho(clip) || isSensitiveClip(clip)) return;
+        Uri img = GboardWebClipboardCaptureBootstrap.extractImageClipUri(this, clip);
+        if (img != null) {
+            publishClipboardImageUriToPortal(img, GboardWebClipboardCaptureBootstrap.resolveImageClipMimeType(this, clip, img));
             return;
         }
-        ClipboardManager clipboardManager = serviceClipboardManager;
-        if (clipboardManager == null) {
-            clipboardManager = getSystemService(ClipboardManager.class);
+        CharSequence cs = extractClipboardText(clip);
+        if (cs == null || cs.length() == 0) return;
+        String text = cs.toString();
+        if (seedPortal != null) {
+            synchronized (lastPublishedLock) { lastPublishedText = text; lastPublishedAtElapsedMs = SystemClock.elapsedRealtime(); }
+            seedPortal.publishPhoneClipboard(text);
+        } else if (!webClipboardEchoSuppressor.shouldSuppressClipboardEvent(text, SystemClock.elapsedRealtime())) {
+            publishClipboardToPortal(text);
         }
-        if (clipboardManager == null) {
-            return;
-        }
-        ClipData primaryClip = currentPrimaryClip(clipboardManager);
-        if (primaryClip == null || isWebClipboardEcho(primaryClip) || isSensitiveClip(primaryClip)) {
-            return;
-        }
-        Uri imageUri = extractImageClipUri(primaryClip);
-        if (imageUri != null) {
-            String mimeType = resolveImageClipMimeType(primaryClip, imageUri);
-            publishClipboardImageUriToPortal(imageUri, mimeType);
-            return;
-        }
-        CharSequence currentText = extractClipboardText(primaryClip);
-        if (currentText == null || currentText.length() == 0) {
-            return;
-        }
-        String text = currentText.toString();
-        synchronized (lastPublishedLock) {
-            lastPublishedText = text;
-            lastPublishedAtElapsedMs = SystemClock.elapsedRealtime();
-        }
-        portal.publishPhoneClipboard(text);
     }
 
     private void publishClipboardImageUriToPortal(Uri imageUri, String declaredMimeType) {
-        if (imageUri == null || isManualIncognitoActive()) {
-            return;
-        }
+        if (imageUri == null || isManualIncognitoActive()) return;
         try {
-            clipboardPublishExecutor.execute(
-                    () -> publishClipboardImageUriInternal(imageUri, declaredMimeType));
-        } catch (RejectedExecutionException ignored) {
-            Log.i(TAG, LOG_PREFIX + " portal image publish ignored during teardown");
-        }
+            clipboardPublishExecutor.execute(() -> {
+                try {
+                    ClipboardSyncWebPortal portal = webPortal;
+                    if (portal == null || isManualIncognitoActive()) return;
+                    byte[] bytes = GboardWebClipboardCaptureBootstrap.readUriBytesBounded(this, imageUri, WebClipboardMediaStore.MAX_IMAGE_BYTES);
+                    String mime = bytes == null || bytes.length == 0 ? null : WebClipboardMediaStore.detectMimeType(bytes, declaredMimeType);
+                    if (mime == null) return;
+                    String sha = WebClipboardMediaStore.sha256Hex(bytes); long now = SystemClock.elapsedRealtime();
+                    if (webImageEchoSuppressor.shouldSuppressClipboardEvent(sha, now)
+                            || (sha.equals(lastPublishedImageHash) && now - lastPublishedImageAtElapsedMs <= DUPLICATE_SUPPRESSION_WINDOW_MS)) return;
+                    lastPublishedImageHash = sha; lastPublishedImageAtElapsedMs = now;
+                    if (portal.publishPhoneClipboardImage(bytes, mime, imageUri.getLastPathSegment())) updateNotification("Image available");
+                } catch (Throwable t) { Log.w(TAG, LOG_PREFIX + " failed to publish image", t); }
+            });
+        } catch (RejectedExecutionException ignored) {}
     }
-
-    private void publishClipboardImageUriInternal(Uri imageUri, String declaredMimeType) {
-        try {
-            ClipboardSyncWebPortal portal = webPortal;
-            if (portal == null || imageUri == null || isManualIncognitoActive()) {
-                return;
-            }
-            byte[] bytes = readUriBytesBounded(imageUri, WebClipboardMediaStore.MAX_IMAGE_BYTES);
-            if (bytes == null || bytes.length == 0) {
-                return;
-            }
-            String resolvedMime = WebClipboardMediaStore.detectMimeType(bytes, declaredMimeType);
-            if (resolvedMime == null) {
-                return;
-            }
-            String sha256 = WebClipboardMediaStore.sha256Hex(bytes);
-            long now = SystemClock.elapsedRealtime();
-            if (webImageEchoSuppressor.shouldSuppressClipboardEvent(sha256, now)) {
-                Log.i(TAG, LOG_PREFIX + " service clipboard listener suppressed web image echo"
-                        + " bytes=" + bytes.length);
-                return;
-            }
-            if (sha256.equals(lastPublishedImageHash)
-                    && now - lastPublishedImageAtElapsedMs <= DUPLICATE_SUPPRESSION_WINDOW_MS) {
-                return;
-            }
-            lastPublishedImageHash = sha256;
-            lastPublishedImageAtElapsedMs = now;
-            String fileName = imageUri.getLastPathSegment();
-            if (portal.publishPhoneClipboardImage(bytes, resolvedMime, fileName)) {
-                updateNotification("Image available");
-            }
-        } catch (Throwable throwable) {
-            Log.w(TAG, LOG_PREFIX + " failed to publish phone clipboard image", throwable);
-        }
-    }
-
-    private ClipData currentPrimaryClip(ClipboardManager clipboardManager) {
-        try {
-            if (clipboardManager == null || !clipboardManager.hasPrimaryClip()) {
-                return null;
-            }
-            return clipboardManager.getPrimaryClip();
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static boolean isWebClipboardEcho(ClipData clipData) {
-        try {
-            ClipDescription description = clipData == null ? null : clipData.getDescription();
-            CharSequence label = description == null ? null : description.getLabel();
-            return ClipboardSyncIngressContract.WEB_CLIPBOARD_LABEL.contentEquals(
-                    label == null ? "" : label);
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    static boolean isSensitiveClip(ClipData clipData) {
-        try {
-            ClipDescription description = clipData == null ? null : clipData.getDescription();
-            PersistableBundle extras = description == null ? null : description.getExtras();
-            return extras != null && extras.getBoolean(EXTRA_IS_SENSITIVE, false);
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    static boolean isManualIncognitoActive() {
-        try {
-            return GboardManualIncognitoRuntime.applyIncognitoPredicate(false);
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    private Uri extractImageClipUri(ClipData clipData) {
-        try {
-            if (clipData == null || clipData.getItemCount() <= 0) {
-                return null;
-            }
-            ClipData.Item item = clipData.getItemAt(0);
-            Uri uri = item == null ? null : item.getUri();
-            if (uri == null || !"content".equalsIgnoreCase(uri.getScheme())) {
-                return null;
-            }
-            String mimeType = resolveImageClipMimeType(clipData, uri);
-            return mimeType != null && mimeType.toLowerCase(Locale.US).startsWith("image/")
-                    ? uri
-                    : null;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private String resolveImageClipMimeType(ClipData clipData, Uri uri) {
-        try {
-            ClipDescription description = clipData == null ? null : clipData.getDescription();
-            if (description != null) {
-                int count = description.getMimeTypeCount();
-                for (int index = 0; index < count; index++) {
-                    String mime = description.getMimeType(index);
-                    if (mime != null && mime.toLowerCase(Locale.US).startsWith("image/")) {
-                        return mime;
-                    }
-                }
-            }
-            if (uri != null) {
-                String resolved = getContentResolver().getType(uri);
-                if (resolved != null && resolved.toLowerCase(Locale.US).startsWith("image/")) {
-                    return resolved;
-                }
-            }
-        } catch (Throwable ignored) {
-            // Best effort.
-        }
-        return null;
-    }
-
-    private byte[] readUriBytesBounded(Uri uri, int maxBytes) {
-        try (InputStream input = getContentResolver().openInputStream(uri)) {
-            if (input == null) {
-                return null;
-            }
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            byte[] buffer = new byte[16_384];
-            int total = 0;
-            int read;
-            while ((read = input.read(buffer)) >= 0) {
-                total += read;
-                if (total > maxBytes) {
-                    return null;
-                }
-                output.write(buffer, 0, read);
-            }
-            return output.toByteArray();
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
+    private ClipData currentPrimaryClip(ClipboardManager cm) { try { return cm != null && cm.hasPrimaryClip() ? cm.getPrimaryClip() : null; } catch (Throwable ignored) { return null; } }
+    static boolean isSensitiveClip(ClipData clipData) { return GboardWebClipboardCaptureBootstrap.isSensitiveClip(clipData); }
+    static boolean isManualIncognitoActive() { return GboardWebClipboardCaptureBootstrap.isManualIncognitoActive(); }
     private void publishClipboardToPortal(String text) {
-        if (!hasClipboardText(text) || isManualIncognitoActive()) {
-            return;
-        }
+        if (!hasText(text) || isManualIncognitoActive()) return;
         try {
-            clipboardPublishExecutor.execute(() -> publishClipboardToPortalInternal(text));
-        } catch (RejectedExecutionException ignored) {
-            Log.i(TAG, LOG_PREFIX + " portal publish ignored during teardown");
-        }
+            clipboardPublishExecutor.execute(() -> {
+                ClipboardSyncWebPortal portal = webPortal;
+                if (portal == null || !hasText(text) || isManualIncognitoActive()) return;
+                long now = SystemClock.elapsedRealtime();
+                synchronized (lastPublishedLock) {
+                    if (text.equals(lastPublishedText) && now - lastPublishedAtElapsedMs <= DUPLICATE_SUPPRESSION_WINDOW_MS) return;
+                    lastPublishedText = text; lastPublishedAtElapsedMs = now;
+                }
+                portal.publishPhoneClipboard(text); updateNotification("Clipboard available");
+            });
+        } catch (RejectedExecutionException ignored) {}
     }
-
-    private void publishClipboardToPortalInternal(String text) {
-        ClipboardSyncWebPortal portal = webPortal;
-        if (portal == null || !hasClipboardText(text) || isManualIncognitoActive()) {
-            Log.i(TAG, LOG_PREFIX + " portal publish skipped"
-                    + ", portalReady=" + (portal != null)
-                    + ", hasText=" + hasClipboardText(text));
-            return;
-        }
-        long now = SystemClock.elapsedRealtime();
-        synchronized (lastPublishedLock) {
-            if (text.equals(lastPublishedText)
-                    && now - lastPublishedAtElapsedMs <= DUPLICATE_SUPPRESSION_WINDOW_MS) {
-                Log.i(TAG, LOG_PREFIX + " portal publish suppressed duplicate len=" + text.length());
-                return;
-            }
-            lastPublishedText = text;
-            lastPublishedAtElapsedMs = now;
-        }
-        Log.i(TAG, LOG_PREFIX + " service publishing phone clipboard"
-                + " len=" + text.length()
-                + ", portal=" + describePortal(portal));
-        portal.publishPhoneClipboard(text);
-        updateNotification("Clipboard available");
-    }
-
-    private String describePortal(ClipboardSyncWebPortal portal) {
-        if (portal == null) {
-            return "none";
-        }
-        return portal.getPortalInstanceId();
-    }
-
-    private String summarizePairingCode(String pairingCode) {
-        // Only the length is logged; the code can be a value the user chose.
-        if (pairingCode == null || pairingCode.isBlank()) {
-            return "blank";
-        }
-        return "len=" + pairingCode.trim().length();
-    }
-
-    private String summarizeLoopbackToken(String loopbackIngressToken) {
-        if (loopbackIngressToken == null || loopbackIngressToken.isEmpty()) {
-            return "empty";
-        }
-        int suffixStart = Math.max(0, loopbackIngressToken.length() - 4);
-        return "len=" + loopbackIngressToken.length()
-                + ", suffix=" + loopbackIngressToken.substring(suffixStart);
-    }
-
-    private CharSequence extractClipboardText(ClipData clipData) {
-        try {
-            if (clipData == null || clipData.getItemCount() <= 0 || isSensitiveClip(clipData)) {
-                return null;
-            }
-            return clipData.getItemAt(0).coerceToText(this);
-        } catch (Throwable ignored) {
-            return null;
-        }
+    private CharSequence extractClipboardText(ClipData clip) {
+        try { return clip != null && clip.getItemCount() > 0 && !isSensitiveClip(clip) ? clip.getItemAt(0).coerceToText(this) : null; } catch (Throwable ignored) { return null; }
     }
 
     private void startForeground(String statusText) {
-        Notification notification = buildNotification(statusText);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
-            return;
-        }
-        startForeground(NOTIFICATION_ID, notification);
+        Notification n = buildNotification(statusText);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+        else startForeground(NOTIFICATION_ID, n);
     }
-
-    private void updateNotification(String statusText) {
-        NotificationManager notificationManager = getSystemService(NotificationManager.class);
-        if (notificationManager == null) {
-            return;
-        }
-        notificationManager.notify(NOTIFICATION_ID, buildNotification(statusText));
-    }
-
+    private void updateNotification(String s) { NotificationManager nm = getSystemService(NotificationManager.class); if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification(s)); }
     private Notification buildNotification(String statusText) {
-        Intent settingsIntent = new Intent(this, GboardPatchesSettingsActivity.class);
-        settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pendingIntent = PendingIntent.getActivity(
-                this,
-                0,
-                settingsIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder builder;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            builder = new Notification.Builder(this, NOTIFICATION_CHANNEL_ID);
-        } else {
-            builder = new Notification.Builder(this);
-        }
-        return builder.setContentTitle(SERVICE_LABEL)
-                .setContentText(statusText)
-                .setSmallIcon(android.R.drawable.stat_notify_sync)
-                .setContentIntent(pendingIntent)
-                .setOngoing(true)
-                .build();
+        PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, GboardPatchesSettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? new Notification.Builder(this, NOTIFICATION_CHANNEL_ID) : new Notification.Builder(this);
+        return b.setContentTitle(SERVICE_LABEL).setContentText(statusText).setSmallIcon(android.R.drawable.stat_notify_sync).setContentIntent(pi).setOngoing(true).build();
     }
-
     private void ensureNotificationChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return;
-        }
-        NotificationManager notificationManager = getSystemService(NotificationManager.class);
-        if (notificationManager == null) {
-            return;
-        }
-        NotificationChannel channel = new NotificationChannel(
-                NOTIFICATION_CHANNEL_ID,
-                SERVICE_LABEL,
-                NotificationManager.IMPORTANCE_LOW);
-        channel.setDescription("Foreground status for the phone-hosted Web Clipboard service.");
-        notificationManager.createNotificationChannel(channel);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        NotificationChannel ch = new NotificationChannel(NOTIFICATION_CHANNEL_ID, SERVICE_LABEL, NotificationManager.IMPORTANCE_LOW);
+        ch.setDescription("Foreground status for the phone-hosted Web Clipboard service."); nm.createNotificationChannel(ch);
     }
-
-    private String firstUrl(int port) {
-        List<String> urls = WebClipboardEndpointResolver.resolveUrls(port);
-        return urls.isEmpty() ? "http://<phone LAN IP>:" + port + "/" : urls.get(0);
-    }
-
-    private static boolean hasClipboardText(String text) {
-        return text != null && !text.isEmpty();
-    }
-
+    private String firstUrl(int port) { List<String> u = WebClipboardEndpointResolver.resolveUrls(port); return u.isEmpty() ? "http://<phone LAN IP>:" + port + "/" : u.get(0); }
+    private static boolean hasText(String s) { return s != null && !s.isEmpty(); }
 }
-

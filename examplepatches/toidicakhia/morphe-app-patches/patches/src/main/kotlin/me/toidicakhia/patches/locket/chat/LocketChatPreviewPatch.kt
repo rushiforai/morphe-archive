@@ -11,9 +11,9 @@ import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private object DirectInboxStateCtorFingerprint : Fingerprint(
-    definingClass = "Lvf4;",
+    definingClass = "Lkg4;",
     name = "<init>",
-    parameters = listOf("Ljava/util/List;", "Z", "Z", "Lrw3;", "Z"),
+    parameters = listOf("Ljava/util/List;", "Z", "Z", "Lhx3;", "Z"),
     returnType = "V"
 )
 

@@ -64,8 +64,8 @@ public final class Badges {
             return size() > KEPT;
         }
     });
-    /** The sender of the line being built (Twitch builds lines on one thread at a time per line). */
-    private static final ThreadLocal<Object> SENDER = new ThreadLocal<>();
+    /** The sender of the line being built (Twitch builds lines on one thread at a time per line), removed once consumed. */
+    static final ThreadLocal<Object> SENDER = new ThreadLocal<>();
 
     private Badges() {
     }
@@ -80,7 +80,8 @@ public final class Badges {
         SpannedString made = null;
         boolean built = false;
         try {
-            SENDER.set(sender);
+            if (on(Features.CHAT_THIRD_PARTY_BADGES) && sender != null) SENDER.set(sender);
+            else SENDER.remove();
             made = build(builder, context, id, tuid, tokens, font, action, options, reply, dispatcher, sender, deleted);
             built = true;
             if (on(Features.CHAT_PRONOUNS) && sender != null) {
@@ -88,6 +89,7 @@ public final class Badges {
                 if (pronouns != null && !pronouns.isEmpty()) return withPronouns(pronouns, made);
             }
         } catch (Throwable error) {
+            if (!built) SENDER.remove();
             if (!built) throw error;
             Guard.failed(Features.CHAT_PRONOUNS, error);
         }
@@ -110,6 +112,8 @@ public final class Badges {
             }
         } catch (Throwable error) {
             Guard.failed(Features.CHAT_THIRD_PARTY_BADGES, error);
+        } finally {
+            SENDER.remove();
         }
         return twitchs.iterator();
     }

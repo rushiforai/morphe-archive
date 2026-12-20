@@ -10,10 +10,14 @@ const apps = [
     { name: 'Google', slug: 'google-app', packageName: 'com.google.android.googlequicksearchbox',
         versionPattern: /^\d+\.\d+\.\d+\.[a-z0-9]+\.arm64$/ },
     { name: 'Gemini', slug: 'google-gemini', packageName: 'com.google.android.apps.bard',
-        versionPattern: /^\d+\.\d+\.\d+$/ }
+        versionPattern: /^\d+\.\d+\.\d+(?:\.\d+\.\d+-release)?$/ }
 ];
 
 function compare(a, b) {
+    // Gemini switched to a five-part release name. Its third component reset from 1029085851 to 411.
+    if (!a.versionName.endsWith('.arm64') && !b.versionName.endsWith('.arm64')) {
+        return a.versionCode - b.versionCode;
+    }
     const left = a.versionName.split('.').slice(0, 3).map(Number);
     const right = b.versionName.split('.').slice(0, 3).map(Number);
     return left[0] - right[0] || left[1] - right[1] || left[2] - right[2] || a.versionCode - b.versionCode;
@@ -66,6 +70,30 @@ function readState() {
     }
 }
 
+function checkDevice(serial) {
+    if (!serial || serial.startsWith('-')) throw new Error('Specify an ADB serial after --device');
+    for (const app of apps) {
+        // Only read the current package entry. A disabled factory copy can follow it.
+        const dump = execFileSync(process.env.ADB || 'adb',
+            ['-s', serial, 'shell', 'dumpsys', 'package', app.packageName],
+            { encoding: 'utf8', timeout: 15000, maxBuffer: 16 * 1024 * 1024 });
+        const versionName = /^\s*versionName=(\S+)/m.exec(dump)?.[1];
+        const versionCode = Number(/^\s*versionCode=(\d+)/m.exec(dump)?.[1]);
+        if (!versionName || !Number.isSafeInteger(versionCode)) throw new Error(app.name + ' の版を取得できません');
+        const item = { versionName, versionCode };
+        const supported = supportedVersions(app);
+        const known = supported.some(profile => profile.versionName === versionName && profile.versionCode === versionCode);
+        const status = known ? 'SUPPORTED' : isCandidate(item, supported) ? 'NEW' : 'UNSUPPORTED';
+        console.log(status, JSON.stringify({ app: app.name, ...item }));
+    }
+}
+
+function isCandidate(item, supported) {
+    const variant = item.versionName.match(/\.(\w+)\.arm64$/)?.[1];
+    const latest = variant && supported.find(x => x.versionName.endsWith('.' + variant + '.arm64'));
+    return compare(item, latest || supported[0]) >= 0;
+}
+
 async function inspect(app, previous) {
     const supported = supportedVersions(app);
     if (!supported.length) throw new Error('対応バージョンの記録がありません');
@@ -77,7 +105,7 @@ async function inspect(app, previous) {
     const available = parseVersions(await response.text(), app, origin);
     const seen = new Set(previous?.seen ?? []);
     const changes = available.filter(item =>
-        compare(item, supported[0]) >= 0 &&
+        isCandidate(item, supported) &&
         !supported.some(profile => profile.versionName === item.versionName && profile.versionCode === item.versionCode) &&
         !seen.has(identity(item))
     );
@@ -101,7 +129,8 @@ function notify(message) {
 }
 
 async function main() {
-    if (process.argv.slice(2).some(arg => arg !== '--notify')) throw new Error('Usage: watch-apk-updates.mjs [--notify]');
+    if (process.argv[2] === '--device' && process.argv.length === 4) return checkDevice(process.argv[3]);
+    if (process.argv.slice(2).some(arg => arg !== '--notify')) throw new Error('Usage: watch-apk-updates.mjs [--notify | --device SERIAL]');
     const state = readState();
     const results = await Promise.allSettled(apps.map(app => inspect(app, state.apps[app.packageName])));
     const changes = [];

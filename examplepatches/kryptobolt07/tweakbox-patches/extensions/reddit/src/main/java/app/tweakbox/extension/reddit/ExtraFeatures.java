@@ -18,7 +18,6 @@ final class ExtraFeatures {
     static final String RECOVER_THREADS = "recover_threads";
     static final String RECOVER_PROFILES = "recover_profiles";
     static final String COMMUNITIES = "recover_communities";
-    static final String SHAPES = "recovery_shapes";
     /** Adds archived comments Reddit leaves out of threads. Asks the archive for whole threads, so starts off. */
     static final String DISCOVER = "discover_replies";
     /** Keeps Google Play's update page closed. */

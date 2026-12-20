@@ -2,19 +2,21 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
 import android.provider.MediaStore;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.SystemClock;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -34,6 +36,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
  * Right-hand rail overlay for cover screens, mirroring the Split
@@ -85,6 +88,13 @@ public final class LocketCoverRail {
     private static volatile Object previewFunctionB;
     private static volatile Object previewFunctionC;
     private static volatile WeakReference<Activity> pickerActivityRef = new WeakReference<>(null);
+    private static volatile WeakReference<ViewGroup> trackedDecorRef = new WeakReference<>(null);
+    private static volatile WeakReference<RailViews> trackedViewsRef = new WeakReference<>(null);
+    private static volatile WeakReference<View> trackedCornerStripRef = new WeakReference<>(null);
+    private static volatile WeakReference<View> trackedBottomRightStripRef = new WeakReference<>(null);
+    private static boolean callbacksRegistered;
+    private static volatile boolean pollerPaused;
+    private static final Runnable POLL_RUNNABLE = LocketCoverRail::pollTracked;
     private static final ExecutorService THUMBNAIL_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "locket-cover-thumb");
         t.setDaemon(true);
@@ -143,6 +153,9 @@ public final class LocketCoverRail {
      * Called from the picker result dispatcher entry and constructors.
      */
     public static void captureDispatcher(Object dispatcher) {
+        if (dispatcher == null) {
+            return;
+        }
         try {
             java.lang.reflect.Field modeField = dispatcher.getClass().getField("a");
             Object mode = modeField.get(dispatcher);
@@ -175,7 +188,7 @@ public final class LocketCoverRail {
     public static void captureSy6(Object thiz, Object arg1, Object arg2, Object arg3,
                                   Object arg4, byte kind) {
         if (kind == 22 && thiz != null && arg1 != null
-                && "d1e".equals(arg1.getClass().getSimpleName())) {
+                && "fh6".equals(arg1.getClass().getSimpleName())) {
             sendSy6 = thiz;
         }
     }
@@ -228,12 +241,12 @@ public final class LocketCoverRail {
         Object holder = yh2Field("w");
         if (holder != null) {
             try {
-                Class<?> modeClass = Class.forName("l32");
+                Class<?> modeClass = Class.forName("c42");
                 Object mode = modeClass.getField(video ? "b" : "a").get(null);
                 holder.getClass().getMethod("setValue", Object.class)
                         .invoke(holder, mode);
             } catch (Throwable e) {
-                Log.w(TAG, "stock mode holder set failed", e);
+                LocketLogger.w(TAG, "stock mode holder set failed", e);
             }
         }
         Object gate = yh2Field("i");
@@ -242,7 +255,7 @@ public final class LocketCoverRail {
                 gate.getClass().getMethod("setValue", Object.class)
                         .invoke(gate, Boolean.valueOf(video));
             } catch (Throwable e) {
-                Log.w(TAG, "stock mode gate set failed", e);
+                LocketLogger.w(TAG, "stock mode gate set failed", e);
             }
         }
     }
@@ -277,13 +290,13 @@ public final class LocketCoverRail {
     /**
      * Tap-started recording in VIDEO mode (starter with SOFTWARE_TAP).
      */
-    private static void invokeShutterToggleStart() {
+    private static boolean invokeShutterToggleStart() {
+        Object trigger = shutterTrigger();
+        if (trigger == null || pickFunctionB == null) {
+            return false;
+        }
         videoWanted = true;
         railRecording = true;
-        Object trigger = shutterTrigger();
-        if (trigger == null) {
-            return;
-        }
         setVideoModeHolder(true);
         // The starter duration also becomes the recorder duration
         // limit, so tap-recorded clips use the configured maximum
@@ -291,8 +304,13 @@ public final class LocketCoverRail {
         nudgeVideoGates(Math.min(
                 LocketSettings.effectiveRecordingDurationMs(10_000L), 9999L));
         if (isVideoMode()) {
-            invokeFunction1(pickFunctionB, trigger, "videoToggleStart");
-            return;
+            boolean ok = invokeFunction1(pickFunctionB, trigger, "videoToggleStart");
+            if (!ok) {
+                videoWanted = false;
+                railRecording = false;
+                return false;
+            }
+            return true;
         }
         setCaptureModeViaD1(true);
         View decor = liveDecorView();
@@ -309,8 +327,14 @@ public final class LocketCoverRail {
                 }
             }, 900);
         } else {
-            invokeFunction1(pickFunctionB, trigger, "videoToggleStart");
+            boolean ok = invokeFunction1(pickFunctionB, trigger, "videoToggleStart");
+            if (!ok) {
+                videoWanted = false;
+                railRecording = false;
+                return false;
+            }
         }
+        return true;
     }
 
     /**
@@ -341,7 +365,7 @@ public final class LocketCoverRail {
         }
         try {
             Object value = holder.getClass().getMethod("getValue").invoke(holder);
-            if (value != null && "wa9".equals(value.getClass().getSimpleName())) {
+            if (value != null && "sb9".equals(value.getClass().getSimpleName())) {
                 return value;
             }
         } catch (Throwable ignored) {
@@ -373,6 +397,10 @@ public final class LocketCoverRail {
 
     /**
      * Installs the rail overlay. Called from MainActivity.onCreate.
+     * On non-cover screens this records the host Activity and lifecycle hooks
+     * without inflating views or scheduling the 80 ms poller; if the device
+     * folds into cover mode mid-session, {@link #onCoverLayoutChanged(Activity)}
+     * lazily attaches and starts the rail.
      */
     public static void install(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
@@ -384,14 +412,40 @@ public final class LocketCoverRail {
             return;
         }
         ViewGroup decor = (ViewGroup) decorView;
+        registerLifecycleCallbacks(activity);
+        if (pickerActivityRef.get() != activity) {
+            ViewGroup prevDecor = trackedDecorRef.get();
+            if (prevDecor != null) {
+                prevDecor.removeCallbacks(POLL_RUNNABLE);
+            }
+            pickerActivityRef = new WeakReference<>(activity);
+            trackedDecorRef = new WeakReference<>(decor);
+            trackedViewsRef = new WeakReference<>(null);
+            trackedCornerStripRef = new WeakReference<>(null);
+            trackedBottomRightStripRef = new WeakReference<>(null);
+            pollerPaused = false;
+        } else {
+            trackedDecorRef = new WeakReference<>(decor);
+        }
+        if (!LocketCompactPreviewScale.isCoverLayout()) {
+            return;
+        }
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) {
                 return;
             }
+            if (!LocketCompactPreviewScale.isCoverLayout()) {
+                return;
+            }
             if (decor.findViewWithTag(CONTAINER_TAG) != null) {
+                if (!pollerPaused) {
+                    decor.removeCallbacks(POLL_RUNNABLE);
+                    decor.post(POLL_RUNNABLE);
+                }
                 return;
             }
             pickerActivityRef = new WeakReference<>(activity);
+            trackedDecorRef = new WeakReference<>(decor);
             appliedPickedUri = null;
             lastThumbnailId = 0L;
             lastThumbnailAtMs = 0L;
@@ -428,8 +482,169 @@ public final class LocketCoverRail {
             decor.addView(views.container, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
+            trackedViewsRef = new WeakReference<>(views);
+            trackedCornerStripRef = new WeakReference<>(cornerStrip);
+            trackedBottomRightStripRef = new WeakReference<>(bottomRightStrip);
             poll(activity, decor, views, cornerStrip, bottomRightStrip);
         });
+    }
+
+    /**
+     * Notifies the cover rail that {@link LocketCompactPreviewScale#isCoverLayout()} changed
+     * (e.g. Z Flip fold/unfold mid-session without recreating {@code MainActivity}).
+     * Lazily attaches/starts polling when entering cover layout and hides/stops polling
+     * when leaving it.
+     */
+    public static void onCoverLayoutChanged(Activity activity) {
+        Activity target = activity != null ? activity : livePickerActivity();
+        if (target == null || target.isFinishing() || target.isDestroyed()
+                || target.getWindow() == null) {
+            return;
+        }
+        View decorView = target.getWindow().getDecorView();
+        if (!(decorView instanceof ViewGroup)) {
+            return;
+        }
+        ViewGroup decor = (ViewGroup) decorView;
+        if (LocketCompactPreviewScale.isCoverLayout()) {
+            RailViews views = trackedViewsRef.get();
+            View cornerStrip = trackedCornerStripRef.get();
+            View bottomRightStrip = trackedBottomRightStripRef.get();
+            if (pickerActivityRef.get() == target
+                    && views != null && cornerStrip != null && bottomRightStrip != null
+                    && decor.findViewWithTag(CONTAINER_TAG) != null) {
+                trackedDecorRef = new WeakReference<>(decor);
+                if (!pollerPaused) {
+                    decor.removeCallbacks(POLL_RUNNABLE);
+                    decor.post(POLL_RUNNABLE);
+                }
+            } else {
+                install(target);
+            }
+        } else {
+            decor.removeCallbacks(POLL_RUNNABLE);
+            ViewGroup trackedDecor = trackedDecorRef.get();
+            if (trackedDecor != null && trackedDecor != decor) {
+                trackedDecor.removeCallbacks(POLL_RUNNABLE);
+            }
+            decor.post(() -> {
+                if (LocketCompactPreviewScale.isCoverLayout()) {
+                    return;
+                }
+                hideRailViews(trackedViewsRef.get(),
+                        trackedCornerStripRef.get(),
+                        trackedBottomRightStripRef.get());
+            });
+        }
+    }
+
+    private static void hideRailViews(RailViews views, View cornerStrip, View bottomRightStrip) {
+        if (cornerStrip != null && cornerStrip.getVisibility() != View.GONE) {
+            cornerStrip.setVisibility(View.GONE);
+        }
+        if (bottomRightStrip != null && bottomRightStrip.getVisibility() != View.GONE) {
+            bottomRightStrip.setVisibility(View.GONE);
+        }
+        if (views != null) {
+            views.shutterButton.cancelAnimators();
+            views.sendButton.resetToSend();
+            if (views.container.getVisibility() != View.GONE) {
+                views.container.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private static void registerLifecycleCallbacks(Activity activity) {
+        Application application = activity.getApplication();
+        if (application == null) {
+            return;
+        }
+        synchronized (LocketCoverRail.class) {
+            if (callbacksRegistered) {
+                return;
+            }
+            callbacksRegistered = true;
+        }
+        application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityResumed(Activity resumed) {
+                if (resumed == null || resumed != pickerActivityRef.get()) {
+                    return;
+                }
+                pollerPaused = false;
+                if (!LocketCompactPreviewScale.isCoverLayout()) {
+                    return;
+                }
+                ViewGroup decor = trackedDecorRef.get();
+                RailViews views = trackedViewsRef.get();
+                if (decor != null && views != null
+                        && trackedCornerStripRef.get() != null
+                        && trackedBottomRightStripRef.get() != null
+                        && decor.findViewWithTag(CONTAINER_TAG) != null) {
+                    decor.removeCallbacks(POLL_RUNNABLE);
+                    decor.post(POLL_RUNNABLE);
+                } else {
+                    install(resumed);
+                }
+            }
+
+            @Override
+            public void onActivityPaused(Activity paused) {
+                if (paused == null || paused != pickerActivityRef.get()) {
+                    return;
+                }
+                pollerPaused = true;
+                ViewGroup decor = trackedDecorRef.get();
+                if (decor != null) {
+                    decor.removeCallbacks(POLL_RUNNABLE);
+                }
+                RailViews views = trackedViewsRef.get();
+                if (views != null) {
+                    views.shutterButton.cancelAnimators();
+                }
+            }
+
+            @Override
+            public void onActivityDestroyed(Activity destroyed) {
+                if (destroyed == null || destroyed != pickerActivityRef.get()) {
+                    return;
+                }
+                pollerPaused = true;
+                clearActivityRefs(destroyed, trackedViewsRef.get());
+            }
+
+            @Override
+            public void onActivityCreated(Activity a, Bundle b) {
+            }
+
+            @Override
+            public void onActivityStarted(Activity a) {
+            }
+
+            @Override
+            public void onActivityStopped(Activity a) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity a, Bundle b) {
+            }
+        });
+    }
+
+    private static void pollTracked() {
+        if (pollerPaused) {
+            return;
+        }
+        Activity activity = pickerActivityRef.get();
+        ViewGroup decor = trackedDecorRef.get();
+        RailViews views = trackedViewsRef.get();
+        View cornerStrip = trackedCornerStripRef.get();
+        View bottomRightStrip = trackedBottomRightStripRef.get();
+        if (activity == null || decor == null || views == null
+                || cornerStrip == null || bottomRightStrip == null) {
+            return;
+        }
+        poll(activity, decor, views, cornerStrip, bottomRightStrip);
     }
 
     private static final class RailViews {
@@ -440,7 +655,6 @@ public final class LocketCoverRail {
         final TextView closeButton;
         final SendButtonView sendButton;
         final ImageView captionsButton;
-        final ImageView flashButton;
         final ModePillView modePill;
 
         RailViews(Context context) {
@@ -475,12 +689,6 @@ public final class LocketCoverRail {
             captionsButton.setContentDescription("Captions");
             captionsButton.setOnClickListener(
                     ignored -> invokeFunction0(captionsFunction, "captions"));
-            flashButton = flashButton(context, density);
-            flashButton.setContentDescription("Toggle flash");
-            // Stock flash toggle captured from the preview-side
-            // controls (`rhg.d` via `capturePreviewRow`).
-            flashButton.setOnClickListener(
-                    ignored -> invokeFunction0(previewFunctionB, "flash"));
 
             int target = Math.round(TOUCH_TARGET_DP * density);
             container.addView(galleryButton, new FrameLayout.LayoutParams(target, target));
@@ -489,9 +697,6 @@ public final class LocketCoverRail {
             container.addView(closeButton, new FrameLayout.LayoutParams(target, target));
             container.addView(sendButton, new FrameLayout.LayoutParams(target, target));
             container.addView(captionsButton, new FrameLayout.LayoutParams(target, target));
-            int flashTarget = Math.round(40 * density);
-            flashButton.setVisibility(View.GONE);
-            container.addView(flashButton, new FrameLayout.LayoutParams(flashTarget, flashTarget));
             modePill = new ModePillView(context, density);
             modePillViewRef = new WeakReference<>(modePill);
             container.addView(modePill, new FrameLayout.LayoutParams(
@@ -706,31 +911,6 @@ public final class LocketCoverRail {
             }
         }
 
-        ImageView flashButton(Context context, float density) {
-            ImageView view = new ImageView(context);
-            // Stock flash toggle pill: dark translucent circle with
-            // the filled bolt (`ic_flash_small`), overlaid at the
-            // preview's top-left like the upstream design.
-            GradientDrawable circle = new GradientDrawable();
-            circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(0x66000000);
-            GradientDrawable mask = new GradientDrawable();
-            mask.setShape(GradientDrawable.OVAL);
-            mask.setColor(android.graphics.Color.WHITE);
-            view.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(0x33FFFFFF), circle, mask));
-            int nativeFlash = context.getResources().getIdentifier(
-                    "ic_flash_small", "drawable", context.getPackageName());
-            view.setImageResource(nativeFlash != 0
-                    ? nativeFlash : android.R.drawable.ic_menu_compass);
-            view.setColorFilter(android.graphics.Color.WHITE);
-            int padding = Math.round(10 * density);
-            view.setPadding(padding, padding, padding, padding);
-            view.setClickable(true);
-            view.setFocusable(true);
-            return view;
-        }
-
         ImageView captionsButton(Context context) {
             ImageView view = new ImageView(context);
             float density = context.getResources().getDisplayMetrics().density;
@@ -856,7 +1036,7 @@ public final class LocketCoverRail {
             activity.getClass().getMethod("onBackPressed").invoke(activity);
             return;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "Cover rail close via onBackPressed failed", e);
+            LocketLogger.w(TAG, "Cover rail close via onBackPressed failed", e);
         }
         long now = android.os.SystemClock.uptimeMillis();
         activity.dispatchKeyEvent(new android.view.KeyEvent(
@@ -902,11 +1082,11 @@ public final class LocketCoverRail {
             return;
         }
         // Last resort: the send holder reached via slot.c.d.
-        Log.w(TAG, "Cover rail send: reactor unavailable, falling back to holder.e");
-        Object holder = findByClassName(sendSlot, "d3e", 0,
+        LocketLogger.w(TAG, "Cover rail send: reactor unavailable, falling back to holder.e");
+        Object holder = findByClassName(sendSlot, "q4e", 0,
                 java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
         if (holder == null) {
-            Log.w(TAG, "Cover rail send: send holder not reachable from slot");
+            LocketLogger.w(TAG, "Cover rail send: send holder not reachable from slot");
             return;
         }
         try {
@@ -916,7 +1096,7 @@ public final class LocketCoverRail {
             e.setAccessible(true);
             e.invoke(holder, n, false);
         } catch (Throwable e) {
-            Log.w(TAG, "Cover rail send holder invoke failed", e);
+            LocketLogger.w(TAG, "Cover rail send holder invoke failed", e);
         }
     }
 
@@ -1074,11 +1254,12 @@ public final class LocketCoverRail {
                     if (recording) {
                         stopRecording();
                     } else if (selectedVideoMode) {
-                        toggleRecording = true;
-                        recording = true;
-                        invokeShutterToggleStart();
-                        animateInnerScale(0.55f);
-                        startProgress();
+                        if (invokeShutterToggleStart()) {
+                            toggleRecording = true;
+                            recording = true;
+                            animateInnerScale(0.55f);
+                            startProgress();
+                        }
                     } else {
                         invokeShutterPress(false);
                     }
@@ -1216,10 +1397,10 @@ public final class LocketCoverRail {
         Object trigger = shutterTrigger;
         if (trigger == null) {
             try {
-                trigger = Class.forName("gm2").getField("b").get(null);
+                trigger = Class.forName("vm2").getField("b").get(null);
                 shutterTrigger = trigger;
             } catch (ReflectiveOperationException e) {
-                Log.w(TAG, "Cover rail shutter trigger unavailable", e);
+                LocketLogger.w(TAG, "Cover rail shutter trigger unavailable", e);
             }
         }
         return trigger;
@@ -1227,9 +1408,9 @@ public final class LocketCoverRail {
 
     private static Object longPressTrigger() {
         try {
-            return Class.forName("gm2").getField("d").get(null);
+            return Class.forName("vm2").getField("d").get(null);
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "Cover rail long-press trigger unavailable", e);
+            LocketLogger.w(TAG, "Cover rail long-press trigger unavailable", e);
             return null;
         }
     }
@@ -1307,12 +1488,12 @@ public final class LocketCoverRail {
                     nudgeGl2C(starter.getClass().getField("d").get(starter));
                 }
             } catch (ReflectiveOperationException e) {
-                Log.w(TAG, "video starter nudge failed", e);
+                LocketLogger.w(TAG, "video starter nudge failed", e);
             }
             try {
                 nudgeGl2C(fn.getClass().getField("d").get(fn));
             } catch (ReflectiveOperationException e) {
-                Log.w(TAG, "videoPressB gl2 nudge failed", e);
+                LocketLogger.w(TAG, "videoPressB gl2 nudge failed", e);
             }
         }
         nudgeGl2C(cameraState);
@@ -1329,7 +1510,7 @@ public final class LocketCoverRail {
                 field.setBoolean(target, true);
             }
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "gate nudge failed " + name, e);
+            LocketLogger.w(TAG, "gate nudge failed " + name, e);
         }
     }
 
@@ -1344,7 +1525,7 @@ public final class LocketCoverRail {
                 c.setBoolean(gl2, true);
             }
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "gl2.c nudge failed", e);
+            LocketLogger.w(TAG, "gl2.c nudge failed", e);
         }
     }
 
@@ -1361,7 +1542,7 @@ public final class LocketCoverRail {
             return starter != null
                     ? starter.getClass().getField("e").get(starter) : null;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "capture controller unavailable", e);
+            LocketLogger.w(TAG, "capture controller unavailable", e);
             return null;
         }
     }
@@ -1376,7 +1557,7 @@ public final class LocketCoverRail {
             Object line = stateFlow.getClass().getField("a").get(stateFlow);
             return line.getClass().getMethod("getValue").invoke(line);
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "capture state unavailable", e);
+            LocketLogger.w(TAG, "capture state unavailable", e);
             return null;
         }
     }
@@ -1388,10 +1569,10 @@ public final class LocketCoverRail {
         }
         try {
             Object mode = state.getClass().getField("b").get(state);
-            Object video = Class.forName("l32").getField("b").get(null);
+            Object video = Class.forName("c42").getField("b").get(null);
             return mode == video;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "capture mode read failed", e);
+            LocketLogger.w(TAG, "capture mode read failed", e);
             return false;
         }
     }
@@ -1402,11 +1583,11 @@ public final class LocketCoverRail {
             return;
         }
         try {
-            Class<?> modeClass = Class.forName("l32");
+            Class<?> modeClass = Class.forName("c42");
             Object mode = modeClass.getField(video ? "b" : "a").get(null);
             controller.getClass().getMethod("d1", modeClass).invoke(controller, mode);
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "capture mode switch failed", e);
+            LocketLogger.w(TAG, "capture mode switch failed", e);
         }
     }
 
@@ -1419,13 +1600,13 @@ public final class LocketCoverRail {
             return;
         }
         try {
-            Class<?> modeClass = Class.forName("l32");
+            Class<?> modeClass = Class.forName("c42");
             Object mode = modeClass.getField(video ? "b" : "a").get(null);
             java.lang.reflect.Field modeField = state.getClass().getField("b");
             modeField.setAccessible(true);
             modeField.set(state, mode);
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "capture mode field switch failed", e);
+            LocketLogger.w(TAG, "capture mode field switch failed", e);
         }
     }
 
@@ -1461,13 +1642,14 @@ public final class LocketCoverRail {
                     return true;
                 }
             }
-            Log.w(TAG, "Cover rail " + label + " has no two-arg invoke");
+            LocketLogger.w(TAG, "Cover rail " + label + " has no two-arg invoke");
             return false;
         } catch (InvocationTargetException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e.getCause());
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed",
+                    e.getCause() != null ? e.getCause() : e);
             return false;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e);
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e);
             return false;
         }
     }
@@ -1475,7 +1657,7 @@ public final class LocketCoverRail {
     private static boolean invokeFunction2(Object function, boolean pressed,
                                            Object trigger, String label) {
         if (function == null) {
-            Log.w(TAG, "Cover rail " + label + " has no captured callback yet");
+            LocketLogger.w(TAG, "Cover rail " + label + " has no captured callback yet");
             return false;
         }
         try {
@@ -1486,13 +1668,14 @@ public final class LocketCoverRail {
                     return true;
                 }
             }
-            Log.w(TAG, "Cover rail " + label + " has no two-arg invoke");
+            LocketLogger.w(TAG, "Cover rail " + label + " has no two-arg invoke");
             return false;
         } catch (InvocationTargetException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e.getCause());
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed",
+                    e.getCause() != null ? e.getCause() : e);
             return false;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e);
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e);
             return false;
         }
     }
@@ -1507,14 +1690,14 @@ public final class LocketCoverRail {
                 activity.startActivityForResult(intent, PICKER_REQUEST_CODE);
                 return;
             } catch (RuntimeException e) {
-                Log.w(TAG, "Cover rail gallery picker launch failed", e);
+                LocketLogger.w(TAG, "Cover rail gallery picker launch failed", e);
             }
         }
         if (invokeFunction0(galleryFunctionA, "galleryA")
                 || invokeFunction0(galleryFunctionB, "galleryB")) {
             return;
         }
-        Log.w(TAG, "Cover rail gallery has no captured callback yet");
+        LocketLogger.w(TAG, "Cover rail gallery has no captured callback yet");
     }
 
     /**
@@ -1543,14 +1726,15 @@ public final class LocketCoverRail {
                 dispatch.invoke(dispatcher, uri);
                 return;
             } catch (Throwable e) {
-                Log.w(TAG, "Cover rail pick dispatch failed", e);
+                LocketLogger.w(TAG, "Cover rail pick dispatch failed", e);
             }
         }
         if (invokeFunction1(pickFunctionA, uri, "pickA")
                 || invokeFunction1(pickFunctionB, uri, "pickB")) {
             return;
         }
-        Log.w(TAG, "Cover rail picked " + uri + " but no pick callback accepted it");
+        LocketLogger.w(TAG, "Cover rail picked media but no pick callback accepted it");
+        LocketLogger.d(TAG, "Cover rail unaccepted pick uri=" + uri);
     }
 
     private static boolean invokeFunction1(Object function, Object arg, String label) {
@@ -1565,13 +1749,14 @@ public final class LocketCoverRail {
                     return true;
                 }
             }
-            Log.w(TAG, "Cover rail " + label + " has no single-arg invoke");
+            LocketLogger.w(TAG, "Cover rail " + label + " has no single-arg invoke");
             return false;
         } catch (InvocationTargetException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e.getCause());
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed",
+                    e.getCause() != null ? e.getCause() : e);
             return false;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e);
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e);
             return false;
         }
     }
@@ -1584,33 +1769,71 @@ public final class LocketCoverRail {
             function.getClass().getMethod("invoke").invoke(function);
             return true;
         } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "Cover rail " + label + " invoke failed", e);
+            LocketLogger.w(TAG, "Cover rail " + label + " invoke failed", e);
             return false;
         }
     }
 
     private static void clearActivityRefs(Activity activity, RailViews views) {
-        views.shutterButton.cancelAnimators();
-        views.sendButton.resetToSend();
-        if (pickerActivityRef.get() == activity) {
+        ViewGroup decor = trackedDecorRef.get();
+        if (decor != null) {
+            decor.removeCallbacks(POLL_RUNNABLE);
+        }
+        if (views != null) {
+            views.shutterButton.cancelAnimators();
+            views.sendButton.resetToSend();
+            if (modePillViewRef.get() == views.modePill) {
+                modePillViewRef = new WeakReference<>(null);
+            }
+            if (sendButtonViewRef.get() == views.sendButton) {
+                sendButtonViewRef = new WeakReference<>(null);
+            }
+            if (galleryButtonRef.get() == views.galleryButton) {
+                galleryButtonRef = new WeakReference<>(null);
+            }
+        }
+        if (activity == null || pickerActivityRef.get() == activity) {
             pickerActivityRef = new WeakReference<>(null);
+            trackedDecorRef = new WeakReference<>(null);
+            trackedViewsRef = new WeakReference<>(null);
+            trackedCornerStripRef = new WeakReference<>(null);
+            trackedBottomRightStripRef = new WeakReference<>(null);
             cachedPreviewViewRef = new WeakReference<>(null);
         }
-        if (modePillViewRef.get() == views.modePill) {
-            modePillViewRef = new WeakReference<>(null);
-        }
-        if (sendButtonViewRef.get() == views.sendButton) {
-            sendButtonViewRef = new WeakReference<>(null);
-        }
-        if (galleryButtonRef.get() == views.galleryButton) {
-            galleryButtonRef = new WeakReference<>(null);
-        }
+        galleryFunctionA = null;
+        galleryFunctionB = null;
+        pickFunctionA = null;
+        pickFunctionB = null;
+        videoFunction2 = null;
+        flipFunction = null;
+        captionsFunction = null;
+        sendSlot = null;
+        cameraState = null;
+        pickDispatcher = null;
+        previewFunctionA = null;
+        previewFunctionB = null;
+        previewFunctionC = null;
+        sendSy6 = null;
+        s79Holder = null;
+        sendReactor = null;
+        sendFunctionW = null;
+        videoModeEffect = null;
+        selectedVideoMode = false;
+        videoWanted = false;
+        railRecording = false;
     }
 
     private static void poll(Activity activity, ViewGroup decor, RailViews views,
                              View cornerStrip, View bottomRightStrip) {
         if (activity.isFinishing() || activity.isDestroyed()) {
             clearActivityRefs(activity, views);
+            return;
+        }
+        if (pollerPaused) {
+            return;
+        }
+        if (!LocketCompactPreviewScale.isCoverLayout()) {
+            hideRailViews(views, cornerStrip, bottomRightStrip);
             return;
         }
         boolean show = !LocketSettings.isPaused()
@@ -1756,18 +1979,6 @@ public final class LocketCoverRail {
             }
             place(views.sendButton,
                     railCentreX - shutterSize / 2, middleCentreY - shutterSize / 2);
-            // Flash pill inside the preview's top-left corner.
-            int flashTarget = Math.round(40 * density);
-            int flashInset = Math.round(16 * density);
-            place(views.flashButton,
-                    previewRect.left + flashInset, previewRect.top + flashInset);
-            if (views.flashButton.getLayoutParams().width != flashTarget) {
-                FrameLayout.LayoutParams flashParams =
-                        (FrameLayout.LayoutParams) views.flashButton.getLayoutParams();
-                flashParams.width = flashTarget;
-                flashParams.height = flashTarget;
-                views.flashButton.setLayoutParams(flashParams);
-            }
             // Photo/Video mode switch pill at the preview's bottom.
             int pillWidth = Math.round(ModePillView.WIDTH_DP * density);
             int pillHeight = Math.round(ModePillView.SEGMENT_DP * density);
@@ -1785,11 +1996,6 @@ public final class LocketCoverRail {
                     previewRect.bottom - pillBottomMargin - pillHeight);
             views.modePill.setVisibility(compose ? View.GONE : View.VISIBLE);
             views.modePill.setEnabled(!railRecording);
-            // Stock Compose renders its own preview flash button at TopStart
-            // (matching the TopEnd 1x zoom button, with active gold tint and
-            // front-camera disable), so keep the overlay flash button hidden
-            // to avoid drawing two overlapping flash buttons.
-            views.flashButton.setVisibility(View.GONE);
             views.galleryButton.setVisibility(compose ? View.GONE : View.VISIBLE);
             views.shutterButton.setVisibility(compose ? View.GONE : View.VISIBLE);
             views.flipButton.setVisibility(compose ? View.GONE : View.VISIBLE);
@@ -1810,9 +2016,10 @@ public final class LocketCoverRail {
             }
         }
         if (!activity.isFinishing() && !activity.isDestroyed() && decor.isAttachedToWindow()) {
-            decor.postDelayed(
-                    () -> poll(activity, decor, views, cornerStrip, bottomRightStrip),
-                    POSITION_POLL_MS);
+            if (!pollerPaused && LocketCompactPreviewScale.isCoverLayout()) {
+                decor.removeCallbacks(POLL_RUNNABLE);
+                decor.postDelayed(POLL_RUNNABLE, POSITION_POLL_MS);
+            }
         } else {
             clearActivityRefs(activity, views);
         }
@@ -1916,7 +2123,7 @@ public final class LocketCoverRail {
                         });
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Throwable ignored) {
                 // Picker Uri unreadable: keep the fallback gallery icon.
             }
         });
@@ -1929,6 +2136,9 @@ public final class LocketCoverRail {
                 && !pending.uri.equals(appliedPickedUri)) {
             appliedPickedUri = pending.uri;
             applyGalleryBitmap(galleryButton, pending.bitmap);
+        }
+        if (Build.VERSION.SDK_INT < 29) {
+            return;
         }
         long now = SystemClock.uptimeMillis();
         if (now - lastThumbnailAtMs < 2000) {
@@ -1957,7 +2167,7 @@ public final class LocketCoverRail {
                         // No whole-library access (denied / selected photos only):
                         // picked thumbnail fallback is applied on the UI thread above.
                     }
-                    if (id >= 0 && id != lastThumbnailId) {
+                    if (id >= 0 && id != lastThumbnailId && Build.VERSION.SDK_INT >= 29) {
                         Uri uri = Uri.withAppendedPath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                                 String.valueOf(id));
                         android.graphics.Bitmap bitmap = appContext.getContentResolver().loadThumbnail(
@@ -1978,7 +2188,7 @@ public final class LocketCoverRail {
                             }
                         }
                     }
-                } catch (Exception ignored) {
+                } catch (Throwable ignored) {
                     // Keep existing gallery icon or picked thumbnail on load failure.
                 } finally {
                     thumbnailRefreshInFlight.set(false);

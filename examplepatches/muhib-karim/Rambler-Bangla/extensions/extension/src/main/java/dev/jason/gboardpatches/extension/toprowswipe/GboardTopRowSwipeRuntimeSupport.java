@@ -16,26 +16,14 @@ import java.util.WeakHashMap;
 final class GboardTopRowSwipeRuntimeSupport {
     static final int PRIMARY_LABEL_VIEW_ID = 0x7f0b05f5;
     static final int PLAIN_TEXT_KEYCODE = -0x2719;
-    static final String[] TOP_ROW_SLOT_VIEW_NAMES = {
-            "E01", "E02", "E03", "E04", "E05",
-            "E06", "E07", "E08", "E09", "E10"
-    };
-    static final String[] ENGLISH_QWERTY_TOP_ROW_LABELS = {
-            "q", "w", "e", "r", "t",
-            "y", "u", "i", "o", "p"
-    };
-    static final String[] ZHUYIN_TOP_ROW_LABELS = {
-            "ㄅ", "ㄉ", "ˇ", "ˋ", "ㄓ",
-            "ˊ", "˙", "ㄚ", "ㄞ", "ㄢ"
-    };
+    static final String[] TOP_ROW_SLOT_VIEW_NAMES = { "E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08", "E09", "E10" };
+    static final String[] ENGLISH_QWERTY_TOP_ROW_LABELS = { "q", "w", "e", "r", "t", "y", "u", "i", "o", "p" };
+    static final String[] ZHUYIN_TOP_ROW_LABELS = { "ㄅ", "ㄉ", "ˇ", "ˋ", "ㄓ", "ˊ", "˙", "ㄚ", "ㄞ", "ㄢ" };
 
-    private static final String SOFT_KEY_VIEW_CLASS =
-            "com.google.android.libraries.inputmethod.widgets.SoftKeyView";
+    private static final String SOFT_KEY_VIEW_CLASS = "com.google.android.libraries.inputmethod.widgets.SoftKeyView";
+    private static final String ACTION_SET_CLASS = "com.google.android.libraries.inputmethod.metadata.SoftKeyDef";
+    private static final String ACTION_DEF_CLASS = "com.google.android.libraries.inputmethod.metadata.ActionDef";
     private static final String ACTION_TYPE_CLASS = "qae";
-    private static final String ACTION_SET_CLASS =
-            "com.google.android.libraries.inputmethod.metadata.SoftKeyDef";
-    private static final String ACTION_DEF_CLASS =
-            "com.google.android.libraries.inputmethod.metadata.ActionDef";
     private static final String ACTION_DATA_CLASS = "qbc";
     private static final String ACTION_DEF_BUILDER_CLASS = "qaf";
     private static final String ACTION_SET_BUILDER_CLASS = "qcv";
@@ -43,37 +31,22 @@ final class GboardTopRowSwipeRuntimeSupport {
     private static final String POINTER_TRACKER_CLASS = "qin";
     private static final String GESTURE_DISPATCHER_CLASS = "qil";
 
-    private static final String ACTION_NAME_PRESS = "PRESS";
-    private static final String ACTION_NAME_LONG_PRESS = "LONG_PRESS";
-    private static final String ACTION_NAME_SLIDE_UP = "SLIDE_UP";
-    private static final String ACTION_NAME_SLIDE_DOWN = "SLIDE_DOWN";
-    private static final String INTENTION_NAME_COMMIT = "COMMIT";
-
-    private static final Map<String, String> LEGACY_ENGLISH_QWERTY_SLIDE_DOWN =
-            createLegacyEnglishQwertySlideDownMap();
+    private static final Map<String, String> LEGACY_ENGLISH_QWERTY_SLIDE_DOWN = createLegacyEnglishQwertySlideDownMap();
     private static final Map<ClassLoader, ReflectionHandles> REFLECTION_BY_LOADER =
-            Collections.synchronizedMap(new WeakHashMap<ClassLoader, ReflectionHandles>());
+            Collections.synchronizedMap(new WeakHashMap<>());
 
-    private GboardTopRowSwipeRuntimeSupport() {
-    }
+    private GboardTopRowSwipeRuntimeSupport() {}
 
-    enum LegacyKeyboardKind {
-        NONE,
-        ZHUYIN,
-        ENGLISH_QWERTY
-    }
+    enum LegacyKeyboardKind { NONE, ZHUYIN, ENGLISH_QWERTY }
 
     static final class KeyBehavior {
-        final String primaryLabel;
-        final String pressText;
+        final String primaryLabel, pressText;
         final String[] tokens;
-        final boolean hasSlideUpAction;
-        final boolean hasSlideDownAction;
+        final boolean hasSlideUpAction, hasSlideDownAction;
         final LegacyKeyboardKind legacyKeyboardKind;
 
         KeyBehavior(String primaryLabel, String pressText, String[] tokens,
-                boolean hasSlideUpAction, boolean hasSlideDownAction,
-                LegacyKeyboardKind legacyKeyboardKind) {
+                boolean hasSlideUpAction, boolean hasSlideDownAction, LegacyKeyboardKind legacyKeyboardKind) {
             this.primaryLabel = primaryLabel;
             this.pressText = pressText;
             this.tokens = tokens;
@@ -86,391 +59,200 @@ final class GboardTopRowSwipeRuntimeSupport {
     static final class LabelSet {
         final int[] ids;
         final CharSequence[] texts;
-
-        LabelSet(int[] ids, CharSequence[] texts) {
-            this.ids = ids;
-            this.texts = texts;
-        }
+        LabelSet(int[] ids, CharSequence[] texts) { this.ids = ids; this.texts = texts; }
     }
 
     static ReflectionHandles reflectionHandles(ClassLoader classLoader) throws Throwable {
         synchronized (REFLECTION_BY_LOADER) {
             ReflectionHandles cached = REFLECTION_BY_LOADER.get(classLoader);
-            if (cached != null) {
-                return cached;
+            if (cached == null) {
+                cached = new ReflectionHandles(classLoader);
+                REFLECTION_BY_LOADER.put(classLoader, cached);
             }
-            ReflectionHandles created = new ReflectionHandles(classLoader);
-            REFLECTION_BY_LOADER.put(classLoader, created);
-            return created;
+            return cached;
         }
     }
 
-    static KeyBehavior inspectKeyBehavior(ReflectionHandles handles, Object keyMetadata)
-            throws Throwable {
-        String primaryLabel = handles.extractPrimaryLabel(keyMetadata);
-        Object pressAction = handles.findExactAction(keyMetadata, handles.pressActionType);
-        String pressText = handles.extractSinglePayloadToken(pressAction);
-        Object longPressAction = handles.findExactAction(keyMetadata, handles.longPressActionType);
-        String[] tokens = handles.extractPayloadTokens(longPressAction);
-        boolean hasSlideUpAction =
-                handles.findExactAction(keyMetadata, handles.slideUpActionType) != null;
-        boolean hasSlideDownAction =
-                handles.findExactAction(keyMetadata, handles.slideDownActionType) != null;
-
-        if (resolveEnglishQwertyKeyboardKind(primaryLabel, pressText)) {
-            return new KeyBehavior(primaryLabel, pressText, tokens, hasSlideUpAction,
-                    hasSlideDownAction, LegacyKeyboardKind.ENGLISH_QWERTY);
-        }
-        boolean legacyZhuyinCandidate = isLegacyZhuyinSlideCandidate(primaryLabel, tokens);
-        return new KeyBehavior(primaryLabel, pressText, tokens, hasSlideUpAction,
-                hasSlideDownAction,
-                legacyZhuyinCandidate ? LegacyKeyboardKind.ZHUYIN : LegacyKeyboardKind.NONE);
+    static KeyBehavior inspectKeyBehavior(ReflectionHandles h, Object keyMetadata) throws Throwable {
+        String primaryLabel = h.extractPrimaryLabel(keyMetadata);
+        String pressText = h.extractSinglePayloadToken(h.findExactAction(keyMetadata, h.pressActionType));
+        String[] tokens = h.extractPayloadTokens(h.findExactAction(keyMetadata, h.longPressActionType));
+        boolean hasSlideUp = h.findExactAction(keyMetadata, h.slideUpActionType) != null;
+        boolean hasSlideDown = h.findExactAction(keyMetadata, h.slideDownActionType) != null;
+        LegacyKeyboardKind kind = resolveEnglishQwertyKeyboardKind(primaryLabel, pressText)
+                ? LegacyKeyboardKind.ENGLISH_QWERTY
+                : (isLegacyZhuyinSlideCandidate(primaryLabel, tokens) ? LegacyKeyboardKind.ZHUYIN : LegacyKeyboardKind.NONE);
+        return new KeyBehavior(primaryLabel, pressText, tokens, hasSlideUp, hasSlideDown, kind);
     }
 
-    static LabelSet appendOrReplaceTextLabelIds(int[] existingIds,
-            CharSequence[] existingTexts, int labelId, CharSequence labelText) {
-        if (labelText == null || labelText.toString().isBlank()) {
-            return new LabelSet(existingIds, existingTexts);
-        }
-        int safeLength = Math.min(existingIds.length, existingTexts.length);
-        int existingIndex = -1;
-        for (int index = 0; index < safeLength; index++) {
-            if (existingIds[index] == labelId) {
-                existingIndex = index;
-                break;
+    static LabelSet appendOrReplaceTextLabelIds(int[] existingIds, CharSequence[] existingTexts, int labelId, CharSequence labelText) {
+        if (labelText == null || isBlankText(labelText.toString())) return new LabelSet(existingIds, existingTexts);
+        int safeLen = Math.min(existingIds.length, existingTexts.length);
+        for (int i = 0; i < safeLen; i++) {
+            if (existingIds[i] == labelId) {
+                CharSequence[] updatedTexts = existingTexts.clone();
+                updatedTexts[i] = labelText;
+                return new LabelSet(existingIds.clone(), updatedTexts);
             }
         }
-        if (existingIndex >= 0) {
-            int[] updatedIds = existingIds.clone();
-            CharSequence[] updatedTexts = existingTexts.clone();
-            updatedTexts[existingIndex] = labelText;
-            return new LabelSet(updatedIds, updatedTexts);
-        }
-        int[] updatedIds = new int[safeLength + 1];
-        CharSequence[] updatedTexts = new CharSequence[safeLength + 1];
-        System.arraycopy(existingIds, 0, updatedIds, 0, safeLength);
-        System.arraycopy(existingTexts, 0, updatedTexts, 0, safeLength);
-        updatedIds[safeLength] = labelId;
-        updatedTexts[safeLength] = labelText;
+        int[] updatedIds = new int[safeLen + 1];
+        CharSequence[] updatedTexts = new CharSequence[safeLen + 1];
+        System.arraycopy(existingIds, 0, updatedIds, 0, safeLen);
+        System.arraycopy(existingTexts, 0, updatedTexts, 0, safeLen);
+        updatedIds[safeLen] = labelId;
+        updatedTexts[safeLen] = labelText;
         return new LabelSet(updatedIds, updatedTexts);
     }
 
     static String safeViewName(View view) {
-        if (view == null) {
-            return null;
-        }
-        if (view.getId() == View.NO_ID) {
-            return null;
-        }
-        try {
-            return view.getResources().getResourceEntryName(view.getId());
-        } catch (Throwable ignored) {
-            return null;
-        }
+        if (view == null || view.getId() == View.NO_ID) return null;
+        try { return view.getResources().getResourceEntryName(view.getId()); }
+        catch (Throwable ignored) { return null; }
     }
 
     static int topRowSlotIndexForView(View view) {
-        String viewName = safeViewName(view);
-        if (viewName == null) {
-            return -1;
-        }
-        for (int index = 0; index < TOP_ROW_SLOT_VIEW_NAMES.length; index++) {
-            if (TOP_ROW_SLOT_VIEW_NAMES[index].equals(viewName)) {
-                return index;
-            }
+        String name = safeViewName(view);
+        if (name == null) return -1;
+        for (int i = 0; i < TOP_ROW_SLOT_VIEW_NAMES.length; i++) {
+            if (TOP_ROW_SLOT_VIEW_NAMES[i].equals(name)) return i;
         }
         return -1;
     }
 
     static int englishQwertyTopRowIndexForLabel(String primaryLabel) {
-        String normalizedLabel = asciiLowercase(primaryLabel);
-        for (int index = 0; index < ENGLISH_QWERTY_TOP_ROW_LABELS.length; index++) {
-            if (ENGLISH_QWERTY_TOP_ROW_LABELS[index].equals(normalizedLabel)) {
-                return index;
-            }
+        String normalized = asciiLowercase(primaryLabel);
+        for (int i = 0; i < ENGLISH_QWERTY_TOP_ROW_LABELS.length; i++) {
+            if (ENGLISH_QWERTY_TOP_ROW_LABELS[i].equals(normalized)) return i;
         }
         return -1;
     }
 
     static boolean isEnglishQwertyTopRowLabels(List<String> labels) {
-        if (labels == null || labels.size() != ENGLISH_QWERTY_TOP_ROW_LABELS.length) {
-            return false;
-        }
-        for (int index = 0; index < ENGLISH_QWERTY_TOP_ROW_LABELS.length; index++) {
-            if (!ENGLISH_QWERTY_TOP_ROW_LABELS[index]
-                    .equals(asciiLowercase(labels.get(index)))) {
-                return false;
-            }
+        if (labels == null || labels.size() != ENGLISH_QWERTY_TOP_ROW_LABELS.length) return false;
+        for (int i = 0; i < ENGLISH_QWERTY_TOP_ROW_LABELS.length; i++) {
+            if (!ENGLISH_QWERTY_TOP_ROW_LABELS[i].equals(asciiLowercase(labels.get(i)))) return false;
         }
         return true;
     }
 
     static boolean matchesZhuyinTopRowLabel(int rowIndex, String label) {
-        if (rowIndex < 0 || rowIndex >= ZHUYIN_TOP_ROW_LABELS.length) {
-            return false;
-        }
+        if (rowIndex < 0 || rowIndex >= ZHUYIN_TOP_ROW_LABELS.length) return false;
         String expected = ZHUYIN_TOP_ROW_LABELS[rowIndex];
-        return expected.equals(label)
-                || ("˙".equals(expected) && "·".equals(label));
+        return expected.equals(label) || ("˙".equals(expected) && "·".equals(label));
     }
 
     static boolean isLegacyZhuyinSlideCandidate(String primaryLabel, String[] tokens) {
         if (primaryLabel != null && isZhuyinSymbolToken(primaryLabel)) {
-            return resolveLegacySlideText(tokens, false) != null
-                    || resolveLegacySlideText(tokens, true) != null;
+            return resolveLegacySlideText(tokens, false) != null || resolveLegacySlideText(tokens, true) != null;
         }
-        if (tokens == null || tokens.length < 2) {
-            return false;
-        }
+        if (tokens == null || tokens.length < 2) return false;
         String primaryToken = firstNonBlankToken(tokens);
-        if (primaryToken == null || !isZhuyinSymbolToken(primaryToken)) {
-            return false;
-        }
-        return resolveLegacySlideText(tokens, false) != null
-                || resolveLegacySlideText(tokens, true) != null;
+        return primaryToken != null && isZhuyinSymbolToken(primaryToken)
+                && (resolveLegacySlideText(tokens, false) != null || resolveLegacySlideText(tokens, true) != null);
     }
 
-    private static boolean resolveEnglishQwertyKeyboardKind(String primaryLabel,
-            String pressText) {
-        String baseLabel = primaryLabel;
-        if ((baseLabel == null || baseLabel.isBlank())
-                && pressText != null && !pressText.isBlank()) {
-            baseLabel = pressText;
-        }
-        if (!isAsciiLetterToken(baseLabel)) {
-            return false;
-        }
-        if (pressText != null && !pressText.isBlank() && !isAsciiLetterToken(pressText)) {
-            return false;
-        }
-        return LEGACY_ENGLISH_QWERTY_SLIDE_DOWN.containsKey(asciiLowercase(baseLabel));
+    private static boolean resolveEnglishQwertyKeyboardKind(String primaryLabel, String pressText) {
+        String baseLabel = !isBlankText(primaryLabel) ? primaryLabel : (!isBlankText(pressText) ? pressText : null);
+        return isAsciiLetterToken(baseLabel)
+                && (isBlankText(pressText) || isAsciiLetterToken(pressText))
+                && LEGACY_ENGLISH_QWERTY_SLIDE_DOWN.containsKey(asciiLowercase(baseLabel));
     }
 
     private static Map<String, String> createLegacyEnglishQwertySlideDownMap() {
-        Map<String, String> overrides = new HashMap<String, String>();
-        overrides.put("q", "1");
-        overrides.put("w", "2");
-        overrides.put("e", "3");
-        overrides.put("r", "4");
-        overrides.put("t", "5");
-        overrides.put("y", "6");
-        overrides.put("u", "7");
-        overrides.put("i", "8");
-        overrides.put("o", "9");
-        overrides.put("p", "0");
-        overrides.put("a", "@");
-        overrides.put("s", "*");
-        overrides.put("d", "+");
-        overrides.put("f", "-");
-        overrides.put("g", "=");
-        overrides.put("h", "/");
-        overrides.put("j", "#");
-        overrides.put("k", "(");
-        overrides.put("l", ")");
-        overrides.put("z", "'");
-        overrides.put("x", ":");
-        overrides.put("c", "\"");
-        overrides.put("v", "?");
-        overrides.put("b", "!");
-        overrides.put("n", "~");
-        overrides.put("m", "…");
-        return Collections.unmodifiableMap(overrides);
+        String pairs = "q1w2e3r4t5y6u7i8o9p0a@s*d+f-g=h/j#k(l)z'x:c\"v?b!n~m\u2026";
+        Map<String, String> map = new HashMap<>();
+        for (int i = 0; i < pairs.length(); i += 2) map.put(pairs.substring(i, i + 1), pairs.substring(i + 1, i + 2));
+        return Collections.unmodifiableMap(map);
     }
 
     static String asciiLowercase(String token) {
-        if (!isAsciiLetterToken(token)) {
-            return token;
-        }
-        char value = token.charAt(0);
-        if (value >= 'A' && value <= 'Z') {
-            value = (char) (value - 'A' + 'a');
-        }
-        return String.valueOf(value);
+        if (!isAsciiLetterToken(token)) return token;
+        char c = token.charAt(0);
+        return c >= 'A' && c <= 'Z' ? String.valueOf((char) (c - 'A' + 'a')) : token;
     }
 
     static boolean isAsciiLetterToken(String token) {
-        if (token == null || token.length() != 1) {
-            return false;
-        }
-        char value = token.charAt(0);
-        return (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z');
+        if (token == null || token.length() != 1) return false;
+        char c = token.charAt(0);
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
     }
 
     static String firstNonBlankToken(String[] tokens) {
-        if (tokens == null) {
-            return null;
-        }
-        for (String token : tokens) {
-            if (token != null && !token.isBlank()) {
-                return token;
-            }
-        }
+        if (tokens != null) for (String t : tokens) if (!isBlankText(t)) return t;
         return null;
     }
 
     static boolean isZhuyinSymbolToken(String token) {
-        if (token == null || token.length() != 1) {
-            return false;
-        }
-        char value = token.charAt(0);
-        return (value >= '\u3105' && value <= '\u3129')
-                || value == '\u00B7'
-                || value == '\u02CA'
-                || value == '\u02C7'
-                || value == '\u02CB'
-                || value == '\u02D9';
+        if (token == null || token.length() != 1) return false;
+        char c = token.charAt(0);
+        return (c >= '\u3105' && c <= '\u3129') || c == '\u00B7' || c == '\u02CA'
+                || c == '\u02C7' || c == '\u02CB' || c == '\u02D9';
     }
 
     static String resolveLegacySlideText(String[] tokens, boolean slideUp) {
-        if (tokens == null || tokens.length < 2) {
-            return null;
-        }
-        List<String> nonBlankTokens = new ArrayList<String>();
-        for (String token : tokens) {
-            if (token != null && !token.isBlank()) {
-                nonBlankTokens.add(token);
-            }
-        }
-        if (nonBlankTokens.size() < 2) {
-            return null;
-        }
-        if (slideUp) {
-            return nonBlankTokens.size() >= 3 ? nonBlankTokens.get(2) : null;
-        }
-        return nonBlankTokens.get(1);
+        if (tokens == null || tokens.length < 2) return null;
+        List<String> nonBlank = new ArrayList<>();
+        for (String t : tokens) if (!isBlankText(t)) nonBlank.add(t);
+        if (nonBlank.size() < 2) return null;
+        return slideUp ? (nonBlank.size() >= 3 ? nonBlank.get(2) : null) : nonBlank.get(1);
     }
 
-    private static Class<?> resolveClass(ClassLoader classLoader, String className)
-            throws ClassNotFoundException {
-        return Class.forName(className, false, classLoader);
-    }
+    private static boolean isBlankText(String v) { return v == null || v.trim().isEmpty(); }
+    private static Class<?> resolveClass(ClassLoader cl, String n) throws ClassNotFoundException { return Class.forName(n, false, cl); }
+    private static Field field(Class<?> o, String n) throws NoSuchFieldException { Field f = o.getDeclaredField(n); f.setAccessible(true); return f; }
+    private static Method method(Class<?> o, String n, Class<?>... p) throws NoSuchMethodException { Method m = o.getDeclaredMethod(n, p); m.setAccessible(true); return m; }
+    @SuppressWarnings("unchecked")
+    private static <E extends Enum<E>> E enumVal(Class<?> ec, String n) { return Enum.valueOf((Class<E>) ec.asSubclass(Enum.class), n); }
 
     static final class ReflectionHandles {
-        final Field softKeyMetadataField;
-        final Field softKeyBindTokenField;
-        final Field actionDefsField;
-        final Field keyLabelTextsField;
-        final Field keyLabelIdsField;
-        final Method bindSoftKeyMethod;
-        final Method exactActionLookupMethod;
-        final Field actionDefTypeField;
-        final Field actionEntriesField;
-        final Field actionPayloadField;
-        final Constructor<?> actionBuilderConstructor;
-        final Field actionTypeField;
-        final Method setPopupLabelsMethod;
-        final Method setSingleActionMethod;
-        final Method buildActionMethod;
-        final Constructor<?> keyMetadataBuilderConstructor;
-        final Method copyKeyMetadataMethod;
-        final Method buildKeyMetadataMethod;
-        final Method putActionMethod;
-        final Method setKeyLabelTextsMethod;
-        final Field gestureDispatcherContextField;
-        final Object commitIntention;
-        final Object pressActionType;
-        final Object longPressActionType;
-        final Object slideUpActionType;
-        final Object slideDownActionType;
+        final Field softKeyMetadataField, softKeyBindTokenField;
+        final Field actionDefsField, keyLabelTextsField, keyLabelIdsField;
+        final Field actionDefTypeField, actionEntriesField, actionPayloadField;
+        final Field actionTypeField, gestureDispatcherContextField;
+        final Method bindSoftKeyMethod, exactActionLookupMethod;
+        final Method setPopupLabelsMethod, setSingleActionMethod, buildActionMethod;
+        final Method copyKeyMetadataMethod, buildKeyMetadataMethod, putActionMethod, setKeyLabelTextsMethod;
+        final Constructor<?> actionBuilderConstructor, keyMetadataBuilderConstructor;
+        final Object commitIntention, pressActionType, longPressActionType, slideUpActionType, slideDownActionType;
 
-        ReflectionHandles(ClassLoader classLoader) throws Throwable {
-            Class<?> softKeyViewClass = resolveClass(classLoader, SOFT_KEY_VIEW_CLASS);
-            Class<?> actionTypeClass = resolveClass(classLoader, ACTION_TYPE_CLASS);
-            Class<?> actionSetClass = resolveClass(classLoader, ACTION_SET_CLASS);
-            Class<?> actionDefClass = resolveClass(classLoader, ACTION_DEF_CLASS);
-            Class<?> actionDefBuilderClass = resolveClass(classLoader, ACTION_DEF_BUILDER_CLASS);
-            Class<?> actionSetBuilderClass = resolveClass(classLoader, ACTION_SET_BUILDER_CLASS);
-            Class<?> intentionClass = resolveClass(classLoader, INTENTION_CLASS);
-            Class<?> gestureDispatcherClass = resolveClass(classLoader, GESTURE_DISPATCHER_CLASS);
-            resolveClass(classLoader, ACTION_DATA_CLASS);
-            resolveClass(classLoader, POINTER_TRACKER_CLASS);
+        ReflectionHandles(ClassLoader cl) throws Throwable {
+            Class<?> softKeyView = resolveClass(cl, SOFT_KEY_VIEW_CLASS), actionType = resolveClass(cl, ACTION_TYPE_CLASS);
+            Class<?> actionSet = resolveClass(cl, ACTION_SET_CLASS), actionDef = resolveClass(cl, ACTION_DEF_CLASS);
+            Class<?> actionDefBuilder = resolveClass(cl, ACTION_DEF_BUILDER_CLASS), actionSetBuilder = resolveClass(cl, ACTION_SET_BUILDER_CLASS);
+            Class<?> intention = resolveClass(cl, INTENTION_CLASS), dispatcher = resolveClass(cl, GESTURE_DISPATCHER_CLASS);
+            Class<?> actionData = resolveClass(cl, ACTION_DATA_CLASS);
+            resolveClass(cl, POINTER_TRACKER_CLASS);
 
-            softKeyMetadataField = softKeyViewClass.getDeclaredField("e");
-            softKeyMetadataField.setAccessible(true);
+            softKeyMetadataField = field(softKeyView, "e"); softKeyBindTokenField = field(softKeyView, "f");
+            bindSoftKeyMethod = method(softKeyView, "s", actionSet, long.class);
+            actionDefsField = field(actionSet, "h"); keyLabelTextsField = field(actionSet, "i"); keyLabelIdsField = field(actionSet, "j");
+            exactActionLookupMethod = method(actionSet, "g", actionType);
+            actionDefTypeField = field(actionDef, "e"); actionEntriesField = field(actionDef, "f"); actionPayloadField = field(actionData, "e");
 
-            softKeyBindTokenField = softKeyViewClass.getDeclaredField("f");
-            softKeyBindTokenField.setAccessible(true);
+            actionBuilderConstructor = actionDefBuilder.getDeclaredConstructor(); actionBuilderConstructor.setAccessible(true);
+            actionTypeField = field(actionDefBuilder, "a");
+            setPopupLabelsMethod = method(actionDefBuilder, "t", String[].class);
+            setSingleActionMethod = method(actionDefBuilder, "s", int.class, intention, Object.class);
+            buildActionMethod = method(actionDefBuilder, "c");
 
-            bindSoftKeyMethod = softKeyViewClass.getDeclaredMethod("s", actionSetClass,
-                    long.class);
-            bindSoftKeyMethod.setAccessible(true);
+            keyMetadataBuilderConstructor = actionSetBuilder.getDeclaredConstructor(); keyMetadataBuilderConstructor.setAccessible(true);
+            copyKeyMetadataMethod = method(actionSetBuilder, "k", actionSet);
+            buildKeyMetadataMethod = method(actionSetBuilder, "b");
+            putActionMethod = method(actionSetBuilder, "t", actionDef);
+            setKeyLabelTextsMethod = method(actionSetBuilder, "w", int[].class, List.class);
+            gestureDispatcherContextField = field(dispatcher, "b");
 
-            actionDefsField = actionSetClass.getDeclaredField("h");
-            actionDefsField.setAccessible(true);
-
-            keyLabelTextsField = actionSetClass.getDeclaredField("i");
-            keyLabelTextsField.setAccessible(true);
-
-            keyLabelIdsField = actionSetClass.getDeclaredField("j");
-            keyLabelIdsField.setAccessible(true);
-
-            exactActionLookupMethod = actionSetClass.getDeclaredMethod("g", actionTypeClass);
-            exactActionLookupMethod.setAccessible(true);
-
-            actionDefTypeField = actionDefClass.getDeclaredField("e");
-            actionDefTypeField.setAccessible(true);
-
-            actionEntriesField = actionDefClass.getDeclaredField("f");
-            actionEntriesField.setAccessible(true);
-
-            Class<?> actionDataClass = resolveClass(classLoader, ACTION_DATA_CLASS);
-            actionPayloadField = actionDataClass.getDeclaredField("e");
-            actionPayloadField.setAccessible(true);
-
-            actionBuilderConstructor = actionDefBuilderClass.getDeclaredConstructor();
-            actionBuilderConstructor.setAccessible(true);
-
-            actionTypeField = actionDefBuilderClass.getDeclaredField("a");
-            actionTypeField.setAccessible(true);
-
-            setPopupLabelsMethod = actionDefBuilderClass.getDeclaredMethod("t", String[].class);
-            setPopupLabelsMethod.setAccessible(true);
-
-            setSingleActionMethod = actionDefBuilderClass.getDeclaredMethod("s", int.class,
-                    intentionClass, Object.class);
-            setSingleActionMethod.setAccessible(true);
-
-            buildActionMethod = actionDefBuilderClass.getDeclaredMethod("c");
-            buildActionMethod.setAccessible(true);
-
-            keyMetadataBuilderConstructor = actionSetBuilderClass.getDeclaredConstructor();
-            keyMetadataBuilderConstructor.setAccessible(true);
-
-            copyKeyMetadataMethod = actionSetBuilderClass.getDeclaredMethod("k", actionSetClass);
-            copyKeyMetadataMethod.setAccessible(true);
-
-            buildKeyMetadataMethod = actionSetBuilderClass.getDeclaredMethod("b");
-            buildKeyMetadataMethod.setAccessible(true);
-
-            putActionMethod = actionSetBuilderClass.getDeclaredMethod("t", actionDefClass);
-            putActionMethod.setAccessible(true);
-
-            setKeyLabelTextsMethod = actionSetBuilderClass.getDeclaredMethod("w", int[].class,
-                    List.class);
-            setKeyLabelTextsMethod.setAccessible(true);
-
-            gestureDispatcherContextField = gestureDispatcherClass.getDeclaredField("b");
-            gestureDispatcherContextField.setAccessible(true);
-
-            commitIntention = Enum.valueOf(intentionClass.asSubclass(Enum.class),
-                    INTENTION_NAME_COMMIT);
-            pressActionType = Enum.valueOf(actionTypeClass.asSubclass(Enum.class),
-                    ACTION_NAME_PRESS);
-            longPressActionType = Enum.valueOf(actionTypeClass.asSubclass(Enum.class),
-                    ACTION_NAME_LONG_PRESS);
-            slideUpActionType = Enum.valueOf(actionTypeClass.asSubclass(Enum.class),
-                    ACTION_NAME_SLIDE_UP);
-            slideDownActionType = Enum.valueOf(actionTypeClass.asSubclass(Enum.class),
-                    ACTION_NAME_SLIDE_DOWN);
+            commitIntention = enumVal(intention, "COMMIT");
+            pressActionType = enumVal(actionType, "PRESS");
+            longPressActionType = enumVal(actionType, "LONG_PRESS");
+            slideUpActionType = enumVal(actionType, "SLIDE_UP");
+            slideDownActionType = enumVal(actionType, "SLIDE_DOWN");
         }
 
         void rebindSoftKeyView(Object softKeyView, Object keyMetadata) throws Throwable {
-            if (softKeyView == null || keyMetadata == null) {
-                return;
-            }
+            if (softKeyView == null || keyMetadata == null) return;
             Object token = softKeyBindTokenField.get(softKeyView);
-            long bindToken = token instanceof Long value ? value.longValue() : 0L;
-            bindSoftKeyMethod.invoke(softKeyView, keyMetadata, bindToken);
+            bindSoftKeyMethod.invoke(softKeyView, keyMetadata, token instanceof Long v ? v.longValue() : 0L);
         }
 
         Object findExactAction(Object keyMetadata, Object actionType) throws Throwable {
@@ -478,25 +260,11 @@ final class GboardTopRowSwipeRuntimeSupport {
         }
 
         String[] extractPayloadTokens(Object actionDef) throws Throwable {
-            if (actionDef == null) {
-                return new String[0];
-            }
-            Object actionsObject = actionEntriesField.get(actionDef);
-            if (!(actionsObject instanceof List<?> actionEntries) || actionEntries.isEmpty()) {
-                return new String[0];
-            }
-            List<String> tokens = new ArrayList<String>();
-            for (Object actionEntry : actionEntries) {
-                if (actionEntry == null) {
-                    continue;
-                }
-                Object payload = actionPayloadField.get(actionEntry);
-                if (payload instanceof CharSequence charSequence) {
-                    String token = charSequence.toString();
-                    if (!token.isBlank()) {
-                        tokens.add(token);
-                    }
-                }
+            if (actionDef == null || !(actionEntriesField.get(actionDef) instanceof List<?> entries) || entries.isEmpty()) return new String[0];
+            List<String> tokens = new ArrayList<>();
+            for (Object entry : entries) {
+                Object payload = entry != null ? actionPayloadField.get(entry) : null;
+                if (payload instanceof CharSequence cs && !isBlankText(cs.toString())) tokens.add(cs.toString());
             }
             return tokens.toArray(new String[0]);
         }
@@ -507,82 +275,41 @@ final class GboardTopRowSwipeRuntimeSupport {
         }
 
         String extractActionDataPayload(Object actionData) throws Throwable {
-            if (actionData == null) {
-                return null;
-            }
-            Object payload = actionPayloadField.get(actionData);
-            return payload instanceof CharSequence charSequence
-                    ? charSequence.toString() : null;
+            Object payload = actionData != null ? actionPayloadField.get(actionData) : null;
+            return payload instanceof CharSequence cs ? cs.toString() : null;
         }
 
         String extractPrimaryLabel(Object keyMetadata) throws Throwable {
-            if (keyMetadata == null) {
-                return null;
-            }
-            Object labelsObject = keyLabelTextsField.get(keyMetadata);
-            if (!(labelsObject instanceof List<?> labels)) {
-                return null;
-            }
-            for (Object label : labels) {
-                if (label == null) {
-                    continue;
-                }
-                String value = label.toString();
-                if (!value.isBlank()) {
-                    return value;
-                }
+            if (keyMetadata != null && keyLabelTextsField.get(keyMetadata) instanceof List<?> labels) {
+                for (Object l : labels) if (l != null && !isBlankText(l.toString())) return l.toString();
             }
             return null;
         }
 
         int[] extractKeyLabelIds(Object keyMetadata) throws Throwable {
-            if (keyMetadata == null) {
-                return new int[0];
-            }
-            Object idsObject = keyLabelIdsField.get(keyMetadata);
-            return idsObject instanceof int[] ids ? ids : new int[0];
+            return keyMetadata != null && keyLabelIdsField.get(keyMetadata) instanceof int[] a ? a : new int[0];
         }
 
         CharSequence[] extractKeyLabelTexts(Object keyMetadata) throws Throwable {
-            if (keyMetadata == null) {
-                return new CharSequence[0];
-            }
-            Object textsObject = keyLabelTextsField.get(keyMetadata);
-            return textsObject instanceof List<?> texts
-                    ? texts.toArray(new CharSequence[0]) : new CharSequence[0];
+            return keyMetadata != null && keyLabelTextsField.get(keyMetadata) instanceof List<?> l ? l.toArray(new CharSequence[0]) : new CharSequence[0];
         }
 
-        Context extractGestureDispatcherContext(Object gestureDispatcher) throws Throwable {
-            if (gestureDispatcher == null) {
-                return null;
-            }
-            Object contextObject = gestureDispatcherContextField.get(gestureDispatcher);
-            return contextObject instanceof Context context ? context : null;
+        Context extractGestureDispatcherContext(Object dispatcher) throws Throwable {
+            return dispatcher != null && gestureDispatcherContextField.get(dispatcher) instanceof Context c ? c : null;
         }
 
-        Object buildPlainTextAction(Object actionType, String text, String popupLabel)
-                throws Throwable {
+        Object buildPlainTextAction(Object actionType, String text, String popupLabel) throws Throwable {
             Object builder = actionBuilderConstructor.newInstance();
             actionTypeField.set(builder, actionType);
             setPopupLabelsMethod.invoke(builder, (Object) new String[] { popupLabel });
             setSingleActionMethod.invoke(builder, PLAIN_TEXT_KEYCODE, commitIntention, text);
-            Object built = buildActionMethod.invoke(builder);
-            if (built == null) {
-                return null;
-            }
-            return built;
+            return buildActionMethod.invoke(builder);
         }
 
-        Object buildPlainTextAction(Object actionType, String text) throws Throwable {
-            return buildPlainTextAction(actionType, text, text);
-        }
+        Object buildPlainTextAction(Object actionType, String text) throws Throwable { return buildPlainTextAction(actionType, text, text); }
 
-        void replaceActionOnKeyMetadataBuilder(Object builder, Object actionType, Object actionDef)
-                throws Throwable {
-            if (builder == null || actionType == null || actionDef == null) {
-                return;
-            }
-            putActionMethod.invoke(builder, actionDef);
+        void replaceActionOnKeyMetadataBuilder(Object builder, Object actionType, Object actionDef) throws Throwable {
+            if (builder != null && actionType != null && actionDef != null) putActionMethod.invoke(builder, actionDef);
         }
     }
 }

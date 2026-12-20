@@ -22,9 +22,10 @@ private const val DEFAULT_SERVER = "https://adblock.muleyo.dev"
 @Suppress("unused")
 val turboAdBlockPatch = bytecodePatch(
     name = "Turbo playlist proxy",
-    description = "Fetches ad-free live HLS playlists via a VideoAdBlockForTwitch-compatible proxy server instead of blocking ads in-app. Video segments stream directly from Twitch CDN. Includes /health monitoring and automatic fallback on server errors.",
+    description = "Fetches ad-free live HLS playlists via a VideoAdBlockForTwitch-compatible proxy server instead of blocking ads in-app. Video segments stream directly from Twitch CDN. Includes /health monitoring; pair with the Auto fallback relay patch for automatic failover.",
     default = true,
 ) {
+    category("Turbo")
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
 
@@ -36,12 +37,16 @@ val turboAdBlockPatch = bytecodePatch(
             "Can also be changed anytime in Ayufa Settings.",
     ) { it.isNullOrBlank() || validateServerUrl(it.trim()) == null }
 
-    // Allow cleartext HTTP only for the explicitly configured http:// host (if any).
+    // Allow cleartext HTTP to the on-device fallback relay (127.0.0.1 / localhost) and,
+    // if configured, the explicitly configured http:// primary host.
     dependsOn(resourcePatch {
         execute {
+            val hosts = linkedSetOf("127.0.0.1", "localhost")
             val raw = serverUrl?.trim()?.trimEnd('/').orEmpty()
-            val uri = runCatching { URI(raw) }.getOrNull() ?: return@execute
-            if (uri.scheme?.lowercase() != "http" || uri.host.isNullOrEmpty()) return@execute
+            val uri = runCatching { URI(raw) }.getOrNull()
+            if (uri != null && uri.scheme?.lowercase() == "http" && !uri.host.isNullOrEmpty()) {
+                hosts.add(uri.host)
+            }
             val config = document("AndroidManifest.xml").use { manifest ->
                 (manifest.getElementsByTagName("application").item(0) as Element)
                     .getAttribute("android:networkSecurityConfig")
@@ -50,17 +55,31 @@ val turboAdBlockPatch = bytecodePatch(
             document("res/xml/${config.removePrefix("@xml/")}.xml").use { doc ->
                 val root = doc.documentElement
                 if (root.tagName != "network-security-config") return@use
-                root.appendChild(
-                    doc.createElement("domain-config").apply {
-                        setAttribute("cleartextTrafficPermitted", "true")
-                        appendChild(
-                            doc.createElement("domain").apply {
-                                setAttribute("includeSubdomains", "false")
-                                textContent = uri.host
-                            },
-                        )
-                    },
-                )
+                val already = mutableSetOf<String>()
+                val existingConfigs = root.getElementsByTagName("domain-config")
+                for (i in 0 until existingConfigs.length) {
+                    val cfg = existingConfigs.item(i) as? Element ?: continue
+                    if (cfg.getAttribute("cleartextTrafficPermitted").lowercase() != "true") continue
+                    val domains = cfg.getElementsByTagName("domain")
+                    for (j in 0 until domains.length) {
+                        val d = domains.item(j) as? Element ?: continue
+                        already.add(d.textContent.trim().lowercase())
+                    }
+                }
+                for (host in hosts) {
+                    if (already.contains(host.lowercase())) continue
+                    root.appendChild(
+                        doc.createElement("domain-config").apply {
+                            setAttribute("cleartextTrafficPermitted", "true")
+                            appendChild(
+                                doc.createElement("domain").apply {
+                                    setAttribute("includeSubdomains", "false")
+                                    textContent = host
+                                },
+                            )
+                        },
+                    )
+                }
             }
         }
     })

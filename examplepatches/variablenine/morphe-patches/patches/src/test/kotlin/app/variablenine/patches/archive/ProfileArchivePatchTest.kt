@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -53,6 +54,8 @@ internal fun code(method: Method): List<String> {
         val at = address
         address += instruction.codeUnits
         val registers = when (instruction) {
+            is RegisterRangeInstruction ->
+                (instruction.startRegister until instruction.startRegister + instruction.registerCount).toList()
             is FiveRegisterInstruction -> listOf(
                 instruction.registerC, instruction.registerD, instruction.registerE, instruction.registerF,
                 instruction.registerG,
@@ -89,6 +92,7 @@ private class Facts(
  */
 private val PROFILE_LISTS = arrayOf("SubmittedPostsFeedSdui", "SubmittedComments")
 private val THREAD_LISTS = arrayOf("PostComments", "GetCommentByIdWithChildren")
+private val COMMUNITY_LISTS = arrayOf("SubredditFeedSdui")
 
 class ProfileArchivePatchTest {
 
@@ -99,6 +103,8 @@ class ProfileArchivePatchTest {
     private val archive: Patch get() = patches.single { it.name == "Profile archive" }
 
     private val thread: Patch get() = patches.single { it.name == "Thread archive" }
+
+    private val community: Patch get() = patches.single { it.name == "Subreddit archive" }
 
     /**
      * Which parts of the extension are switched on in an app. A switch that is on answers
@@ -195,7 +201,8 @@ class ProfileArchivePatchTest {
     ): File = StubApk.build(
         dir,
         REDDIT,
-        okHttp + ReadingStub.operations(*PROFILE_LISTS, *THREAD_LISTS) + ReadingStub.lookalikes() + settings + more,
+        okHttp + ReadingStub.operations(*PROFILE_LISTS, *THREAD_LISTS, *COMMUNITY_LISTS) + ReadingStub.lookalikes() +
+            settings + more,
     )
 
     /** The code of every constructor of a class, and of its other methods by name, read out of an app. */
@@ -218,7 +225,15 @@ class ProfileArchivePatchTest {
 
     @Test
     fun `the bundle offers the patch for Reddit, switched off until someone chooses it`() {
-        assertEquals(2, patches.size)
+        // Three for the archive, and the preview of a comment's markdown (MarkdownPreviewPatchTest).
+        assertEquals(
+            setOf("Profile archive", "Thread archive", "Subreddit archive", "Markdown preview"),
+            patches.map { it.name }.toSet(),
+        )
+        // The one for a community's list sends a third party the name of every community somebody reads.
+        assertFalse(community.default)
+        assertTrue(community.description!!.contains("arctic-shift.photon-reddit.com"))
+        assertEquals(REDDIT, community.compatibility!!.single().packageName)
         // The one for the comments of a post sends a third party what somebody reads, too.
         assertFalse(thread.default)
         assertTrue(thread.description!!.contains("arctic-shift.photon-reddit.com"))
@@ -278,6 +293,12 @@ class ProfileArchivePatchTest {
         assertTrue(facts.hasExtension)
         assertEquals(listOf("$REDDIT.profilearchive"), facts.authorities)
         assertEquals(1, codeOf(threadOnly).constructors.single().count { it.contains(REPORT) })
+
+        val communityOnly = dir.resolve("community.apk")
+        run(app(dir), community, out = communityOnly)
+        assertEquals(setOf("communityPatch"), switchedOn(communityOnly))
+        assertEquals(listOf("$HOOK_CLASS->onClientBuild"), inspect(communityOnly).callsInBuild)
+        assertEquals(listOf("$REDDIT.profilearchive"), inspect(communityOnly).authorities)
         dir.deleteRecursively()
     }
 
@@ -300,6 +321,12 @@ class ProfileArchivePatchTest {
         val third = dir.resolve("third.apk")
         run(second, thread, archive, out = third)
         assertEquals(setOf("profilePatch", "threadPatch"), switchedOn(third))
+        // And the third patch on top of the two: one more part, nothing else.
+        val fourth = dir.resolve("fourth.apk")
+        run(third, community, out = fourth)
+        assertEquals(setOf("profilePatch", "threadPatch", "communityPatch"), switchedOn(fourth))
+        assertEquals(listOf("$HOOK_CLASS->onClientBuild"), inspect(fourth).callsInBuild)
+        assertEquals(codeOf(both).constructors, codeOf(fourth).constructors)
         assertEquals(listOf("$HOOK_CLASS->onClientBuild"), inspect(third).callsInBuild)
         assertEquals(codeOf(both).constructors, codeOf(third).constructors)
         dir.deleteRecursively()
@@ -710,5 +737,176 @@ class ProfileArchivePatchTest {
         val chain = classes["Lokhttp3/Interceptor\$Chain;"]!!
         assertTrue(AccessFlags.INTERFACE.isSet(chain.accessFlags))
         assertTrue(chain.methods.any { it.name == "proceed" && it.implementation == null })
+    }
+
+    // The entry "Removed" of the sort menu (SortMenuHook.kt).
+
+    private val opened = "Lapp/variablenine/archive/core/SortMenu;->opened"
+    private val told = "Lapp/variablenine/archive/core/SortMenu;->chosen"
+
+    private fun menuCode(apk: File) = codeOf(apk, ReadingStub.MENU).constructors.single()
+
+    private fun choiceCode(apk: File) = codeOf(apk, ReadingStub.CHOICE).constructors.single()
+
+    @Test
+    fun `the sort menu hands its entries to the extension first, and a choice hands over what was chosen`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        run(app(dir, *ReadingStub.sortMenu().toTypedArray()), community, out = out)
+        // Twenty registers: the object arrives in v11, the screen in v13, the list in v16.
+        // That is too high for a call, so both are brought down first.
+        val menu = menuCode(out)
+        assertTrue(menu[0].endsWith(": MOVE_OBJECT_FROM16 v0 v13"), menu.toString())
+        assertTrue(menu[1].endsWith(": MOVE_OBJECT_FROM16 v1 v16"), menu.toString())
+        assertTrue(menu[2].endsWith(": INVOKE_STATIC v0 v1 $opened"), menu.toString())
+        assertTrue(menu[3].contains("INVOKE_DIRECT v11"), menu.toString())
+        assertEquals(5, menu.size)
+        // Three registers: the entry lies in v1, where a call can take it from.
+        val choice = choiceCode(out)
+        assertTrue(choice[0].endsWith(": INVOKE_STATIC v1 $told"), choice.toString())
+        assertEquals(3, choice.size)
+        assertEquals(setOf("communityPatch"), switchedOn(out))
+
+        // Patched again, and with the other patches: nothing is added twice.
+        val twice = dir.resolve("twice.apk")
+        run(out, community, archive, thread, out = twice)
+        assertEquals(menu, menuCode(twice))
+        assertEquals(choice, choiceCode(twice))
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `a menu whose parameters lie low is called without moving anything`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        // Nine registers: the object in v0, the screen in v2, the list in v5.
+        run(app(dir, *ReadingStub.sortMenu(menuRegisters = 9).toTypedArray()), community, out = out)
+        val menu = menuCode(out)
+        assertTrue(menu[0].endsWith(": INVOKE_STATIC v2 v5 $opened"), menu.toString())
+        assertEquals(3, menu.size)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `only the patch for communities touches the sort menu`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        run(app(dir, *ReadingStub.sortMenu().toTypedArray()), archive, thread, out = out)
+        assertEquals(2, menuCode(out).size)
+        assertEquals(2, choiceCode(out).size)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `a sort menu that is not as expected is left alone, and the patch is applied without the entry`() {
+        val dir = tempDir()
+        // The menu's constructor catches: a call at its start could be caught with registers as they are not expected.
+        val catching = dir.resolve("catching.apk")
+        run(app(dir, *ReadingStub.sortMenu(menuCatches = true).toTypedArray()), community, out = catching)
+        assertEquals(2, menuCode(catching).size)
+        // Both calls or neither: an entry nobody is told about would be New under another name.
+        assertEquals(2, choiceCode(catching).size)
+        assertEquals(setOf("communityPatch"), switchedOn(catching))
+
+        // Two classes are made like the menu: which one is it?
+        val two = dir.resolve("two.apk")
+        run(app(dir, *ReadingStub.sortMenu(menus = 2).toTypedArray()), community, out = two)
+        assertEquals(2, menuCode(two).size)
+        assertEquals(2, choiceCode(two).size)
+
+        // And an app without any of it, which every other test here patches.
+        val none = dir.resolve("none.apk")
+        run(app(dir), community, out = none)
+        assertEquals(setOf("communityPatch"), switchedOn(none))
+        dir.deleteRecursively()
+    }
+
+    // The switches in the settings screen of the official Morphe patches (SettingsHook.kt).
+
+    private val added = "Lapp/variablenine/archive/core/SettingsScreen;->add"
+
+    private fun screenCode(apk: File) = codeOf(apk, ReadingStub.MORPHE_SCREEN).methods.getValue("initialize")
+
+    @Test
+    fun `the Morphe settings screen hands itself to the extension before it goes over its pages`() {
+        val dir = tempDir()
+        for (patch in listOf(archive, thread, community)) {
+            val out = dir.resolve("patched.apk")
+            run(app(dir, ReadingStub.morpheScreen()), patch, out = out)
+            assertEquals(
+                listOf(
+                    "0: CONST_4 v0",
+                    "1: INVOKE_STATIC_RANGE v2 $added",
+                    "4: INVOKE_STATIC Lstub/style;->isModernStyle",
+                    "7: MOVE_RESULT v0",
+                    "8: RETURN_VOID",
+                ),
+                screenCode(out),
+                patch.name,
+            )
+            // Patched again, and with the other patches: the call is not added twice.
+            val twice = dir.resolve("twice.apk")
+            run(out, archive, thread, community, out = twice)
+            assertEquals(screenCode(out), screenCode(twice))
+        }
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `a screen that does not go over its pages hands itself over at every way out`() {
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        run(app(dir, ReadingStub.morpheScreen(goesOverItsPages = false, twoWaysOut = true)), archive, out = out)
+        assertEquals(
+            listOf(
+                "0: CONST_4 v0",
+                // The jump over the first way out still arrives at the second, in front of which the call stands.
+                "1: IF_EQZ v0 to 7",
+                "3: INVOKE_STATIC_RANGE v2 $added",
+                "6: RETURN_VOID",
+                "7: INVOKE_STATIC_RANGE v2 $added",
+                "10: RETURN_VOID",
+            ),
+            screenCode(out),
+        )
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `the call is added when every patch has run, so a patch that runs later is not too late to bring the screen`() {
+        // Patches run in the order of their names, and the official ones that bring the screen
+        // may come after these. So nothing is added while the patches run: a patch that runs
+        // last still sees the screen as it was, and the call is there in the end.
+        val dir = tempDir()
+        val out = dir.resolve("patched.apk")
+        var sawTheCall: Boolean? = null
+        val last = patch(name = "Zz, runs last", description = "Test only", default = true) {
+            execute {
+                sawTheCall = code(classDefBy(ReadingStub.MORPHE_SCREEN).methods.single { it.name == "initialize" })
+                    .any { it.contains(added) }
+            }
+        }
+        run(app(dir, ReadingStub.morpheScreen()), archive, last, out = out)
+        assertEquals(false, sawTheCall)
+        assertTrue(screenCode(out).any { it.contains(added) })
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `a settings screen that is not as expected is left alone, and an app without one is patched all the same`() {
+        val dir = tempDir()
+        // The screen is no longer in the register it arrived in: handing that over would hand over something else.
+        val reused = dir.resolve("reused.apk")
+        val stub = app(dir, ReadingStub.morpheScreen(reusesItsRegister = true))
+        val before = screenCode(stub)
+        run(stub, archive, thread, community, out = reused)
+        assertEquals(before, screenCode(reused))
+        assertEquals(setOf("profilePatch", "threadPatch", "communityPatch"), switchedOn(reused))
+
+        // No such screen: every other test here.
+        val none = dir.resolve("none.apk")
+        run(app(dir), archive, out = none)
+        assertEquals(setOf("profilePatch"), switchedOn(none))
+        dir.deleteRecursively()
     }
 }

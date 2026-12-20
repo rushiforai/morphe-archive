@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.7.2",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -84,7 +84,7 @@
     },
     {
       "name": "Developer role selector",
-      "description": "Keeps the Developer options entry visible in Settings and adds a new Developer/Role text row to the Developer options screen (devel, tester, a5, auto, referral, premium; comma-separated for multiple; empty = devel). Allows testing role-gated ABRP UI without overwriting any existing developer setting.",
+      "description": "Keeps the Developer options entry visible in Settings and adds a Developer/Role dropdown to the Developer options screen. Options: Default = signed-in account roles; premium = Premium role; admin = Premium role (admin); a5 = ABRP 5 feature selector; tester = tester role; devel = developer role UI; auto = auto-tester role; referral = referral role. The override applies to the current app process and resets on cold start without overwriting any existing developer setting.",
       "default": false,
       "dependencies": [
         "ResourcePatch"

@@ -143,9 +143,10 @@ rejected, so signing in with username + password through this build is itself a 
 Once signed in, cold start goes to the learning tree/home screen, which is where the Super
 Dashboard and profile badge are checked.
 
-FILL: the intro pages and the login screens were walked during verification but not recorded by
-title on 6.104.5; the next clean install should list them, including which page offers
-"Log in" versus "Get started", and note that the flow needs a throwaway account.
+FILL: the intro pages and login screens were walked during verification but not recorded by
+title; 6.107.4 was only an in-place update over a signed-in install, so the next clean install
+should list them, including which page offers "Log in" versus "Get started", and note that the
+flow needs a throwaway account.
 
 ## Verification
 
@@ -201,7 +202,7 @@ Not exercised on 6.107.4: a clean-install email login (the session carried over;
 path is covered statically — the constructor signal swap — plus the 6.104.5 on-device
 round), the MAX variant on device, the RampUp timer (test account has no RampUp challenge)
 and the dynamic-icon patch on device (verified by the manifest check). The first-run
-onboarding section above is still described from the 6.104.5 round.
+onboarding section above is still unrecorded by screen title for 6.107.4.
 
 ## Limitations
 

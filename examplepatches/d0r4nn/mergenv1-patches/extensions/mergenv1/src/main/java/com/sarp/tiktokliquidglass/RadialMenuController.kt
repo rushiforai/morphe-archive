@@ -141,24 +141,33 @@ object RadialMenuController {
         val targetCy = originY.coerceIn(minY, maxY)
 
         val kyant0 = MergenPrefs.isKyant0Style(activity)
-        val items = listOf(
-            RadialItem(RadialActionId.SAVE, MergenStrings.t(activity, "KAYDET", "SAVE"), -90f),
-            RadialItem(RadialActionId.SHARE, MergenStrings.t(activity, "PAYLAŞ", "SHARE"), -30f),
-            RadialItem(
-                RadialActionId.AUTO_SCROLL,
-                MergenStrings.t(activity, "OTO KAYDIR", "AUTO SCROLL"),
-                30f,
-                isActive = MergenPrefs.isAutoScrollEnabled(activity)
-            ),
-            RadialItem(RadialActionId.NOT_INTERESTED, MergenStrings.t(activity, "İLGİLENMİYORUM", "NOT INTERESTED"), 90f),
-            RadialItem(
-                RadialActionId.CLEAN_SCREEN,
-                MergenStrings.t(activity, "TEMİZ EKRAN", "CLEAN SCREEN"),
-                150f,
-                isActive = QuickControlSheetController.isCleanScreen(activity)
-            ),
-            RadialItem(RadialActionId.SPEED_AND_MENU, MergenStrings.t(activity, "HIZ · MENÜ", "SPEED · MENU"), -150f)
-        )
+        val slotAngles = floatArrayOf(-90f, -30f, 30f, 90f, 150f, -150f)
+        val slotNames = MergenPrefs.getRadialSlots(activity)
+        val items = slotNames.mapIndexed { index, rawId ->
+            val angle = slotAngles.getOrElse(index) { -90f }
+            when (rawId) {
+                "SAVE" -> RadialItem(RadialActionId.SAVE, MergenStrings.t(activity, "KAYDET", "SAVE"), angle)
+                "SHARE" -> RadialItem(RadialActionId.SHARE, MergenStrings.t(activity, "PAYLAŞ", "SHARE"), angle)
+                "AUTO_SCROLL" -> RadialItem(
+                    RadialActionId.AUTO_SCROLL,
+                    MergenStrings.t(activity, "OTO KAYDIR", "AUTO SCROLL"),
+                    angle,
+                    isActive = MergenPrefs.isAutoScrollEnabled(activity)
+                )
+                "NOT_INTERESTED" -> RadialItem(
+                    RadialActionId.NOT_INTERESTED,
+                    MergenStrings.t(activity, "İLGİLENMİYORUM", "NOT INTERESTED"),
+                    angle
+                )
+                "CLEAN_SCREEN" -> RadialItem(
+                    RadialActionId.CLEAN_SCREEN,
+                    MergenStrings.t(activity, "TEMİZ EKRAN", "CLEAN SCREEN"),
+                    angle,
+                    isActive = QuickControlSheetController.isCleanScreen(activity)
+                )
+                else -> RadialItem(RadialActionId.SPEED_AND_MENU, MergenStrings.t(activity, "HIZ · MENÜ", "SPEED · MENU"), angle)
+            }
+        }
 
         val overlay = FrameLayout(activity).apply {
             setTag(TikTokViewResolver.TAG_MERGEN_MANAGED_VIEW, true)

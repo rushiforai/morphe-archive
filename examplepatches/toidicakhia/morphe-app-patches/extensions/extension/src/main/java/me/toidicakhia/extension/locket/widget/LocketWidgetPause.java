@@ -43,6 +43,10 @@ public final class LocketWidgetPause {
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         int start = LocketSettings.getWidgetNightStartHour();
         int end = LocketSettings.getWidgetNightEndHour();
+        return isInNightWindow(hour, start, end);
+    }
+
+    public static boolean isInNightWindow(int hour, int start, int end) {
         if (start == end) {
             return false;
         }

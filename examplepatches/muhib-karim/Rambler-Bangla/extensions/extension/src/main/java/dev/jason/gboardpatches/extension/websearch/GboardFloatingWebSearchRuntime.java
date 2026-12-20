@@ -4,69 +4,35 @@ import android.content.Context;
 import android.widget.Toast;
 
 public final class GboardFloatingWebSearchRuntime {
-    private GboardFloatingWebSearchRuntime() {
+    private GboardFloatingWebSearchRuntime() {}
+
+    public static boolean isEnabled(Context ctx) {
+        try { GboardFloatingWebSearchSettingsSnapshot s = readSnapshotOrNull(ctx); return s != null && s.isEnabled(); }
+        catch (Throwable ignored) { return false; }
     }
 
-    public static boolean isEnabled(Context context) {
+    public static void open(Context ctx) {
+        try { open(ctx, readSnapshotOrNull(ctx)); } catch (Throwable ignored) { showUnavailable(ctx); }
+    }
+
+    public static void open(Context ctx, GboardFloatingWebSearchSettingsSnapshot s) {
         try {
-            GboardFloatingWebSearchSettingsSnapshot snapshot = readSnapshotOrNull(context);
-            return snapshot != null && snapshot.isEnabled();
-        } catch (Throwable ignored) {
-            return false;
-        }
+            if (ctx == null || s == null || !s.isEnabled()) { showUnavailable(ctx); return; }
+            if (!GboardCustomTabsProviderResolver.hasBrowsableActivity(ctx, s.getStartPageUrl())) { showToast(ctx, "沒有可用的瀏覽器", "No available browser"); return; }
+            if (!GboardFloatingWebSearchLauncher.open(ctx, s)) showUnavailable(ctx);
+        } catch (Throwable ignored) { showUnavailable(ctx); }
     }
 
-    public static void open(Context context) {
+    static GboardFloatingWebSearchSettingsSnapshot readSnapshotOrNull(Context ctx) {
+        try { return GboardFloatingWebSearchSettings.readSnapshotOrNull(GboardFloatingWebSearchSettingsStore.preferences(ctx)); }
+        catch (Throwable ignored) { return null; }
+    }
+
+    static void showUnavailable(Context ctx) { showToast(ctx, "目前無法開啟懸浮網頁搜尋", "Unable to open Floating Web Search"); }
+
+    private static void showToast(Context ctx, String zh, String en) {
         try {
-            open(context, readSnapshotOrNull(context));
-        } catch (Throwable ignored) {
-            showUnavailable(context);
-        }
-    }
-
-    public static void open(Context context, GboardFloatingWebSearchSettingsSnapshot settings) {
-        try {
-            if (context == null || settings == null || !settings.isEnabled()) {
-                showUnavailable(context);
-                return;
-            }
-            if (!GboardCustomTabsProviderResolver.hasBrowsableActivity(
-                    context, settings.getStartPageUrl())) {
-                showToast(context, "沒有可用的瀏覽器", "No available browser");
-                return;
-            }
-            if (!GboardFloatingWebSearchLauncher.open(context, settings)) {
-                showUnavailable(context);
-            }
-        } catch (Throwable ignored) {
-            showUnavailable(context);
-        }
-    }
-
-    static GboardFloatingWebSearchSettingsSnapshot readSnapshotOrNull(Context context) {
-        try {
-            return GboardFloatingWebSearchSettings.readSnapshotOrNull(
-                    GboardFloatingWebSearchSettingsStore.preferences(context));
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    static void showUnavailable(Context context) {
-        showToast(context, "目前無法開啟懸浮網頁搜尋",
-                "Unable to open Floating Web Search");
-    }
-
-    private static void showToast(Context context, String chinese, String english) {
-        try {
-            if (context == null) {
-                return;
-            }
-            String language = java.util.Locale.getDefault().getLanguage();
-            Toast.makeText(context, "zh".equalsIgnoreCase(language) ? chinese : english,
-                    Toast.LENGTH_SHORT).show();
-        } catch (Throwable ignored) {
-            // User feedback cannot affect the Gboard click path.
-        }
+            if (ctx != null) Toast.makeText(ctx, "zh".equalsIgnoreCase(java.util.Locale.getDefault().getLanguage()) ? zh : en, Toast.LENGTH_SHORT).show();
+        } catch (Throwable ignored) {}
     }
 }

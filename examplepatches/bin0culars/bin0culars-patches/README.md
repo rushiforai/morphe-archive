@@ -4,7 +4,7 @@ Patches for apps patched with [Morphe](https://morphe.software), made by bin0cul
 
 ## ❓ About
 
-bin0culars patches adds quality-of-life and layout changes to Android apps. It currently targets Reddit and Gboard. For Reddit: tablet layouts, a customizable glass navigation bar, Material You wallpaper colors, feed and comment tweaks, media and sharing improvements, and tracker removal. Everything is built to work alongside Morphe's own Reddit patches. For Gboard: Rambler (Gemini voice typing) settings and privacy tweaks.
+bin0culars patches adds quality-of-life and layout changes to Android apps. It currently targets Reddit and Gboard. For Reddit: tablet layouts, a customizable glass navigation bar, a theme editor with Material You wallpaper colors, feed and comment tweaks, media and sharing improvements, and tracker removal. Everything is built to work alongside Morphe's own Reddit patches. For Gboard: Rambler (Gemini voice typing) settings and privacy tweaks.
 
 ### How to use these patches
 
@@ -17,17 +17,17 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.25.0](https://github.com/bin0culars/bin0culars-patches/releases/tag/v1.25.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;78 patches total
+> **[v1.26.0](https://github.com/bin0culars/bin0culars-patches/releases/tag/v1.26.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;79 patches total
 <details open>
-<summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;46 patches</summary>
+<summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;47 patches</summary>
 <br>
 
 **Package name:** `com.reddit.frontpage`
 
 **🎯 Supported versions:**
 
-| 2026.50.0 | 2026.49.0 | 2026.48.0 | 2026.47.0 | 2026.46.0 | 2026.45.0 |
-| :---: | :---: | :---: | :---: | :---: | :---: |
+| 2026.51.0 | 2026.50.0 | 2026.49.0 | 2026.48.0 | 2026.47.0 | 2026.46.0 | 2026.45.0 |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -71,12 +71,13 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 | [Skip mature post dialog](#skip-mature-post-dialog) | Adds an option to open 18+ posts without the "Mature post" confirmation when Mature content is on in your Reddit settings. Turn it on in Settings → bin0culars mods. |  |
 | [Snap feed scrolling](#snap-feed-scrolling) | Each flick on the feed glides to the next or previous post. Turn it on in Settings → bin0culars mods. |  |
 | [Swipe on bottom bar to hide or pin](#swipe-on-bottom-bar-to-hide-or-pin) | Swipe down on the bottom bar to hide it, swipe up to keep it visible. Turn it on in Settings → bin0culars mods. |  |
+| [Swipe posts](#swipe-posts) | Swipe a post in the feed left or right to hide it, save it or run another action. Turn it on in Settings → bin0culars mods. |  |
 | [Swipe up for comments](#swipe-up-for-comments) | In the full-screen video player, swiping up opens the comments and the next video is a sideways swipe away. Turn it on in Settings → bin0culars mods. |  |
 | [Tablet grid feed](#tablet-grid-feed) | Shows the feed as a grid with 2 or 3 columns on tablets and other wide screens. Phones are unchanged. |  |
+| [Theme editor](#theme-editor) | Changes the background, canvas, box and accent colors of the light and dark themes, can follow your wallpaper colors, and colors the Reddit logo. Replaces Wallpaper colors. If you also use Morphe's own patches, turn off their Theme patch: Theme editor steps aside while it is applied. Set it up in Settings → bin0culars mods → Appearance. |  |
 | [Video picture-in-picture](#video-picture-in-picture) | Lets a playing full-screen video continue in a small window or in the background when you leave the app. Settings → bin0culars mods. |  |
 | [Video playback speed](#video-playback-speed) | Adds Reddit's playback speed controls to the full-screen video player. Turn it on in Settings → bin0culars mods. |  |
 | [Volume key navigation](#volume-key-navigation) | Volume down jumps to the next post on feeds and the next top-level comment on a post's page; volume up goes back. Normal volume while media plays. Turn it on in Settings → bin0culars mods. |  |
-| [Wallpaper colors](#wallpaper-colors) | Recolors Reddit's blue accents and grey surfaces to match your wallpaper (Android 12+). Turn it on in Settings → bin0culars mods. |  |
 
 </details>
 
@@ -138,15 +139,16 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
   - A 2–3 column grid feed on wide screens. Community headers collapse and re-expand with the grid as they do with the list.
   - In landscape, posts open in a side panel while the feed stays visible.
 - **Feed**
-  - Swipeable For You / Following / Popular tabs and a content-type filter.
+  - Swipeable For You / Following / Popular tabs and a content-type filter. Turn off Swipe between feeds to switch tabs by tapping only.
   - Hide viewed posts: Home (including the Following tab) and Popular leave out posts you've already opened, or opened and scrolled past, the next time the feed loads (Feed → Hide viewed posts, off by default). Only posts you view while it's on count; nothing is saved while you're in Incognito, the list stays on your device, and choosing Off clears it. Feed → Viewed posts lists them with search and Opened / Scrolled past filters, and posts can be reopened or removed one by one.
+  - Swipe posts: swipe a post left or right like a card to save it, hide it, mark it as viewed, follow it, see fewer like it, report it or open its ⋮ menu. Mark as viewed removes the post from the feed and adds it to Viewed posts without hiding it on your Reddit account (needs Hide viewed posts on). Pick an action for each side (right saves and left hides at first). Off by default (Posts → Swipe posts), and it needs Feed → Home feed tabs → Swipe between feeds turned off. Swiped posts count as viewed for Hide viewed posts.
   - Hands-free auto-scroll: on phones a Scroll play/pause button sits in the navigation bar (far right by default). Move it in Edit navigation bar; it can't be removed while Feed auto-scroll is on. Tap pause or touch the feed to stop. Tablets keep the floating button.
   - Snap scrolling: each flick glides to the top of the next or previous post and settles there, lined up under the top bar whether it's shown or hidden. Slow drags scroll as usual. Not in the tablet grid feed. Off by default (Feed → Snap scrolling: one post per flick).
   - Double-tap a post (title, text, image, gallery or video) to upvote it with a small arrow animation. A single tap opens the post a moment later; not on the post page yet.
   - Hide always available in the post menu.
   - Hide the banner Reddit shows while your account is suspended or permanently banned (cosmetic only: the suspension still applies).
   - No surprise reloads: Home keeps its place when you come back to the app or press back to exit.
-  - Hide the "If you're trying to exit the app, swipe again" hint on back (Feed → Hide exit hint, off by default). A second back still exits.
+  - Hide the "If you're trying to exit the app, swipe again" hint on back (Appearance → Hide exit hint, off by default). A second back still exits.
 - **Navigation bar** (Customize navigation bar)
   - **Live preview:** the Navigation bar page shows your bar at the top and updates as you change any setting, before restarting. Tap its buttons to try the highlight and labels. Edit navigation bar shows it too while you reorder buttons.
   - **Templates:** iOS Liquid Glass, Material 3, One UI, ColorOS, HarmonyOS or Reddit default set a ready-made look in one tap, matched to the latest system bars, then switch to Custom as you fine-tune. iOS Liquid Glass, One UI, ColorOS and HarmonyOS use Frosted glass with Shine, Readability, Refraction and Sliding selection (iOS also adds Grain); Material 3 is a solid floating bar with the round Search button. **Save as My template** in the Template dialog keeps your own look in one slot: pick My template to bring it back, or Remove My template to clear it.
@@ -165,7 +167,7 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
   - **Profile button in top bar:** moves You out of the bar into your avatar, on a coloured circle, in the Home top bar. Tapping it opens your profile on top of Home, with a back arrow, like tapping your avatar elsewhere in Reddit. If the post side panel or post bottom sheet is on, your profile opens there instead, and pages opened from it (Settings, Drafts…) open full screen on top; Back returns to the profile. Removing You in the editor turns it on, and the other way round.
   - Works on its own or with Customize navigation bar; changes apply after a restart.
 - **Custom Feeds sidebar section:** moves Custom Feeds out of your communities into its own collapsible section above Favorites in the side menu, so you don't scroll past hundreds of subs to reach it. The section lists each of your custom feeds (tap one to open it) followed by Reddit's Custom Feeds row; tap the header to collapse or expand it (remembered), or the small + next to the arrow to create a new custom feed. The list fills in after you open Custom Feeds once. Off by default; turn it on in bin0culars mods → Navigation bar.
-- **Posts and comments**
+- **Posts and comments** (Posts and Comments pages)
   - Post bottom sheet (phones): posts open in a sheet with rounded corners over the dimmed feed. Swipe down at the top of a post, drag the bar at the top at any time, tap the feed above it, or press Back to return to the feed. Swiping left/right between posts still works. Tapping a username or subreddit in a post (or in the side panel) closes it and opens that page normally. Off by default; turn it on in bin0culars mods → Posts and comments.
   - Quick buttons: pick the two buttons on the right of the bar under posts (Repost, Share, Download, Copy link, Copy text, Award, Save, Follow post or Hide), or set one to None to hide it. Save and Follow post toggle on a second tap. Defaults are Repost and Share.
   - A collapse/expand-all button next to the comment count: fold all comments, only replies, or only deep replies.
@@ -186,11 +188,14 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
   - Download every item of a gallery at once.
   - Share links on vxreddit.com, redditez.com or your own domain so they show a preview in Discord and other chat apps (Links and sharing → Share link domain). While a domain is on, Reddit's short /s/ links are replaced by the full link; no restart needed.
 - **Look**
-  - Material You wallpaper colors (Android 12 and newer): backgrounds, greys, blue accents, notification badges, the navigation bar and the Reddit logo (can be turned off separately) follow your wallpaper in light and dark mode. On Android 14 and newer, so do older screens such as Reddit's own Settings and community sidebars.
-  - Choose Subtle (Android's neutral tones) or Vivid (stronger tinted backgrounds behind lighter cards, plus accent-colored buttons such as Join). Upvote and downvote colors stay. Restart Reddit after changing your wallpaper.
+  - Theme editor (Appearance → Theme): pick the main background, the area behind the feed, and boxes and buttons for the dark and light themes separately: Pure black, Catppuccin, tinted colours, Material You (Android 12 and newer) or any hex colour. Also choose the accent colour (links, Join, upvotes, the selected tab and navigation button) and colour the Reddit logo. Older screens such as community sidebars and option sheets follow too. Restart Reddit after a change.
+  - One-tap themes (Reddit, AMOLED, Wallpaper, Catppuccin, Rose, Ocean, Forest), colour chips and a picker with wallpaper swatches, preset colours, a custom colour wheel and a readability check; every colour on its own sits on the **Advanced colors** page.
+  - A live preview at the top of Appearance shows a Reddit feed in your theme colours before you restart: switch it between Light and Dark, hold **Hold to compare** to see Reddit's own colours, and tap any part (background, area behind the feed, boxes, accent, logo or comment lines) to change that colour.
+  - **Use wallpaper colors** sets everything to your wallpaper's Material You colours in one tap; Material You color strength chooses Light, Medium or Vivid. This replaces the old Wallpaper colors patch, and your old Wallpaper colors setting carries over.
+  - Theme editor is ported from Morphe's own Theme patch. If you also use Morphe's patches, turn off their Theme patch in Morphe Manager: while both are applied, Theme editor leaves the colours alone.
   - A see-through status bar lets the home feed scroll up under the clock and fade into it (phone layout). Turn off **Status bar fade** for a fully clear status bar.
-  - Rounded post cards: feed posts become separate rounded cards with a little space around them, images clipped to the corners, a soft shadow and no divider lines (Appearance → Rounded post cards, with Corner roundness and Card spacing sliders). Turn on Stacked cards under it for a card deck: the next posts pile up above the bottom bar as shadowed strips (Cards in the stack, 1–5, default 3), each new post rises into the deck from below at scroll speed, the post in view scrolls normally and the one leaving the top shrinks and fades. Tap a strip to scroll that post up into view. Stack dimming (0–80 %, default 40) fades the deck so the post in view stands out, and Stack blur (0–8 dp, default off, Android 12+) blurs each card in the deck. The deck is on the home feeds (Home, Popular, Latest, News, Following); subreddit pages keep plain rounded cards.
-  - Communities, custom feeds and profiles can open with the banner header already folded into the top bar; scroll up to see it (Appearance → Open pages with the header collapsed).
+  - Rounded post cards: feed posts become separate rounded cards with a little space around them, images clipped to the corners, a soft shadow and no divider lines (Feed → Rounded post cards, with Corner roundness and Card spacing sliders). Turn on Stacked cards under it for a card deck: the next posts pile up above the bottom bar as shadowed strips (Cards in the stack, 1–5, default 3), each new post rises into the deck from below at scroll speed, the post in view scrolls normally and the one leaving the top shrinks and fades. Tap a strip to scroll that post up into view. Stack dimming (0–80 %, default 40) fades the deck so the post in view stands out, and Stack blur (0–8 dp, default off, Android 12+) blurs each card in the deck. The deck is on the home feeds (Home, Popular, Latest, News, Following); subreddit pages keep plain rounded cards.
+  - Communities, custom feeds and profiles can open with the banner header already folded into the top bar; scroll up to see it (Navigation bar → Open pages with the header collapsed).
   - Finer text sizes: Reddit's Increase text size slider (Settings → Accessibility) goes from 85% to 150% in 5% steps, then 180% and 200%, instead of only 130–200%. Appearance → Text size shows the current size and opens that screen.
 - **Chat**
   - Open a chat as a floating bubble: long-press a chat in Inbox → Chats and tap **Open as bubble**. The chat floats over other apps; tap the bubble to fold it away or open it again. The first time, Android asks you to choose "All conversations can bubble" for Reddit. Needs Reddit notifications on. On by default (Other → Open chats as bubbles).
@@ -207,11 +212,11 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 
 ### Settings
 
-All Reddit patches are controlled from Reddit Settings → **bin0culars mods** (this row replaces the "Reddit rules" link). Settings are grouped into pages: Feed, Posts and comments, Media viewer, Navigation bar (with Look, Size and position, Search and tabs, Buttons (incl. Edit navigation bar, Profile button in top bar and Label size) and Behaviour headings, plus a live preview at the top), Appearance (Rounded post cards, Collapsed page headers, Wallpaper colors, See-through status bar and Status bar fade, Text size), Links and sharing, Privacy, Other, and About (AI search switch and a link to this repository). Tap the search icon to find any setting by name or by describing what you want (AI search); change them straight from the results, or tap the page line above a result to jump to it. Some changes need a restart; Reddit offers one when you leave the screen. To give the entry another name (sidebar, Reddit Settings and page titles), use Appearance → Settings name.
+All Reddit patches are controlled from Reddit Settings → **bin0culars mods** (this row replaces the "Reddit rules" link). Settings are grouped into pages, each with headings: Feed (Home tabs, Refresh and scrolling, Layout with Tablet grid feed and Rounded post cards, Filters), Posts (Buttons, Gestures and controls with Swipe posts, Reading), Comments (Display, Collapsing, Replying), Media (Media viewer, Video, Downloads), Navigation bar (Look, Size and position, Search and tabs, Buttons (incl. Edit navigation bar and Label size), Behaviour, Top bar (Collapsed page headers, Profile button in top bar) and Sidebar, plus a live preview at the top), Appearance (theme editor with cards, live preview and colour picker at the top, Advanced colors, Theme, Screen, and Popups and banners such as Hide exit hint), Links and sharing, Privacy, Inbox and chat, and About (AI search switch, Settings name and a link to this repository). Tap the search icon to find any setting by name or by describing what you want (AI search); change them straight from the results, or tap the page line above a result to jump to it. Some changes need a restart; Reddit offers one when you leave the screen. To give the entry another name (sidebar, Reddit Settings and page titles), use About → Settings name.
 
-In Morphe Manager the patch list is grouped into the same sections (Feed, Posts and comments, Media viewer, Navigation bar, Appearance, Links and sharing, Privacy), so you can fold away the ones you don't need. Download all from gallery is under Media viewer.
+In Morphe Manager the patch list is grouped into the same sections (Feed, Posts, Comments, Media, Navigation bar, Appearance, Links and sharing, Privacy), so you can fold away the ones you don't need. Download all from gallery is under Media.
 
-Tested on Reddit 2026.45.0, 2026.46.0, 2026.47.0, 2026.48.0, 2026.49.0 and 2026.50.0.
+Tested on Reddit 2026.45.0, 2026.46.0, 2026.47.0, 2026.48.0, 2026.49.0, 2026.50.0 and 2026.51.0.
 
 ### Use with Morphe's Reddit patches
 

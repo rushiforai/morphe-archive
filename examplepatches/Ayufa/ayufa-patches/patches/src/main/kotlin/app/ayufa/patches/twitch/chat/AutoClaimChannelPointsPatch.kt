@@ -48,6 +48,7 @@ val autoClaimChannelPointsPatch = bytecodePatch(
     description = "Automatically claims bonus channel point chests when they appear in chat.",
     default = true,
 ) {
+    category("Twitch")
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
 

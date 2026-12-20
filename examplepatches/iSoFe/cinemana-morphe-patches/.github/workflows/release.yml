@@ -25,6 +25,15 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Cache Gradle (GitHub Actions free basic provider)
+        uses: gradle/actions/setup-gradle@v6.1.0
+        with:
+          cache-provider: basic
+          dependency-graph: disabled
+
+      - name: Verify Gradle dependencies before release
+        run: bash .github/scripts/gradle-preflight.sh
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:

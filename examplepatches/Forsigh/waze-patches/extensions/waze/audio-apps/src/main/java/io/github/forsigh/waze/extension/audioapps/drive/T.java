@@ -9,7 +9,7 @@ import java.util.Locale;
 import io.github.forsigh.waze.extension.audioapps.settings.ForsighSettings;
 
 /**
- * The driving assistant's visible text in the 24 languages Waze ships. The English sentence is the key,
+ * The driving assistant's visible text in the 34 languages Waze ships. The English sentence is the key,
  * so a missing entry reads English. The language is Waze's own (its resource configuration, so a
  * per-app language counts), re-read every two seconds. Digits stay Latin, as on Waze's map.
  */
@@ -84,6 +84,7 @@ public final class T {
         String language = loc.getLanguage();
         if ("in".equals(language)) return "id";
         if ("iw".equals(language)) return "he";
+        if ("no".equals(language)) return "nb";
         if ("zh".equals(language)) {
             String script = loc.getScript(), country = loc.getCountry();
             boolean traditional = "Hant".equals(script)

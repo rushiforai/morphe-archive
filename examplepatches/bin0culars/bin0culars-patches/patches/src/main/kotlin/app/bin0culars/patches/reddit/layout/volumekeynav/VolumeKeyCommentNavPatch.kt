@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.layout.volumekeynav
 
 import app.bin0culars.patches.reddit.layout.autoscroll.MainActivityResumeFingerprint
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.POSTS_GESTURES
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -102,6 +103,7 @@ val volumeKeyCommentNavPatch = patch(
                 summary = "On feeds, volume down goes to the next post and volume up to the previous one. On a post's page they jump between top-level comments; there, while audio or video plays, the keys change the volume as usual.",
                 aiHint = "Step through feed items or skip reply threads using hardware sound buttons",
                 default = false,
+                group = POSTS_GESTURES,
             ),
         )
 

@@ -29,6 +29,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
@@ -252,6 +253,62 @@ class LocketAvatarUrlTest {
         assertTrue(
                 src.contains("resolveSaveMimeType(bounds.outMimeType, contentType)"),
                 "startFetch() must prefer decoded bounds.outMimeType over generic HTTP Content-Type");
+        assertTrue(
+                src.contains("configureWindow(\n                getWindow(), backdropView, cardContainer, dp(24), dp(20), false, true)"),
+                "LocketAvatarDialog must pass applyLegacy=true for API 28-29 inset support");
+        assertTrue(
+                src.contains("LocketUiKit.setHeadingRole(title)"),
+                "LocketAvatarDialog title must have accessibility heading role");
+        assertTrue(
+                src.contains("backdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)"),
+                "Backdrop scrim must not be TalkBack-focusable");
+        assertTrue(
+                src.contains("\"Retry\"") && src.contains("this::retryFetch"),
+                "LocketAvatarDialog must expose a Retry CTA on load error");
+        assertTrue(
+                src.contains("final int previewBoxPx = resolvePreviewTargetPx();"),
+                "previewBox size must be captured on UI thread before spawning background worker");
+        assertTrue(
+                src.contains("LocketUiKit.shouldShowClipboardToast()"),
+                "Clipboard toast must be gated on API < 33");
+        assertTrue(
+                src.contains("\"Saving\\u2026\""),
+                "Save button must show Saving... state while writing");
+    }
+
+    @Test
+    void avatarDialogFormatsPlainLanguageHttpErrors() {
+        assertEquals("This profile picture is no longer available.",
+                LocketAvatarDialog.formatHttpError(404));
+        assertEquals("Couldn't access this profile picture.",
+                LocketAvatarDialog.formatHttpError(403));
+        assertEquals("Image server is temporarily unavailable. Try again.",
+                LocketAvatarDialog.formatHttpError(503));
+        assertFalse(LocketAvatarDialog.formatHttpError(500).contains("HTTP 500"));
+    }
+
+    @Test
+    void avatarHookTracksLastSeenSanitizedUrlForAccessibilityFallback() {
+        LocketSettings.markFullResAvatarPatchApplied();
+        Object original = new Object();
+        LocketAvatarHook.setModifierChainerForTest((modifier, url) -> new Object());
+
+        assertNull(LocketAvatarHook.getLastSeenAvatarUrl());
+        LocketAvatarHook.wrapAvatarModifier("https://evil.example.com/a.jpg", original);
+        assertNull(LocketAvatarHook.getLastSeenAvatarUrl());
+
+        String valid = "https://cdn.locketcamera.com/avatars/a11y.jpg";
+        LocketAvatarHook.wrapAvatarModifier(valid, original);
+        assertEquals(valid, LocketAvatarHook.getLastSeenAvatarUrl());
+
+        LocketAvatarHook.clearLastSeenAvatarUrl();
+        assertNull(LocketAvatarHook.getLastSeenAvatarUrl());
+
+        LocketAvatarHook.wrapAvatarModifier(valid, original);
+        assertEquals(valid, LocketAvatarHook.getLastSeenAvatarUrl());
+
+        LocketAvatarHook.resetForTest();
+        assertNull(LocketAvatarHook.getLastSeenAvatarUrl());
     }
 
     private static void resetSettingsState(SharedPreferences prefs) throws Exception {
@@ -264,144 +321,5 @@ class LocketAvatarUrlTest {
         cachedPreferences.set(null, prefs);
 
         LocketSettings.unmarkApplied("fullResAvatar");
-    }
-
-    private static final class InMemorySharedPreferences implements SharedPreferences {
-        private final Map<String, Object> data = new HashMap<>();
-
-        @Override
-        public Map<String, ?> getAll() {
-            return new HashMap<>(data);
-        }
-
-        @Override
-        public String getString(String key, String defValue) {
-            Object v = data.get(key);
-            return v instanceof String ? (String) v : defValue;
-        }
-
-        @Override
-        @SuppressWarnings("unchecked")
-        public Set<String> getStringSet(String key, Set<String> defValues) {
-            Object v = data.get(key);
-            return v instanceof Set ? new HashSet<>((Set<String>) v) : defValues;
-        }
-
-        @Override
-        public int getInt(String key, int defValue) {
-            Object v = data.get(key);
-            return v instanceof Integer ? (Integer) v : defValue;
-        }
-
-        @Override
-        public long getLong(String key, long defValue) {
-            Object v = data.get(key);
-            return v instanceof Long ? (Long) v : defValue;
-        }
-
-        @Override
-        public float getFloat(String key, float defValue) {
-            Object v = data.get(key);
-            return v instanceof Float ? (Float) v : defValue;
-        }
-
-        @Override
-        public boolean getBoolean(String key, boolean defValue) {
-            Object v = data.get(key);
-            return v instanceof Boolean ? (Boolean) v : defValue;
-        }
-
-        @Override
-        public boolean contains(String key) {
-            return data.containsKey(key);
-        }
-
-        @Override
-        public Editor edit() {
-            return new Editor() {
-                private final Map<String, Object> staged = new HashMap<>();
-                private final Set<String> removed = new HashSet<>();
-                private boolean clear;
-
-                @Override
-                public Editor putString(String key, String value) {
-                    staged.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor putStringSet(String key, Set<String> values) {
-                    staged.put(key, values == null ? null : new HashSet<>(values));
-                    return this;
-                }
-
-                @Override
-                public Editor putInt(String key, int value) {
-                    staged.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor putLong(String key, long value) {
-                    staged.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor putFloat(String key, float value) {
-                    staged.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor putBoolean(String key, boolean value) {
-                    staged.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor remove(String key) {
-                    removed.add(key);
-                    return this;
-                }
-
-                @Override
-                public Editor clear() {
-                    clear = true;
-                    return this;
-                }
-
-                @Override
-                public boolean commit() {
-                    apply();
-                    return true;
-                }
-
-                @Override
-                public void apply() {
-                    if (clear) {
-                        data.clear();
-                    }
-                    for (String key : removed) {
-                        data.remove(key);
-                    }
-                    for (Map.Entry<String, Object> entry : staged.entrySet()) {
-                        if (entry.getValue() == null) {
-                            data.remove(entry.getKey());
-                        } else {
-                            data.put(entry.getKey(), entry.getValue());
-                        }
-                    }
-                }
-            };
-        }
-
-        @Override
-        public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener) {
-        }
-
-        @Override
-        public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener) {
-        }
     }
 }

@@ -7,6 +7,7 @@ import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import dev.jason.gboardpatches.extension.R;
@@ -15,9 +16,7 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailabili
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsActivity;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
-/**
- * In-process lifecycle and host adapter for the Snippets & Scripts floating toolbar panel.
- */
+/** In-process lifecycle and host adapter for the Snippets & Scripts floating toolbar panel. */
 public final class GboardTopRowPanelRuntime {
     private static final String TAG = "GboardPatches";
 
@@ -26,190 +25,116 @@ public final class GboardTopRowPanelRuntime {
                 @Override
                 public GboardTopRowFloatingPanelRuntime.PanelState loadPanelState(Context context) {
                     try {
-                        if (context == null || !GboardPatchesFeatureAvailability.hasFeature(
-                                context, GboardPatchesFeatureAvailability.FEATURE_TOP_ROW_SWIPE)) {
-                            return new GboardTopRowFloatingPanelRuntime.PanelState(
-                                    false, true, List.of());
-                        }
-                        GboardTopRowSwipeSettings.RuntimeSettings snapshot =
-                                GboardTopRowSwipeSettings.readStrictRuntimeSettings(context);
-                        if (snapshot == null || !snapshot.available
-                                || !snapshot.enabled || !snapshot.toolbarPanelEnabled) {
-                            return new GboardTopRowFloatingPanelRuntime.PanelState(
-                                    false, true, List.of());
-                        }
+                        GboardTopRowSwipeSettings.RuntimeSettings snapshot = readActiveRuntimeSettings(context);
+                        if (snapshot == null || !snapshot.toolbarPanelEnabled) return disabledState();
                         String defaultGroupLabel = GboardSettingsText.packagedOrDefault(
                                 context, R.string.gboard_patches_top_row_default_group_name, "Default");
                         String emptyGroupMessage = GboardSettingsText.packagedOrDefault(
-                                context, R.string.gboard_patches_top_row_group_empty,
-                                "No actions in this group");
-                        List<GboardTopRowFloatingPanelRuntime.GroupEntry> groupEntries =
-                                new ArrayList<>();
+                                context, R.string.gboard_patches_top_row_group_empty, "No actions in this group");
+                        List<GboardTopRowFloatingPanelRuntime.GroupEntry> groupEntries = new ArrayList<>();
                         if (snapshot.groups != null) {
-                            for (GboardTopRowSwipeSettings.ActionGroup group : snapshot.groups) {
-                                if (group == null) {
-                                    continue;
-                                }
-                                String label = group.name != null && !group.name.trim().isEmpty()
-                                        ? group.name.trim()
-                                        : (GboardTopRowSwipeSettings.DEFAULT_GROUP_ID.equals(group.id)
-                                                ? defaultGroupLabel : group.id);
-                                groupEntries.add(new GboardTopRowFloatingPanelRuntime.GroupEntry(
-                                        group.id, label));
+                            for (GboardTopRowSwipeSettings.ActionGroup g : snapshot.groups) {
+                                if (g == null) continue;
+                                String label = g.name != null && !g.name.trim().isEmpty() ? g.name.trim()
+                                        : (GboardTopRowSwipeSettings.DEFAULT_GROUP_ID.equals(g.id) ? defaultGroupLabel : g.id);
+                                groupEntries.add(new GboardTopRowFloatingPanelRuntime.GroupEntry(g.id, label));
                             }
                         }
                         List<GboardTopRowFloatingPanelRuntime.SlotEntry> entries = new ArrayList<>();
                         if (snapshot.actions != null) {
-                            for (int index = 0; index < snapshot.actions.size(); index++) {
-                                GboardTopRowSwipeSettings.SlotText action = snapshot.actions.get(index);
-                                if (action == null) {
-                                    continue;
+                            for (int i = 0; i < snapshot.actions.size(); i++) {
+                                GboardTopRowSwipeSettings.SlotText a = snapshot.actions.get(i);
+                                if (a != null) {
+                                    entries.add(new GboardTopRowFloatingPanelRuntime.SlotEntry(
+                                            i, a.groupId, a.displayText, a.commitText, a.isJavaScript,
+                                            a.scriptText, a.timeoutMs, a.autoUseAllInput));
                                 }
-                                entries.add(new GboardTopRowFloatingPanelRuntime.SlotEntry(
-                                        index,
-                                        action.groupId,
-                                        action.displayText,
-                                        action.commitText,
-                                        action.isJavaScript,
-                                        action.scriptText,
-                                        action.timeoutMs,
-                                        action.autoUseAllInput));
                             }
                         }
-                        if (entries.isEmpty()) {
-                            return new GboardTopRowFloatingPanelRuntime.PanelState(
-                                    false, true, List.of());
-                        }
-                        return new GboardTopRowFloatingPanelRuntime.PanelState(
-                                true,
-                                snapshot.panelAutoClose,
-                                snapshot.panelColumns,
-                                groupEntries,
-                                entries,
-                                emptyGroupMessage);
-                    } catch (Throwable failure) {
-                        logWarningSafely("Failed to load Snippets & Scripts panel state", failure);
-                        return new GboardTopRowFloatingPanelRuntime.PanelState(
-                                false, true, List.of());
+                        return entries.isEmpty() ? disabledState() : new GboardTopRowFloatingPanelRuntime.PanelState(
+                                true, snapshot.panelAutoClose, snapshot.panelColumns, groupEntries, entries, emptyGroupMessage);
+                    } catch (Throwable t) {
+                        logWarningSafely("Failed to load Snippets & Scripts panel state", t);
+                        return disabledState();
                     }
                 }
 
                 @Override
-                public void executeJavaScriptSlot(
-                        InputMethodService service,
-                        Context context,
-                        int slotIndex,
+                public void executeJavaScriptSlot(InputMethodService service, Context context, int slotIndex,
                         GboardTopRowFloatingPanelRuntime.SlotEntry slot) {
                     try {
-                        if (slot == null || !slot.isJavaScript) {
-                            return;
-                        }
-                        GboardQuickJsFeature.QuickJsSlotConfig config =
-                                new GboardQuickJsFeature.QuickJsSlotConfig(
-                                        slotIndex,
-                                        slot.scriptText,
-                                        slot.timeoutMs,
-                                        slot.autoUseAllInput);
-                        GboardQuickJsFeature.consumePanelScript(
-                                context != null ? context : service,
-                                service,
-                                config);
-                    } catch (Throwable failure) {
-                        logWarningSafely("Failed to execute Snippets & Scripts JS slot", failure);
+                        if (slot == null || !slot.isJavaScript) return;
+                        GboardQuickJsFeature.consumePanelScript(context != null ? context : service, service,
+                                new GboardQuickJsFeature.QuickJsSlotConfig(slotIndex, slot.scriptText, slot.timeoutMs, slot.autoUseAllInput));
+                    } catch (Throwable t) {
+                        logWarningSafely("Failed to execute Snippets & Scripts JS slot", t);
                     }
                 }
 
                 @Override
                 public void setPanelAutoClose(Context context, boolean autoClose) {
-                    try {
-                        if (context == null) {
-                            return;
-                        }
-                        GboardTopRowSwipeSettings.writePanelAutoClose(context, autoClose);
-                    } catch (Throwable failure) {
-                        logWarningSafely("Failed to persist panel auto-close setting", failure);
-                    }
+                    try { if (context != null) GboardTopRowSwipeSettings.writePanelAutoClose(context, autoClose); }
+                    catch (Throwable t) { logWarningSafely("Failed to persist panel auto-close setting", t); }
                 }
 
                 @Override
                 public void openSettings(Context context) {
-                    if (context == null) {
-                        return;
-                    }
+                    if (context == null) return;
                     try {
-                        Intent intent = new Intent();
-                        intent.setClassName(
-                                context.getPackageName(),
-                                GboardPatchesSettingsActivity.class.getName());
-                        intent.putStringArrayListExtra(
-                                GboardPatchesSettingsActivity.EXTRA_NAVIGATION_PATH,
-                                new ArrayList<>(Arrays.asList(
-                                        GboardKeyboardToolsSettingsGroupFeature.class.getName(),
-                                        GboardTopRowSwipeSettingsFeature.class.getName())));
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                                | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                        Intent intent = new Intent().setClassName(context.getPackageName(), GboardPatchesSettingsActivity.class.getName());
+                        intent.putStringArrayListExtra(GboardPatchesSettingsActivity.EXTRA_NAVIGATION_PATH, new ArrayList<>(Arrays.asList(
+                                GboardKeyboardToolsSettingsGroupFeature.class.getName(), GboardTopRowSwipeSettingsFeature.class.getName())));
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                         context.startActivity(intent);
-                    } catch (Throwable failure) {
-                        logWarningSafely("Failed to open Snippets & Scripts settings", failure);
+                    } catch (Throwable t) {
+                        logWarningSafely("Failed to open Snippets & Scripts settings", t);
                     }
                 }
             };
 
-    private GboardTopRowPanelRuntime() {
+    private GboardTopRowPanelRuntime() {}
+
+    private static GboardTopRowFloatingPanelRuntime.PanelState disabledState() {
+        return new GboardTopRowFloatingPanelRuntime.PanelState(false, true, Collections.emptyList());
     }
 
     public static void ensurePanelHostInstalled() {
         try {
             GboardTopRowFloatingPanelRuntime.setPanelHost(PANEL_HOST);
-            GboardScriptUndoStack.setStateChangedListener(
-                    GboardTopRowFloatingPanelRuntime::refreshUndoButton);
-        } catch (Throwable failure) {
-            logWarningSafely("Failed to register Snippets & Scripts panel host", failure);
+            GboardScriptUndoStack.setStateChangedListener(GboardTopRowFloatingPanelRuntime::refreshUndoButton);
+        } catch (Throwable t) {
+            logWarningSafely("Failed to register Snippets & Scripts panel host", t);
         }
     }
 
     static GboardTopRowSwipeSettings.RuntimeSettings readActiveRuntimeSettings(Context context) {
         try {
             if (context == null || !GboardPatchesFeatureAvailability.hasFeature(
-                    context, GboardPatchesFeatureAvailability.FEATURE_TOP_ROW_SWIPE)) {
-                return null;
-            }
-            GboardTopRowSwipeSettings.RuntimeSettings snapshot =
-                    GboardTopRowSwipeSettings.readStrictRuntimeSettings(context);
-            return snapshot != null && snapshot.available && snapshot.enabled ? snapshot : null;
-        } catch (Throwable failure) {
-            logWarningSafely("Failed to read Snippets & Scripts runtime settings", failure);
+                    context, GboardPatchesFeatureAvailability.FEATURE_TOP_ROW_SWIPE)) return null;
+            GboardTopRowSwipeSettings.RuntimeSettings snap = GboardTopRowSwipeSettings.readStrictRuntimeSettings(context);
+            return snap != null && snap.available && snap.enabled ? snap : null;
+        } catch (Throwable t) {
+            logWarningSafely("Failed to read Snippets & Scripts runtime settings", t);
             return null;
         }
     }
 
     public static boolean isToolbarPanelEnabled(Context context) {
-        GboardTopRowSwipeSettings.RuntimeSettings snapshot = readActiveRuntimeSettings(context);
-        return snapshot != null && snapshot.toolbarPanelEnabled;
+        GboardTopRowSwipeSettings.RuntimeSettings snap = readActiveRuntimeSettings(context);
+        return snap != null && snap.toolbarPanelEnabled;
     }
 
     public static void start(Object service) {
-        try {
-            ensurePanelHostInstalled();
-            GboardTopRowFloatingPanelRuntime.onInputViewStarted(service);
-        } catch (Throwable failure) {
-            logWarningSafely("Snippets & Scripts start hook failed", failure);
-        }
+        try { ensurePanelHostInstalled(); GboardTopRowFloatingPanelRuntime.onInputViewStarted(service); }
+        catch (Throwable t) { logWarningSafely("Snippets & Scripts start hook failed", t); }
     }
 
     public static void end() {
-        try {
-            GboardTopRowFloatingPanelRuntime.onSessionEnded();
-        } catch (Throwable failure) {
-            logWarningSafely("Snippets & Scripts end hook failed", failure);
-        }
+        try { GboardTopRowFloatingPanelRuntime.onSessionEnded(); }
+        catch (Throwable t) { logWarningSafely("Snippets & Scripts end hook failed", t); }
     }
 
     private static void logWarningSafely(String message, Throwable failure) {
-        try {
-            Log.w(TAG, message, failure);
-        } catch (Throwable ignored) {
-        }
+        try { Log.w(TAG, message, failure); } catch (Throwable ignored) {}
     }
 }

@@ -11,9 +11,11 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import org.w3c.dom.Element
 
 private val COMPATIBILITY_ONEPLUS_IR = Compatibility(
     name = "OnePlus IR Remote",
@@ -26,12 +28,38 @@ private val COMPATIBILITY_ONEPLUS_IR = Compatibility(
     )
 )
 
+// رقعة الموارد: خفض الحد الأدنى إلى Android 10 (API 29) وتنظيف سمات التوافق لمنع خطأ الحزمة غير المتوافقة
+private val supportAndroid10To17ResourcePatch = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { document ->
+            val manifest = document.documentElement
+            manifest.removeAttribute("android:compileSdkVersionCodename")
+            manifest.removeAttribute("platformBuildVersionCodename")
+
+            val usesSdkList = document.getElementsByTagName("uses-sdk")
+            if (usesSdkList.length > 0) {
+                val usesSdk = usesSdkList.item(0) as Element
+                usesSdk.setAttribute("android:minSdkVersion", "29")
+            }
+
+            val metaDataList = document.getElementsByTagName("meta-data")
+            for (i in 0 until metaDataList.length) {
+                val meta = metaDataList.item(i) as Element
+                if (meta.getAttribute("android:name") == "minOsdkVersion") {
+                    meta.setAttribute("android:value", "29")
+                }
+            }
+        }
+    }
+}
+
 @Suppress("unused")
 val enableNonColorOSPatch = bytecodePatch(
     name = "Enable non-ColorOS ROM support",
-    description = "Allows OnePlus IR Remote to run on non-ColorOS/OxygenOS devices with full cloud database access."
+    description = "Allows OnePlus IR Remote to run on Android 10 to 17 across non-ColorOS/OxygenOS devices with full cloud database access."
 ) {
     compatibleWith(COMPATIBILITY_ONEPLUS_IR)
+    dependsOn(supportAndroid10To17ResourcePatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -126,7 +154,7 @@ val enableNonColorOSPatch = bytecodePatch(
             match.method.addInstructions(0, "return-void")
         }
 
-        // 5. إجبار COUIScrollView على السماح بالتمرير من خلال تجاوز دالة canScrollVertically
+        // 5. السماح بالتمرير العمودي في COUIScrollView
         val canScrollFingerprint = Fingerprint(
             definingClass = "Lcom/coui/appcompat/scrollview/COUIScrollView;",
             name = "canScrollVertically",
@@ -142,7 +170,7 @@ val enableNonColorOSPatch = bytecodePatch(
             )
         }
 
-        // 6. تفعيل التمرير داخل شبكة الأجهزة في DeviceFragment مباشرة
+        // 6. تفعيل التمرير داخل شبكة الأجهزة في DeviceFragment
         val deviceFragmentCreateViewFingerprint = Fingerprint(
             definingClass = "Lcom/oplus/consumerIRApp/navigation/fragment/DeviceFragment;",
             name = "onCreateView",

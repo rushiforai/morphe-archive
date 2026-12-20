@@ -407,7 +407,7 @@ With %1$s on, Facebook will open on %2$s.	Avec %1$s activé, Facebook s'ouvrira 
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	Fil Abonnements sur l'Accueil
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	L'Accueil affiche les publications les plus récentes des amis, groupes et Pages que vous suivez, comme Tout dans l'onglet Fils, ou le filtre que vous choisissez ci-dessous. Les filtres de l'onglet Fils ne changent pas.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	L'Accueil affiche les publications les plus récentes des amis, groupes et Pages que vous suivez, comme Tout dans l'onglet Fils, ou le filtre que vous choisissez ci-dessous. Les filtres de l'onglet Fils ne changent pas. Facebook peut omettre la rangée de reels dans ce fil.
 Jump to a section	Aller à une section
 Go straight to one group of settings. Back returns to where you were.	Allez directement à un groupe de paramètres. Retour vous ramène où vous étiez.
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept
@@ -1277,6 +1277,8 @@ Tap Resume, then restart Facebook.	Touchez Reprendre, puis redémarrez Facebook.
 Turn off haptics	Désactiver les vibrations
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	Arrête les petites vibrations de Facebook quand vous touchez ou balayez l'écran. Les vibrations du clavier et du téléphone ne changent pas.
 Turn off screen transitions	Désactiver les transitions d'écran
+Black background for photos	Fond noir pour les photos
+Show plain black around full-screen photos instead of a blurred copy of the photo.	Affiche un fond noir autour des photos en plein écran à la place d'une copie floue de la photo.
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	Les onglets, le Menu, les photos et les écrans qui s'ouvrent par-dessus Facebook apparaissent tout de suite au lieu de glisser ou de zoomer. Le balayage entre les onglets fonctionne toujours.
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	Picture-in-picture
@@ -1388,6 +1390,8 @@ With Save any photo on, a post with photos gets Save photo in its three-dot menu
 Search photo	Rechercher la photo
 Search photo with	Rechercher la photo avec
 Search photo in post menus	Rechercher la photo dans les menus des publications
+Copy text with Google Lens	Copier le texte avec Google Lens
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	Dans le menu à trois points, choisissez une appli pour lire le texte d'une photo ou de l'image vidéo en cours. Désactivez d'abord Autoriser les captures d'écran.
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	Avec Enregistrer n'importe quelle photo activé, une publication avec une seule photo propose Rechercher la photo dans son menu à 3 points. Cette option transmet la photo à l'appli de votre choix, comme Google Lens, pour savoir ce qu'elle contient ou copier son texte.
 No app on this phone can search with a photo	Aucune appli ne peut chercher avec une photo
 Couldn't get this photo. Try again in a moment.	Photo non récupérée. Réessayez dans un instant.
@@ -2117,6 +2121,8 @@ Replay feed videos in place	Rejouer les vidéos du fil sur place
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	Revoir à la fin d'une vidéo du fil la relance sur place, au lieu de l'ouvrir dans Reels.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	Ouvrir les vidéos enregistrées dans le lecteur vidéo
+Sort saved collections A to Z	Trier les collections enregistrées de A à Z
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	Quand vous enregistrez une publication ou un reel, vos collections apparaissent par ordre alphabétique. Facebook peut toujours en suggérer une en haut de la liste.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	Une vidéo touchée dans Enregistrements est lue dans le lecteur vidéo au lieu de Reels, où le balayage suivant mène à un reel suggéré.
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels
@@ -2837,6 +2843,9 @@ Like "%1$s". A change shows from the next reel.	Par exemple « %1$s ». Un cha
 Reel post dates will show how long ago they were posted.	Les dates des reels indiqueront depuis combien de temps ils ont été publiés.
 Reel post dates will show the day they were posted.	Les dates des reels indiqueront le jour de leur publication.
 Hide pictures on the Blocked list	Masquer les photos de la liste Bloqués
+Count blocked accounts	Compter les comptes bloqués
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	Compte les personnes à mesure que la page Blocage les charge. Faites défiler la liste jusqu'en bas pour voir le total.
+Blocked accounts	Comptes bloqués
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Les personnes que vous avez bloquées s'affichent sans leur photo de profil sur la page Blocage des paramètres de Facebook. Rouvrez la page si elle est déjà ouverte.
 Hide Up next on videos	Masquer À suivre sur les vidéos
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Retire la barre À SUIVRE et sa vidéo suivante du bas d'une vidéo que vous ouvrez depuis le fil, ainsi que l'espace vide qui lui est réservé, pour que la barre de lecture reste en bas. Un changement s'applique à partir de la prochaine vidéo que vous ouvrez.
@@ -2961,6 +2970,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	La barre d'onglets arrondie garde %1$s pour cent de sa hauteur.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	Barre d'onglets en verre
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	Glisser le long de la barre d'onglets
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	Faites glisser un doigt sur la barre d'onglets pour passer d'un onglet à l'autre. Chaque onglet s'ouvre dès que le doigt l'atteint, et celui sous le doigt reste ouvert quand vous le relâchez. Un appui fonctionne comme avant.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	Avec Barre d'onglets arrondie activée, la barre prend un bord de verre clair et une ombre douce, et la surbrillance derrière l'onglet où vous êtes glisse jusqu'à celui que vous choisissez.
 # context: title of a row under About that picks how long a dot marks settings an update added
@@ -3513,6 +3526,8 @@ About your account	À propos de votre compte
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook n'autorise pas les versions modifiées de son application. Jusqu'ici, nous n'avons vu aucun signalement de compte Facebook banni pour l'utilisation de ces patchs. Les options marquées d'un ! rouge changent ce que l'application transmet à Meta, donc Meta peut voir quand elles sont activées. Laissez-les désactivées si vous préférez garder cela privé.
 # context: button that closes the notice under the settings header for good
 Got it	Compris
+Show About your account	Afficher « À propos de votre compte »
+Puts the card about what Meta can see back at the top of this page.	Remet en haut de cette page la carte sur ce que Meta peut voir.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta peut voir ceci.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
@@ -3807,5 +3822,27 @@ Saving the %1$d photos Facebook sent with the post.	Enregistrement des %1$d phot
 Saving %1$d photos...	Enregistrement de %1$d photos...
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	Photos enregistrées : %1$d.
+Photos saved: %1$d of %2$d.	Photos enregistrées : %1$d sur %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Image : %1$s, %2$s, puis %3$s
+Story priorities	Priorité des stories
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Choisis des personnes ou des Pages dans la barre des stories. Au prochain chargement, les plus petits numéros apparaîtront en premier.
+Open Home to load some stories, then come back here.	Ouvre l'accueil pour charger des stories, puis reviens ici.
+No priority	Aucune priorité
+If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Si vous avez reçu un APK déjà modifié, appliquez vous-même les correctifs à Facebook avec Morphe Manager avant de vous connecter.
+Fewest views	Minimum de vues
+Fewest comments	Minimum de commentaires
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Masque dans l'onglet Reels les reels sous ce seuil. Saisis un nombre de 1 à %1$s ou laisse le champ vide pour désactiver le filtre. Les reels sans chiffre restent visibles.
+Minimum view count of %1$s.	Au moins %1$s vues.
+Minimum comment count of %1$s.	Au moins %1$s commentaires.
+Reel buttons in a row	Boutons des reels en ligne
+Reel buttons in the accent color	Boutons des reels dans la couleur d'accent
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Place les boutons sur une ligne au-dessus de la description. S'il manque de la place, ils restent sur le côté.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Utilise ta couleur d'accent pour les boutons et les compteurs des reels, en ligne comme sur le côté.
+Review sent requests	Vérifier les invitations envoyées
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	Dans Invitations envoyées, sélectionne les invitations à annuler. Facebook reçoit une annulation toutes les 3 secondes, jusqu'à 50 par jour.
+Cancel selected	Annuler la sélection
+Daily cancellation limit reached.	Limite quotidienne d'annulations atteinte.
+The list changed. Review sent requests again.	La liste a changé. Vérifie à nouveau les invitations envoyées.
+Keep story order	Garder l'ordre des stories
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Les nouvelles stories s'ajoutent à la fin jusqu'à ce que tu tires vers le bas pour actualiser l'accueil ou que tu redémarres Facebook. Tes priorités restent en vigueur.

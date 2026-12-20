@@ -42,6 +42,7 @@ final class ChatSectionPager extends FrameLayout {
     ChatSectionPager(Context context, Host host) {
         super(context);
         this.host = host;
+        if (Diagnostics.RECORDING) Diagnostics.delegated(this, "search.pager");
         ViewConfiguration config = ViewConfiguration.get(context);
         slop = config.getScaledTouchSlop();
         flingSpeed = config.getScaledMinimumFlingVelocity() * 4;

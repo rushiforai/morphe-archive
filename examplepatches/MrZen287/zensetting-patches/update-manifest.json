@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-19T03:52:09Z",
+  "updated_at": "2026-12-19T06:20:46Z",
   "big_update": {
-    "version": "2.6.0.8",
-    "tag": "v2.6.0.8",
+    "version": "2.6.0.9",
+    "tag": "v2.6.0.9",
     "notes": "✨ Bộ viền avatar\n\nChạm vào ảnh đại diện của bạn trên tab Tin nhắn để thử 56 mẫu viền. Chọn Tết, Giáng Sinh, 12 con giáp, Tinh Vân hoặc Bộ gốc. Bạn có thể bật chuyển động, dùng viền cho các hội thoại và chọn mẫu ngẫu nhiên cho từng cuộc trò chuyện.\n\nĐộ trong ô hội thoại\n\nVào Kính lỏng để bật riêng thanh chỉnh độ trong. Ở chế độ thường, thanh trượt chỉ thay đổi nền các ô trong Tin nhắn và Danh bạ. Khi bật cả Kính lỏng và Bong bóng Glass, bạn cũng có thể chỉnh nền bong bóng tin nhắn trong cửa sổ chat nổi.\n\nCác thay đổi khác\n\n• Sửa lỗi viền avatar bị cắt trong chat và ngừng chuyển động khi quay lại ứng dụng.\n• Lọc hội thoại ẩn bằng PIN khi chuyển tab.\n• Sao lưu tab, phân loại hội thoại và ghi chú trong mục Cài đặt Zen.\n• Căn lại giao diện Cá nhân trên màn hình Fold.",
-    "apk_main_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.8/Zen-Zalo-26.12.01-2.6.0.8-arm64.apk",
-    "apk_clone_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.8/Zen-Zalo-26.12.01-2.6.0.8-clone-arm64.apk",
-    "mpp_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.8/patches-2.6.0.8.mpp",
-    "release_url": "https://github.com/MrZen287/zensetting-patches/releases/tag/v2.6.0.8"
+    "apk_main_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.9/Zen-Zalo-26.12.01-2.6.0.9-arm64.apk",
+    "apk_clone_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.9/Zen-Zalo-26.12.01-2.6.0.9-clone-arm64.apk",
+    "mpp_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.9/patches-2.6.0.9.mpp",
+    "release_url": "https://github.com/MrZen287/zensetting-patches/releases/tag/v2.6.0.9"
   },
   "hotfix": null
 }

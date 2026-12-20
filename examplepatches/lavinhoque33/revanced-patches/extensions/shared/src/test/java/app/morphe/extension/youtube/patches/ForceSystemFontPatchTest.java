@@ -44,8 +44,9 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
 import app.morphe.extension.shared.patches.components.ContextInterface;
+import app.morphe.extension.shared.patches.font.CustomFontPatch.FontSource;
+import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.utils.Utils;
-import app.morphe.extension.youtube.settings.Settings;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest = Config.NONE, sdk = 34)
@@ -64,12 +65,12 @@ public class ForceSystemFontPatchTest {
         info.applicationInfo = app.getApplicationInfo();
         shadowOf(app.getPackageManager()).installPackage(info);
         Utils.setContext(app);
-        Settings.FORCE_SYSTEM_FONT.save(true);
+        SharedYouTubeSettings.FONT_SOURCE.save(FontSource.SYSTEM);
     }
 
     @After
     public void resetForceSystemFont() {
-        Settings.FORCE_SYSTEM_FONT.resetToDefault();
+        SharedYouTubeSettings.FONT_SOURCE.resetToDefault();
     }
 
     @Test
@@ -181,7 +182,7 @@ public class ForceSystemFontPatchTest {
         assertEquals(Typeface.create(Typeface.DEFAULT, 800, false),
                 getSystemTypeface(BundledFont.YOUTUBE_SANS_EXTRABOLD, NORMAL));
 
-        Settings.FORCE_SYSTEM_FONT.save(false);
+        SharedYouTubeSettings.FONT_SOURCE.save(FontSource.DEFAULT);
 
         assertFalse(isRegistryTypefaceAvailable("youtube-marquee"));
         assertNull(getMarqueeRoleTypeface(700));

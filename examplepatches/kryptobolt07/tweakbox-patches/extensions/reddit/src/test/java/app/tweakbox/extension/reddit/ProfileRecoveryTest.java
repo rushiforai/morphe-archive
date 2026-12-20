@@ -41,10 +41,4 @@ public class ProfileRecoveryTest {
         assertNotSame(first, Archive.session().activity.index("author"));
     }
 
-    @Test public void diagnosticsOmitContent() throws Exception {
-        String shape = ReplyShape.of(row(1));
-        assertFalse(shape.contains("community"));
-        assertFalse(shape.contains("t3_123"));
-        assertFalse(shape.contains("499"));
-    }
 }

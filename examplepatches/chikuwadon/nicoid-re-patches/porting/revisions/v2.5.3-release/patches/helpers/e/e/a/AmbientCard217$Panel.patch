@@ -1,0 +1,118 @@
+--- a/e/e/a/AmbientCard217$Panel.smali
++++ b/e/e/a/AmbientCard217$Panel.smali
+@@ -80,6 +80,8 @@
+ 
+ .field sampledAlpha:I
+ 
++.field private tabBackdrop253:Ljava/lang/ref/WeakReference;
++
+ .field final scroll:Landroid/view/ViewTreeObserver$OnScrollChangedListener;
+ 
+ .field final viewport:Landroid/graphics/Rect;
+@@ -1145,6 +1147,8 @@
+     .line 348
+     :cond_0
+     iget-object v1, p0, Le/e/a/AmbientCard217$Panel;->palette:[I
++
++    invoke-direct {p0, v0}, Le/e/a/AmbientCard217$Panel;->syncTabBackdrop253(Landroid/view/View;)V
+ 
+     invoke-static {v0, v1}, Le/e/a/UiDialogs;->glassAmbient37(Landroid/view/View;[I)V
+ 
+@@ -1521,6 +1525,10 @@
+ .method unbind()V
+     .registers 4
+ 
++    const/4 v0, 0x0
++
++    invoke-direct {p0, v0}, Le/e/a/AmbientCard217$Panel;->syncTabBackdrop253(Landroid/view/View;)V
++
+     iget-object v0, p0, Le/e/a/AmbientCard217$Panel;->pager:Ljava/lang/ref/WeakReference;
+ 
+     if-eqz v0, :cond_0
+@@ -1630,3 +1638,86 @@
+     .line 254
+     return-void
+ .end method
++
++.method private syncTabBackdrop253(Landroid/view/View;)V
++    .registers 6
++
++    const/4 v0, 0x0
++
++    if-eqz p1, :target_ready
++
++    iget-boolean v1, p0, Le/e/a/AmbientCard217$Panel;->configured:Z
++
++    if-eqz v1, :target_ready
++
++    invoke-static {p1, p0}, Le/e/a/UiDialogs;->glassCornerAmbient253(Landroid/view/View;Le/e/a/AmbientCard217$Panel;)Landroid/view/View;
++    move-result-object v0
++
++    :target_ready
++    iget-object v1, p0, Le/e/a/AmbientCard217$Panel;->tabBackdrop253:Ljava/lang/ref/WeakReference;
++
++    if-eqz v1, :cache
++
++    invoke-virtual {v1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++    move-result-object v1
++
++    if-eq v1, v0, :done
++
++    if-eqz v1, :cache
++
++    check-cast v1, Landroid/view/View;
++
++    invoke-static {v1, p0}, Le/e/a/UiDialogs;->releaseGlassCornerAmbient253(Landroid/view/View;Le/e/a/AmbientCard217$Panel;)V
++
++    :cache
++    const/4 v2, 0x0
++
++    if-eqz v0, :store
++
++    new-instance v2, Ljava/lang/ref/WeakReference;
++
++    invoke-direct {v2, v0}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
++
++    :store
++    iput-object v2, p0, Le/e/a/AmbientCard217$Panel;->tabBackdrop253:Ljava/lang/ref/WeakReference;
++
++    :done
++    return-void
++.end method
++
++# The same live ambient shader and window coordinate system as paintLight.
++# Only this tab's bounds are painted; no new palette or opaque base.
++.method paintTabBackdrop253(Landroid/graphics/Canvas;[ILandroid/graphics/Rect;)V
++    .registers 8
++
++    invoke-virtual {p1}, Landroid/graphics/Canvas;->save()I
++    move-result v0
++
++    invoke-virtual {p1, p3}, Landroid/graphics/Canvas;->clipRect(Landroid/graphics/Rect;)Z
++
++    const/4 v1, 0x0
++
++    aget v2, p2, v1
++
++    neg-int v2, v2
++
++    int-to-float v2, v2
++
++    const/4 v1, 0x1
++
++    aget v3, p2, v1
++
++    neg-int v3, v3
++
++    int-to-float v3, v3
++
++    invoke-virtual {p1, v2, v3}, Landroid/graphics/Canvas;->translate(FF)V
++
++    iget-object v1, p0, Le/e/a/AmbientCard217$Panel;->paint:Landroid/graphics/Paint;
++
++    invoke-virtual {p1, v1}, Landroid/graphics/Canvas;->drawPaint(Landroid/graphics/Paint;)V
++
++    invoke-virtual {p1, v0}, Landroid/graphics/Canvas;->restoreToCount(I)V
++
++    return-void
++.end method

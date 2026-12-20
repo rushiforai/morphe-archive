@@ -45,7 +45,21 @@ public final class CarInfoCard {
     private final Runnable read = this::read;
     private CardModule module;
     private View view;
-    private boolean loading, active, reading, compact;
+    private boolean loading, active, reading, again, compact;
+    /**
+     * BYD Destroyer Services 1.4.10 or newer says when the gear, lights, doors or windows change (it listens to the car
+     * while this card reads it): read again at once instead of on the next 2-second reading (owner, 2026-12-19).
+     */
+    private static final android.net.Uri CHANGES = android.net.Uri.parse("content://com.overlay.byd.destroyer.services.car/car_info");
+    private final android.database.ContentObserver changes = new android.database.ContentObserver(main) {
+        @Override
+        public void onChange(boolean self) {
+            if (!active) return;
+            if (reading) { again = true; return; }
+            main.removeCallbacks(read);
+            read();
+        }
+    };
     private Bundle values = new Bundle();
     private String logged;
 
@@ -93,6 +107,12 @@ public final class CarInfoCard {
         if (active == on) return;
         active = on;
         main.removeCallbacks(read);
+        try {
+            if (on) context.getContentResolver().registerContentObserver(CHANGES, false, changes);
+            else context.getContentResolver().unregisterContentObserver(changes);
+        } catch (Throwable missing) {   // BYD Destroyer Services isn't installed: the 2-second readings alone
+            Log.i(CarInfo.TAG, "no change signal: " + missing);
+        }
         if (on) read();
     }
 
@@ -152,7 +172,8 @@ public final class CarInfoCard {
                 }
                 show();
                 main.removeCallbacks(read);
-                if (active) main.postDelayed(read, READ_MS);
+                if (active && again) { again = false; read(); }
+                else if (active) main.postDelayed(read, READ_MS);
             });
         });
     }

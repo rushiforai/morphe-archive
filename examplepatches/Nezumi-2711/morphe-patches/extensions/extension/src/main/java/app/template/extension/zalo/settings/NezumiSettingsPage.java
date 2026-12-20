@@ -125,6 +125,9 @@ public final class NezumiSettingsPage {
     static final long FEATURE_AUTO_SKIN_FILTER = 1L << 30;
     static final long FEATURE_CAMERA_CAPTURE = 1L << 32;
     static final long FEATURE_FEED_ZALO_VIDEO = 1L << 33;
+    static final long FEATURE_SEND_LONG_TEXT_AS_FILE = 1L << 34;
+    static final long FEATURE_CONFIRM_BEFORE_CALLING = 1L << 35;
+    static final long FEATURE_GROUP_NOTIFICATIONS = 1L << 36;
     /** Modern UI (the last bit of an int; the feature mask is a long). */
     static final long FEATURE_MODERN_UI = 1L << 31;
     /** Everything shown on the "Customize appearance" sub-page. */
@@ -188,7 +191,7 @@ public final class NezumiSettingsPage {
         boolean hasChatFeatures = (features & (FEATURE_ONLINE_STATUS | FEATURE_REACTION |
             FEATURE_TYPING | FEATURE_READ_RECEIPTS | FEATURE_DELIVERY_RECEIPTS |
             FEATURE_RECALLED_MESSAGES | FEATURE_CONVERSATION_PROTECTION | FEATURE_RICH_TEXT |
-            FEATURE_MESSAGE_INPUT_LINES)) != 0;
+            FEATURE_MESSAGE_INPUT_LINES | FEATURE_SEND_LONG_TEXT_AS_FILE)) != 0;
         SharedPreferences prefs = NezumiPrefs.of(context);
         if ((features & FEATURE_CUSTOM_FONT) != 0) CustomFont.trackForRestart(context);
         if ((features & FEATURE_ACCENT_COLOR) != 0) AccentColor.trackForRestart(context);
@@ -296,6 +299,20 @@ public final class NezumiSettingsPage {
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.RICH_TEXT, checked).apply());
             ZaloUi.setRowNote(ZaloUi.rowTitle(richText), richTextLabel, richTextNote, darkMode);
         }
+        if ((features & FEATURE_SEND_LONG_TEXT_AS_FILE) != 0) {
+            try {
+                SearchIndex.Entry longTextEntry = SearchIndex.of("long_text_as_file");
+                View longText = SearchIndex.toggleRow(list, context, longTextEntry, "file",
+                    prefs.getBoolean(NezumiPrefs.SEND_LONG_TEXT_AS_FILE, true), darkMode,
+                    (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.SEND_LONG_TEXT_AS_FILE, checked).apply());
+                ZaloUi.setRowNote(ZaloUi.rowTitle(longText), longTextEntry.title(vietnamese), vietnamese
+                    ? "Tin nhắn 1-1 dài hơn giới hạn của Zalo được gửi dưới dạng tệp .txt thay vì bị tách thành nhiều tin. Nâng giới hạn ô nhập lên 100000 ký tự."
+                    : "A 1-1 message longer than Zalo's limit is sent as a .txt file instead of being split into many messages. Raises the input limit to 100000 characters.",
+                    darkMode);
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.e(Patch.SEND_LONG_TEXT_AS_FILE, "NezumiSettingsPage", "send long text as file row failed", failure);
+            }
+        }
         if ((features & FEATURE_MESSAGE_INPUT_LINES) != 0) {
             try {
                 addMessageInputLinesRow(list, context, prefs, darkMode, vietnamese);
@@ -329,7 +346,8 @@ public final class NezumiSettingsPage {
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_ZALO_VIDEO_ADS, checked).apply());
         }
         if ((features & (FEATURE_MEDIA_BOX | FEATURE_BUSINESS_BOX | FEATURE_OA_MESSAGES | FEATURE_MESSAGE_ADS
-                | FEATURE_MUTE_MENTION_ALL | FEATURE_NOTIFICATION_KEYWORD_FILTER | FEATURE_CONVERSATION_LABELS)) != 0) {
+                | FEATURE_MUTE_MENTION_ALL | FEATURE_NOTIFICATION_KEYWORD_FILTER | FEATURE_CONVERSATION_LABELS
+                | FEATURE_GROUP_NOTIFICATIONS)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Hội thoại" : "Conversation", darkMode);
         }
         if ((features & FEATURE_CONVERSATION_LABELS) != 0) {
@@ -391,6 +409,19 @@ public final class NezumiSettingsPage {
                 (button, checked) -> MuteMentionAll.setEnabledGlobally(context, checked));
             ZaloUi.setRowNote(ZaloUi.rowTitle(muteAll), muteAllLabel, muteAllNote, darkMode);
         }
+        if ((features & FEATURE_GROUP_NOTIFICATIONS) != 0) {
+            try {
+                SearchIndex.Entry groupEntry = SearchIndex.of("group_notifications");
+                View groupRow = SearchIndex.toggleRow(list, context, groupEntry, "notif",
+                    prefs.getBoolean(NezumiPrefs.GROUP_NOTIFICATIONS_BY_CONVERSATION, true), darkMode,
+                    (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.GROUP_NOTIFICATIONS_BY_CONVERSATION, checked).apply());
+                ZaloUi.setRowNote(ZaloUi.rowTitle(groupRow), groupEntry.title(vietnamese), vietnamese
+                    ? "Mỗi cuộc trò chuyện hiện thành một thông báo riêng thay vì gộp chung thành \"Zalo\""
+                    : "Shows each conversation as its own notification instead of one \"Zalo\" bundle", darkMode);
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.e(Patch.GROUP_NOTIFICATIONS_BY_CONVERSATION, "NezumiSettingsPage", "group notifications row failed", failure);
+            }
+        }
         if ((features & FEATURE_NOTIFICATION_KEYWORD_FILTER) != 0) {
             try {
                 addKeywordFilterRows(list, context, darkMode, vietnamese);
@@ -433,8 +464,22 @@ public final class NezumiSettingsPage {
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.CAMERA_MAX_QUALITY, checked).apply());
             ZaloUi.setRowNote(ZaloUi.rowTitle(maxQuality), maxQualityLabel, maxQualityNote, darkMode);
         }
-        if ((features & (FEATURE_CALL_RECORDING | FEATURE_CALL_BACKGROUND | FEATURE_AUTO_SKIN_FILTER)) != 0) {
+        if ((features & (FEATURE_CALL_RECORDING | FEATURE_CALL_BACKGROUND | FEATURE_AUTO_SKIN_FILTER
+            | FEATURE_CONFIRM_BEFORE_CALLING)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Cuộc gọi" : "Calls", darkMode);
+        }
+        if ((features & FEATURE_CONFIRM_BEFORE_CALLING) != 0) {
+            try {
+                SearchIndex.Entry confirmEntry = SearchIndex.of("confirm_before_calling");
+                View confirmCall = SearchIndex.toggleRow(list, context, confirmEntry, "warning",
+                    prefs.getBoolean(NezumiPrefs.CONFIRM_BEFORE_CALLING, true), darkMode,
+                    (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.CONFIRM_BEFORE_CALLING, checked).apply());
+                ZaloUi.setRowNote(ZaloUi.rowTitle(confirmCall), confirmEntry.title(vietnamese), vietnamese
+                    ? "Hỏi lại trước khi bắt đầu cuộc gọi thoại, video hoặc nhóm"
+                    : "Ask before starting a voice, video or group call", darkMode);
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.e(Patch.CONFIRM_BEFORE_CALLING, "NezumiSettingsPage", "confirm before calling row failed", failure);
+            }
         }
         if ((features & FEATURE_CALL_BACKGROUND) != 0) {
             SearchIndex.Entry callBackgroundEntry = SearchIndex.of("call_background");

@@ -1,3 +1,69 @@
+## [1.57.1](https://github.com/sofianeO1/euthopiar-patches/compare/v1.57.0...v1.57.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **pixel-camera:** keep the ISP for tele and ultrawide in low light ([#74](https://github.com/sofianeO1/euthopiar-patches/issues/74)) ([6b963da](https://github.com/sofianeO1/euthopiar-patches/commit/6b963daeb077e1a589d6c3889a17a0bd3b17eada))
+
+## [1.57.0](https://github.com/sofianeO1/euthopiar-patches/compare/v1.56.1...v1.57.0) (2026-12-19)
+
+### ✨ New Features
+
+* **pixel-camera:** develop on the ISP only in good light ([#73](https://github.com/sofianeO1/euthopiar-patches/issues/73)) ([18a4adf](https://github.com/sofianeO1/euthopiar-patches/commit/18a4adf23c52c5948477b7c0247796321c5cfc67))
+
+## [1.56.1](https://github.com/sofianeO1/euthopiar-patches/compare/v1.56.0...v1.56.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **pixel-camera:** request the full-resolution tele as RAW10 ([#72](https://github.com/sofianeO1/euthopiar-patches/issues/72)) ([c41ecbb](https://github.com/sofianeO1/euthopiar-patches/commit/c41ecbb687a253edf1ff3dd778fad330c8c90f28))
+
+## [1.56.0](https://github.com/sofianeO1/euthopiar-patches/compare/v1.55.7...v1.56.0) (2026-12-19)
+
+### ✨ New Features
+
+* **pixel-camera:** full-resolution tele through a physical RAW stream (tele_full, off by default) ([#71](https://github.com/sofianeO1/euthopiar-patches/issues/71)) ([2cb70de](https://github.com/sofianeO1/euthopiar-patches/commit/2cb70de00d49b02b0f76ba0662d06d644a6cb5a1))
+
+## [1.55.7](https://github.com/sofianeO1/euthopiar-patches/compare/v1.55.6...v1.55.7) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **pixel-camera:** develop tele and ultrawide shots on the ISP with the right CFA ([#70](https://github.com/sofianeO1/euthopiar-patches/issues/70)) ([e79aa8a](https://github.com/sofianeO1/euthopiar-patches/commit/e79aa8af6a7da58577c42216116bdf34d4cdd035))
+
+## [1.55.6](https://github.com/sofianeO1/euthopiar-patches/compare/v1.55.5...v1.55.6) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **pixel-camera:** start the zoom at true 1x ([#69](https://github.com/sofianeO1/euthopiar-patches/issues/69)) ([1c7940b](https://github.com/sofianeO1/euthopiar-patches/commit/1c7940bf165dbc8af92bbcd89d45a51bb8a5e05c))
+
+## [1.55.5](https://github.com/sofianeO1/euthopiar-patches/compare/v1.55.4...v1.55.5) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **pixel-camera:** convert only the logical RGGB CFA, with a fresh active camera ([#68](https://github.com/sofianeO1/euthopiar-patches/issues/68)) ([36f140d](https://github.com/sofianeO1/euthopiar-patches/commit/36f140d3b457ae6caaf664a033a9f4d4571c4bf2)), closes [#63](https://github.com/sofianeO1/euthopiar-patches/issues/63)
+
+## [1.55.4](https://github.com/sofianeO1/euthopiar-patches/compare/v1.55.3...v1.55.4) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **pixel-camera:** use the active physical camera's CFA for tele/ultrawide shots ([#67](https://github.com/sofianeO1/euthopiar-patches/issues/67)) ([d6155e8](https://github.com/sofianeO1/euthopiar-patches/commit/d6155e81d381ac1523cacb96c6c66b2041a9696c)), closes [#63](https://github.com/sofianeO1/euthopiar-patches/issues/63)
+
+## [1.55.3](https://github.com/sofianeO1/euthopiar-patches/compare/v1.55.2...v1.55.3) (2026-12-19)
+
+### 🔧 Improvements
+
+* **pixel-camera:** cut 1.6 s of idle waits from ISP develop ([#66](https://github.com/sofianeO1/euthopiar-patches/issues/66)) ([4347d0c](https://github.com/sofianeO1/euthopiar-patches/commit/4347d0c0840ab787a831a20fcb56c42fe2ba3db5)), closes [#63](https://github.com/sofianeO1/euthopiar-patches/issues/63)
+
+## [1.55.2](https://github.com/sofianeO1/euthopiar-patches/compare/v1.55.1...v1.55.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **pixel-camera:** find the shot result nested in the HDR+ wrapper for ISP develop ([#65](https://github.com/sofianeO1/euthopiar-patches/issues/65)) ([cd2cb30](https://github.com/sofianeO1/euthopiar-patches/commit/cd2cb30c4eb510694488d0d2f08fbee0f007f7dd))
+
+## [1.55.1](https://github.com/sofianeO1/euthopiar-patches/compare/v1.55.0...v1.55.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **pixel-camera:** keep the HDR+ shot result for ISP develop ([#64](https://github.com/sofianeO1/euthopiar-patches/issues/64)) ([a1b3803](https://github.com/sofianeO1/euthopiar-patches/commit/a1b38036ff9aa2a819f7e8862f0740aa00f28b51))
+
 ## [1.55.0](https://github.com/sofianeO1/euthopiar-patches/compare/v1.54.1...v1.55.0) (2026-12-15)
 
 ### ✨ New Features

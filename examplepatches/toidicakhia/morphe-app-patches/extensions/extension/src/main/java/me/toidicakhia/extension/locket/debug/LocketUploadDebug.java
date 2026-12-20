@@ -44,28 +44,52 @@ public final class LocketUploadDebug {
     private LocketUploadDebug() {
     }
 
-    public static void onPutFilePath(String storageUrl, String localPath) {
-        if (!LocketSettings.UPLOAD_DEBUG.isActive()) {
-            return;
+    public static void onPutFile(Object storageRef, Uri uri) {
+        try {
+            if (uri == null || !LocketSettings.UPLOAD_DEBUG.isActive()) {
+                return;
+            }
+            String storageUrl = storageRef == null ? "" : String.valueOf(storageRef);
+            onPutFilePath(storageUrl, uri.toString());
+        } catch (Throwable ignored) {
         }
-        long size = sizeOf(localPath);
-        String message = size >= 0
-                ? "Uploading " + formatSize(size)
-                : "Uploading file (size unavailable)";
-        lastUpload = message;
-        LocketLogger.i(TAG, message + " -> " + storageUrl);
+    }
 
-        Context context = LocketPreferences.getAppContext();
-        if (context == null) {
-            return;
+    private static void onPutFilePath(String storageUrl, String localPath) {
+        try {
+            if (!LocketSettings.UPLOAD_DEBUG.isActive()) {
+                return;
+            }
+            long size = sizeOf(localPath);
+            String toastMessage = formatToastMessage(size);
+            lastUpload = formatLastUploadSummary(size);
+            LocketLogger.i(TAG, toastMessage + " -> " + storageUrl);
+
+            Context context = LocketPreferences.getAppContext();
+            if (context == null) {
+                return;
+            }
+            new Handler(Looper.getMainLooper()).post(
+                    () -> Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
+            );
+        } catch (Throwable ignored) {
         }
-        new Handler(Looper.getMainLooper()).post(
-                () -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-        );
     }
 
     public static String getLastUpload() {
         return lastUpload;
+    }
+
+    static String formatToastMessage(long sizeBytes) {
+        return sizeBytes >= 0
+                ? "Uploading " + formatSize(sizeBytes)
+                : "Uploading media";
+    }
+
+    static String formatLastUploadSummary(long sizeBytes) {
+        return sizeBytes >= 0
+                ? formatSize(sizeBytes)
+                : "Uploaded (size unavailable)";
     }
 
     private static long sizeOf(String path) {
@@ -93,17 +117,24 @@ public final class LocketUploadDebug {
             if ("file".equals(uri.getScheme())) {
                 String filePath = uri.getPath();
                 if (filePath != null) {
-                    return new File(filePath).length();
+                    return fileSizeOrUnknown(new File(filePath));
                 }
             }
         } catch (RuntimeException ignored) {
 
         }
         try {
-            return new File(path).length();
+            return fileSizeOrUnknown(new File(path));
         } catch (RuntimeException ignored) {
             return -1;
         }
+    }
+
+    static long fileSizeOrUnknown(File file) {
+        if (file == null || !file.isFile()) {
+            return -1L;
+        }
+        return file.length();
     }
 
     private static String formatSize(long bytes) {

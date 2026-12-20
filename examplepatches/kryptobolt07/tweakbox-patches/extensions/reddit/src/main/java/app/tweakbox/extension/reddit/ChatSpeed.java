@@ -13,7 +13,7 @@ import okhttp3.Response;
 /** Observe only Matrix chat operations. Neither requests nor replies are copied or replayed. */
 public final class ChatSpeed implements Interceptor {
     static final String JOIN = "speed_join", CREATE = "speed_create", PAGE = "speed_page",
-            PINS = "speed_pins", LOG = "speed_log";
+            PINS = "speed_pins";
     private static final String TAG = "TweakboxChatSpeed";
     private static final ChatWake WAKE = new ChatWake();
     private static final AtomicLong SEQUENCE = new AtomicLong();
@@ -39,7 +39,7 @@ public final class ChatSpeed implements Interceptor {
         try {
             if (!"matrix.redditspace.com".equals(request.url().host())) event = null;
             else event = event(request.method(), request.url().encodedPath());
-            logging = event != null && ExtraFeatures.read(LOG);
+            logging = event != null && Diagnostics.RECORDING;
             wake = event == Event.JOINED && ExtraFeatures.read(JOIN)
                     || event == Event.CREATED && ExtraFeatures.read(CREATE);
         } catch (RuntimeException | LinkageError ignored) {
@@ -70,7 +70,7 @@ public final class ChatSpeed implements Interceptor {
             return result;
         } finally {
             if (event == Event.POLL) WAKE.polling(false);
-            if (logging && ExtraFeatures.read(LOG)) Log.i(TAG, "event=" + event + " seq=" + number
+            if (logging && Diagnostics.RECORDING) Diagnostics.event("event=" + event + " seq=" + number
                     + " statusClass=" + status + " cancelled=" + cancelled + " ms=" + elapsed(start));
         }
     }
@@ -80,7 +80,7 @@ public final class ChatSpeed implements Interceptor {
     public static long timeout(long original) {
         try {
             long value = WAKE.begin(Thread.currentThread(), original, ChatSpeedSettings.seconds());
-            if (ExtraFeatures.read(LOG)) Log.i(TAG, "pollTimeoutMs=" + value);
+            if (Diagnostics.RECORDING) Diagnostics.event("pollTimeoutMs=" + value);
             return value;
         } catch (RuntimeException | LinkageError ignored) {
             Log.w(TAG, "Keeping original poll timeout");
@@ -94,7 +94,7 @@ public final class ChatSpeed implements Interceptor {
     public static int pageSize(int original) {
         try {
             int size = ExtraFeatures.read(PAGE) ? 50 : original;
-            if (ExtraFeatures.read(LOG)) Log.i(TAG, "pageSize=" + size);
+            if (Diagnostics.RECORDING) Diagnostics.event("pageSize=" + size);
             return size;
         } catch (RuntimeException | LinkageError ignored) {
             Log.w(TAG, "Keeping original chat page");

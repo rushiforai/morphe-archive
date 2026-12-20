@@ -20,7 +20,29 @@ class Verify {
     static final String ANALYTICS = "firebase_analytics_collection_deactivated";
     static final String CRASHLYTICS = "firebase_crashlytics_collection_enabled";
     static final String INSTALL_CHECK = "com.pairip.licensecheck.LicenseContentProvider";
-    enum Patch { STARTUP, ADS, APPLE, RATING, ANALYTICS, CRASHES }
+    enum Patch { STARTUP, ADS, APPLE, RATING, ANALYTICS, CRASHES, BACKUP }
+    static final String SCREEN = APP + "backup/BackupActivity;";
+    static final String WORKER = APP + "backup/workers/DriveRestoreWorker;";
+    static final String EXT = "Lapp/bensonheimer/backup/";
+    static final Map<String, String> BACKUP_CALLS = Map.ofEntries(
+        Map.entry(SCREEN + "->onCreate", EXT + "PlannerBackup;->attach("),
+        Map.entry(SCREEN + "->onActivityResult", EXT + "PlannerBackup;->result("),
+        Map.entry(SCREEN + "->openPlanner", "Lio/realm/z0;->n1()"),
+        Map.entry(SCREEN + "->restorePlanner", "Ldi/r;->restoreFile("),
+        Map.entry("Lio/realm/z0;->writeSnapshot", "OsSharedRealm;->writeCopy("),
+        Map.entry("Ldi/r;->restoreFile", "Lu7/q0;->d("),
+        Map.entry(WORKER + "->a", EXT + "BackupFiles;->directory("),
+        Map.entry(WORKER + "->h", EXT + "BackupFiles;->claim("),
+        Map.entry(SCREEN + "->tintBackupRow", "Lzi/x;->o("),
+        Map.entry(SCREEN + "->backupSheet", "Lg8/c;-><init>(Landroid/content/Context;Lg8/a;ILkotlin/jvm/internal/k;)V"),
+        Map.entry(EXT + "PlannerBackup;->webDav", "->keepFieldVisible("),
+        Map.entry(EXT + "PlannerBackup;->keepFieldVisible", "->addOnLayoutChangeListener("),
+        Map.entry(SCREEN + "->backupProgress", SCREEN + "->i2("),
+        Map.entry(SCREEN + "->backupError", SCREEN + "->D2("),
+        Map.entry(SCREEN + "->configureBackupField", "TextInputLayout;->setHint("),
+        Map.entry(SCREEN + "->backupFieldError", "TextInputLayout;->setError(")
+    );
+    final Set<String> backupHooks = new HashSet<>();
     final Map<String, List<Instruction>> methods = new HashMap<>();
     final Map<String, Boolean> providers = new HashMap<>();
     final Map<String, Boolean> firebaseFlags = new HashMap<>();
@@ -39,8 +61,34 @@ class Verify {
         var dex = DexFileFactory.loadDexContainer(apk, null);
         for (String entry : dex.getDexEntryNames()) {
             for (var cls : dex.getEntry(entry).getDexFile().getClasses()) {
+                if (cls.getType().startsWith(EXT)) backupHooks.add(cls.getType());
+                if (cls.getType().equals(SCREEN) || cls.getType().equals("Lio/realm/z0;")) {
+                    for (String type : cls.getInterfaces()) if (type.startsWith(EXT)) backupHooks.add(cls.getType() + type);
+                }
                 for (var method : cls.getMethods()) {
                     String key = cls.getType() + "->" + method.getName();
+                    if (cls.getType().equals(WORKER) && method.toString().equals(WORKER + "-><init>(Landroid/content/Context;Landroidx/work/WorkerParameters;)V")) {
+                        backupHooks.add("local worker");
+                    }
+                    if (cls.getType().startsWith(EXT) && method.getImplementation() != null) {
+                        for (var insn : method.getImplementation().getInstructions()) {
+                            check(!references(insn, "Landroid/app/AlertDialog"), "Unexpected platform dialog in " + key);
+                            if (references(insn, "->requestRectangleOnScreen(Landroid/graphics/Rect;Z)Z")) {
+                                backupHooks.add("scroll focused field");
+                            }
+                            if (insn instanceof NarrowLiteralInstruction literal) {
+                                switch (literal.getNarrowLiteral()) {
+                                    case 0x7f0d001f -> backupHooks.add("activity_backup_v2");
+                                    case 0x7f0d017a -> backupHooks.add("dialog_edittext");
+                                }
+                            }
+                        }
+                    }
+                    if (BACKUP_CALLS.containsKey(key)) {
+                        for (var insn : method.getImplementation().getInstructions()) {
+                            if (references(insn, BACKUP_CALLS.get(key))) backupHooks.add(key);
+                        }
+                    }
                     if (!wanted.contains(key)) continue;
                     var code = new ArrayList<Instruction>();
                     method.getImplementation().getInstructions().forEach(code::add);
@@ -93,6 +141,16 @@ class Verify {
 
     void verify(File file, Set<Patch> patches) throws Exception {
         var patched = new Verify(file);
+        if (patches.contains(Patch.BACKUP)) {
+            for (var key : BACKUP_CALLS.keySet()) check(patched.backupHooks.contains(key), "Missing hook " + key);
+            for (String key : List.of("local worker", "activity_backup_v2", "dialog_edittext", "scroll focused field",
+                    EXT + "PlannerBackup;", EXT + "WebDav;", EXT + "BackupFiles;",
+                    SCREEN + EXT + "PlannerBackup$Host;", "Lio/realm/z0;" + EXT + "PlannerBackup$Snapshot;")) {
+                check(patched.backupHooks.contains(key), "Missing " + key);
+            }
+        } else {
+            check(patched.backupHooks.isEmpty(), "Unexpected backup extension in " + file);
+        }
         var expectedProviders = new HashMap<>(providers);
         check(Boolean.TRUE.equals(providers.get(INSTALL_CHECK)), "Expected the original install check");
         if (patches.contains(Patch.STARTUP)) expectedProviders.put(INSTALL_CHECK, false);
@@ -133,6 +191,7 @@ class Verify {
         original.verify(new File(args[0], "startup.apk"), Set.of(Patch.STARTUP));
         original.verify(new File(args[0], "first.apk"), Set.of(Patch.APPLE, Patch.ANALYTICS));
         original.verify(new File(args[0], "second.apk"), Set.of(Patch.RATING, Patch.CRASHES));
+        original.verify(new File(args[0], "backup.apk"), Set.of(Patch.BACKUP));
         original.verify(new File(args[0], "all.apk"), EnumSet.allOf(Patch.class));
     }
 }

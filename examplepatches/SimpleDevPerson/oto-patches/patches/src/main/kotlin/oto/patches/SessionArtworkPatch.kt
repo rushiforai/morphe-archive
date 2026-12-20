@@ -43,8 +43,7 @@ val sessionArtworkPatch = patch(
         if (guard?.opcode != Opcode.IF_EQZ) throw PatchException("Fingerprint copertina della sessione locale: controllo bitmap inatteso")
         val afterCover = instructions[coverKey + 2]
         metadata.addInstructions(coverKey + 2, """
-            invoke-static {v$cover, v5, v6}, $ARTWORK_RUNTIME->remember(Landroid/graphics/Bitmap;J)Landroid/graphics/Bitmap;
-            move-result-object v$cover
+            invoke-static {v$cover, v5, v6}, $ARTWORK_RUNTIME->remember(Landroid/graphics/Bitmap;J)V
             const-string v$key, "android.media.metadata.ART"
             invoke-virtual {v$builder, v$key, v$cover}, $PUT_BITMAP
             const-string v$key, "android.media.metadata.DISPLAY_ICON"

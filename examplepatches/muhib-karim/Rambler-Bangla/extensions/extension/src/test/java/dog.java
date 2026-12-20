@@ -1,3 +1,1 @@
-public final class dog {
-    private static int a = 1;
-}
+public final class dog { private static int a = 1; }

@@ -1,100 +1,50 @@
 package dev.jason.gboardpatches.patches.gboard.shared
 
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.iface.instruction.DualReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.FieldOffsetInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.InlineIndexInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
-import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.VerificationErrorInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.VtableIndexInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.*
 import com.android.tools.smali.dexlib2.iface.instruction.formats.ArrayPayload
-import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
 
-internal fun MutableMethod.gboardStructuralFingerprint(
-    startInstructionIndex: Int = 0,
-): String {
-    val implementation = implementation ?: error("No instructions in $definingClass->$name")
-    val instructions = implementation.instructions
-    require(startInstructionIndex in 0..instructions.size) {
+internal fun MutableMethod.gboardStructuralFingerprint(startInstructionIndex: Int = 0): String {
+    val impl = implementation ?: error("No instructions in $definingClass->$name")
+    val insns = impl.instructions
+    require(startInstructionIndex in 0..insns.size) {
         "Invalid fingerprint start index $startInstructionIndex for $definingClass->$name"
     }
-    val prefixCodeUnits = instructions.take(startInstructionIndex).sumOf { it.codeUnits }
+    val prefixCodeUnits = insns.take(startInstructionIndex).sumOf { it.codeUnits }
     val canonical = buildString {
-        append("registers=").append(implementation.registerCount)
-        instructions.drop(startInstructionIndex).forEachIndexed { index, instruction ->
-            append('\n').append(index).append(':').append(instruction.opcode.name)
-            when (instruction) {
-                is RegisterRangeInstruction -> append("|range=")
-                    .append(instruction.startRegister).append(',').append(instruction.registerCount)
-                is FiveRegisterInstruction -> append("|registers=")
-                    .append(instruction.registerCount).append(',')
-                    .append(instruction.registerC).append(',').append(instruction.registerD)
-                    .append(',').append(instruction.registerE).append(',')
-                    .append(instruction.registerF).append(',').append(instruction.registerG)
-                is ThreeRegisterInstruction -> append("|registers=")
-                    .append(instruction.registerA).append(',').append(instruction.registerB)
-                    .append(',').append(instruction.registerC)
-                is TwoRegisterInstruction -> append("|registers=")
-                    .append(instruction.registerA).append(',').append(instruction.registerB)
-                is OneRegisterInstruction -> append("|register=").append(instruction.registerA)
+        append("registers=").append(impl.registerCount)
+        insns.drop(startInstructionIndex).forEachIndexed { index, insn ->
+            append('\n').append(index).append(':').append(insn.opcode.name)
+            when (insn) {
+                is RegisterRangeInstruction -> append("|range=").append(insn.startRegister).append(',').append(insn.registerCount)
+                is FiveRegisterInstruction -> append("|registers=").append(insn.registerCount).append(',')
+                    .append(insn.registerC).append(',').append(insn.registerD).append(',')
+                    .append(insn.registerE).append(',').append(insn.registerF).append(',').append(insn.registerG)
+                is ThreeRegisterInstruction -> append("|registers=").append(insn.registerA).append(',').append(insn.registerB).append(',').append(insn.registerC)
+                is TwoRegisterInstruction -> append("|registers=").append(insn.registerA).append(',').append(insn.registerB)
+                is OneRegisterInstruction -> append("|register=").append(insn.registerA)
             }
-            if (instruction is ReferenceInstruction) {
-                append("|reference=").append(instruction.reference)
-            }
-            if (instruction is DualReferenceInstruction) {
-                append("|reference2=").append(instruction.reference2)
-            }
-            if (instruction is WideLiteralInstruction) {
-                append("|literal=").append(instruction.wideLiteral)
-            }
-            if (instruction is OffsetInstruction) {
-                append("|offset=").append(instruction.codeOffset)
-            }
-            if (instruction is VerificationErrorInstruction) {
-                append("|verification=").append(instruction.verificationError)
-            }
-            if (instruction is FieldOffsetInstruction) {
-                append("|fieldOffset=").append(instruction.fieldOffset)
-            }
-            if (instruction is VtableIndexInstruction) {
-                append("|vtableIndex=").append(instruction.vtableIndex)
-            }
-            if (instruction is InlineIndexInstruction) {
-                append("|inlineIndex=").append(instruction.inlineIndex)
-            }
-            if (instruction is SwitchPayload) {
+            if (insn is ReferenceInstruction) append("|reference=").append(insn.reference)
+            if (insn is DualReferenceInstruction) append("|reference2=").append(insn.reference2)
+            if (insn is WideLiteralInstruction) append("|literal=").append(insn.wideLiteral)
+            if (insn is OffsetInstruction) append("|offset=").append(insn.codeOffset)
+            if (insn is VerificationErrorInstruction) append("|verification=").append(insn.verificationError)
+            if (insn is FieldOffsetInstruction) append("|fieldOffset=").append(insn.fieldOffset)
+            if (insn is VtableIndexInstruction) append("|vtableIndex=").append(insn.vtableIndex)
+            if (insn is InlineIndexInstruction) append("|inlineIndex=").append(insn.inlineIndex)
+            if (insn is SwitchPayload) {
                 append("|switch=")
-                instruction.switchElements.forEach { element ->
-                    append(element.key).append('@').append(element.offset).append(',')
-                }
+                insn.switchElements.forEach { append(it.key).append('@').append(it.offset).append(',') }
             }
-            if (instruction is ArrayPayload) {
-                append("|array=").append(instruction.elementWidth).append(':')
-                instruction.arrayElements.forEach { element -> append(element).append(',') }
+            if (insn is ArrayPayload) {
+                append("|array=").append(insn.elementWidth).append(':')
+                insn.arrayElements.forEach { append(it).append(',') }
             }
         }
-        implementation.tryBlocks
-            .filter { it.startCodeAddress >= prefixCodeUnits }
-            .forEach { tryBlock ->
-            append("\ntry=").append(tryBlock.startCodeAddress - prefixCodeUnits).append(',')
-                .append(tryBlock.codeUnitCount).append(':')
-            tryBlock.exceptionHandlers.forEach { handler ->
-                append(handler.exceptionType).append('@')
-                    .append(handler.handlerCodeAddress - prefixCodeUnits)
-                    .append(',')
-            }
+        impl.tryBlocks.filter { it.startCodeAddress >= prefixCodeUnits }.forEach { tb ->
+            append("\ntry=").append(tb.startCodeAddress - prefixCodeUnits).append(',').append(tb.codeUnitCount).append(':')
+            tb.exceptionHandlers.forEach { append(it.exceptionType).append('@').append(it.handlerCodeAddress - prefixCodeUnits).append(',') }
         }
     }
-    return MessageDigest.getInstance("SHA-256")
-        .digest(canonical.toByteArray(StandardCharsets.UTF_8))
-        .joinToString("") { byte -> "%02x".format(byte) }
+    return sha256Hex(canonical)
 }

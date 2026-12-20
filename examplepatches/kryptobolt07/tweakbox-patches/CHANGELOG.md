@@ -1,3 +1,25 @@
+## [1.3.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.2.2...v1.3.0) (2026-12-19)
+
+### ✨ New Features
+
+* add dev-only diagnostics patch and report for Reddit ([0c1b9ac](https://github.com/kryptobolt07/tweakbox-patches/commit/0c1b9acaaacd5e34bfd92553171901d672bae467))
+
+### 🐛 Bug Fixes
+
+* match signed-out community notice alongside Morphe subreddit dialog ([903c895](https://github.com/kryptobolt07/tweakbox-patches/commit/903c8957cab2c6a7fe5e9fbcc6de8e12f531b691))
+
+## [1.2.2](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.2.1...v1.2.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* classify Reddit patches as stable ([87776bf](https://github.com/kryptobolt07/tweakbox-patches/commit/87776bf265bdf4a3f4554d7bd42a4654629a03df))
+
+## [1.2.1](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.2.0...v1.2.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* keep room search measurable while chat state loads and retire feature log switches ([09e888e](https://github.com/kryptobolt07/tweakbox-patches/commit/09e888ee405d72e016f171aeed93e64732c6a227))
+
 ## [1.2.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.1.0...v1.2.0) (2026-12-18)
 
 ### ✨ New Features

@@ -22,6 +22,14 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
+    // Use Google's Maven Central mirror so GitHub Actions runners don't hit Maven Central rate limits.
+    systemProperty(
+        "robolectric.dependency.repo.url",
+        providers.gradleProperty("robolectricRepoUrl")
+            .orElse("https://maven-central.storage-download.googleapis.com/maven2")
+            .get(),
+    )
+    systemProperty("robolectric.dependency.repo.id", "google-maven-central")
     inputs.file(rootProject.file("patches/src/main/kotlin/app/crimera/patches/instagram/utils/Constants.kt"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(rootProject.fileTree("docs/mappings") { include("*.json") })

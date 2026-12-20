@@ -184,6 +184,10 @@ public final class InboxLock {
         }
     }
 
+    public static boolean hidesFromRecents(Activity activity) {
+        return secured.contains(activity);
+    }
+
     private static boolean isVisible(View decor, String id) {
         View view = decor.findViewById(ResourceUtils.getIdentifier(ResourceType.ID, id));
         return view != null && partlyVisible(view);

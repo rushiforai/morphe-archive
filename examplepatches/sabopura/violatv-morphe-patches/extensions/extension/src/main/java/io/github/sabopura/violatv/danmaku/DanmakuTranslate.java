@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
@@ -42,9 +43,10 @@ public final class DanmakuTranslate {
     public static final String ORIGINAL_FIRST = "original_first";
     public static final String TRANSLATED_FIRST = "translated_first";
     static final String GOOGLE = "google", DEVICE = "device", DEEPL = "deepl", MYMEMORY = "mymemory";
-    static final int MAX_CACHE = 500;
+    static final int MAX_SKIP = 256;
+    static final int MAX_DETECT_QUEUE = 64;
     static final int MAX_QUEUE = 16;
-    /** Single worker keeps queued messages in arrival order and avoids duplicate in-flight requests for identical text. */
+    /** Single worker per stage keeps messages ordered: fast local detection never blocks behind 700ms HTTP pacing. */
     static final int WORKERS = 1;
     static final long MIN_BACKOFF_MS = 5_000L;
     static final long MAX_BACKOFF_MS = 120_000L;
@@ -54,12 +56,13 @@ public final class DanmakuTranslate {
         Translators.Answer translate(Context context, String text, String from, String target, String service, String key) throws IOException;
     }
 
-    static final Map<String, Translators.Answer> CACHE = Collections.synchronizedMap(
-            new LinkedHashMap<String, Translators.Answer>(64, 0.75f, true) {
-                @Override protected boolean removeEldestEntry(Map.Entry<String, Translators.Answer> eldest) {
-                    return size() > MAX_CACHE;
+    /** Lightweight O(1) UI-thread skip set for messages already detected as target or excluded language; cleared on reset. */
+    static final Set<String> SKIP = Collections.synchronizedSet(Collections.newSetFromMap(
+            new LinkedHashMap<String, Boolean>(64, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+                    return size() > MAX_SKIP;
                 }
-            });
+            }));
 
     static final AtomicInteger generation = new AtomicInteger();
     static final Object PACE_LOCK = new Object();
@@ -67,8 +70,10 @@ public final class DanmakuTranslate {
     static volatile long retryAfter;
     static volatile long backoffMs = MIN_BACKOFF_MS;
 
-    static final Executor OWN = pool();
-    static Executor worker = OWN;
+    static final Executor OWN_DETECT = pool(MAX_DETECT_QUEUE, "ViolaTV danmaku-detect");
+    static final Executor OWN_TRANSLATE = pool(MAX_QUEUE, "ViolaTV danmaku-translate");
+    static Executor detectWorker = OWN_DETECT;
+    static Executor translateWorker = OWN_TRANSLATE;
     static Consumer<Runnable> main = work -> new Handler(Looper.getMainLooper()).post(work);
     static LongSupplier clock = SystemClock::elapsedRealtime;
     static Backend backend = DanmakuTranslate::callProvider;
@@ -79,10 +84,10 @@ public final class DanmakuTranslate {
     private DanmakuTranslate() {
     }
 
-    private static Executor pool() {
+    private static Executor pool(int queueCapacity, String threadName) {
         ThreadPoolExecutor pool = new ThreadPoolExecutor(WORKERS, WORKERS, 30L, TimeUnit.SECONDS,
-                new ArrayBlockingQueue<>(MAX_QUEUE), work -> {
-                    Thread thread = new Thread(work, "ViolaTV danmaku-translate");
+                new ArrayBlockingQueue<>(queueCapacity), work -> {
+                    Thread thread = new Thread(work, threadName);
                     thread.setDaemon(true);
                     return thread;
                 });
@@ -98,6 +103,7 @@ public final class DanmakuTranslate {
     /** Bumps generation so in-flight translations from a previous stream or cleared layer are dropped. */
     static void reset() {
         generation.incrementAndGet();
+        SKIP.clear();
     }
 
     /** Formats a preview sample according to the current display style (for DanmakuPreview). */
@@ -109,8 +115,8 @@ public final class DanmakuTranslate {
     }
 
     /**
-     * Prepares [line] for translation: returns the line to fly immediately (original on skip/offline/backoff/error,
-     * or translated on cache hit), or null once queued asynchronously on the worker thread.
+     * Prepares [line] for translation without Binder IPC on the UI thread: returns the line to fly immediately on
+     * non-translatable/same-skip/shared-cache hit or full detect queue, or null once handed to [detectWorker].
      * Any failure here stops danmaku.translate alone and returns [line] so danmaku.chat keeps running.
      */
     static Line submit(Layer layer, Line line, boolean highlight) {
@@ -122,17 +128,15 @@ public final class DanmakuTranslate {
             String pickedStyle = style();
             String pickedService = service();
             List<String> excluded = excludedLanguages();
-            String[] detected = detector.apply(app, source);
-            String from = detected == null ? null : detected[0];
-            if (from != null && (languagesMatch(from, target) || isExcluded(from, excluded))) return line;
-            String key = cacheKey(pickedService, target, source);
-            Translators.Answer cached = CACHE.get(key);
+            String skipKey = skipKey(target, excluded, source);
+            if (SKIP.contains(skipKey)) return line;
+            Translators.Answer cached = Translators.cached(pickedService, target, source);
             if (cached != null) return choose(line, source, cached, pickedStyle, target, excluded);
-            if (clock.getAsLong() < retryAfter || (!DEVICE.equals(pickedService) && !online.test(app))) return line;
             String apiKey = deepLKey();
             int gen = generation.get();
             try {
-                worker.execute(() -> runJob(layer, line, highlight, app, source, from, target, pickedStyle, pickedService, apiKey, excluded, key, gen));
+                detectWorker.execute(() -> runDetect(
+                        layer, line, highlight, app, source, target, pickedStyle, pickedService, apiKey, excluded, skipKey, gen));
                 return null;
             } catch (RejectedExecutionException full) {
                 return line;
@@ -143,28 +147,72 @@ public final class DanmakuTranslate {
         }
     }
 
-    private static void runJob(Layer layer, Line line, boolean highlight, Context app, String source, String from,
-                               String target, String pickedStyle, String pickedService, String apiKey,
-                               List<String> excluded, String cacheKey, int gen) {
+    private static void runDetect(Layer layer, Line line, boolean highlight, Context app, String source,
+                                  String target, String pickedStyle, String pickedService, String apiKey,
+                                  List<String> excluded, String skipKey, int gen) {
+        try {
+            if (generation.get() != gen) return;
+            if (!enabled() || SKIP.contains(skipKey)) {
+                deliver(layer, line, line, highlight, gen);
+                return;
+            }
+            String[] detected = detector.apply(app, source);
+            String from = detected == null ? null : detected[0];
+            if (from != null && (languagesMatch(from, target) || isExcluded(from, excluded))) {
+                SKIP.add(skipKey);
+                deliver(layer, line, line, highlight, gen);
+                return;
+            }
+            String lookupFrom = explicitSource(pickedService) ? from : null;
+            Translators.Answer cached = Translators.cached(pickedService, lookupFrom, target, source);
+            if (cached != null) {
+                deliver(layer, line, choose(line, source, cached, pickedStyle, target, excluded), highlight, gen);
+                return;
+            }
+            if (clock.getAsLong() < retryAfter || (!DEVICE.equals(pickedService) && !online.test(app))) {
+                deliver(layer, line, line, highlight, gen);
+                return;
+            }
+            try {
+                translateWorker.execute(() -> runTranslate(
+                        layer, line, highlight, app, source, from, lookupFrom, target, pickedStyle, pickedService, apiKey, excluded, skipKey, gen));
+            } catch (RejectedExecutionException full) {
+                deliver(layer, line, line, highlight, gen);
+            }
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+            deliver(layer, line, line, highlight, gen);
+        }
+    }
+
+    private static void runTranslate(Layer layer, Line line, boolean highlight, Context app, String source,
+                                     String from, String lookupFrom, String target, String pickedStyle,
+                                     String pickedService, String apiKey, List<String> excluded,
+                                     String skipKey, int gen) {
         try {
             if (generation.get() != gen) return;
             if (!enabled()) {
                 deliver(layer, line, line, highlight, gen);
                 return;
             }
-            Translators.Answer answer = CACHE.get(cacheKey);
+            Translators.Answer answer = Translators.cached(pickedService, lookupFrom, target, source);
             if (answer == null) {
                 answer = fetch(app, source, from, target, pickedService, apiKey);
                 if (answer != null && (answer.state == Translators.DONE || answer.state == Translators.SAME)) {
-                    CACHE.put(cacheKey, answer);
+                    Translators.remember(pickedService, lookupFrom, target, source, answer);
                 }
             }
+            if (answer != null && answer.state == Translators.SAME) SKIP.add(skipKey);
             Line ready = choose(line, source, answer, pickedStyle, target, excluded);
             deliver(layer, line, ready, highlight, gen);
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
             deliver(layer, line, line, highlight, gen);
         }
+    }
+
+    private static boolean explicitSource(String service) {
+        return DEVICE.equals(service) || MYMEMORY.equals(service);
     }
 
     private static void deliver(Layer layer, Line original, Line ready, boolean highlight, int gen) {
@@ -340,8 +388,8 @@ public final class DanmakuTranslate {
         }
     }
 
-    private static String cacheKey(String service, String target, String text) {
-        return service + ':' + target + ':' + text;
+    private static String skipKey(String target, List<String> excluded, String text) {
+        return normalize(target) + '\0' + String.join(",", excluded) + '\0' + text;
     }
 
     static String targetLanguage() {
@@ -371,9 +419,6 @@ public final class DanmakuTranslate {
     }
 
     static String deepLKey() {
-        String[] own = Settings.words(Features.LIST_DANMAKU_TRANSLATE_DEEPL_KEY);
-        if (own.length > 0) return own[0];
-        String[] shared = Settings.words(Features.LIST_CHAT_TRANSLATE_DEEPL_KEY);
-        return shared.length > 0 ? shared[0] : null;
+        return Translators.sharedDeepLKey(Features.LIST_DANMAKU_TRANSLATE_DEEPL_KEY);
     }
 }

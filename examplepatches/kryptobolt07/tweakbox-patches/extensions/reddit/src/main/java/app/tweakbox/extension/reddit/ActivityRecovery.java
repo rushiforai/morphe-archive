@@ -346,8 +346,7 @@ final class ActivityRecovery {
         long since = filter == null ? 0 : filter.minTimestamp(System.currentTimeMillis() / 1000L);
         List<JSONObject> rows = stream.read(archive, index(name), name, floor, META_POOL, continuation, since);
         if (archive != Archive.session()) return false;
-        if (ExtraFeatures.read(ExtraFeatures.SHAPES)) android.util.Log.i("TweakboxRecover",
-                "Profile " + op + " added=" + rows.size() + " archiveIds=" + stream.archiveIds().size()
+        if (Diagnostics.RECORDING) Diagnostics.event("Profile " + op + " added=" + rows.size() + " archiveIds=" + stream.archiveIds().size()
                         + " more=" + stream.more() + " " + stream.state() + " floor=" + (floor > 0));
         boolean aligned = stream.alignNative(connection, floor);
         String next = !nativeMore && stream.more() ? remember(new Cursor(op, name, scope, stream, 0, false)) : null;

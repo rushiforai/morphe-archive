@@ -164,10 +164,24 @@ public class ChatLookTest {
     @Test
     public void textIsSizedAsChosenAndAgainAfterTwitchSizesItAgain() throws ReflectiveOperationException {
         Text text = new Text(40f, 0xFFEFEFF1);
-        ChatLook.Look look = new ChatLook.Look(list(0, Arrays.asList(new Row(text))));
+        ViewGroup nested = mock(ViewGroup.class);
+        when(nested.getChildCount()).thenReturn(1);
+        when(nested.getChildAt(0)).thenReturn(text.view);
+        Row row = new Row();
+        when(row.view.getChildCount()).thenReturn(1);
+        when(row.view.getChildAt(0)).thenReturn(nested);
+        ViewGroup listView = list(0, Arrays.asList(row));
+        ChatLook.Look look = new ChatLook.Look(listView);
+        // Never overwrite Twitch's single-slot hierarchy or scroll listeners on RecyclerView.
+        verify(listView, never()).setOnHierarchyChangeListener(any());
+        verify(listView, never()).setOnScrollChangeListener(any());
         frame(look);
         assertEquals(46f, text.size, 0.01f);
-        frame(look);
+        // Steady 120Hz frames hit the WeakHashMap TextView cache with 0 recursive ViewGroup walks and 0 mutations.
+        org.mockito.Mockito.clearInvocations(row.view, nested);
+        for (int i = 0; i < 60; i++) frame(look);
+        verify(row.view, never()).getChildCount();
+        verify(nested, never()).getChildCount();
         assertEquals(1, text.sets);
         text.size = 40f;
         frame(look);
@@ -187,6 +201,15 @@ public class ChatLookTest {
         frame(look);
         assertEquals(40f, text.size, 0.01f);
         assertEquals(1f, text.spacing, 0.001f);
+        // Standalone chat.look (without chat.image_size patched under G8) still detects in-place rebinds on the next frame!
+        ChatLook.patched = Patched.parse("{\"twitch\":\"32.2.0\",\"applied\":{\"chat.look\":[]},\"skipped\":{\"chat.image_size\":\"gone\"}}");
+        text.size = 30f;
+        choose(Features.CHOICE_CHAT_LOOK_TEXT_SIZE, "large");
+        frame(look);
+        assertEquals(34.5f, text.size, 0.01f);
+        text.size = 30f;
+        frame(look);
+        assertEquals(34.5f, text.size, 0.01f);
     }
 
     @Test
@@ -197,6 +220,10 @@ public class ChatLookTest {
         frame(look);
         assertEquals(6, row.top);
         assertEquals(0, row.pads);
+        // Empty rows are cached too (NO_TEXT sentinel) so subsequent frames never re-walk their children.
+        org.mockito.Mockito.clearInvocations(empty.view);
+        frame(look);
+        verify(empty.view, never()).getChildCount();
         choose(Features.CHOICE_CHAT_LOOK_SPACING, "roomier");
         frame(look);
         // The text is 46px (large), so 0.4 of it above and below.
@@ -232,12 +259,20 @@ public class ChatLookTest {
         Drawable tint = second.background;
         frame(look);
         assertSame(tint, second.background);
-        // The rows scroll by one: the tint moves with the parity.
+        // The rows scroll by one: the tint moves with the parity without needing an OnScrollChangeListener.
         positions.put(first.view, 11);
         positions.put(second.view, 12);
         frame(look);
         assertTrue(first.background instanceof ColorDrawable);
         assertNull(second.background);
+        // External non-plain background change (e.g. Twitch setting its own Drawable) refreshes stripe state and leaves Twitch's Drawable alone.
+        Drawable custom = mock(Drawable.class);
+        first.background = custom;
+        frame(look);
+        assertSame(custom, first.background);
+        first.background = null;
+        frame(look);
+        assertTrue(first.background instanceof ColorDrawable);
         choose(Features.CHOICE_CHAT_LOOK_ROWS, "plain");
         frame(look);
         assertNull(first.background);

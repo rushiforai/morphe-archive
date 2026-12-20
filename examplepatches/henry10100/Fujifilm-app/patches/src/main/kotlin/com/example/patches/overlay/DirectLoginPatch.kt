@@ -5,15 +5,34 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import org.w3c.dom.Element
 
 private const val TARGET_PACKAGE_NAME = "com.xerox.service"
 private const val ACTIVITY_LOGIN = "Lcom/xerox/service/ActivityLogin;"
 private const val ACTIVITY_LOGIN_RUN = "Lcom/xerox/service/ActivityLogin\$1;"
 private const val ACTIVITY_LOGIN_CLICK = "Lcom/xerox/service/ActivityLogin\$2;"
+
+private val hideLoggingInOverlayResourcePatch = resourcePatch {
+    finalize {
+        if (!get("res/layout/activity_login.xml").exists()) return@finalize
+
+        document("res/layout/activity_login.xml").use { doc ->
+            val layouts = doc.getElementsByTagName("LinearLayout")
+            for (i in 0 until layouts.length) {
+                val ll = layouts.item(i) as? Element ?: continue
+                if (ll.getAttribute("android:id").endsWith("custom_logging_in_overlay")) {
+                    ll.setAttribute("android:visibility", "gone")
+                    break
+                }
+            }
+        }
+    }
+}
 
 @Suppress("unused")
 val directLoginPatch = bytecodePatch(
@@ -27,6 +46,8 @@ val directLoginPatch = bytecodePatch(
             name = "Xerox Service",
         ),
     )
+
+    dependsOn(hideLoggingInOverlayResourcePatch)
 
     execute {
         // 1. 停用 ActivityLogin.doLogin()，避免未登入時被強制踢去行動入口 App

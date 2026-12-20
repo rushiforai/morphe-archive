@@ -101,6 +101,14 @@ internal val MoodEligibilityV3Fingerprint = Fingerprint(
     returnType = "Z",
 )
 
+/** 5.30.0.0: eligibility dropped the Context parameter and kept t(), now t(String)Z. */
+internal val MoodEligibilityV4Fingerprint = Fingerprint(
+    definingClass = MOOD_MANAGER,
+    name = "t",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "Z",
+)
+
 internal val BabyGateFingerprint = Fingerprint(
     definingClass = MOOD_MANAGER,
     name = "isBaby",
@@ -221,8 +229,8 @@ val unlockMoodsPatch = bytecodePatch(
     execute {
     markPresent("unlock-driver-moods")
         val canSet = resolveAnchor(
-            "mood eligibility", MoodEligibilityFingerprint, MoodEligibilityV2Fingerprint,
-            MoodEligibilityV3Fingerprint,
+            "mood eligibility", MoodEligibilityV4Fingerprint, MoodEligibilityFingerprint,
+            MoodEligibilityV2Fingerprint, MoodEligibilityV3Fingerprint,
         )
         canSet.addInstructions(0, "const/4 v0, 0x1\n\nreturn v0\n")
 
@@ -245,7 +253,7 @@ val unlockMoodsPatch = bytecodePatch(
                     instruction.opcode in INVOKE_OPS &&
                         instruction is ReferenceInstruction &&
                         (instruction.reference as? MethodReference)?.let { ref ->
-                            ref.definingClass == MOOD_MANAGER && ref.name == "isBabyNTV"
+                            ref.definingClass == MOOD_MANAGER && ref.name in setOf("isBabyNTV", "isBabyNativeNTV")
                         } == true
                 }?.index ?: continue
                 val moved = instructions.getOrNull(callIndex + 1)
@@ -265,48 +273,65 @@ val unlockMoodsPatch = bytecodePatch(
             }
         }
 
-        val refresh = resolveAnchor(
-            "mood catalogue", MoodCatalogueProtosFingerprint, MoodCatalogueByListCallFingerprint,
-            MoodCatalogueByCustomListFingerprint, MoodCatalogueFingerprint, MoodCatalogueV2Fingerprint,
-        )
-        val instructions = refresh.implementation?.instructions?.toList()
-            ?: throw PatchException("unlockMoodsPatch: refreshMoodsList() has no implementation")
-        val catalogueCalls = setOf(
-            "getDefaultMoodListNTV", "getCustomMoodListNTV",
-            "getDefaultMoodListProtosNTV", "getCustomMoodListProtosNTV",
-        )
-        // 5.27.90.900 calls the natives through the MoodManager instance (invoke-virtual) from the
-        // JNI base class; older builds call them on `this` (invoke-direct). Accept both.
-        val callOps = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_VIRTUAL)
-        val sites = instructions.withIndex().filter { (_, instruction) ->
-            instruction.opcode in callOps &&
-                instruction is ReferenceInstruction &&
-                (instruction.reference as? MethodReference)?.let { ref ->
-                    ref.definingClass == MOOD_MANAGER &&
-                        ref.name in catalogueCalls &&
-                        ref.parameterTypes.map(CharSequence::toString) == listOf("Z", "Z")
-                } == true
-        }.map { it.index }
-        if (sites.size != 2) {
-            throw PatchException(
-                "unlockMoodsPatch: expected the two native mood-catalogue calls, found ${sites.size} - " +
-                    "refusing to report the picker as unlocked"
+        val moodBase = runCatching { mutableClassDefBy("Lcom/waze/MoodManagerBase;") }.getOrNull()
+        val listDefault = moodBase?.methods?.firstOrNull {
+            it.name == "z" && it.parameterTypes.map(CharSequence::toString) == listOf("Z", "Z") &&
+                it.returnType == "Lcom/waze/jni/protos/MoodListProto;" && it.implementation != null
+        }
+        val listCustom = moodBase?.methods?.firstOrNull {
+            it.name == "C" && it.parameterTypes.map(CharSequence::toString) == listOf("Z") &&
+                it.returnType == "Lcom/waze/jni/protos/MoodListProto;" && it.implementation != null
+        }
+        if (listDefault != null && listCustom != null) {
+            // 5.30: the two catalogue filters take one flag each on MoodManagerBase, called from
+            // MoodManager.r(). Forcing the first argument to 1 asks for the unfiltered lists.
+            listDefault.addInstructions(0, "const/4 p1, 0x1\n")
+            listCustom.addInstructions(0, "const/4 p1, 0x1\n")
+            println("unlockMoodsPatch: mood eligibility, baby gate and catalogue filters opened (5.30)")
+        } else {
+            val refresh = resolveAnchor(
+                "mood catalogue", MoodCatalogueProtosFingerprint, MoodCatalogueByListCallFingerprint,
+                MoodCatalogueByCustomListFingerprint, MoodCatalogueFingerprint, MoodCatalogueV2Fingerprint,
             )
-        }
-        // The unlock lever is the FIRST argument of each native call, whatever register this build put
-        // it in: 5.27.4.900 passed it in v1, 5.27.90.900 passes it in v0. Read the register off the
-        // call instead of hardcoding one, or the second shape patches a register the callee ignores.
-        // Descending: inserting at a later site first keeps the earlier indexes valid.
-        for (site in sites.sortedDescending()) {
-            val register = firstParameterRegister(instructions[site])
-                ?: throw PatchException(
-                    "unlockMoodsPatch: catalogue call at instruction $site has no readable parameter " +
-                        "register - refusing to guess"
+            val instructions = refresh.implementation?.instructions?.toList()
+                ?: throw PatchException("unlockMoodsPatch: refreshMoodsList() has no implementation")
+            val catalogueCalls = setOf(
+                "getDefaultMoodListNTV", "getCustomMoodListNTV",
+                "getDefaultMoodListProtosNTV", "getCustomMoodListProtosNTV",
+            )
+            // 5.27.90.900 calls the natives through the MoodManager instance (invoke-virtual) from the
+            // JNI base class; older builds call them on `this` (invoke-direct). Accept both.
+            val callOps = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_VIRTUAL)
+            val sites = instructions.withIndex().filter { (_, instruction) ->
+                instruction.opcode in callOps &&
+                    instruction is ReferenceInstruction &&
+                    (instruction.reference as? MethodReference)?.let { ref ->
+                        ref.definingClass == MOOD_MANAGER &&
+                            ref.name in catalogueCalls &&
+                            ref.parameterTypes.map(CharSequence::toString) == listOf("Z", "Z")
+                    } == true
+            }.map { it.index }
+            if (sites.size != 2) {
+                throw PatchException(
+                    "unlockMoodsPatch: expected the two native mood-catalogue calls, found ${sites.size} - " +
+                        "refusing to report the picker as unlocked"
                 )
-            val hint = if (register > 15) "const/16 v$register, 0x1" else "const/4 v$register, 0x1"
-            refresh.addInstructions(site, hint + "\n")
+            }
+            // The unlock lever is the FIRST argument of each native call, whatever register this build put
+            // it in: 5.27.4.900 passed it in v1, 5.27.90.900 passes it in v0. Read the register off the
+            // call instead of hardcoding one, or the second shape patches a register the callee ignores.
+            // Descending: inserting at a later site first keeps the earlier indexes valid.
+            for (site in sites.sortedDescending()) {
+                val register = firstParameterRegister(instructions[site])
+                    ?: throw PatchException(
+                        "unlockMoodsPatch: catalogue call at instruction $site has no readable parameter " +
+                            "register - refusing to guess"
+                    )
+                val hint = if (register > 15) "const/16 v$register, 0x1" else "const/4 v$register, 0x1"
+                refresh.addInstructions(site, hint + "\n")
+            }
+            println("unlockMoodsPatch: mood eligibility, baby gate and ${sites.size} catalogue filters opened")
         }
-        println("unlockMoodsPatch: mood eligibility, baby gate and ${sites.size} catalogue filters opened")
 
         if (keepMood != true) {
             println("unlockMoodsPatch: mood memory off")

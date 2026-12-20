@@ -1,63 +1,33 @@
 package dev.jason.gboardpatches.extension.quickjs;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.InetSocketAddress;
-import java.net.Socket;
-import java.net.URL;
+import java.io.*;
+import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.text.SimpleDateFormat;
-import java.util.Base64;
-import java.util.Date;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.TimeZone;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
-
-import javax.net.SocketFactory;
-import javax.net.ssl.SSLParameters;
-import javax.net.ssl.SSLSocket;
-import javax.net.ssl.SSLSocketFactory;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
-
+import java.util.concurrent.atomic.*;
+import javax.net.ssl.*;
+import org.json.*;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeStorage;
 
 public final class QuickJsNgBridge {
     public static final String INTERNAL_UI_CHOICE_PREFIX = "\u0000__rambler_ui_choice__:";
-    private static final int DEFAULT_HTTP_RESPONSE_LIMIT_BYTES =
-            GboardTopRowSwipeSettings.DEFAULT_RESPONSE_BODY_LIMIT_BYTES;
-    private static final int DEFAULT_MEMORY_LIMIT_BYTES =
-            GboardTopRowSwipeSettings.DEFAULT_MEMORY_LIMIT_BYTES;
-    private static final int DEFAULT_MAX_STACK_BYTES =
-            GboardTopRowSwipeSettings.DEFAULT_MAX_STACK_BYTES;
-    private static final String DEFAULT_ACCEPT_HEADER = "*/*";
-    private static final String DEFAULT_USER_AGENT = "GboardPatches-QuickJS/1";
-    private static final String DEFAULT_TEXT_BODY_CONTENT_TYPE = "text/plain; charset=utf-8";
-    static final int MAX_HTTP_TIMEOUT_MS = GboardTopRowSwipeSettings.MAX_TIMEOUT_MS;
-    static final int MAX_HTTP_REDIRECTS = 5;
-    private static final ThreadLocal<HostEnvironment> CURRENT_HOST =
-            new ThreadLocal<HostEnvironment>();
-    private static final ThreadLocal<ExecutionScope> CURRENT_EXECUTION_SCOPE =
-            new ThreadLocal<ExecutionScope>();
-    private static final ConcurrentHashMap<Object, ExecutionScope> ACTIVE_EXECUTION_SCOPES =
-            new ConcurrentHashMap<Object, ExecutionScope>();
-    private static final ConcurrentHashMap<Thread, ActiveIoRegistration> ACTIVE_IO_CANCELLERS =
-            new ConcurrentHashMap<Thread, ActiveIoRegistration>();
+    private static final int DEFAULT_HTTP_RESPONSE_LIMIT_BYTES = GboardTopRowSwipeSettings.DEFAULT_RESPONSE_BODY_LIMIT_BYTES;
+    private static final int DEFAULT_MEMORY_LIMIT_BYTES = GboardTopRowSwipeSettings.DEFAULT_MEMORY_LIMIT_BYTES;
+    private static final int DEFAULT_MAX_STACK_BYTES = GboardTopRowSwipeSettings.DEFAULT_MAX_STACK_BYTES;
+    private static final String DEFAULT_ACCEPT_HEADER = "*/*", DEFAULT_USER_AGENT = "GboardPatches-QuickJS/1",
+            DEFAULT_TEXT_BODY_CONTENT_TYPE = "text/plain; charset=utf-8";
+    private static final int MAX_RAW_HTTP_LINE_BYTES = 16 * 1024, MAX_RAW_HTTP_HEADER_COUNT = 128, MAX_RAW_HTTP_HEADER_BYTES = 64 * 1024;
+    static final int MAX_HTTP_TIMEOUT_MS = GboardTopRowSwipeSettings.MAX_TIMEOUT_MS, MAX_HTTP_REDIRECTS = 5;
+
+    private static final ThreadLocal<HostEnvironment> CURRENT_HOST = new ThreadLocal<>();
+    private static final ThreadLocal<ExecutionScope> CURRENT_EXECUTION_SCOPE = new ThreadLocal<>();
+    private static final ConcurrentHashMap<Object, ExecutionScope> ACTIVE_EXECUTION_SCOPES = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Thread, ActiveIoRegistration> ACTIVE_IO_CANCELLERS = new ConcurrentHashMap<>();
 
     public interface HostEnvironment {
         String getClipboard();
@@ -74,1493 +44,685 @@ public final class QuickJsNgBridge {
         void storageClear();
         String[] storageKeys();
         int[] storageInfo();
-
-        default boolean showToast(String message) {
-            throw new IllegalStateException("showToast host unavailable");
-        }
-
-        default String getEditorInfoJson() {
-            throw new IllegalStateException("getEditorInfo host unavailable");
-        }
-
-        default String getAllText() {
-            throw new IllegalStateException("getAllText host unavailable");
-        }
-
-        default boolean replaceAllText(String text) {
-            throw new IllegalStateException("replaceAllText host unavailable");
-        }
-
-        default boolean performEditorAction(int actionId) {
-            throw new IllegalStateException("performEditorAction host unavailable");
-        }
-
-        default boolean selectAll() {
-            throw new IllegalStateException("selectAll host unavailable");
-        }
-
-        default boolean openUrl(String url) {
-            throw new IllegalStateException("openUrl host unavailable");
-        }
-
-        default String showSingleChoice(String title, String[] options, int defaultIndex) {
-            throw new IllegalStateException("showSingleChoice host unavailable");
-        }
-
-        default String[] showMultiChoice(String title, String[] options, int[] defaultSelectedIndices) {
-            throw new IllegalStateException("showMultiChoice host unavailable");
-        }
+        default boolean showToast(String message) { throw new IllegalStateException("showToast host unavailable"); }
+        default String getEditorInfoJson() { throw new IllegalStateException("getEditorInfo host unavailable"); }
+        default String getAllText() { throw new IllegalStateException("getAllText host unavailable"); }
+        default boolean replaceAllText(String text) { throw new IllegalStateException("replaceAllText host unavailable"); }
+        default boolean performEditorAction(int actionId) { throw new IllegalStateException("performEditorAction host unavailable"); }
+        default boolean selectAll() { throw new IllegalStateException("selectAll host unavailable"); }
+        default boolean openUrl(String url) { throw new IllegalStateException("openUrl host unavailable"); }
+        default String showSingleChoice(String title, String[] options, int defaultIndex) { throw new IllegalStateException("showSingleChoice host unavailable"); }
+        default String[] showMultiChoice(String title, String[] options, int[] defaultSelectedIndices) { throw new IllegalStateException("showMultiChoice host unavailable"); }
     }
 
-    private QuickJsNgBridge() {
-    }
+    private QuickJsNgBridge() {}
 
     public static NativeEvalResult nativeEvaluate(String script, long timeoutMs) {
-        return nativeEvaluate(script, timeoutMs,
-                DEFAULT_MEMORY_LIMIT_BYTES,
-                DEFAULT_MAX_STACK_BYTES,
-                DEFAULT_HTTP_RESPONSE_LIMIT_BYTES,
-                null);
+        return nativeEvaluate(script, timeoutMs, DEFAULT_MEMORY_LIMIT_BYTES, DEFAULT_MAX_STACK_BYTES, DEFAULT_HTTP_RESPONSE_LIMIT_BYTES, null);
     }
-
-    public static NativeEvalResult nativeEvaluate(String script, long timeoutMs,
-            long memoryLimitBytes, long maxStackBytes, int responseBodyLimitBytes) {
-        return nativeEvaluate(script, timeoutMs, memoryLimitBytes, maxStackBytes,
-                responseBodyLimitBytes, null);
+    public static NativeEvalResult nativeEvaluate(String script, long timeoutMs, long memoryLimitBytes, long maxStackBytes, int responseBodyLimitBytes) {
+        return nativeEvaluate(script, timeoutMs, memoryLimitBytes, maxStackBytes, responseBodyLimitBytes, null);
     }
-
-    public static NativeEvalResult nativeEvaluate(String script, long timeoutMs,
-            long memoryLimitBytes, long maxStackBytes, int responseBodyLimitBytes,
-            HostEnvironment hostEnvironment) {
+    public static NativeEvalResult nativeEvaluate(String script, long timeoutMs, long memoryLimitBytes, long maxStackBytes,
+            int responseBodyLimitBytes, HostEnvironment hostEnvironment) {
         QuickJsNgLibraryLoader.load();
         HostEnvironment previous = CURRENT_HOST.get();
         CURRENT_HOST.set(hostEnvironment);
-        try {
-            return nativeEvaluateLoaded(script, timeoutMs, memoryLimitBytes, maxStackBytes,
-                    responseBodyLimitBytes);
-        } finally {
-            if (previous != null) {
-                CURRENT_HOST.set(previous);
-            } else {
-                CURRENT_HOST.remove();
-            }
-        }
+        try { return nativeEvaluateLoaded(script, timeoutMs, memoryLimitBytes, maxStackBytes, responseBodyLimitBytes); }
+        finally { if (previous != null) CURRENT_HOST.set(previous); else CURRENT_HOST.remove(); }
     }
+    private static native NativeEvalResult nativeEvaluateLoaded(String script, long timeoutMs, long memoryLimitBytes, long maxStackBytes, int responseBodyLimitBytes);
 
-    private static native NativeEvalResult nativeEvaluateLoaded(String script, long timeoutMs,
-            long memoryLimitBytes, long maxStackBytes, int responseBodyLimitBytes);
-
-    public static String getClipboardForScript() {
-        HostEnvironment env = requireHost("getClipboard");
-        String value = env.getClipboard();
-        return value != null ? value : "";
-    }
-
-    public static boolean setClipboardForScript(String text) {
-        HostEnvironment env = requireHost("setClipboard");
-        return env.setClipboard(text != null ? text : "");
-    }
-
-    public static String getTextBeforeCursorForScript(int maxChars) {
-        HostEnvironment env = requireHost("getTextBeforeCursor");
-        String value = env.getTextBeforeCursor(clampEditorCount(maxChars, 1000));
-        return value != null ? value : "";
-    }
-
-    public static String getTextAfterCursorForScript(int maxChars) {
-        HostEnvironment env = requireHost("getTextAfterCursor");
-        String value = env.getTextAfterCursor(clampEditorCount(maxChars, 1000));
-        return value != null ? value : "";
-    }
-
-    public static boolean deleteBeforeCursorForScript(int count) {
-        HostEnvironment env = requireHost("deleteBeforeCursor");
-        return env.deleteBeforeCursor(clampEditorCount(count, 0));
-    }
-
-    public static boolean deleteAfterCursorForScript(int count) {
-        HostEnvironment env = requireHost("deleteAfterCursor");
-        return env.deleteAfterCursor(clampEditorCount(count, 0));
-    }
-
-    public static boolean moveCursorForScript(int offset) {
-        HostEnvironment env = requireHost("moveCursor");
-        int clamped = Math.max(-16384, Math.min(16384, offset));
-        return env.moveCursor(clamped);
-    }
-
-    public static boolean commitTextForScript(String text) {
-        HostEnvironment env = requireHost("commitText");
-        return env.commitText(text != null ? text : "");
-    }
+    public static String getClipboardForScript() { return nonNull(requireHost("getClipboard").getClipboard()); }
+    public static boolean setClipboardForScript(String text) { return requireHost("setClipboard").setClipboard(nonNull(text)); }
+    public static String getTextBeforeCursorForScript(int maxChars) { return nonNull(requireHost("getTextBeforeCursor").getTextBeforeCursor(clampEditorCount(maxChars, 1000))); }
+    public static String getTextAfterCursorForScript(int maxChars) { return nonNull(requireHost("getTextAfterCursor").getTextAfterCursor(clampEditorCount(maxChars, 1000))); }
+    public static boolean deleteBeforeCursorForScript(int count) { return requireHost("deleteBeforeCursor").deleteBeforeCursor(clampEditorCount(count, 0)); }
+    public static boolean deleteAfterCursorForScript(int count) { return requireHost("deleteAfterCursor").deleteAfterCursor(clampEditorCount(count, 0)); }
+    public static boolean moveCursorForScript(int offset) { return requireHost("moveCursor").moveCursor(Math.max(-16384, Math.min(16384, offset))); }
+    public static boolean commitTextForScript(String text) { return requireHost("commitText").commitText(nonNull(text)); }
 
     public static String storageGetForScript(String key) {
-        if (key != null && key.startsWith(INTERNAL_UI_CHOICE_PREFIX)) {
-            return handleInternalUiChoiceRequest(key.substring(INTERNAL_UI_CHOICE_PREFIX.length()));
-        }
-        HostEnvironment env = requireHost("storage.get");
-        return env.storageGet(key);
+        if (key != null && key.startsWith(INTERNAL_UI_CHOICE_PREFIX)) return handleInternalUiChoiceRequest(key.substring(INTERNAL_UI_CHOICE_PREFIX.length()));
+        return requireHost("storage.get").storageGet(key);
     }
 
     public static void storageSetForScript(String key, String value) {
-        if (key != null && key.startsWith(INTERNAL_UI_CHOICE_PREFIX)) {
-            throw new IllegalArgumentException("Reserved storage key prefix");
-        }
-        HostEnvironment env = requireHost("storage.set");
-        env.storageSet(key, value != null ? value : "");
+        if (key != null && key.startsWith(INTERNAL_UI_CHOICE_PREFIX)) throw new IllegalArgumentException("Reserved storage key prefix");
+        requireHost("storage.set").storageSet(key, nonNull(value));
     }
 
     public static boolean storageRemoveForScript(String key) {
-        if (key != null && key.startsWith(INTERNAL_UI_CHOICE_PREFIX)) {
-            return false;
-        }
-        HostEnvironment env = requireHost("storage.remove");
-        return env.storageRemove(key);
+        return !(key != null && key.startsWith(INTERNAL_UI_CHOICE_PREFIX)) && requireHost("storage.remove").storageRemove(key);
     }
 
     private static String handleInternalUiChoiceRequest(String payloadJson) {
         try {
             JSONObject request = new JSONObject(payloadJson != null ? payloadJson : "{}");
-            String kind = request.optString("kind", "");
-            String title = request.optString("title", "");
+            String kind = request.optString("kind", ""), title = request.optString("title", "");
             JSONArray optionsJson = request.optJSONArray("options");
-            if (optionsJson == null || optionsJson.length() == 0) {
-                throw new IllegalArgumentException("Choice dialog requires a non-empty options array");
-            }
-            int optionCount = optionsJson.length();
-            String[] options = new String[optionCount];
-            for (int i = 0; i < optionCount; i++) {
-                options[i] = optionsJson.isNull(i) ? "" : optionsJson.optString(i, "");
-            }
+            if (optionsJson == null || optionsJson.length() == 0) throw new IllegalArgumentException("Choice dialog requires a non-empty options array");
+            String[] options = new String[optionsJson.length()];
+            for (int i = 0; i < options.length; i++) options[i] = optionsJson.isNull(i) ? "" : optionsJson.optString(i, "");
             JSONObject response = new JSONObject();
             if ("single".equals(kind)) {
-                HostEnvironment env = requireHost("showSingleChoice");
-                int defaultIndex = request.optInt("defaultIndex", -1);
-                String chosen = env.showSingleChoice(title, options, defaultIndex);
-                if (chosen == null) {
-                    response.put("cancelled", true);
-                } else {
-                    response.put("cancelled", false);
-                    response.put("value", chosen);
-                }
+                String chosen = requireHost("showSingleChoice").showSingleChoice(title, options, request.optInt("defaultIndex", -1));
+                response.put("cancelled", chosen == null);
+                if (chosen != null) response.put("value", chosen);
                 return response.toString();
             }
             if ("multi".equals(kind)) {
                 HostEnvironment env = requireHost("showMultiChoice");
-                JSONArray defaultSelectedJson = request.optJSONArray("defaultSelected");
-                int[] defaultIndices = new int[defaultSelectedJson != null ? defaultSelectedJson.length() : 0];
-                for (int i = 0; i < defaultIndices.length; i++) {
-                    defaultIndices[i] = defaultSelectedJson.optInt(i, -1);
-                }
-                String[] chosen = env.showMultiChoice(title, options, defaultIndices);
-                if (chosen == null) {
-                    response.put("cancelled", true);
-                } else {
-                    response.put("cancelled", false);
+                JSONArray defJson = request.optJSONArray("defaultSelected");
+                int[] defIdx = new int[defJson != null ? defJson.length() : 0];
+                for (int i = 0; i < defIdx.length; i++) defIdx[i] = defJson.optInt(i, -1);
+                String[] chosen = env.showMultiChoice(title, options, defIdx);
+                response.put("cancelled", chosen == null);
+                if (chosen != null) {
                     JSONArray values = new JSONArray();
-                    for (String item : chosen) {
-                        values.put(item != null ? item : "");
-                    }
+                    for (String item : chosen) values.put(nonNull(item));
                     response.put("values", values);
                 }
                 return response.toString();
             }
             throw new IllegalArgumentException("Unsupported choice dialog kind: " + kind);
-        } catch (RuntimeException runtimeException) {
-            throw runtimeException;
-        } catch (Throwable throwable) {
-            throw new IllegalStateException(
-                    throwable.getMessage() != null ? throwable.getMessage() : "Choice dialog failed",
-                    throwable);
-        }
+        } catch (RuntimeException e) { throw e; }
+        catch (Throwable t) { throw new IllegalStateException(t.getMessage() != null ? t.getMessage() : "Choice dialog failed", t); }
     }
 
-    public static void storageClearForScript() {
-        HostEnvironment env = requireHost("storage.clear");
-        env.storageClear();
+    public static void storageClearForScript() { requireHost("storage.clear").storageClear(); }
+    public static String[] storageKeysForScript() { String[] k = requireHost("storage.keys").storageKeys(); return k != null ? k : new String[0]; }
+    public static int[] storageInfoForScript() { int[] i = requireHost("storage.info").storageInfo(); return i != null && i.length >= 3 ? i : new int[]{0, 0, 0}; }
+    public static boolean showToastForScript(String msg) { return requireHost("showToast").showToast(nonNull(msg)); }
+    public static String getEditorInfoJsonForScript() { String j = requireHost("getEditorInfo").getEditorInfoJson(); return j != null && !j.isEmpty() ? j : "{}"; }
+    public static String getAllTextForScript() { return nonNull(requireHost("getAllText").getAllText()); }
+    public static boolean replaceAllTextForScript(String text) { return requireHost("replaceAllText").replaceAllText(nonNull(text)); }
+    public static boolean performEditorActionForScript(int actionId) { return requireHost("performEditorAction").performEditorAction(actionId); }
+    public static boolean selectAllForScript() { return requireHost("selectAll").selectAll(); }
+    public static boolean openUrlForScript(String url) { validateExternalUrl(url); return requireHost("openUrl").openUrl(url.trim()); }
+
+    public static String formatDateForScript(boolean hasTimestamp, long timestampMs, String pattern, String timeZoneId) {
+        SimpleDateFormat formatter = new SimpleDateFormat((pattern != null && !pattern.isEmpty()) ? pattern : "yyyy-MM-dd HH:mm:ss", Locale.US);
+        formatter.setTimeZone(timeZoneId != null && !timeZoneId.trim().isEmpty() ? TimeZone.getTimeZone(timeZoneId.trim()) : TimeZone.getDefault());
+        return formatter.format(new Date(hasTimestamp ? timestampMs : System.currentTimeMillis()));
     }
 
-    public static String[] storageKeysForScript() {
-        HostEnvironment env = requireHost("storage.keys");
-        String[] keys = env.storageKeys();
-        return keys != null ? keys : new String[0];
-    }
-
-    public static int[] storageInfoForScript() {
-        HostEnvironment env = requireHost("storage.info");
-        int[] info = env.storageInfo();
-        return info != null && info.length >= 3 ? info : new int[] {0, 0, 0};
-    }
-
-    public static boolean showToastForScript(String message) {
-        HostEnvironment env = requireHost("showToast");
-        return env.showToast(message != null ? message : "");
-    }
-
-    public static String getEditorInfoJsonForScript() {
-        HostEnvironment env = requireHost("getEditorInfo");
-        String json = env.getEditorInfoJson();
-        return json != null && !json.isEmpty() ? json : "{}";
-    }
-
-    public static String getAllTextForScript() {
-        HostEnvironment env = requireHost("getAllText");
-        String text = env.getAllText();
-        return text != null ? text : "";
-    }
-
-    public static boolean replaceAllTextForScript(String text) {
-        HostEnvironment env = requireHost("replaceAllText");
-        return env.replaceAllText(text != null ? text : "");
-    }
-
-    public static boolean performEditorActionForScript(int actionId) {
-        HostEnvironment env = requireHost("performEditorAction");
-        return env.performEditorAction(actionId);
-    }
-
-    public static boolean selectAllForScript() {
-        HostEnvironment env = requireHost("selectAll");
-        return env.selectAll();
-    }
-
-    public static boolean openUrlForScript(String url) {
-        validateExternalUrl(url);
-        HostEnvironment env = requireHost("openUrl");
-        return env.openUrl(url.trim());
-    }
-
-    public static String formatDateForScript(
-            boolean hasTimestamp,
-            long timestampMs,
-            String pattern,
-            String timeZoneId) {
-        long epochMs = hasTimestamp ? timestampMs : System.currentTimeMillis();
-        String effectivePattern = (pattern != null && !pattern.isEmpty())
-                ? pattern : "yyyy-MM-dd HH:mm:ss";
-        SimpleDateFormat formatter = new SimpleDateFormat(effectivePattern, Locale.US);
-        TimeZone tz = (timeZoneId != null && !timeZoneId.trim().isEmpty())
-                ? TimeZone.getTimeZone(timeZoneId.trim())
-                : TimeZone.getDefault();
-        formatter.setTimeZone(tz);
-        return formatter.format(new Date(epochMs));
-    }
-
-    public static String base64EncodeForScript(String text) {
-        byte[] bytes = (text != null ? text : "").getBytes(StandardCharsets.UTF_8);
-        return Base64.getEncoder().encodeToString(bytes);
-    }
+    public static String base64EncodeForScript(String text) { return Base64.getEncoder().encodeToString(nonNull(text).getBytes(StandardCharsets.UTF_8)); }
 
     public static String base64DecodeForScript(String encoded) {
         String trimmed = encoded != null ? encoded.trim() : "";
-        if (trimmed.isEmpty()) {
-            return "";
-        }
-        try {
-            return new String(Base64.getDecoder().decode(trimmed), StandardCharsets.UTF_8);
-        } catch (IllegalArgumentException standardFailure) {
-            return new String(Base64.getUrlDecoder().decode(trimmed), StandardCharsets.UTF_8);
-        }
+        if (trimmed.isEmpty()) return "";
+        try { return new String(Base64.getDecoder().decode(trimmed), StandardCharsets.UTF_8); }
+        catch (IllegalArgumentException e) { return new String(Base64.getUrlDecoder().decode(trimmed), StandardCharsets.UTF_8); }
     }
 
-    public static String sha256ForScript(String text) {
-        return hashHex("SHA-256", text);
-    }
+    public static String sha256ForScript(String text) { return hashHex("SHA-256", text); }
+    public static String md5ForScript(String text) { return hashHex("MD5", text); }
+    public static String uuidForScript() { return UUID.randomUUID().toString(); }
 
-    public static String md5ForScript(String text) {
-        return hashHex("MD5", text);
-    }
-
-    public static String uuidForScript() {
-        return UUID.randomUUID().toString();
-    }
-
-    public static String httpFetchJsonForScript(String method,
-            String url,
-            String[] headerNames,
-            String[] headerValues,
-            String body,
-            long timeoutMs,
-            int responseBodyLimitBytes) throws IOException {
-        HttpResponseData data = executeHttpForScript(
-                method,
-                url,
-                normalizedHeaders(headersFromArrays(headerNames, headerValues)),
-                body,
-                timeoutMs,
-                sanitizeResponseBodyLimitBytes(responseBodyLimitBytes));
-        return serializeHttpFetchJson(data);
+    public static String httpFetchJsonForScript(String method, String url, String[] headerNames, String[] headerValues,
+            String body, long timeoutMs, int responseBodyLimitBytes) throws IOException {
+        return serializeHttpFetchJson(executeHttpForScript(method, url, normalizedHeaders(headersFromArrays(headerNames, headerValues)),
+                body, timeoutMs, sanitizeResponseBodyLimitBytes(responseBodyLimitBytes)));
     }
 
     public static void validateExternalUrl(String url) {
-        if (url == null || url.trim().isEmpty()) {
-            throw new IllegalArgumentException("URL must not be empty");
-        }
-        String trimmed = url.trim();
-        String lower = trimmed.toLowerCase(Locale.ROOT);
-        if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
-            throw new IllegalArgumentException("Only http:// and https:// URLs are allowed");
-        }
+        if (url == null || url.trim().isEmpty()) throw new IllegalArgumentException("URL must not be empty");
+        String trimmed = url.trim(), lower = trimmed.toLowerCase(Locale.ROOT);
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) throw new IllegalArgumentException("Only http:// and https:// URLs are allowed");
         try {
             URL parsed = new URL(trimmed);
-            if (parsed.getHost() == null || parsed.getHost().isEmpty()) {
-                throw new IllegalArgumentException("URL must include a host");
-            }
-        } catch (IOException e) {
-            throw new IllegalArgumentException("Invalid URL: " + e.getMessage(), e);
-        }
+            if (parsed.getHost() == null || parsed.getHost().isEmpty()) throw new IllegalArgumentException("URL must include a host");
+        } catch (IOException e) { throw new IllegalArgumentException("Invalid URL: " + e.getMessage(), e); }
     }
 
-    public static String serializeEditorInfoJson(
-            String packageName,
-            int inputType,
-            int imeOptions,
-            boolean isPassword,
-            boolean isMultiLine,
-            String hintText) {
+    public static String serializeEditorInfoJson(String packageName, int inputType, int imeOptions,
+            boolean isPassword, boolean isMultiLine, String hintText) {
         return "{\"packageName\":\"" + GboardTopRowSwipeStorage.escapeJson(packageName)
-                + "\",\"inputType\":" + inputType
-                + ",\"imeOptions\":" + imeOptions
-                + ",\"isPassword\":" + isPassword
-                + ",\"isMultiLine\":" + isMultiLine
-                + ",\"hintText\":\"" + GboardTopRowSwipeStorage.escapeJson(hintText)
-                + "\"}";
+                + "\",\"inputType\":" + inputType + ",\"imeOptions\":" + imeOptions
+                + ",\"isPassword\":" + isPassword + ",\"isMultiLine\":" + isMultiLine
+                + ",\"hintText\":\"" + GboardTopRowSwipeStorage.escapeJson(hintText) + "\"}";
     }
 
-    private static final char[] HEX_DIGITS = "0123456789abcdef".toCharArray();
-    private static final int MAX_RAW_HTTP_LINE_BYTES = 16 * 1024;
-    private static final int MAX_RAW_HTTP_HEADER_COUNT = 128;
-    private static final int MAX_RAW_HTTP_HEADER_BYTES = 64 * 1024;
+    private static String nonNull(String text) { return text != null ? text : ""; }
 
     private static String hashHex(String algorithm, String text) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance(algorithm);
-            byte[] bytes = digest.digest(
-                    (text != null ? text : "").getBytes(StandardCharsets.UTF_8));
-            char[] out = new char[bytes.length * 2];
-            for (int i = 0; i < bytes.length; i++) {
-                int v = bytes[i] & 0xFF;
-                out[i * 2] = HEX_DIGITS[v >>> 4];
-                out[i * 2 + 1] = HEX_DIGITS[v & 0x0F];
-            }
-            return new String(out);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(algorithm + " unavailable", e);
-        }
-    }
-
-    private static void appendEscapedJson(StringBuilder builder, String value) {
-        if (value == null || value.isEmpty()) {
-            return;
-        }
-        for (int index = 0; index < value.length(); index++) {
-            char ch = value.charAt(index);
-            switch (ch) {
-                case '"' -> builder.append("\\\"");
-                case '\\' -> builder.append("\\\\");
-                case '\b' -> builder.append("\\b");
-                case '\f' -> builder.append("\\f");
-                case '\n' -> builder.append("\\n");
-                case '\r' -> builder.append("\\r");
-                case '\t' -> builder.append("\\t");
-                default -> {
-                    if (ch < 0x20 || ch == '\u2028' || ch == '\u2029') {
-                        builder.append(String.format(Locale.US, "\\u%04x", (int) ch));
-                    } else {
-                        builder.append(ch);
-                    }
-                }
-            }
-        }
+        try { return QuickJsNgLibraryLoader.toHex(MessageDigest.getInstance(algorithm).digest(nonNull(text).getBytes(StandardCharsets.UTF_8))); }
+        catch (NoSuchAlgorithmException e) { throw new IllegalStateException(algorithm + " unavailable", e); }
     }
 
     private static String serializeHttpFetchJson(HttpResponseData data) {
-        int estimatedBodyLen = data.body != null ? data.body.length() : 0;
-        StringBuilder builder = new StringBuilder(Math.min(
-                estimatedBodyLen + 256,
-                GboardTopRowSwipeSettings.MAX_RESPONSE_BODY_LIMIT_BYTES * 2));
-        builder.append("{\"status\":").append(data.statusCode);
-        builder.append(",\"ok\":").append(data.statusCode >= 200 && data.statusCode < 300);
-        builder.append(",\"headers\":{");
+        int est = data.body != null ? data.body.length() : 0;
+        StringBuilder b = new StringBuilder(Math.min(est + 256, GboardTopRowSwipeSettings.MAX_RESPONSE_BODY_LIMIT_BYTES * 2));
+        b.append("{\"status\":").append(data.statusCode).append(",\"ok\":").append(data.statusCode >= 200 && data.statusCode < 300).append(",\"headers\":{");
         boolean first = true;
         if (data.headers != null) {
             for (Map.Entry<String, String> entry : data.headers.entrySet()) {
-                if (entry.getKey() == null || entry.getKey().isEmpty()) {
-                    continue;
-                }
-                if (!first) {
-                    builder.append(',');
-                }
+                if (entry.getKey() == null || entry.getKey().isEmpty()) continue;
+                if (!first) b.append(',');
                 first = false;
-                builder.append('"');
-                appendEscapedJson(builder, entry.getKey());
-                builder.append("\":\"");
-                appendEscapedJson(builder, entry.getValue());
-                builder.append('"');
+                b.append('"'); GboardTopRowSwipeStorage.appendEscapedJson(b, entry.getKey());
+                b.append("\":\""); GboardTopRowSwipeStorage.appendEscapedJson(b, entry.getValue()); b.append('"');
             }
         }
-        builder.append("},\"body\":\"");
-        appendEscapedJson(builder, data.body);
-        builder.append("\"}");
-        return builder.toString();
+        b.append("},\"body\":\""); GboardTopRowSwipeStorage.appendEscapedJson(b, data.body);
+        return b.append("\"}").toString();
     }
 
     private static final class HttpResponseData {
-        final int statusCode;
-        final LinkedHashMap<String, String> headers;
-        final String body;
-
+        final int statusCode; final LinkedHashMap<String, String> headers; final String body;
         HttpResponseData(int statusCode, LinkedHashMap<String, String> headers, String body) {
-            this.statusCode = statusCode;
-            this.headers = headers != null ? headers : new LinkedHashMap<String, String>();
-            this.body = body != null ? body : "";
+            this.statusCode = statusCode; this.headers = headers != null ? headers : new LinkedHashMap<>(); this.body = nonNull(body);
         }
     }
 
     private static HostEnvironment requireHost(String apiName) {
         HostEnvironment env = CURRENT_HOST.get();
-        if (env == null) {
-            throw new IllegalStateException(apiName + " host unavailable");
-        }
+        if (env == null) throw new IllegalStateException(apiName + " host unavailable");
         return env;
     }
 
     private static final class ExecutionScope {
-        final Object token;
-        final Thread thread;
-        final ExecutionScope previous;
-        volatile boolean cancelled;
-
-        ExecutionScope(Object token, Thread thread, ExecutionScope previous) {
-            this.token = token;
-            this.thread = thread;
-            this.previous = previous;
-        }
+        final Object token; final Thread thread; final ExecutionScope previous; volatile boolean cancelled;
+        ExecutionScope(Object token, Thread thread, ExecutionScope previous) { this.token = token; this.thread = thread; this.previous = previous; }
     }
 
     private static final class ActiveIoRegistration {
-        final Object executionToken;
-        final Runnable canceller;
-        final AtomicBoolean cancelled = new AtomicBoolean(false);
-
-        ActiveIoRegistration(Object executionToken, Runnable canceller) {
-            this.executionToken = executionToken;
-            this.canceller = canceller;
-        }
-
-        void cancelOnce() {
-            if (cancelled.compareAndSet(false, true)) {
-                try {
-                    canceller.run();
-                } catch (Throwable ignored) {
-                }
-            }
-        }
+        final Object executionToken; final Runnable canceller; final AtomicBoolean cancelled = new AtomicBoolean(false);
+        ActiveIoRegistration(Object executionToken, Runnable canceller) { this.executionToken = executionToken; this.canceller = canceller; }
+        void cancelOnce() { if (cancelled.compareAndSet(false, true)) { try { canceller.run(); } catch (Throwable ignored) {} } }
     }
 
     public static void beginExecutionScope(Object executionToken) {
-        if (executionToken == null) {
-            return;
-        }
-        ExecutionScope previous = CURRENT_EXECUTION_SCOPE.get();
-        ExecutionScope scope = new ExecutionScope(executionToken, Thread.currentThread(), previous);
+        if (executionToken == null) return;
+        ExecutionScope scope = new ExecutionScope(executionToken, Thread.currentThread(), CURRENT_EXECUTION_SCOPE.get());
         CURRENT_EXECUTION_SCOPE.set(scope);
         ACTIVE_EXECUTION_SCOPES.put(executionToken, scope);
     }
 
     public static void endExecutionScope(Object executionToken) {
-        if (executionToken == null) {
-            return;
-        }
+        if (executionToken == null) return;
         ACTIVE_EXECUTION_SCOPES.remove(executionToken);
-        Thread currentThread = Thread.currentThread();
-        ACTIVE_IO_CANCELLERS.computeIfPresent(currentThread, (key, registration) ->
-                registration.executionToken == executionToken ? null : registration);
+        ACTIVE_IO_CANCELLERS.computeIfPresent(Thread.currentThread(), (k, reg) -> reg.executionToken == executionToken ? null : reg);
         ExecutionScope current = CURRENT_EXECUTION_SCOPE.get();
         if (current != null && current.token == executionToken) {
-            if (current.previous != null) {
-                CURRENT_EXECUTION_SCOPE.set(current.previous);
-            } else {
-                CURRENT_EXECUTION_SCOPE.remove();
-            }
+            if (current.previous != null) CURRENT_EXECUTION_SCOPE.set(current.previous); else CURRENT_EXECUTION_SCOPE.remove();
         }
     }
 
     public static void cancelActiveIoForThread(Thread thread) {
-        if (thread == null) {
-            return;
-        }
-        ActiveIoRegistration registration = ACTIVE_IO_CANCELLERS.remove(thread);
-        if (registration != null) {
-            registration.cancelOnce();
-        }
+        ActiveIoRegistration reg = thread != null ? ACTIVE_IO_CANCELLERS.remove(thread) : null;
+        if (reg != null) reg.cancelOnce();
     }
 
     public static void cancelActiveIoForThread(Thread thread, Object executionToken) {
-        if (executionToken == null) {
-            cancelActiveIoForThread(thread);
-            return;
-        }
+        if (executionToken == null) { cancelActiveIoForThread(thread); return; }
         ExecutionScope scope = ACTIVE_EXECUTION_SCOPES.get(executionToken);
-        if (scope != null) {
-            scope.cancelled = true;
-        }
-        Thread targetThread = thread != null ? thread : (scope != null ? scope.thread : null);
-        if (targetThread == null) {
-            return;
-        }
+        if (scope != null) scope.cancelled = true;
+        Thread target = thread != null ? thread : (scope != null ? scope.thread : null);
+        if (target == null) return;
         ActiveIoRegistration[] matched = new ActiveIoRegistration[1];
-        ACTIVE_IO_CANCELLERS.computeIfPresent(targetThread, (key, registration) -> {
-            if (registration.executionToken == executionToken) {
-                matched[0] = registration;
-                return null;
-            }
-            return registration;
+        ACTIVE_IO_CANCELLERS.computeIfPresent(target, (k, reg) -> {
+            if (reg.executionToken == executionToken) { matched[0] = reg; return null; }
+            return reg;
         });
-        if (matched[0] != null) {
-            matched[0].cancelOnce();
-        }
+        if (matched[0] != null) matched[0].cancelOnce();
     }
 
     public static void cancelActiveIoForExecution(Object executionToken) {
-        if (executionToken == null) {
-            return;
-        }
-        ExecutionScope scope = ACTIVE_EXECUTION_SCOPES.get(executionToken);
-        if (scope == null) {
-            return;
-        }
-        scope.cancelled = true;
-        cancelActiveIoForThread(scope.thread, executionToken);
+        ExecutionScope scope = executionToken != null ? ACTIVE_EXECUTION_SCOPES.get(executionToken) : null;
+        if (scope != null) { scope.cancelled = true; cancelActiveIoForThread(scope.thread, executionToken); }
     }
 
-    private static boolean isCurrentScopeCancelled() {
+    private static void throwIfCancelled(ActiveIoRegistration registration) throws IOException {
         ExecutionScope scope = CURRENT_EXECUTION_SCOPE.get();
-        return scope != null && scope.cancelled;
+        if (Thread.currentThread().isInterrupted() || (scope != null && scope.cancelled)
+                || (registration != null && registration.cancelled.get())) throw new IOException("HTTP request cancelled");
     }
 
-    private static ActiveIoRegistration registerActiveIoCanceller(Runnable canceller)
-            throws IOException {
+    private static ActiveIoRegistration registerActiveIoCanceller(Runnable canceller) throws IOException {
         Thread current = Thread.currentThread();
         ExecutionScope scope = CURRENT_EXECUTION_SCOPE.get();
-        Object token = scope != null ? scope.token : null;
-        ActiveIoRegistration registration = new ActiveIoRegistration(token, canceller);
-        ACTIVE_IO_CANCELLERS.put(current, registration);
+        ActiveIoRegistration reg = new ActiveIoRegistration(scope != null ? scope.token : null, canceller);
+        ACTIVE_IO_CANCELLERS.put(current, reg);
         if (current.isInterrupted() || (scope != null && scope.cancelled)) {
-            ACTIVE_IO_CANCELLERS.remove(current, registration);
-            registration.cancelOnce();
+            ACTIVE_IO_CANCELLERS.remove(current, reg);
+            reg.cancelOnce();
             throw new IOException("HTTP request cancelled");
         }
-        return registration;
+        return reg;
     }
 
-    private static void clearActiveIoCanceller(ActiveIoRegistration registration) {
-        if (registration != null) {
-            ACTIVE_IO_CANCELLERS.remove(Thread.currentThread(), registration);
-        }
+    private static void clearActiveIoCanceller(ActiveIoRegistration reg) {
+        if (reg != null) ACTIVE_IO_CANCELLERS.remove(Thread.currentThread(), reg);
     }
 
-    private static int clampEditorCount(int value, int defaultIfNegative) {
-        if (value < 0) {
-            return defaultIfNegative;
-        }
-        return Math.min(value, 16384);
+    private static int clampEditorCount(int v, int defNeg) { return v < 0 ? defNeg : Math.min(v, 16384); }
+
+    public static String httpGetForScript(String url, long timeoutMs) throws IOException { return httpGetForScript(url, timeoutMs, DEFAULT_HTTP_RESPONSE_LIMIT_BYTES); }
+    public static String httpGetForScript(String url, long timeoutMs, int limit) throws IOException { return httpRequestForScript("GET", url, (Map<String, String>) null, null, timeoutMs, limit); }
+    public static String httpPostForScript(String url, String body, long timeoutMs) throws IOException { return httpPostForScript(url, body, timeoutMs, DEFAULT_HTTP_RESPONSE_LIMIT_BYTES); }
+    public static String httpPostForScript(String url, String body, long timeoutMs, int limit) throws IOException { return httpRequestForScript("POST", url, null, nonNull(body), timeoutMs, limit); }
+    public static String httpRequestForScript(String m, String url, Map<String, String> h, String b, long t) throws IOException { return httpRequestForScript(m, url, h, b, t, DEFAULT_HTTP_RESPONSE_LIMIT_BYTES); }
+    public static String httpRequestForScript(String m, String url, Map<String, String> h, String b, long t, int limit) throws IOException {
+        return httpRequestForScript(m, url, normalizedHeaders(h), b, t, sanitizeResponseBodyLimitBytes(limit));
+    }
+    public static String httpRequestForScript(String m, String url, String[] hn, String[] hv, String b, long t) throws IOException { return httpRequestForScript(m, url, hn, hv, b, t, DEFAULT_HTTP_RESPONSE_LIMIT_BYTES); }
+    public static String httpRequestForScript(String m, String url, String[] hn, String[] hv, String b, long t, int limit) throws IOException {
+        return httpRequestForScript(m, url, normalizedHeaders(headersFromArrays(hn, hv)), b, t, sanitizeResponseBodyLimitBytes(limit));
     }
 
-    public static String httpGetForScript(String url, long timeoutMs) throws IOException {
-        return httpGetForScript(url, timeoutMs, DEFAULT_HTTP_RESPONSE_LIMIT_BYTES);
-    }
-
-    public static String httpGetForScript(String url, long timeoutMs,
-            int responseBodyLimitBytes)
-            throws IOException {
-        return httpRequestForScript("GET", url, (Map<String, String>) null, null, timeoutMs,
-                responseBodyLimitBytes);
-    }
-
-    public static String httpPostForScript(String url, String body, long timeoutMs)
-            throws IOException {
-        return httpPostForScript(url, body, timeoutMs, DEFAULT_HTTP_RESPONSE_LIMIT_BYTES);
-    }
-
-    public static String httpPostForScript(String url, String body, long timeoutMs,
-            int responseBodyLimitBytes) throws IOException {
-        return httpRequestForScript("POST",
-                url,
-                null,
-                body != null ? body : "",
-                timeoutMs,
-                responseBodyLimitBytes);
-    }
-
-    public static String httpRequestForScript(String method,
-            String url,
-            Map<String, String> headers,
-            String body,
-            long timeoutMs) throws IOException {
-        return httpRequestForScript(method, url, headers, body, timeoutMs,
-                DEFAULT_HTTP_RESPONSE_LIMIT_BYTES);
-    }
-
-    public static String httpRequestForScript(String method,
-            String url,
-            Map<String, String> headers,
-            String body,
-            long timeoutMs,
-            int responseBodyLimitBytes) throws IOException {
-        return httpRequestForScript(method, url, normalizedHeaders(headers), body, timeoutMs,
-                sanitizeResponseBodyLimitBytes(responseBodyLimitBytes));
-    }
-
-    public static String httpRequestForScript(String method,
-            String url,
-            String[] headerNames,
-            String[] headerValues,
-            String body,
-            long timeoutMs) throws IOException {
-        return httpRequestForScript(method, url, headerNames, headerValues, body, timeoutMs,
-                DEFAULT_HTTP_RESPONSE_LIMIT_BYTES);
-    }
-
-    public static String httpRequestForScript(String method,
-            String url,
-            String[] headerNames,
-            String[] headerValues,
-            String body,
-            long timeoutMs,
-            int responseBodyLimitBytes) throws IOException {
-        return httpRequestForScript(method, url,
-                normalizedHeaders(headersFromArrays(headerNames, headerValues)),
-                body,
-                timeoutMs,
-                sanitizeResponseBodyLimitBytes(responseBodyLimitBytes));
-    }
-
-    private static String httpRequestForScript(String method,
-            String url,
-            LinkedHashMap<String, String> headers,
-            String body,
-            long timeoutMs,
-            int responseBodyLimitBytes) throws IOException {
-        HttpResponseData data = executeHttpForScript(
-                method, url, headers, body, timeoutMs, responseBodyLimitBytes);
-        if (data.statusCode < 200 || data.statusCode >= 300) {
-            throw new IOException("HTTP " + data.statusCode + ": " + data.body);
-        }
+    private static String httpRequestForScript(String method, String url, LinkedHashMap<String, String> headers,
+            String body, long timeoutMs, int responseBodyLimitBytes) throws IOException {
+        HttpResponseData data = executeHttpForScript(method, url, headers, body, timeoutMs, responseBodyLimitBytes);
+        if (data.statusCode < 200 || data.statusCode >= 300) throw new IOException("HTTP " + data.statusCode + ": " + data.body);
         return data.body;
     }
 
-    private static HttpResponseData executeHttpForScript(String method,
-            String url,
-            LinkedHashMap<String, String> headers,
-            String body,
-            long timeoutMs,
-            int responseBodyLimitBytes) throws IOException {
-        String currentMethod = normalizedMethod(method);
+    private static HttpResponseData executeHttpForScript(String method, String url, LinkedHashMap<String, String> headers,
+            String body, long timeoutMs, int responseBodyLimitBytes) throws IOException {
+        String currentMethod = normalizedMethod(method), currentBody = body;
         URL currentUrl = validatedHttpUrl(url);
-        String currentBody = body;
-        LinkedHashMap<String, String> currentHeaders = headers != null
-                ? new LinkedHashMap<String, String>(headers) : null;
-        if (currentBody != null && "GET".equals(currentMethod)) {
-            throw new IOException("HTTP GET request must not include a body");
-        }
-        for (int redirectCount = 0; ; redirectCount++) {
-            if (Thread.currentThread().isInterrupted() || isCurrentScopeCancelled()) {
-                throw new IOException("HTTP request cancelled");
-            }
+        LinkedHashMap<String, String> currentHeaders = headers != null ? new LinkedHashMap<>(headers) : null;
+        if (currentBody != null && "GET".equals(currentMethod)) throw new IOException("HTTP GET request must not include a body");
+        for (int redirects = 0; ; redirects++) {
+            throwIfCancelled(null);
             HttpResponseData response = "PATCH".equals(currentMethod)
-                    ? rawHttpRequestForScript(currentMethod, currentUrl, currentHeaders,
-                            currentBody, timeoutMs, responseBodyLimitBytes)
-                    : executeSingleHttpUrlConnectionHop(currentMethod, currentUrl, currentHeaders,
-                            currentBody, timeoutMs, responseBodyLimitBytes);
-            if (!isRedirectStatus(response.statusCode)) {
-                return response;
-            }
+                    ? rawHttpRequestForScript(currentMethod, currentUrl, currentHeaders, currentBody, timeoutMs, responseBodyLimitBytes)
+                    : executeSingleHttpUrlConnectionHop(currentMethod, currentUrl, currentHeaders, currentBody, timeoutMs, responseBodyLimitBytes);
+            if (!isRedirectStatus(response.statusCode)) return response;
             String location = headerValue(response.headers, "location");
-            if (location == null || location.trim().isEmpty()) {
-                return response;
-            }
-            if (redirectCount >= MAX_HTTP_REDIRECTS) {
-                throw new IOException("HTTP redirect limit exceeded (max "
-                        + MAX_HTTP_REDIRECTS + ")");
-            }
+            if (location == null || location.trim().isEmpty()) return response;
+            if (redirects >= MAX_HTTP_REDIRECTS) throw new IOException("HTTP redirect limit exceeded (max " + MAX_HTTP_REDIRECTS + ")");
             URL nextUrl = resolveAndValidateRedirectUrl(currentUrl, location);
             if (!sameOrigin(currentUrl, nextUrl) && currentHeaders != null) {
                 removeHeaderIgnoreCase(currentHeaders, "Authorization");
                 removeHeaderIgnoreCase(currentHeaders, "Cookie");
             }
-            if (response.statusCode == 303
-                    || ((response.statusCode == 301 || response.statusCode == 302)
-                            && "POST".equals(currentMethod))) {
-                currentMethod = "GET";
-                currentBody = null;
-                if (currentHeaders != null) {
-                    removeHeaderIgnoreCase(currentHeaders, "Content-Type");
-                }
+            if (response.statusCode == 303 || ((response.statusCode == 301 || response.statusCode == 302) && "POST".equals(currentMethod))) {
+                currentMethod = "GET"; currentBody = null;
+                if (currentHeaders != null) removeHeaderIgnoreCase(currentHeaders, "Content-Type");
             }
             currentUrl = nextUrl;
         }
     }
 
-    private static HttpResponseData executeSingleHttpUrlConnectionHop(String normalizedMethod,
-            URL parsedUrl,
-            LinkedHashMap<String, String> headers,
-            String body,
-            long timeoutMs,
-            int responseBodyLimitBytes) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) parsedUrl.openConnection();
-        Runnable canceller = connection::disconnect;
-        ActiveIoRegistration registration = registerActiveIoCanceller(canceller);
+    private static HttpResponseData executeSingleHttpUrlConnectionHop(String normalizedMethod, URL parsedUrl,
+            LinkedHashMap<String, String> headers, String body, long timeoutMs, int responseBodyLimitBytes) throws IOException {
+        HttpURLConnection conn = (HttpURLConnection) parsedUrl.openConnection();
+        ActiveIoRegistration registration = registerActiveIoCanceller(conn::disconnect);
         try {
             int timeout = timeoutMillis(timeoutMs);
-            connection.setConnectTimeout(timeout);
-            connection.setReadTimeout(timeout);
-            connection.setInstanceFollowRedirects(false);
-            connection.setRequestMethod(normalizedMethod);
-            connection.setRequestProperty("Accept", DEFAULT_ACCEPT_HEADER);
-            connection.setRequestProperty("User-Agent", DEFAULT_USER_AGENT);
-
+            conn.setConnectTimeout(timeout); conn.setReadTimeout(timeout); conn.setInstanceFollowRedirects(false);
+            conn.setRequestMethod(normalizedMethod); conn.setRequestProperty("Accept", DEFAULT_ACCEPT_HEADER);
+            conn.setRequestProperty("User-Agent", DEFAULT_USER_AGENT);
             boolean hasBody = body != null;
-            if (hasBody && "GET".equals(normalizedMethod)) {
-                throw new IOException("HTTP GET request must not include a body");
-            }
-            if (hasBody && !containsHeader(headers, "Content-Type")) {
-                connection.setRequestProperty("Content-Type", DEFAULT_TEXT_BODY_CONTENT_TYPE);
-            }
-            applyHeaders(connection, headers);
-            if (Thread.currentThread().isInterrupted()
-                    || isCurrentScopeCancelled()
-                    || registration.cancelled.get()) {
-                throw new IOException("HTTP request cancelled");
-            }
-
+            if (hasBody && "GET".equals(normalizedMethod)) throw new IOException("HTTP GET request must not include a body");
+            if (hasBody && !containsHeader(headers, "Content-Type")) conn.setRequestProperty("Content-Type", DEFAULT_TEXT_BODY_CONTENT_TYPE);
+            if (headers != null) for (Map.Entry<String, String> e : headers.entrySet()) conn.setRequestProperty(e.getKey(), e.getValue());
+            throwIfCancelled(registration);
             if (hasBody) {
                 byte[] bodyBytes = body.getBytes(StandardCharsets.UTF_8);
-                connection.setDoOutput(true);
-                connection.setFixedLengthStreamingMode(bodyBytes.length);
-                try (OutputStream outputStream = connection.getOutputStream()) {
-                    outputStream.write(bodyBytes);
-                }
+                conn.setDoOutput(true); conn.setFixedLengthStreamingMode(bodyBytes.length);
+                try (OutputStream os = conn.getOutputStream()) { os.write(bodyBytes); }
             }
-
-            int statusCode = connection.getResponseCode();
-            LinkedHashMap<String, String> responseHeaders = extractResponseHeaders(connection);
-            String response = isRedirectStatus(statusCode)
-                    ? ""
-                    : readResponseBody(connection, statusCode, responseBodyLimitBytes);
-            return new HttpResponseData(statusCode, responseHeaders, response);
+            int statusCode = conn.getResponseCode();
+            return new HttpResponseData(statusCode, extractResponseHeaders(conn),
+                    isRedirectStatus(statusCode) ? "" : readResponseBody(conn, statusCode, responseBodyLimitBytes));
         } finally {
             clearActiveIoCanceller(registration);
-            connection.disconnect();
+            conn.disconnect();
         }
     }
 
-    private static boolean isRedirectStatus(int statusCode) {
-        return statusCode == 301
-                || statusCode == 302
-                || statusCode == 303
-                || statusCode == 307
-                || statusCode == 308;
-    }
+    private static boolean isRedirectStatus(int c) { return c == 301 || c == 302 || c == 303 || c == 307 || c == 308; }
 
     static URL resolveAndValidateRedirectUrl(URL baseUrl, String location) throws IOException {
-        if (location == null || location.trim().isEmpty()) {
-            throw new IOException("Empty HTTP redirect Location");
-        }
+        if (location == null || location.trim().isEmpty()) throw new IOException("Empty HTTP redirect Location");
         String trimmed = location.trim();
         for (int i = 0; i < trimmed.length(); i++) {
             char ch = trimmed.charAt(i);
-            if (ch <= 0x20 || ch == 0x7F) {
-                throw new IOException("HTTP redirect Location contains invalid character");
-            }
+            if (ch <= 0x20 || ch == 0x7F) throw new IOException("HTTP redirect Location contains invalid character");
         }
-        URL resolved = new URL(baseUrl, trimmed);
-        URL validated = validatedHttpUrl(resolved.toExternalForm());
-        String baseProtocol = baseUrl.getProtocol() != null
-                ? baseUrl.getProtocol().toLowerCase(Locale.ROOT) : "";
-        String nextProtocol = validated.getProtocol() != null
-                ? validated.getProtocol().toLowerCase(Locale.ROOT) : "";
-        if ("https".equals(baseProtocol) && !"https".equals(nextProtocol)) {
+        URL validated = validatedHttpUrl(new URL(baseUrl, trimmed).toExternalForm());
+        if ("https".equals(lowerOrEmpty(baseUrl.getProtocol())) && !"https".equals(lowerOrEmpty(validated.getProtocol()))) {
             throw new IOException("Blocked HTTPS to HTTP redirect downgrade");
         }
         return validated;
     }
 
     private static boolean sameOrigin(URL first, URL second) {
-        if (first == null || second == null) {
-            return false;
-        }
-        String p1 = first.getProtocol() != null ? first.getProtocol().toLowerCase(Locale.ROOT) : "";
-        String p2 = second.getProtocol() != null ? second.getProtocol().toLowerCase(Locale.ROOT) : "";
-        String h1 = first.getHost() != null ? first.getHost().toLowerCase(Locale.ROOT) : "";
-        String h2 = second.getHost() != null ? second.getHost().toLowerCase(Locale.ROOT) : "";
-        int port1 = first.getPort() >= 0 ? first.getPort() : first.getDefaultPort();
-        int port2 = second.getPort() >= 0 ? second.getPort() : second.getDefaultPort();
-        return p1.equals(p2) && h1.equals(h2) && port1 == port2;
+        if (first == null || second == null) return false;
+        int p1 = first.getPort() >= 0 ? first.getPort() : first.getDefaultPort();
+        int p2 = second.getPort() >= 0 ? second.getPort() : second.getDefaultPort();
+        return lowerOrEmpty(first.getProtocol()).equals(lowerOrEmpty(second.getProtocol()))
+                && lowerOrEmpty(first.getHost()).equals(lowerOrEmpty(second.getHost())) && p1 == p2;
     }
+
+    private static String lowerOrEmpty(String s) { return s != null ? s.toLowerCase(Locale.ROOT) : ""; }
 
     private static void removeHeaderIgnoreCase(Map<String, String> headers, String name) {
-        if (headers == null || name == null) {
-            return;
-        }
-        headers.keySet().removeIf(existing -> existing != null && existing.equalsIgnoreCase(name));
+        if (headers != null && name != null) headers.keySet().removeIf(e -> e != null && e.equalsIgnoreCase(name));
     }
 
-    private static LinkedHashMap<String, String> extractResponseHeaders(
-            HttpURLConnection connection) {
-        LinkedHashMap<String, String> out = new LinkedHashMap<String, String>();
-        Map<String, List<String>> raw = connection.getHeaderFields();
-        if (raw == null || raw.isEmpty()) {
-            return out;
-        }
+    private static LinkedHashMap<String, String> extractResponseHeaders(HttpURLConnection conn) {
+        LinkedHashMap<String, String> out = new LinkedHashMap<>();
+        Map<String, List<String>> raw = conn.getHeaderFields();
+        if (raw == null || raw.isEmpty()) return out;
         for (Map.Entry<String, List<String>> entry : raw.entrySet()) {
             String key = entry.getKey();
-            if (key == null || key.trim().isEmpty()) {
-                continue;
-            }
+            if (key == null || key.trim().isEmpty()) continue;
             List<String> values = entry.getValue();
-            if (values == null || values.isEmpty()) {
-                out.put(key.trim().toLowerCase(Locale.ROOT), "");
-            } else if (values.size() == 1) {
-                out.put(key.trim().toLowerCase(Locale.ROOT),
-                        values.get(0) != null ? values.get(0) : "");
-            } else {
-                StringBuilder joined = new StringBuilder();
-                for (int i = 0; i < values.size(); i++) {
-                    if (i > 0) {
-                        joined.append(", ");
-                    }
-                    if (values.get(i) != null) {
-                        joined.append(values.get(i));
-                    }
-                }
-                out.put(key.trim().toLowerCase(Locale.ROOT), joined.toString());
+            String joined = "";
+            if (values != null && values.size() == 1) joined = nonNull(values.get(0));
+            else if (values != null && values.size() > 1) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < values.size(); i++) { if (i > 0) sb.append(", "); if (values.get(i) != null) sb.append(values.get(i)); }
+                joined = sb.toString();
             }
+            out.put(key.trim().toLowerCase(Locale.ROOT), joined);
         }
         return out;
     }
 
     private static String normalizedMethod(String value) throws IOException {
-        if (value == null || value.trim().isEmpty()) {
-            throw new IOException("HTTP method must not be empty");
-        }
+        if (value == null || value.trim().isEmpty()) throw new IOException("HTTP method must not be empty");
         String method = value.trim().toUpperCase(Locale.ROOT);
-        return switch (method) {
-            case "GET", "POST", "PUT", "PATCH", "DELETE" -> method;
-            default -> throw new IOException("Unsupported HTTP method: " + method);
-        };
+        if ("GET".equals(method) || "POST".equals(method) || "PUT".equals(method) || "PATCH".equals(method) || "DELETE".equals(method)) return method;
+        throw new IOException("Unsupported HTTP method: " + method);
     }
 
     private static URL validatedHttpUrl(String value) throws IOException {
-        if (value == null || value.trim().isEmpty()) {
-            throw new IOException("HTTP URL must not be empty");
-        }
+        if (value == null || value.trim().isEmpty()) throw new IOException("HTTP URL must not be empty");
         URL url = new URL(value);
-        String protocol = url.getProtocol() != null
-                ? url.getProtocol().toLowerCase(Locale.ROOT) : "";
-        if (!"http".equals(protocol) && !"https".equals(protocol)) {
-            throw new IOException("Unsupported HTTP URL scheme: " + protocol);
-        }
-        String host = url.getHost();
-        if (host == null || host.trim().isEmpty()) {
-            throw new IOException("HTTP URL must include a host");
-        }
+        String protocol = lowerOrEmpty(url.getProtocol());
+        if (!"http".equals(protocol) && !"https".equals(protocol)) throw new IOException("Unsupported HTTP URL scheme: " + protocol);
+        if (url.getHost() == null || url.getHost().trim().isEmpty()) throw new IOException("HTTP URL must include a host");
         String file = url.getFile();
-        if (file != null) {
-            for (int i = 0; i < file.length(); i++) {
-                char ch = file.charAt(i);
-                if (ch <= 0x20 || ch == 0x7F) {
-                    throw new IOException("HTTP URL contains invalid whitespace or control character");
-                }
-            }
+        if (file != null) for (int i = 0; i < file.length(); i++) {
+            char ch = file.charAt(i);
+            if (ch <= 0x20 || ch == 0x7F) throw new IOException("HTTP URL contains invalid whitespace or control character");
         }
         return url;
     }
 
     static int timeoutMillis(long timeoutMs) throws IOException {
-        if (timeoutMs <= 0L) {
-            throw new IOException("HTTP timeout must be positive");
-        }
+        if (timeoutMs <= 0L) throw new IOException("HTTP timeout must be positive");
         return timeoutMs > MAX_HTTP_TIMEOUT_MS ? MAX_HTTP_TIMEOUT_MS : (int) timeoutMs;
     }
 
-    private static LinkedHashMap<String, String> headersFromArrays(String[] headerNames,
-            String[] headerValues) throws IOException {
-        if (headerNames == null && headerValues == null) {
-            return null;
-        }
-        if (headerNames == null || headerValues == null
-                || headerNames.length != headerValues.length) {
-            throw new IOException("HTTP headers must use matching name/value arrays");
-        }
-        LinkedHashMap<String, String> headers = new LinkedHashMap<String, String>();
-        for (int index = 0; index < headerNames.length; index++) {
-            headers.put(headerNames[index], headerValues[index]);
-        }
+    private static LinkedHashMap<String, String> headersFromArrays(String[] names, String[] values) throws IOException {
+        if (names == null && values == null) return null;
+        if (names == null || values == null || names.length != values.length) throw new IOException("HTTP headers must use matching name/value arrays");
+        LinkedHashMap<String, String> headers = new LinkedHashMap<>();
+        for (int i = 0; i < names.length; i++) headers.put(names[i], values[i]);
         return headers;
     }
 
-    private static LinkedHashMap<String, String> normalizedHeaders(Map<String, String> headers)
-            throws IOException {
-        if (headers == null || headers.isEmpty()) {
-            return null;
-        }
-        LinkedHashMap<String, String> normalized = new LinkedHashMap<String, String>();
+    private static LinkedHashMap<String, String> normalizedHeaders(Map<String, String> headers) throws IOException {
+        if (headers == null || headers.isEmpty()) return null;
+        LinkedHashMap<String, String> normalized = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : headers.entrySet()) {
             String name = entry.getKey();
-            if (name == null || name.trim().isEmpty()) {
-                throw new IOException("HTTP header name must not be empty");
-            }
-            String normalizedName = name.trim();
-            String value = entry.getValue() != null ? entry.getValue() : "";
+            if (name == null || name.trim().isEmpty()) throw new IOException("HTTP header name must not be empty");
+            String normalizedName = name.trim(), value = nonNull(entry.getValue());
             validateHeaderName(normalizedName);
-            validateHeaderValue(value);
+            for (int i = 0; i < value.length(); i++) {
+                char ch = value.charAt(i);
+                if (ch < 0x20 || ch == 0x7F) throw new IOException("Invalid HTTP header value");
+            }
             normalized.put(normalizedName, value);
         }
         return normalized;
     }
 
     private static boolean containsHeader(Map<String, String> headers, String name) {
-        if (headers == null || headers.isEmpty() || name == null) {
-            return false;
-        }
-        for (String headerName : headers.keySet()) {
-            if (name.equalsIgnoreCase(headerName)) {
-                return true;
-            }
-        }
+        if (headers != null && name != null) for (String h : headers.keySet()) if (name.equalsIgnoreCase(h)) return true;
         return false;
     }
 
-    private static void applyHeaders(HttpURLConnection connection, Map<String, String> headers) {
-        if (connection == null || headers == null || headers.isEmpty()) {
-            return;
-        }
-        for (Map.Entry<String, String> entry : headers.entrySet()) {
-            connection.setRequestProperty(entry.getKey(), entry.getValue());
-        }
-    }
-
-    private static HttpResponseData rawHttpRequestForScript(String method,
-            URL url,
-            Map<String, String> headers,
-            String body,
-            long timeoutMs,
-            int responseBodyLimitBytes) throws IOException {
+    private static HttpResponseData rawHttpRequestForScript(String method, URL url, Map<String, String> headers,
+            String body, long timeoutMs, int responseBodyLimitBytes) throws IOException {
         int timeout = timeoutMillis(timeoutMs);
         byte[] bodyBytes = body != null ? body.getBytes(StandardCharsets.UTF_8) : null;
-        AtomicReference<Socket> activeSocketRef = new AtomicReference<Socket>();
-        Runnable canceller = () -> closeQuietly(activeSocketRef.get());
-        ActiveIoRegistration registration = registerActiveIoCanceller(canceller);
-        try (Socket socket = openSocket(url, timeout, activeSocketRef, registration)) {
+        AtomicReference<Socket> activeSocketRef = new AtomicReference<>();
+        ActiveIoRegistration reg = registerActiveIoCanceller(() -> closeQuietly(activeSocketRef.get()));
+        try (Socket socket = openSocket(url, timeout, activeSocketRef, reg)) {
             writeRawHttpRequest(socket.getOutputStream(), method, url, headers, bodyBytes);
             return readRawHttpResponse(socket.getInputStream(), responseBodyLimitBytes);
         } finally {
-            clearActiveIoCanceller(registration);
+            clearActiveIoCanceller(reg);
             activeSocketRef.set(null);
         }
     }
 
-    private static Socket openSocket(URL url, int timeoutMillis,
-            AtomicReference<Socket> activeSocketRef,
+    private static Socket openSocket(URL url, int timeoutMillis, AtomicReference<Socket> activeSocketRef,
             ActiveIoRegistration registration) throws IOException {
-        String protocol = url.getProtocol() != null
-                ? url.getProtocol().toLowerCase(Locale.ROOT) : "";
-        int port = url.getPort() >= 0 ? url.getPort()
-                : ("https".equals(protocol) ? 443 : 80);
-        if ("https".equals(protocol)) {
-            Socket plainSocket = new Socket();
-            activeSocketRef.set(plainSocket);
-            if (Thread.currentThread().isInterrupted()
-                    || isCurrentScopeCancelled()
-                    || (registration != null && registration.cancelled.get())) {
-                closeQuietly(plainSocket);
-                throw new IOException("HTTP request cancelled");
-            }
-            SSLSocket sslSocket = null;
-            try {
-                plainSocket.connect(new InetSocketAddress(url.getHost(), port), timeoutMillis);
-                plainSocket.setSoTimeout(timeoutMillis);
-                SSLSocketFactory socketFactory = (SSLSocketFactory) SSLSocketFactory.getDefault();
-                sslSocket = (SSLSocket) socketFactory.createSocket(
-                        plainSocket,
-                        url.getHost(),
-                        port,
-                        true);
-                activeSocketRef.set(sslSocket);
-                if (Thread.currentThread().isInterrupted()
-                        || isCurrentScopeCancelled()
-                        || (registration != null && registration.cancelled.get())) {
-                    closeQuietly(sslSocket);
-                    throw new IOException("HTTP request cancelled");
-                }
-                sslSocket.setSoTimeout(timeoutMillis);
-                SSLParameters sslParameters = sslSocket.getSSLParameters();
-                sslParameters.setEndpointIdentificationAlgorithm("HTTPS");
-                sslSocket.setSSLParameters(sslParameters);
-                sslSocket.startHandshake();
-                return sslSocket;
-            } catch (IOException | RuntimeException failure) {
-                closeQuietly(sslSocket != null ? sslSocket : plainSocket);
-                throw failure;
-            }
-        }
-        Socket socket = new Socket();
-        activeSocketRef.set(socket);
-        if (Thread.currentThread().isInterrupted()
-                || isCurrentScopeCancelled()
-                || (registration != null && registration.cancelled.get())) {
-            closeQuietly(socket);
-            throw new IOException("HTTP request cancelled");
-        }
+        String protocol = lowerOrEmpty(url.getProtocol());
+        int port = url.getPort() >= 0 ? url.getPort() : ("https".equals(protocol) ? 443 : 80);
+        Socket plainSocket = new Socket();
+        activeSocketRef.set(plainSocket);
+        SSLSocket sslSocket = null;
         try {
-            socket.connect(new InetSocketAddress(url.getHost(), port), timeoutMillis);
-            socket.setSoTimeout(timeoutMillis);
-            return socket;
+            throwIfCancelled(registration);
+            plainSocket.connect(new InetSocketAddress(url.getHost(), port), timeoutMillis);
+            plainSocket.setSoTimeout(timeoutMillis);
+            if (!"https".equals(protocol)) return plainSocket;
+            sslSocket = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(plainSocket, url.getHost(), port, true);
+            activeSocketRef.set(sslSocket);
+            throwIfCancelled(registration);
+            sslSocket.setSoTimeout(timeoutMillis);
+            SSLParameters sslParams = sslSocket.getSSLParameters();
+            sslParams.setEndpointIdentificationAlgorithm("HTTPS");
+            sslSocket.setSSLParameters(sslParams);
+            sslSocket.startHandshake();
+            return sslSocket;
         } catch (IOException | RuntimeException failure) {
-            closeQuietly(socket);
+            closeQuietly(sslSocket != null ? sslSocket : plainSocket);
             throw failure;
         }
     }
 
-    private static void closeQuietly(Socket socket) {
-        if (socket == null) {
-            return;
-        }
-        try {
-            socket.close();
-        } catch (IOException ignored) {
-        }
-    }
+    private static void closeQuietly(Socket socket) { if (socket != null) { try { socket.close(); } catch (IOException ignored) {} } }
 
     private static void validateHeaderName(String name) throws IOException {
-        if (name == null || name.isEmpty()) {
-            throw new IOException("Invalid HTTP header name");
-        }
-        for (int index = 0; index < name.length(); index++) {
-            if (!isHeaderTokenCharacter(name.charAt(index))) {
-                throw new IOException("Invalid HTTP header name");
-            }
+        if (name == null || name.isEmpty()) throw new IOException("Invalid HTTP header name");
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+                    || "!#$%&'*+-.^_`|~".indexOf(c) >= 0)) throw new IOException("Invalid HTTP header name");
         }
     }
 
-    private static void validateHeaderValue(String value) throws IOException {
-        if (containsInvalidHeaderCharacters(value)) {
-            throw new IOException("Invalid HTTP header value");
-        }
-    }
-
-    private static boolean containsInvalidHeaderCharacters(String value) {
-        if (value == null) {
-            return false;
-        }
-        for (int index = 0; index < value.length(); index++) {
-            char ch = value.charAt(index);
-            if (ch < 0x20 || ch == 0x7F) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isHeaderTokenCharacter(char ch) {
-        if (ch >= '0' && ch <= '9') {
-            return true;
-        }
-        if (ch >= 'A' && ch <= 'Z') {
-            return true;
-        }
-        if (ch >= 'a' && ch <= 'z') {
-            return true;
-        }
-        return switch (ch) {
-            case '!', '#', '$', '%', '&', '\'', '*', '+', '-', '.', '^', '_', '`', '|',
-                    '~' -> true;
-            default -> false;
-        };
-    }
-
-    private static void writeRawHttpRequest(OutputStream rawOutput,
-            String method,
-            URL url,
-            Map<String, String> headers,
-            byte[] bodyBytes) throws IOException {
-        BufferedOutputStream output = new BufferedOutputStream(rawOutput);
-        String path = url.getFile();
-        if (path == null || path.isEmpty()) {
-            path = "/";
-        }
-
-        LinkedHashMap<String, String> requestHeaders = new LinkedHashMap<String, String>();
-        requestHeaders.put("Host", hostHeaderValue(url));
-        requestHeaders.put("Accept", DEFAULT_ACCEPT_HEADER);
-        requestHeaders.put("User-Agent", DEFAULT_USER_AGENT);
-        requestHeaders.put("Connection", "close");
+    private static void writeRawHttpRequest(OutputStream rawOutput, String method, URL url,
+            Map<String, String> headers, byte[] bodyBytes) throws IOException {
+        BufferedOutputStream out = new BufferedOutputStream(rawOutput);
+        String path = (url.getFile() == null || url.getFile().isEmpty()) ? "/" : url.getFile();
+        LinkedHashMap<String, String> reqHeaders = new LinkedHashMap<>();
+        reqHeaders.put("Host", hostHeaderValue(url)); reqHeaders.put("Accept", DEFAULT_ACCEPT_HEADER);
+        reqHeaders.put("User-Agent", DEFAULT_USER_AGENT); reqHeaders.put("Connection", "close");
         if (bodyBytes != null) {
-            if (!containsHeader(headers, "Content-Type")) {
-                requestHeaders.put("Content-Type", DEFAULT_TEXT_BODY_CONTENT_TYPE);
-            }
-            requestHeaders.put("Content-Length", Integer.toString(bodyBytes.length));
+            if (!containsHeader(headers, "Content-Type")) reqHeaders.put("Content-Type", DEFAULT_TEXT_BODY_CONTENT_TYPE);
+            reqHeaders.put("Content-Length", Integer.toString(bodyBytes.length));
         }
         if (headers != null) {
-            for (Map.Entry<String, String> header : headers.entrySet()) {
-                String name = header.getKey();
-                if (name == null) {
-                    continue;
-                }
-                if ("connection".equalsIgnoreCase(name)
-                        || "content-length".equalsIgnoreCase(name)
-                        || "host".equalsIgnoreCase(name)) {
-                    continue;
-                }
-                // Remove any case-variant default header before inserting the caller's value.
-                requestHeaders.keySet().removeIf(existing -> existing.equalsIgnoreCase(name));
-                requestHeaders.put(name, header.getValue());
+            for (Map.Entry<String, String> h : headers.entrySet()) {
+                String n = h.getKey();
+                if (n == null || "connection".equalsIgnoreCase(n) || "content-length".equalsIgnoreCase(n) || "host".equalsIgnoreCase(n)) continue;
+                removeHeaderIgnoreCase(reqHeaders, n);
+                reqHeaders.put(n, h.getValue());
             }
         }
-
-        output.write((method + " " + path + " HTTP/1.1\r\n")
-                .getBytes(StandardCharsets.ISO_8859_1));
-        for (Map.Entry<String, String> header : requestHeaders.entrySet()) {
-            output.write((header.getKey() + ": " + header.getValue() + "\r\n")
-                    .getBytes(StandardCharsets.ISO_8859_1));
+        out.write((method + " " + path + " HTTP/1.1\r\n").getBytes(StandardCharsets.ISO_8859_1));
+        for (Map.Entry<String, String> h : reqHeaders.entrySet()) {
+            out.write((h.getKey() + ": " + h.getValue() + "\r\n").getBytes(StandardCharsets.ISO_8859_1));
         }
-        output.write("\r\n".getBytes(StandardCharsets.ISO_8859_1));
-        if (bodyBytes != null) {
-            output.write(bodyBytes);
-        }
-        output.flush();
+        out.write("\r\n".getBytes(StandardCharsets.ISO_8859_1));
+        if (bodyBytes != null) out.write(bodyBytes);
+        out.flush();
     }
 
     private static String hostHeaderValue(URL url) {
-        if (url == null || url.getHost() == null) {
-            return "";
-        }
+        if (url == null || url.getHost() == null) return "";
         int port = url.getPort();
-        if (port < 0 || port == url.getDefaultPort()) {
-            return url.getHost();
-        }
-        return url.getHost() + ":" + port;
+        return (port < 0 || port == url.getDefaultPort()) ? url.getHost() : url.getHost() + ":" + port;
     }
 
-    private static HttpResponseData readRawHttpResponse(InputStream rawInput,
-            int responseBodyLimitBytes)
-            throws IOException {
+    private static HttpResponseData readRawHttpResponse(InputStream rawInput, int responseBodyLimitBytes) throws IOException {
         BufferedInputStream input = new BufferedInputStream(rawInput);
         String statusLine = readAsciiLine(input);
-        if (statusLine == null || statusLine.isEmpty()) {
-            throw new IOException("HTTP response missing status line");
-        }
-        String[] statusParts = statusLine.split(" ", 3);
-        if (statusParts.length < 2) {
-            throw new IOException("Malformed HTTP status line: " + statusLine);
-        }
+        if (statusLine == null || statusLine.isEmpty()) throw new IOException("HTTP response missing status line");
+        String[] parts = statusLine.split(" ", 3);
+        if (parts.length < 2) throw new IOException("Malformed HTTP status line: " + statusLine);
         int statusCode;
-        try {
-            statusCode = Integer.parseInt(statusParts[1]);
-        } catch (NumberFormatException exception) {
-            throw new IOException("Malformed HTTP status code: " + statusLine, exception);
-        }
-
-        LinkedHashMap<String, String> headers = new LinkedHashMap<String, String>();
-        String line;
-        int headerCount = 0;
-        int totalHeaderBytes = statusLine.length();
+        try { statusCode = Integer.parseInt(parts[1]); }
+        catch (NumberFormatException e) { throw new IOException("Malformed HTTP status code: " + statusLine, e); }
+        LinkedHashMap<String, String> headers = new LinkedHashMap<>();
+        String line; int count = 0, bytes = statusLine.length();
         while ((line = readAsciiLine(input)) != null && !line.isEmpty()) {
-            headerCount++;
-            totalHeaderBytes += line.length();
-            if (headerCount > MAX_RAW_HTTP_HEADER_COUNT
-                    || totalHeaderBytes > MAX_RAW_HTTP_HEADER_BYTES) {
+            if (++count > MAX_RAW_HTTP_HEADER_COUNT || (bytes += line.length()) > MAX_RAW_HTTP_HEADER_BYTES) {
                 throw new IOException("HTTP response headers exceeded limit");
             }
-            int colonIndex = line.indexOf(':');
-            if (colonIndex <= 0) {
-                continue;
-            }
-            String key = line.substring(0, colonIndex).trim().toLowerCase(Locale.ROOT);
-            String val = line.substring(colonIndex + 1).trim();
-            String existing = headers.get(key);
-            headers.put(key, existing != null && !existing.isEmpty() ? existing + ", " + val : val);
+            int colon = line.indexOf(':');
+            if (colon <= 0) continue;
+            String k = line.substring(0, colon).trim().toLowerCase(Locale.ROOT), v = line.substring(colon + 1).trim(), prev = headers.get(k);
+            headers.put(k, prev != null && !prev.isEmpty() ? prev + ", " + v : v);
         }
-
-        byte[] bodyBytes = (statusCode == 204 || statusCode == 304)
-                ? new byte[0]
-                : readResponseBody(input, headers, responseBodyLimitBytes);
-        String responseBody = new String(bodyBytes, StandardCharsets.UTF_8);
-        return new HttpResponseData(statusCode, headers, responseBody);
+        byte[] bodyBytes = (statusCode == 204 || statusCode == 304) ? new byte[0] : readResponseBody(input, headers, responseBodyLimitBytes);
+        return new HttpResponseData(statusCode, headers, new String(bodyBytes, StandardCharsets.UTF_8));
     }
 
     private static String readAsciiLine(InputStream input) throws IOException {
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        int current;
-        while ((current = input.read()) != -1) {
-            if (current == '\r') {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        int cur;
+        while ((cur = input.read()) != -1) {
+            if (cur == '\r') {
                 while (true) {
                     int next = input.read();
-                    if (next == '\n') {
-                        return output.toString("ISO-8859-1");
-                    }
-                    if (output.size() + 1 > MAX_RAW_HTTP_LINE_BYTES) {
-                        throw new IOException("HTTP header line exceeded limit");
-                    }
-                    output.write('\r');
-                    if (next == -1) {
-                        return output.toString("ISO-8859-1");
-                    }
-                    if (next != '\r') {
-                        if (output.size() + 1 > MAX_RAW_HTTP_LINE_BYTES) {
-                            throw new IOException("HTTP header line exceeded limit");
-                        }
-                        output.write(next);
-                        break;
-                    }
+                    if (next == '\n') return out.toString("ISO-8859-1");
+                    appendLineByte(out, '\r');
+                    if (next == -1) return out.toString("ISO-8859-1");
+                    if (next != '\r') { appendLineByte(out, next); break; }
                 }
                 continue;
             }
-            if (current == '\n') {
-                return output.toString("ISO-8859-1");
-            }
-            if (output.size() + 1 > MAX_RAW_HTTP_LINE_BYTES) {
-                throw new IOException("HTTP header line exceeded limit");
-            }
-            output.write(current);
+            if (cur == '\n') return out.toString("ISO-8859-1");
+            appendLineByte(out, cur);
         }
-        if (output.size() == 0) {
-            return null;
-        }
-        return output.toString("ISO-8859-1");
+        return out.size() == 0 ? null : out.toString("ISO-8859-1");
     }
 
-    private static byte[] readResponseBody(InputStream input, Map<String, String> headers,
-            int responseBodyLimitBytes) throws IOException {
-        String transferEncoding = headerValue(headers, "transfer-encoding");
-        if (transferEncoding != null
-                && transferEncoding.toLowerCase(Locale.ROOT).contains("chunked")) {
-            return readChunkedBody(input, responseBodyLimitBytes);
+    private static void appendLineByte(ByteArrayOutputStream out, int b) throws IOException {
+        if (out.size() + 1 > MAX_RAW_HTTP_LINE_BYTES) throw new IOException("HTTP header line exceeded limit");
+        out.write(b);
+    }
+
+    private static byte[] readResponseBody(InputStream input, Map<String, String> headers, int responseBodyLimitBytes) throws IOException {
+        String te = headerValue(headers, "transfer-encoding");
+        if (te != null && te.toLowerCase(Locale.ROOT).contains("chunked")) return readChunkedBody(input, responseBodyLimitBytes);
+        String cl = headerValue(headers, "content-length");
+        if (cl != null) {
+            long len = parseContentLengthHeader(cl);
+            if (len > responseBodyLimitBytes) throw new IOException("HTTP response exceeded " + responseBodyLimitBytes + " bytes");
+            ByteArrayOutputStream out = new ByteArrayOutputStream((int) len);
+            streamFixedLength(input, out, (int) len, responseBodyLimitBytes);
+            return out.toByteArray();
         }
-        String contentLength = headerValue(headers, "content-length");
-        if (contentLength != null) {
-            long parsedLength = parseContentLengthHeader(contentLength);
-            if (parsedLength > responseBodyLimitBytes) {
-                throw new IOException("HTTP response exceeded "
-                        + responseBodyLimitBytes + " bytes");
-            }
-            return readFixedLengthBody(input, (int) parsedLength, responseBodyLimitBytes);
-        }
-        return readUntilEof(input, responseBodyLimitBytes);
+        return readStreamWithLimit(input, 4096, responseBodyLimitBytes);
     }
 
     static long parseContentLengthHeader(String rawValue) throws IOException {
-        if (rawValue == null) {
-            throw new IOException("Malformed HTTP Content-Length: null");
-        }
-        String[] parts = rawValue.split(",", -1);
-        long agreedLength = -1L;
-        for (String part : parts) {
-            String trimmed = part.trim();
-            if (trimmed.isEmpty()) {
-                throw new IOException("Malformed HTTP Content-Length: " + rawValue);
-            }
-            for (int i = 0; i < trimmed.length(); i++) {
-                char ch = trimmed.charAt(i);
-                if (ch < '0' || ch > '9') {
-                    throw new IOException("Malformed HTTP Content-Length: " + rawValue);
-                }
-            }
+        if (rawValue == null) throw new IOException("Malformed HTTP Content-Length: null");
+        long agreed = -1L;
+        for (String part : rawValue.split(",", -1)) {
+            String t = part.trim();
+            if (t.isEmpty()) throw new IOException("Malformed HTTP Content-Length: " + rawValue);
+            for (int i = 0; i < t.length(); i++) if (t.charAt(i) < '0' || t.charAt(i) > '9') throw new IOException("Malformed HTTP Content-Length: " + rawValue);
             long parsed;
-            try {
-                parsed = Long.parseLong(trimmed);
-            } catch (NumberFormatException exception) {
-                throw new IOException("Malformed HTTP Content-Length: " + rawValue, exception);
-            }
-            if (parsed < 0L) {
-                throw new IOException("HTTP Content-Length must not be negative");
-            }
-            if (agreedLength < 0L) {
-                agreedLength = parsed;
-            } else if (agreedLength != parsed) {
-                throw new IOException("Conflicting HTTP Content-Length values: " + rawValue);
-            }
+            try { parsed = Long.parseLong(t); }
+            catch (NumberFormatException e) { throw new IOException("Malformed HTTP Content-Length: " + rawValue, e); }
+            if (parsed < 0L) throw new IOException("HTTP Content-Length must not be negative");
+            if (agreed < 0L) agreed = parsed; else if (agreed != parsed) throw new IOException("Conflicting HTTP Content-Length values: " + rawValue);
         }
-        if (agreedLength < 0L) {
-            throw new IOException("Malformed HTTP Content-Length: " + rawValue);
-        }
-        return agreedLength;
+        if (agreed < 0L) throw new IOException("Malformed HTTP Content-Length: " + rawValue);
+        return agreed;
     }
 
     private static String headerValue(Map<String, String> headers, String name) {
-        if (headers == null || headers.isEmpty() || name == null) {
-            return null;
-        }
-        return headers.get(name.toLowerCase(Locale.ROOT));
+        return (headers == null || headers.isEmpty() || name == null) ? null : headers.get(name.toLowerCase(Locale.ROOT));
     }
 
-    private static byte[] readFixedLengthBody(InputStream input, int contentLength,
-            int responseBodyLimitBytes) throws IOException {
-        if (contentLength < 0) {
-            throw new IOException("HTTP Content-Length must not be negative");
-        }
-        if (contentLength > responseBodyLimitBytes) {
-            throw new IOException("HTTP response exceeded " + responseBodyLimitBytes + " bytes");
-        }
-        ByteArrayOutputStream output = new ByteArrayOutputStream(
-                Math.min(contentLength, responseBodyLimitBytes));
-        streamFixedLength(input, output, contentLength, responseBodyLimitBytes);
-        return output.toByteArray();
-    }
-
-    private static void streamFixedLength(InputStream input, ByteArrayOutputStream output,
-            int contentLength, int responseBodyLimitBytes) throws IOException {
-        if (contentLength < 0) {
-            throw new IOException("HTTP Content-Length must not be negative");
-        }
-        if ((long) output.size() + (long) contentLength > (long) responseBodyLimitBytes) {
-            throw new IOException("HTTP response exceeded " + responseBodyLimitBytes + " bytes");
-        }
-        byte[] buffer = new byte[4096];
-        int remaining = contentLength;
-        while (remaining > 0) {
-            int read = input.read(buffer, 0, Math.min(buffer.length, remaining));
-            if (read == -1) {
-                throw new IOException("HTTP response ended before Content-Length bytes arrived");
+    private static void streamFixedLength(InputStream input, ByteArrayOutputStream output, int contentLength, int responseBodyLimitBytes) throws IOException {
+        if (contentLength < 0) throw new IOException("HTTP Content-Length must not be negative");
+        if ((long) output.size() + (long) contentLength > (long) responseBodyLimitBytes) throw new IOException("HTTP response exceeded " + responseBodyLimitBytes + " bytes");
+        byte[] buf = new byte[4096];
+        for (int remaining = contentLength; remaining > 0; ) {
+            int read = input.read(buf, 0, Math.min(buf.length, remaining));
+            if (read == -1) throw new IOException("HTTP response ended before Content-Length bytes arrived");
+            if (read > 0) {
+                if (output.size() + read > responseBodyLimitBytes) throw new IOException("HTTP response exceeded " + responseBodyLimitBytes + " bytes");
+                output.write(buf, 0, read);
+                remaining -= read;
             }
-            writeLimited(output, buffer, read, responseBodyLimitBytes);
-            remaining -= read;
         }
     }
 
-    private static byte[] readChunkedBody(InputStream input, int responseBodyLimitBytes)
-            throws IOException {
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
+    private static byte[] readChunkedBody(InputStream input, int responseBodyLimitBytes) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
         while (true) {
             String sizeLine = readAsciiLine(input);
-            if (sizeLine == null) {
-                throw new IOException("HTTP chunked response ended unexpectedly");
-            }
-            int separatorIndex = sizeLine.indexOf(';');
-            String rawSize = separatorIndex >= 0
-                    ? sizeLine.substring(0, separatorIndex) : sizeLine;
-            long chunkSizeLong;
-            try {
-                chunkSizeLong = Long.parseLong(rawSize.trim(), 16);
-            } catch (NumberFormatException exception) {
-                throw new IOException("Malformed HTTP chunk size: " + sizeLine, exception);
-            }
-            if (chunkSizeLong < 0L) {
-                throw new IOException("Malformed HTTP chunk size: " + sizeLine);
-            }
-            if (chunkSizeLong == 0L) {
-                int trailerCount = 0;
-                int trailerBytes = 0;
-                while (true) {
-                    String trailer = readAsciiLine(input);
-                    if (trailer == null || trailer.isEmpty()) {
-                        return output.toByteArray();
-                    }
-                    trailerCount++;
-                    trailerBytes += trailer.length();
-                    if (trailerCount > MAX_RAW_HTTP_HEADER_COUNT
-                            || trailerBytes > MAX_RAW_HTTP_HEADER_BYTES) {
+            if (sizeLine == null) throw new IOException("HTTP chunked response ended unexpectedly");
+            int sep = sizeLine.indexOf(';');
+            long chunkLen;
+            try { chunkLen = Long.parseLong((sep >= 0 ? sizeLine.substring(0, sep) : sizeLine).trim(), 16); }
+            catch (NumberFormatException e) { throw new IOException("Malformed HTTP chunk size: " + sizeLine, e); }
+            if (chunkLen < 0L) throw new IOException("Malformed HTTP chunk size: " + sizeLine);
+            if (chunkLen == 0L) {
+                int count = 0, bytes = 0;
+                for (String t = readAsciiLine(input); t != null && !t.isEmpty(); t = readAsciiLine(input)) {
+                    if (++count > MAX_RAW_HTTP_HEADER_COUNT || (bytes += t.length()) > MAX_RAW_HTTP_HEADER_BYTES) {
                         throw new IOException("HTTP chunked trailers exceeded limit");
                     }
                 }
+                return out.toByteArray();
             }
-            if (chunkSizeLong > responseBodyLimitBytes - output.size()) {
-                throw new IOException("HTTP response exceeded "
-                        + responseBodyLimitBytes + " bytes");
-            }
-            streamFixedLength(input, output, (int) chunkSizeLong, responseBodyLimitBytes);
-            String lineBreak = readAsciiLine(input);
-            if (lineBreak == null) {
-                throw new IOException("HTTP chunked response missing chunk terminator");
-            }
+            if (chunkLen > responseBodyLimitBytes - out.size()) throw new IOException("HTTP response exceeded " + responseBodyLimitBytes + " bytes");
+            streamFixedLength(input, out, (int) chunkLen, responseBodyLimitBytes);
+            if (readAsciiLine(input) == null) throw new IOException("HTTP chunked response missing chunk terminator");
         }
     }
 
-    private static byte[] readUntilEof(InputStream input, int responseBodyLimitBytes)
-            throws IOException {
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        byte[] buffer = new byte[4096];
-        int read;
-        while ((read = input.read(buffer)) != -1) {
-            writeLimited(output, buffer, read, responseBodyLimitBytes);
+    private static byte[] readStreamWithLimit(InputStream stream, int initialCapacity, int limitBytes) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(initialCapacity);
+        byte[] buf = new byte[4096];
+        for (int total = 0, read; (read = stream.read(buf)) != -1; ) {
+            if ((total += read) > limitBytes) throw new IOException("HTTP response exceeded " + limitBytes + " bytes");
+            out.write(buf, 0, read);
         }
-        return output.toByteArray();
+        return out.toByteArray();
     }
 
-    private static void writeLimited(ByteArrayOutputStream output, byte[] bytes, int count,
-            int responseBodyLimitBytes) throws IOException {
-        if (count <= 0) {
-            return;
-        }
-        if (output.size() + count > responseBodyLimitBytes) {
-            throw new IOException("HTTP response exceeded "
-                    + responseBodyLimitBytes + " bytes");
-        }
-        output.write(bytes, 0, count);
-    }
-
-    private static String readResponseBody(HttpURLConnection connection, int statusCode,
-            int responseBodyLimitBytes) throws IOException {
-        long declaredLength = connection.getContentLengthLong();
-        if (declaredLength > responseBodyLimitBytes) {
-            throw new IOException("HTTP response exceeded " + responseBodyLimitBytes + " bytes");
-        }
-        InputStream inputStream = statusCode >= 400
-                ? connection.getErrorStream() : connection.getInputStream();
-        if (inputStream == null) {
-            return "";
-        }
-        try (InputStream stream = inputStream) {
-            int initialCapacity = declaredLength > 0 && declaredLength <= responseBodyLimitBytes
-                    ? (int) Math.min(declaredLength, 64 * 1024)
-                    : 4096;
-            ByteArrayOutputStream output = new ByteArrayOutputStream(initialCapacity);
-            byte[] buffer = new byte[4096];
-            int total = 0;
-            int read;
-            while ((read = stream.read(buffer)) != -1) {
-                total += read;
-                if (total > responseBodyLimitBytes) {
-                    throw new IOException("HTTP response exceeded "
-                            + responseBodyLimitBytes + " bytes");
-                }
-                output.write(buffer, 0, read);
-            }
-            return new String(output.toByteArray(), StandardCharsets.UTF_8);
+    private static String readResponseBody(HttpURLConnection conn, int statusCode, int responseBodyLimitBytes) throws IOException {
+        long declared = conn.getContentLengthLong();
+        if (declared > responseBodyLimitBytes) throw new IOException("HTTP response exceeded " + responseBodyLimitBytes + " bytes");
+        InputStream in = statusCode >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        if (in == null) return "";
+        try (InputStream stream = in) {
+            int initCap = (declared > 0 && declared <= responseBodyLimitBytes) ? (int) Math.min(declared, 64 * 1024) : 4096;
+            return new String(readStreamWithLimit(stream, initCap, responseBodyLimitBytes), StandardCharsets.UTF_8);
         }
     }
 
-    private static int sanitizeResponseBodyLimitBytes(int responseBodyLimitBytes) {
-        if (responseBodyLimitBytes < GboardTopRowSwipeSettings.MIN_RESPONSE_BODY_LIMIT_BYTES) {
-            return GboardTopRowSwipeSettings.MIN_RESPONSE_BODY_LIMIT_BYTES;
-        }
-        if (responseBodyLimitBytes > GboardTopRowSwipeSettings.MAX_RESPONSE_BODY_LIMIT_BYTES) {
-            return GboardTopRowSwipeSettings.MAX_RESPONSE_BODY_LIMIT_BYTES;
-        }
-        return responseBodyLimitBytes;
+    private static int sanitizeResponseBodyLimitBytes(int limit) {
+        return Math.max(GboardTopRowSwipeSettings.MIN_RESPONSE_BODY_LIMIT_BYTES, Math.min(limit, GboardTopRowSwipeSettings.MAX_RESPONSE_BODY_LIMIT_BYTES));
     }
 
     public static final class NativeEvalResult {
-        public final boolean success;
-        final byte[] valueUtf8;
-        final byte[] errorUtf8;
-        public final boolean timedOut;
-
-        public NativeEvalResult(boolean success, byte[] valueUtf8, byte[] errorUtf8,
-                boolean timedOut) {
-            this.success = success;
-            this.valueUtf8 = valueUtf8;
-            this.errorUtf8 = errorUtf8;
-            this.timedOut = timedOut;
+        public final boolean success; final byte[] valueUtf8, errorUtf8; public final boolean timedOut;
+        public NativeEvalResult(boolean success, byte[] valueUtf8, byte[] errorUtf8, boolean timedOut) {
+            this.success = success; this.valueUtf8 = valueUtf8; this.errorUtf8 = errorUtf8; this.timedOut = timedOut;
         }
-
-        public String valueString() {
-            return valueUtf8 != null ? new String(valueUtf8, StandardCharsets.UTF_8) : null;
-        }
-
-        public String errorString() {
-            return errorUtf8 != null ? new String(errorUtf8, StandardCharsets.UTF_8) : null;
-        }
+        public String valueString() { return valueUtf8 != null ? new String(valueUtf8, StandardCharsets.UTF_8) : null; }
+        public String errorString() { return errorUtf8 != null ? new String(errorUtf8, StandardCharsets.UTF_8) : null; }
     }
 }

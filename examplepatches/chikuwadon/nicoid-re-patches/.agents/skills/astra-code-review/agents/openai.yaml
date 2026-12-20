@@ -1,0 +1,3 @@
+interface:
+  display_name: "Astra: code review"
+  short_description: "Review PRs with your own rules, each with the invariant and a safe path"

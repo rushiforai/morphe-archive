@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -16,37 +17,21 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Custom zoom tap stops.
+// Extended zoom tap stops.
 
 package me.toidicakhia.patches.locket.camera
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.locket.locketSettingsInitPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.locket.locketMarkerPatch
 
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
-
+// 🐉 custom-zoom-stops-4f8220
 @Suppress("unused")
-val locketCustomZoomStopsPatch = bytecodePatch(
-    name = "Custom zoom tap stops",
-    description = "Lets the zoom button cycle through your own zoom ratios, " +
-            "chosen in Locket Extra.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.CAMERA)
-    dependsOn(locketExtraMenuPatch, locketZoomPickerPatch, locketSettingsInitPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-        // 🐉 custom-zoom-stops-4f8220
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {}, $SETTINGS->markZoomTapStopsPatchApplied()V")
-        }
-    }
-}
+val locketCustomZoomStopsPatch = locketMarkerPatch(
+    name = "Extended zoom tap stops",
+    description = "Cycles the viewfinder zoom button live through extended zoom tap stops " +
+            "(default 0.5, 1, 2, 3), configurable in Locket Extra.",
+    category = LocketCategories.CAMERA,
+    markMethod = "markZoomTapStopsPatchApplied",
+    default = true,
+    extraDependencies = listOf(locketZoomPickerPatch),
+)

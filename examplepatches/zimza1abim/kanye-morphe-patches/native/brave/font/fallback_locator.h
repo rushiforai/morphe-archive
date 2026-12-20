@@ -6,7 +6,7 @@
 #include <string.h>
 
 /* Chromium 158 and earlier emit three consecutive ascending stage compares.
- * Chromium 159 (Brave Nightly 1.103) compares kSystemFonts, kFirstCandidate
+ * Chromium 159 compares kSystemFonts, kFirstCandidate
  * and kOutOfLuck as separate pairs and still stores those three values into
  * the same word field. Both shapes derive the field from the instructions. */
 static int validate_brave_fallback_consecutive(const uint32_t *code, size_t bytes,

@@ -14,6 +14,7 @@
 
 - [Get started](#get-started)
 - [Patches](#patches)
+- [Stock APK sources](#stock-apk-sources)
 - [App update alerts](#app-update-alerts)
 
 ## Get started
@@ -24,7 +25,7 @@
 4. Select an unmodified APK/APKM/XAPK for a supported app below, choose your patches, then patch and install.
 5. For updates, refresh this source and patch again using the **same Manager signing key** to preserve app data.
 
-TickTick needs its native storage libraries. Select the complete stock APKM/XAPK/APKS, including the native-library split, or a full APK. An extracted `base.apk` alone cannot run.
+TickTick needs its native storage libraries. Select the complete stock APKM/XAPK/APKS, including the native-library split, or a full APK. An extracted `base.apk` alone cannot run. For ARM64, the input must include the `arm64-v8a` native libraries. A successful split merge alone does not verify that the result is a valid stock input; check it against the selected bundle's compatibility metadata before patching.
 
 Manual import: download the `.mpp` from [Releases](https://github.com/XBadFellaX/BadFella-Patches/releases/latest) and add it in Manager's **Sources** screen.
 
@@ -34,6 +35,8 @@ Manual import: download the `.mpp` from [Releases](https://github.com/XBadFellaX
 
 <!-- PATCHES_START -->
 > **[v2.0.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v2.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**63 patches** across **10 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+
+These tables describe the stable release linked above. For the exact compatibility of any selected bundle, including development previews, open its tag's source tree from [Releases](https://github.com/XBadFellaX/BadFella-Patches/releases) and use that tag's `patches-list.json`. Check the app version and, where declared, the version code for your ABI.
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -48,6 +51,18 @@ Manual import: download the `.mpp` from [Releases](https://github.com/XBadFellaX
 | 9 | [**Wanderlog**](PATCHES.md#wanderlog-comwanderlogandroid) | 1 | `2.227–2.230` | [`com.wanderlog.android`](https://play.google.com/store/apps/details?id=com.wanderlog.android) |
 | 10 | [**Wispr Flow**](PATCHES.md#wispr-flow-comwisprflowapp) | 4 | `2.9.0` | [`com.wispr.flowapp`](https://play.google.com/store/apps/details?id=com.wispr.flowapp) |
 <!-- PATCHES_END -->
+
+## Stock APK sources
+
+For reproducible downstream builds, see [stock-sources.json](stock-sources.json). This optional manifest records previously checked **stock inputs**, not additional compatible versions. Read it from the same release tag as `patches-list.json` when available. Older tags may not include the manifest; an absent entry does not mean an app version is incompatible.
+
+Schema 1 uses an `artifacts` array. Match entries by `package`, `version`, integer `version_code` and Android ABI (`abis`) **after** selecting a compatible target from the bundle's metadata. `source`, `format` and `release_page` describe where to look for the original archive. The page is a discovery link, not a guaranteed direct download URL; it may later advertise a different version. Do not automatically select a newer or older app based on that page.
+
+- `verification.status: verified` records an exact archive with `archive_sha256`, `publisher_certificate_sha256`, and evidence of original APK signature verification and successful merge/input checks. `verification.original_apks_verified` records how many original APKs were authenticated, and `verification.merge_tool` identifies the tool used. Optional `archive_bytes` and `required_native_libraries` provide additional checks. `verification.patch_release`, when present, identifies the bundle used in a reported successful patch build; it does not certify every optional patch or device behavior.
+- `verification.status: reported` records a candidate with incomplete reproducibility evidence (for example, a missing archive digest). Treat it as a discovery hint, not an automatically trusted input.
+- The verification date and evidence links describe historical observations, not live availability or an endorsement of a download service. Prefer existing authorized acquisition methods (such as APKMirror, APKPure or Google Play) when they provide the correct stock variant. The initial entries document the alternatives investigated in [#22](https://github.com/XBadFellaX/BadFella-Patches/issues/22).
+
+Always authenticate the original APKs before merging and validate the merged package, version, build code, ABI and required native libraries. A hash mismatch is not proof of tampering (different authentic split sets can have different hashes), but it means the archive is not the recorded verified variant and requires independent review. Never use a source stamp as a substitute for the publisher certificate. Keep different archive variants as separate records; update the manifest when reviewing new stock inputs, without storing expiring URLs, credentials or APK files. The compatibility baseline in `tools/baselines/` remains separate: it describes the code-bearing input used for static review, which need not be byte-identical to a downloadable split archive.
 
 ## App update alerts
 

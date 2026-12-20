@@ -32,6 +32,7 @@ val blockUpdatePromptsPatch = bytecodePatch(
     description = "Hides optional and forced in-app update dialogs.",
     default = true,
 ) {
+    category("Twitch")
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
 

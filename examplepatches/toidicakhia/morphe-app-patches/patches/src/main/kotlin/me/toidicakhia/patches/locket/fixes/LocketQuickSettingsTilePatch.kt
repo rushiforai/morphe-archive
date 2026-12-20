@@ -25,6 +25,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import org.w3c.dom.Element
 
 private const val TILE_CLASS = "me.toidicakhia.extension.locket.tile.LocketSnapTile"
 
@@ -33,6 +34,12 @@ private val quickSettingsTileResourcePatch = resourcePatch {
         document("AndroidManifest.xml").use { manifest ->
             val application = manifest.getElementsByTagName("application").item(0)
                 ?: throw PatchException("AndroidManifest.xml has no <application> element.")
+
+            val existingServices = manifest.getElementsByTagName("service")
+            val alreadyDeclared = (0 until existingServices.length).any { i ->
+                (existingServices.item(i) as? Element)?.getAttribute("android:name") == TILE_CLASS
+            }
+            if (alreadyDeclared) return@use
 
             val service = manifest.createElement("service")
             service.setAttribute("android:name", TILE_CLASS)

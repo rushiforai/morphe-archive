@@ -27,9 +27,9 @@ import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCallableInvokeFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.locketSettingsInitPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val LOOKUP =
     "Lme/toidicakhia/extension/locket/friends/LocketUsernameLookup;"
 
@@ -44,13 +44,13 @@ val locketUsernameLookupPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.FRIENDS)
+    dependsOn(locketSettingsInitPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
 
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             // 🐉 username-lookup-patch-71982d
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $LOOKUP->warmUp()V")
         }
 

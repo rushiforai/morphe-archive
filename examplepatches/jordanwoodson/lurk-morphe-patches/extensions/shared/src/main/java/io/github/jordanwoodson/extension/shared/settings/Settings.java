@@ -170,6 +170,11 @@ public final class Settings {
         return context();
     }
 
+    /** The current host for a dialog requested by a React Native callback without a view. */
+    public static Activity resumedActivity() {
+        return ResumedActivityTracker.current();
+    }
+
     /** Whether the settings can be read yet (the app has a context), without looking for one. */
     public static boolean hasContext() {
         return context != null;

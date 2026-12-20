@@ -201,6 +201,14 @@ public final class AmbientGlow extends View {
         @Override public void run() {
             if (!running) return;
             try {
+                // No viewer open: skip the whole view-tree walk (it ran twice a
+                // second on the main thread and janked open/close transitions).
+                // Only when the swipe patch maintains the viewer flag: ambient
+                // alone (no swipe patch) keeps polling as before.
+                if (SwipeFullscreenPatch.isViewerTrackingInstalled() && !SwipeFullscreenPatch.isViewerOpen()) {
+                    MAIN.postDelayed(this, 500);
+                    return;
+                }
                 View s = findSurface();
                 if (s != null) { activate(s); return; }
             } catch (Throwable ignored) { }
@@ -298,7 +306,7 @@ public final class AmbientGlow extends View {
         vx = nx; vy = ny; vw = nw; vh = nh; va = na;
 
         // while zoomed the sampled frame would be the zoomed crop: keep the colours of the un-zoomed frame
-        if (ms - lastSample >= 140 && !(zoomed && have)) {
+        if (ms - lastSample >= 250 && !(zoomed && have)) {
             lastSample = ms;
             sample(s);
         }

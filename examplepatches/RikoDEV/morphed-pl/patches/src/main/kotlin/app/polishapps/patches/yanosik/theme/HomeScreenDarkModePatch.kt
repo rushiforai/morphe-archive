@@ -13,6 +13,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.polishapps.patches.shared.Constants.COMPATIBILITY_YANOSIK
 import app.polishapps.patches.shared.Constants.YANOSIK_26_10_0
 import app.polishapps.patches.shared.Constants.YANOSIK_26_11_0
+import app.polishapps.patches.shared.Constants.YANOSIK_26_8_1
 import app.polishapps.patches.shared.Constants.YANOSIK_26_9_0
 import app.polishapps.patches.shared.MethodTarget
 import app.polishapps.patches.shared.methodFingerprint
@@ -48,9 +49,25 @@ private data class DarkModeTargets(
     val tileBinding: String,
     /** The binding field (`name:type`) that holds the tile's root view. */
     val tileRoot: String,
+    /** Whether achievements forces day mode with `setLocalNightMode`, which has to be dropped. */
+    val achievementsSetsNightMode: Boolean = true,
 )
 
 private val targetsByVersion = mapOf(
+    YANOSIK_26_8_1 to DarkModeTargets(
+        forcedLightMode = listOf(
+            // The starting screen and the report bar composable.
+            MethodTarget("Lqnh;", "j", listOf("Lh34;", "Lecb;", "Lmi4;", "Lj03;", "I"), "V"),
+            MethodTarget("Lroj;", "g", listOf("Ltjf;", "Lnc7;", "Lecb;", "Lj03;", "I"), "V"),
+        ),
+        tileAdapter = "Lx38;",
+        createTile = "o",
+        tileViewHolder = "Lvbf;",
+        bindTile = "m",
+        tileBinding = "Lbe;",
+        tileRoot = "e:Landroid/view/ViewGroup;",
+        achievementsSetsNightMode = false,
+    ),
     YANOSIK_26_9_0 to DarkModeTargets(
         forcedLightMode = listOf(
             // Starting screen fragment wrapper, the starting screen itself, and the report bar composable.
@@ -303,30 +320,32 @@ val homeScreenDarkModePatch = bytecodePatch(
         allowComposeForceDark()
         darkenAchievementsHeader()
 
-        // The real blocker: achievements calls `getDelegate().setLocalNightMode(MODE_NIGHT_NO)`, which
-        // makes the whole activity (theme, resources, Compose) day mode. Drop that call.
-        val gamificationCreate = methodFingerprint(
-            GAMIFICATION_ACTIVITY,
-            "onCreate",
-            parameters = listOf("Landroid/os/Bundle;"),
-            returnType = "V",
-        ).method
-        val createCode = gamificationCreate.instructions.toList()
-        val delegateType = createCode.firstNotNullOfOrNull { instruction ->
-            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)
-                ?.takeIf { it.name == "getDelegate" }?.returnType
-        } ?: throw PatchException("NewGamificationActivity.onCreate: getDelegate not found")
-        val setLocalNightMode = createCode.indexOfFirst { instruction ->
-            instruction.opcode == Opcode.INVOKE_VIRTUAL &&
-                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
-                    it.definingClass == delegateType && it.returnType == "V" &&
-                        it.parameterTypes.map { type -> type.toString() } == listOf("I")
-                } == true
+        if (targets.achievementsSetsNightMode) {
+            // The real blocker: achievements calls `getDelegate().setLocalNightMode(MODE_NIGHT_NO)`, which
+            // makes the whole activity (theme, resources, Compose) day mode. Drop that call.
+            val gamificationCreate = methodFingerprint(
+                GAMIFICATION_ACTIVITY,
+                "onCreate",
+                parameters = listOf("Landroid/os/Bundle;"),
+                returnType = "V",
+            ).method
+            val createCode = gamificationCreate.instructions.toList()
+            val delegateType = createCode.firstNotNullOfOrNull { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)
+                    ?.takeIf { it.name == "getDelegate" }?.returnType
+            } ?: throw PatchException("NewGamificationActivity.onCreate: getDelegate not found")
+            val setLocalNightMode = createCode.indexOfFirst { instruction ->
+                instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                    ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                        it.definingClass == delegateType && it.returnType == "V" &&
+                            it.parameterTypes.map { type -> type.toString() } == listOf("I")
+                    } == true
+            }
+            if (setLocalNightMode < 0) {
+                throw PatchException("NewGamificationActivity.onCreate: setLocalNightMode call not found")
+            }
+            gamificationCreate.removeInstruction(setLocalNightMode)
         }
-        if (setLocalNightMode < 0) {
-            throw PatchException("NewGamificationActivity.onCreate: setLocalNightMode call not found")
-        }
-        gamificationCreate.removeInstruction(setLocalNightMode)
 
         // XML sections hardcode light colours with no night resource, so recolour them at runtime.
         methodFingerprint(

@@ -9,10 +9,21 @@ import app.polishapps.patches.shared.prependReturn
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 
-/** A method picked by name and, optionally, by exact parameter list. */
-internal data class MethodSpec(val name: String, val parameters: List<String>? = null) {
-    fun matches(method: Method) =
-        method.name == name && (parameters == null || method.parameterTypeNames() == parameters)
+/**
+ * A method picked by name and, optionally, by parameter list. With [allowExtra] the method may take
+ * further parameters after [parameters], for SDK methods that grow at the end between releases.
+ */
+internal data class MethodSpec(
+    val name: String,
+    val parameters: List<String>? = null,
+    val allowExtra: Boolean = false,
+) {
+    fun matches(method: Method): Boolean {
+        if (method.name != name) return false
+        if (parameters == null) return true
+        val actual = method.parameterTypeNames()
+        return if (allowExtra) actual.take(parameters.size) == parameters else actual == parameters
+    }
 }
 
 /**

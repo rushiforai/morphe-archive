@@ -26,11 +26,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCameraJpegQualityFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.extractArgRegister
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -52,7 +52,6 @@ val locketPhotoQualityPatch = bytecodePatch(
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markPhotoQualityPatchApplied()V")
         }
 
@@ -64,7 +63,7 @@ val locketPhotoQualityPatch = bytecodePatch(
             val insertions = mutableListOf<Pair<Int, Int>>()
             for (index in body.indices) {
                 val reference = (body[index] as? ReferenceInstruction)?.reference ?: continue
-                if (!reference.toString().contains("Lq08;->X")) {
+                if (!reference.toString().contains("Lk18;->X")) {
                     continue
                 }
 
@@ -74,7 +73,11 @@ val locketPhotoQualityPatch = bytecodePatch(
                 } ?: throw PatchException(
                     "Could not find the JPEG quality boxing call in ${method.definingClass}->${method.name}."
                 )
-                val register = (body[valueOfIndex] as FiveRegisterInstruction).registerC
+                val register = extractArgRegister(
+                    body[valueOfIndex],
+                    0,
+                    "JPEG quality boxing in ${method.definingClass}->${method.name}"
+                )
                 insertions += valueOfIndex to register
             }
 
@@ -82,7 +85,7 @@ val locketPhotoQualityPatch = bytecodePatch(
                 method.addInstructions(
                     insertIndex,
                     """
-                        invoke-static {v$register}, $SETTINGS->effectiveJpegQuality(I)I
+                        invoke-static/range {v$register .. v$register}, $SETTINGS->effectiveJpegQuality(I)I
                         move-result v$register
                     """.trimIndent()
                 )

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Astra: overnight loop"
+  short_description: "Push one number all night: keep what helps, revert what doesn't"
+policy:
+  allow_implicit_invocation: false

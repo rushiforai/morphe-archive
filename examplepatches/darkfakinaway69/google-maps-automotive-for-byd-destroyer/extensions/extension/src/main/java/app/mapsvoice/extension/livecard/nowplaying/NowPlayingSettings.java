@@ -97,13 +97,15 @@ public final class NowPlayingSettings {
     /** One card's page: shown or not first, then its own settings. */
     private static void openCard(Activity host, String card) {
         final SharedPreferences preferences = prefs(host);
-        SettingsPage.open(host, null, LiveApps.label(card), () -> {
+        final SettingsPage.Page[] page = new SettingsPage.Page[1];
+        page[0] = SettingsPage.open(host, null, LiveApps.label(card), () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
             boolean car = CarInfo.KEY.equals(card);
             rows.add(SettingsPage.Row.toggle("Show this card",
                     car ? "Battery, fuel and more from the car (needs the BYD Destroyer Services app)" : LiveApps.description(card),
                     preferences.getBoolean(LiveApps.key(card), false),
                     value -> preferences.edit().putBoolean(LiveApps.key(card), value).apply()));
+            if (!car) addAppRows(host, preferences, card, rows, () -> { if (page[0] != null) page[0].refresh(); });
             if (car) {
                 rows.add(SettingsPage.Row.open("What it shows", "Its sections, your car's colour and sunroof", () -> {
                     Typeface font = MapsFont.mapsFont(host);
@@ -147,14 +149,62 @@ public final class NowPlayingSettings {
                         which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply()));
             } else if (LiveApps.SPOTIFY.equals(card)) {
                 rows.add(SettingsPage.Row.info("From Spotify", "Spotify's own lyrics, timed when Spotify has them, "
-                        + "for Spotify 9.2.14 patched with Live card: Now playing support. Without lyrics, the large "
-                        + "card shows the album art"));
+                        + "for Spotify 9.2.14 patched with Live card: Now playing support (ytmusic-spotify-for-byd-destroyer). "
+                        + "Without lyrics, the large card shows the album art"));
             } else {
                 rows.add(SettingsPage.Row.info("No lyrics", LiveApps.label(card)
                         + " sends no lyrics: the large card shows the album art instead"));
             }
             return rows;
         });
+    }
+
+    /**
+     * A music card's "App" group (owner, 2026-12-19): which installed copy of YouTube Music or Spotify the card uses,
+     * each with its package name. With one copy it is only shown; with several, Automatic or one of them.
+     */
+    private static void addAppRows(Activity host, SharedPreferences preferences, String card, List<SettingsPage.Row> rows,
+                                   Runnable refresh) {
+        rows.add(SettingsPage.Row.header("App"));
+        String label = LiveApps.label(card);
+        String[] option = NowPlaying.musicApps();
+        if (option.length > 0) {
+            rows.add(SettingsPage.Row.info("Set by the patch", "The Music apps patch option chooses the apps: "
+                    + String.join(", ", option)));
+            return;
+        }
+        List<MusicApps.Copy> copies = MusicApps.copies(host, MusicApps.players(host), card);
+        if (copies.isEmpty()) {
+            rows.add(SettingsPage.Row.info(label + " not found", "Install " + label
+                    + " patched with Live card: Now playing support. Any package name works"));
+            return;
+        }
+        if (copies.size() == 1) {
+            MusicApps.Copy only = copies.get(0);
+            rows.add(SettingsPage.Row.info(only.title(), only.pkg));
+            return;
+        }
+        String picked = MusicApps.chosen(preferences, card);
+        MusicApps.Copy used = MusicApps.used(preferences, card, copies);
+        boolean pickedThere = false;
+        for (MusicApps.Copy c : copies) if (c.pkg.equals(picked)) pickedThere = true;
+        boolean automatic = !pickedThere;
+        MusicApps.Copy auto = copies.get(0);
+        rows.add(SettingsPage.Row.choice("Automatic",
+                (picked != null && !pickedThere ? picked + " isn't installed. " : "") + "Uses " + auto.pkg,
+                automatic, () -> {
+                    MusicApps.choose(preferences, card, null);
+                    refresh.run();
+                }));
+        for (MusicApps.Copy c : copies) {
+            rows.add(SettingsPage.Row.choice(c.title(), c.pkg + (MusicApps.isStock(c.pkg) ? " · not renamed" : ""),
+                    !automatic && c == used, () -> {
+                        MusicApps.choose(preferences, card, c.pkg);
+                        refresh.run();
+                    }));
+        }
+        rows.add(SettingsPage.Row.note(copies.size() + " copies of " + label + " are installed. Automatic uses a renamed "
+                + "(patched) one before the original, the newest version first."));
     }
 
     /** Whether a tap on the card changes its size (kept in the card's preferences). */
@@ -228,12 +278,9 @@ public final class NowPlayingSettings {
             return CarInfo.KEY.equals(card) ? card : KEY_PREFIX + card;
         }
 
-        /** The app a music app's package is: YouTube Music or Spotify (renamed or not), else null. */
+        /** The app a music app's package is: YouTube Music or Spotify under any name ({@link MusicApps}), else null. */
         static String of(String pkg) {
-            if (pkg == null) return null;
-            if (pkg.contains("youtube.music")) return YOUTUBE_MUSIC;
-            if (pkg.startsWith("com.spotify.")) return SPOTIFY;
-            return null;
+            return MusicApps.of(pkg);
         }
 
         /**
@@ -266,7 +313,7 @@ public final class NowPlayingSettings {
         }
 
         static String description(String app) {
-            return SPOTIFY.equals(app) ? "The song playing in Spotify (needs Spotify's Live card support patch)"
+            return SPOTIFY.equals(app) ? "The song playing in Spotify (needs Live card: Now playing support from ytmusic-spotify-for-byd-destroyer)"
                     : "The song playing in YouTube Music, with its lyrics";
         }
 

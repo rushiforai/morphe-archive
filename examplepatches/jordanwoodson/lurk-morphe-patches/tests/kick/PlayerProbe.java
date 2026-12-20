@@ -4,7 +4,6 @@ import android.content.SharedPreferences;
 import android.content.res.AssetManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -489,18 +488,7 @@ public final class PlayerProbe {
             System.exit(1);
         });
         Looper.prepareMainLooper();
-        // app_process has no system font map, and Typeface's default would be set twice (a native abort) when the
-        // panels' paints first need it: give it one font for every family first.
-        android.graphics.fonts.Font font = new android.graphics.fonts.Font.Builder(
-            new java.io.File("/system/fonts/Roboto-Regular.ttf")).build();
-        Method makeFace = Typeface.class.getDeclaredMethod("createFromFamilies", String.class,
-            android.graphics.fonts.FontFamily[].class);
-        makeFace.setAccessible(true);
-        Typeface face = (Typeface) makeFace.invoke(null, "sans-serif",
-            new android.graphics.fonts.FontFamily[]{new android.graphics.fonts.FontFamily.Builder(font).build()});
-        Method fonts = Typeface.class.getDeclaredMethod("setSystemFontMap", Map.class);
-        fonts.setAccessible(true);
-        fonts.invoke(null, Map.of("sans-serif", face, "serif", face, "monospace", face));
+        ProbeFonts.install();
         Object thread = Class.forName("android.app.ActivityThread").getMethod("systemMain").invoke(null);
         system = (Context) thread.getClass().getMethod("getSystemContext").invoke(thread);
         Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");

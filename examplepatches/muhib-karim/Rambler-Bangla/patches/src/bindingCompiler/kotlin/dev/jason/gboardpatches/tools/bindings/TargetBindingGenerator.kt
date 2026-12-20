@@ -10,70 +10,46 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 object TargetBindingGenerator {
     @JvmStatic
     fun main(args: Array<String>) {
-        require(args.size == 5) {
-            "Expected bindings, catalog, optional PortBundle, bindings output, and admission output"
-        }
-        val profile = Path.of(args[0])
-        val productCatalog = Path.of(args[1])
-        val portBundle = args[2].takeUnless { it == "-" }?.let(Path::of)
-        val bindingsOutput = Path.of(args[3])
-        val admissionOutput = Path.of(args[4])
+        require(args.size == 5) { "Expected bindings, catalog, optional PortBundle, bindings output, and admission output" }
+        val (profile, catalog, bundleArg, bindingsOut, admissionOut) = args
         val compiled = GboardTargetBuildCompiler.compile(
-            catalogText = Files.readString(productCatalog, StandardCharsets.UTF_8),
-            portBundleText = portBundle?.let { Files.readString(it, StandardCharsets.UTF_8) },
-            reviewedBindingsText = Files.readString(profile, StandardCharsets.UTF_8),
+            catalogText = Files.readString(Path.of(catalog), StandardCharsets.UTF_8),
+            portBundleText = bundleArg.takeUnless { it == "-" }?.let { Files.readString(Path.of(it), StandardCharsets.UTF_8) },
+            reviewedBindingsText = Files.readString(Path.of(profile), StandardCharsets.UTF_8),
         )
-        Files.createDirectories(bindingsOutput.parent)
-        Files.createDirectories(admissionOutput.parent)
-        writePairAtomically(
-            listOf(
-                bindingsOutput to compiled.bindingsKotlinSource,
-                admissionOutput to compiled.admissionKotlinSource,
-            ),
-        )
+        listOf(Path.of(bindingsOut), Path.of(admissionOut)).also { outs ->
+            outs.forEach { Files.createDirectories(it.parent) }
+            writePairAtomically(listOf(outs[0] to compiled.bindingsKotlinSource, outs[1] to compiled.admissionKotlinSource))
+        }
     }
 
-    fun writePairAtomically(
-        outputs: List<Pair<Path, String>>,
-        atomicMove: AtomicMove = NIO_ATOMIC_MOVE,
-    ) {
-        val staged = outputs.associate { (output, source) ->
-            output to Files.createTempFile(output.parent, output.fileName.toString(), ".staged").also {
-                Files.writeString(it, source, StandardCharsets.UTF_8)
+    fun writePairAtomically(outputs: List<Pair<Path, String>>, atomicMove: AtomicMove = NIO_ATOMIC_MOVE) {
+        val staged = outputs.associate { (out, src) ->
+            out to Files.createTempFile(out.parent, out.fileName.toString(), ".staged").also {
+                Files.writeString(it, src, StandardCharsets.UTF_8)
             }
         }
         val backups = mutableMapOf<Path, Path>()
         val installed = mutableSetOf<Path>()
         val retainedBackups = mutableSetOf<Path>()
         try {
-            outputs.forEach { (output, _) ->
-                if (Files.exists(output)) {
-                    val backup = Files.createTempFile(output.parent, output.fileName.toString(), ".backup")
-                    Files.delete(backup)
-                    atomicMove.move(output, backup, ATOMIC_MOVE)
-                    backups[output] = backup
+            outputs.forEach { (out, _) ->
+                if (Files.exists(out)) {
+                    val backup = Files.createTempFile(out.parent, out.fileName.toString(), ".backup").also(Files::delete)
+                    atomicMove.move(out, backup, ATOMIC_MOVE)
+                    backups[out] = backup
                 }
             }
-            outputs.forEach { (output, _) ->
-                atomicMove.move(staged.getValue(output), output, ATOMIC_MOVE, REPLACE_EXISTING)
-                installed.add(output)
+            outputs.forEach { (out, _) ->
+                atomicMove.move(staged.getValue(out), out, ATOMIC_MOVE, REPLACE_EXISTING)
+                installed.add(out)
             }
         } catch (error: Exception) {
-            installed.forEach { output ->
-                try {
-                    Files.deleteIfExists(output)
-                } catch (rollbackError: Exception) {
-                    error.addSuppressed(rollbackError)
-                }
-            }
-            backups.forEach { (output, backup) ->
+            installed.forEach { runCatching { Files.deleteIfExists(it) }.onFailure(error::addSuppressed) }
+            backups.forEach { (out, backup) ->
                 if (Files.exists(backup)) {
-                    try {
-                        atomicMove.move(backup, output, ATOMIC_MOVE, REPLACE_EXISTING)
-                    } catch (rollbackError: Exception) {
-                        retainedBackups.add(backup)
-                        error.addSuppressed(rollbackError)
-                    }
+                    try { atomicMove.move(backup, out, ATOMIC_MOVE, REPLACE_EXISTING) }
+                    catch (rb: Exception) { retainedBackups.add(backup); error.addSuppressed(rb) }
                 }
             }
             throw error
@@ -83,11 +59,6 @@ object TargetBindingGenerator {
         }
     }
 
-    fun interface AtomicMove {
-        fun move(source: Path, target: Path, vararg options: CopyOption)
-    }
-
-    private val NIO_ATOMIC_MOVE = AtomicMove { source, target, options ->
-        Files.move(source, target, *options)
-    }
+    fun interface AtomicMove { fun move(source: Path, target: Path, vararg options: CopyOption) }
+    private val NIO_ATOMIC_MOVE = AtomicMove { s, t, opts -> Files.move(s, t, *opts) }
 }

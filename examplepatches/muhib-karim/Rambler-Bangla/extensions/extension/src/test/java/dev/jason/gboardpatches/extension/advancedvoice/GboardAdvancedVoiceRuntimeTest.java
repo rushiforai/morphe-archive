@@ -1,30 +1,19 @@
 package dev.jason.gboardpatches.extension.advancedvoice;
-
 import java.util.Locale;
-import org.junit.After;
-import org.junit.Test;
+import org.junit.*;
 import static org.junit.Assert.*;
-
 public class GboardAdvancedVoiceRuntimeTest {
-    @After public void clean() {
-        GboardAdvancedVoiceRuntimeSettings.clearEnabledOverrideForTest();
-        GboardAdvancedVoiceRuntime.resetMddRequest();
-    }
+    @After public void clean() { GboardAdvancedVoiceRuntimeSettings.clearEnabledOverrideForTest(); GboardAdvancedVoiceRuntime.resetMddRequest(); }
     @Test public void nativeLoaderIsConsultedOnlyWhenMasterOnAndStockNotReady() {
-        GboardAdvancedVoiceRuntimeSettings.setEnabledOverrideForTest(false);
-        assertFalse(GboardAdvancedVoiceRuntime.shouldCheckNative(false));
-        GboardAdvancedVoiceRuntimeSettings.setEnabledOverrideForTest(true);
-        assertTrue(GboardAdvancedVoiceRuntime.shouldCheckNative(false));
+        GboardAdvancedVoiceRuntimeSettings.setEnabledOverrideForTest(false); assertFalse(GboardAdvancedVoiceRuntime.shouldCheckNative(false));
+        GboardAdvancedVoiceRuntimeSettings.setEnabledOverrideForTest(true); assertTrue(GboardAdvancedVoiceRuntime.shouldCheckNative(false));
         assertFalse(GboardAdvancedVoiceRuntime.shouldCheckNative(true));
     }
     @Test public void punctuationRequiresBothSwitchesAndRequestCanRetryAfterFailure() {
         GboardAdvancedVoiceRuntimeSettings.setEnabledOverrideForTest(true);
-        GboardAdvancedVoiceRuntimeSettings.setZhTwPunctuationEnabledOverrideForTest(false);
-        assertFalse(GboardAdvancedVoiceRuntime.claimMddRequest());
-        GboardAdvancedVoiceRuntimeSettings.setZhTwPunctuationEnabledOverrideForTest(true);
-        assertTrue(GboardAdvancedVoiceRuntime.claimMddRequest());
-        assertFalse(GboardAdvancedVoiceRuntime.claimMddRequest());
-        GboardAdvancedVoiceRuntime.resetMddRequest();
+        GboardAdvancedVoiceRuntimeSettings.setZhTwPunctuationEnabledOverrideForTest(false); assertFalse(GboardAdvancedVoiceRuntime.claimMddRequest());
+        GboardAdvancedVoiceRuntimeSettings.setZhTwPunctuationEnabledOverrideForTest(true); assertTrue(GboardAdvancedVoiceRuntime.claimMddRequest());
+        assertFalse(GboardAdvancedVoiceRuntime.claimMddRequest()); GboardAdvancedVoiceRuntime.resetMddRequest();
         assertTrue(GboardAdvancedVoiceRuntime.claimMddRequest());
     }
     @Test public void formatterMatchesExactLocaleAndPreservesStockConfigurationBounds() {

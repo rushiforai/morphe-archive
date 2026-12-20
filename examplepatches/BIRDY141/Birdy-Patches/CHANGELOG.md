@@ -1,3 +1,42 @@
+## [2.9.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.8.0...v2.9.0) (2026-12-19)
+
+### ✨ New Features
+
+* add AiSList integration to warn about or hide AI-generated channels ([ab81096](https://github.com/BIRDY141/Birdy-Patches/commit/ab8109677815f398377b6f1d42364d226ba0ad74))
+* add Disable Hover Autoplay toggle to stop preview autoplay on focus ([7a8462d](https://github.com/BIRDY141/Birdy-Patches/commit/7a8462d74e64f435225f6eced262692affcb037f))
+* add Force Captions toggle to force captions on or off per video ([21bead3](https://github.com/BIRDY141/Birdy-Patches/commit/21bead37c0b1178ce84fd6e414b21afd5c22b488))
+* add Grouped Auto-Generated Captions option for cleaner caption chunks ([bd699f3](https://github.com/BIRDY141/Birdy-Patches/commit/bd699f3e6e6b2c2f14a5e464b3a020dc1852a84c))
+* add Hide Captions button toggle in player controls ([066115c](https://github.com/BIRDY141/Birdy-Patches/commit/066115cc50741a616b18fb83fc06c104bc2ebd5d))
+* add independent Card Title Size scaling under Appearance & UI ([b9a91b1](https://github.com/BIRDY141/Birdy-Patches/commit/b9a91b12f61c404be00e1d0dbfd0c73e0cd1516b))
+* add Launch on Specific Tab option to choose your startup tab ([6b98e2f](https://github.com/BIRDY141/Birdy-Patches/commit/6b98e2ff733c7d853fe2a9297867ce5566d48785))
+* add scrollable player controls carousel with left/right arrows ([32162d4](https://github.com/BIRDY141/Birdy-Patches/commit/32162d44e85ea48bfe0976a46a077a4edafc251e))
+* add SponsorBlock popup auto-hide timeout (5s, 7s, 10s, 15s) ([b6a2a0e](https://github.com/BIRDY141/Birdy-Patches/commit/b6a2a0ea0d480d74ded8c6b96c8fb9017abed0fe))
+* add Subscriptions channel search with a built-in TV keyboard ([8186a97](https://github.com/BIRDY141/Birdy-Patches/commit/8186a97630620274d0292f868d2551c9fe30fd75))
+* add Video Card Size scaling across the app (Extra small to Extra large) ([471a406](https://github.com/BIRDY141/Birdy-Patches/commit/471a406864a00be416b25d8a0e1c070cf8c43707))
+* add Video Chapters button and drawer to browse and jump between chapters ([907094b](https://github.com/BIRDY141/Birdy-Patches/commit/907094b2d4b3cbf5caf689111d20eb3db8926830))
+* add Video End-Time clock showing when the current video will finish ([08c5c35](https://github.com/BIRDY141/Birdy-Patches/commit/08c5c35a25a216e8bfff05593610d6692417b288))
+* reorganize Settings with Miscellaneous, AiSList, and DeArrow tabs and RYD in Video ([c4a9df1](https://github.com/BIRDY141/Birdy-Patches/commit/c4a9df100ffdf1d563c9cf306abb30c53a9e3516))
+* show 4 videos per row in Subscriptions on Small and Extra small card sizes ([bd07503](https://github.com/BIRDY141/Birdy-Patches/commit/bd075033fec794c3af8ace22f632534fd307cc37))
+
+### 🔧 Improvements
+
+* connect Home and Search quick-action bar to scroll smoothly with suggested videos ([68707cc](https://github.com/BIRDY141/Birdy-Patches/commit/68707cc88057eda966930ca7adc79eef7a0b4af4))
+* faster patching time ([0a6c513](https://github.com/BIRDY141/Birdy-Patches/commit/0a6c5138b4fe4b07a863c6c5b1e4cd4622fd7416))
+* place 1x (Normal) playback speed naturally between 0.75x and 1.25x ([2eed5de](https://github.com/BIRDY141/Birdy-Patches/commit/2eed5dec35efe6e156d37e8965046f7122226862))
+* smoother scrolling across Home, Subscriptions, and Library ([dd18f5d](https://github.com/BIRDY141/Birdy-Patches/commit/dd18f5d912581a5fd85efd9e28c140dc08915f02))
+* sync default playback speed with the in-app speed picker ([fabfdac](https://github.com/BIRDY141/Birdy-Patches/commit/fabfdacb2c1a3ec3738d80fe7b1781119281befe))
+* update translations across English, Spanish, Arabic, French, and Russian ([01fc5fb](https://github.com/BIRDY141/Birdy-Patches/commit/01fc5fbef1dc9dd0d6ced71675ed0879d1ed20af))
+
+### 🐛 Bug Fixes
+
+* make GmsCore support optional by default during patching ([d21d249](https://github.com/BIRDY141/Birdy-Patches/commit/d21d249409ed90b5006f468b72ec1b115b5c7e02))
+* prevent Picture-in-Picture (PiP) from closing the app or pausing playback ([2092fb0](https://github.com/BIRDY141/Birdy-Patches/commit/2092fb049685d166d6d6e7e5471cbc051839c6ef))
+* prevent suggested videos from breaking when quick actions above suggested are disabled ([b1a46f7](https://github.com/BIRDY141/Birdy-Patches/commit/b1a46f7bbaf79992fde6c341685f57810b83f909))
+* prevent the first Short from disappearing after leaving the right menu ([992465b](https://github.com/BIRDY141/Birdy-Patches/commit/992465bd9c58e801b17ee1f5ee9b22b70b39c256))
+* prevent the Library Watch later button from disappearing after leaving the menu ([b2c82ef](https://github.com/BIRDY141/Birdy-Patches/commit/b2c82ef6e3b2f45eb56dd6c8cd0b2aafc6550adf))
+* show BirdyTV in Android TV Recent Apps and third-party launchers ([0e45c05](https://github.com/BIRDY141/Birdy-Patches/commit/0e45c05ce3cf87f41dd1f15ec454be7ccbbe39e9))
+* support selecting a folder from Morphe Manager's directory picker for Custom Branding ([054c4ed](https://github.com/BIRDY141/Birdy-Patches/commit/054c4eddec1fcf76cf3646bff35f8ecc107301dd))
+
 ## [2.8.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.7.3...v2.8.0) (2026-12-08)
 
 ### ✨ New Features

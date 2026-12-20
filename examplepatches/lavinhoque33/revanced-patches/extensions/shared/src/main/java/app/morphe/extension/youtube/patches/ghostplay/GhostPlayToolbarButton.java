@@ -42,6 +42,8 @@ public final class GhostPlayToolbarButton {
     private static final String TOOLBAR_TAG = "morphe_ghost_actions";
     private static WeakReference<View> searchAnchor = new WeakReference<>(null);
     private static String browseId = "";
+    /** The channel the channel button showed last, to animate only a change of the same channel. */
+    private static String renderedChannelId = "";
     private static boolean listenersRegistered;
 
     private GhostPlayToolbarButton() {}
@@ -87,6 +89,8 @@ public final class GhostPlayToolbarButton {
         }
 
         LinearLayout group = menu.findViewWithTag(TOOLBAR_TAG);
+        // A button that was not on screen yet, or came back, shows its state without an animation.
+        boolean wasShown = group != null && group.isShown();
         boolean visible = GhostPlayPatch.isEnabled() && Settings.GHOST_PLAY_TOOLBAR_BUTTON.get()
                 && !NavigationBar.isSearchBarActive() && !ShortsPlayerState.getCurrent().isOpen();
         if (!visible) {
@@ -104,7 +108,8 @@ public final class GhostPlayToolbarButton {
         TextView timer = (TextView) ((LinearLayout) session).getChildAt(1);
         boolean active = GhostPlayPatch.isSessionGhostActive();
         long minutes = GhostPlayPatch.getTimedGhostRemainingMinutes();
-        setIcon(sessionIcon, active ? "morphe_ghost_play_button_on" : "morphe_ghost_play_button_off");
+        setIcon(sessionIcon, active ? "morphe_ghost_play_button_on" : "morphe_ghost_play_button_off",
+                active, wasShown);
         session.setContentDescription(str(active ? "morphe_ghost_play_session_on_toast"
                 : "morphe_ghost_play_dialog_title"));
         timer.setVisibility(minutes > 0 ? View.VISIBLE : View.GONE);
@@ -112,15 +117,20 @@ public final class GhostPlayToolbarButton {
 
         ImageView channel = (ImageView) group.getChildAt(1);
         if (!isChannelPage()) {
+            renderedChannelId = "";
             channel.setVisibility(View.GONE);
             channel.setOnClickListener(null);
             return;
         }
         String id = browseId;
         boolean autoGhost = GhostChannelStore.contains(id, null);
+        boolean animateChannel = wasShown && channel.getVisibility() == View.VISIBLE
+                && id.equals(renderedChannelId);
+        renderedChannelId = id;
         channel.setVisibility(View.VISIBLE);
         channel.setActivated(autoGhost);
-        setIcon(channel, autoGhost ? "morphe_ghost_play_button_on" : "morphe_ghost_play_channels");
+        setIcon(channel, autoGhost ? "morphe_ghost_play_button_on" : "morphe_ghost_play_channels",
+                autoGhost, animateChannel);
         channel.setContentDescription(str(autoGhost ? "morphe_ghost_play_channels_disable_here"
                 : "morphe_ghost_play_channels_enable_here"));
         channel.setOnClickListener(view -> {
@@ -177,14 +187,21 @@ public final class GhostPlayToolbarButton {
         view.setFocusable(true);
     }
 
-    private static void setIcon(ImageView target, String baseName) {
+    /**
+     * @param active If the icon shows Ghost mode as on.
+     * @param animate If a new icon plays its animation, which only a change of an icon on screen does.
+     */
+    private static void setIcon(ImageView target, String baseName, boolean active, boolean animate) {
         String name = USE_BOLD_ACTION_ICONS ? baseName + "_bold" : baseName;
-        if (!name.equals(target.getTag())) {
+        boolean changed = !name.equals(target.getTag());
+        if (changed) {
             Drawable icon = ResourceUtils.getDrawable(name);
             if (icon != null) target.setImageDrawable(icon);
             target.setTag(name);
         }
         target.setImageTintList(ColorStateList.valueOf(ThemeUtils.getAppForegroundColor()));
+
+        if (changed && animate) GhostTheme.playIconTransition(target, active);
     }
 
     private static void toggleChannel(String id) {

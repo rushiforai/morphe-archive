@@ -43,7 +43,9 @@ import java.util.concurrent.TimeUnit;
  *
  * Il lavoro sull'ISP lo fa offline_isp (tools/offline-native, ricavato dal programma di prova che ha funzionato),
  * eseguito come root: il servizio offline è riservato alla fotocamera OnePlus da SELinux.
- * Per ora solo foto della camera principale a piena risoluzione (4096x3072).
+ * Camera principale a piena risoluzione (4096x3072) e, dalla v1.55.7, tele e ultragrandangolo: il loro RAW fuso
+ * è più piccolo e ha i filtri BGGR (il DNG dichiara RGGB, quello della camera logica: è il motivo della tele blu
+ * di HDR+). Spostato di un pixel diventa RGGB e l'ISP lo sviluppa con i colori giusti.
  */
 public final class SfIsp {
     private SfIsp() {}
@@ -53,8 +55,9 @@ public final class SfIsp {
     private static final int W = 4096, H = 3072;
     private static final long DNG_WAIT_MS = 10_000;
 
-    private static volatile TotalCaptureResult last;
-    private static final Map<Class<?>, Field> RESULT_FIELD = new HashMap<>();
+    private static volatile CaptureResult last;
+    private static volatile boolean loggedMiss;
+    private static final HashMap<Class<?>, List<Field>> RESULT_FIELDS = new HashMap<>();
     private static boolean installed;
     private static Map<Integer, Integer> vendorTypes;
 
@@ -62,42 +65,100 @@ public final class SfIsp {
         return SfSettings.bool(SfSettings.ISP_ENABLED, false);
     }
 
+    /**
+     * Sopra questo ISO (luce scarsa) resta la foto di HDR+: l'ISP sviluppa un RAW con la taratura della camera 2
+     * e al buio il risultato è più rumoroso e impastato di quello di HDR+, oltre a costare 1,5 s in più.
+     */
+    static final int DEFAULT_MAX_ISO = 800;
+
+    /** C'è abbastanza luce per lo sviluppo sull'ISP (dall'ultimo risultato dell'anteprima). */
+    static boolean enoughLight(CaptureResult r) {
+        int max = SfSettings.integer(SfSettings.ISP_MAX_ISO, DEFAULT_MAX_ISO);
+        if (max <= 0) return true;
+        try {
+            Integer iso = r == null ? null : r.get(CaptureResult.SENSOR_SENSITIVITY);
+            Integer boost = r == null ? null : r.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST);
+            if (iso == null) return true;
+            int eff = boost != null && boost > 100 ? iso * boost / 100 : iso;
+            return eff <= max;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private static volatile boolean shotUsesIsp = true;
+
     /** Dai risultati che HDR+ usa per lo scatto (hook in LogicalCamera): si tiene l'ultimo TotalCaptureResult. */
     static void remember(Object result) {
         if (result == null || !enabled()) return;
         try {
-            if (result instanceof TotalCaptureResult) {
-                last = (TotalCaptureResult) result;
+            CaptureResult r = findResult(result, 0);
+            if (r != null) {
+                last = r;
                 return;
             }
-            Field f;
-            synchronized (RESULT_FIELD) {
-                f = RESULT_FIELD.get(result.getClass());
-                if (f == null && !RESULT_FIELD.containsKey(result.getClass())) {
-                    for (Class<?> c = result.getClass(); c != null && f == null; c = c.getSuperclass()) {
-                        for (Field x : c.getDeclaredFields()) {
-                            if (CaptureResult.class.isAssignableFrom(x.getType())) {
-                                x.setAccessible(true);
-                                f = x;
-                                break;
-                            }
-                        }
-                    }
-                    RESULT_FIELD.put(result.getClass(), f);
-                }
-            }
-            if (f != null) {
-                Object r = f.get(result);
-                if (r instanceof TotalCaptureResult) last = (TotalCaptureResult) r;
+            if (!loggedMiss) {
+                loggedMiss = true;
+                Log.w(TAG, "nessun risultato di scatto dentro " + result.getClass().getName() + " (cercato fino a "
+                        + MAX_DEPTH + " livelli)");
             }
         } catch (Throwable t) {
             Log.w(TAG, "risultato non letto: " + t);
         }
     }
 
+    private static final int MAX_DEPTH = 3;
+
+    /**
+     * Cerca un CaptureResult dentro l'oggetto, seguendo i valori reali dei campi (i tipi dichiarati sono spesso
+     * classi base o interfacce offuscate: es. vaj -> qm/adtc -> sottoclasse con il CaptureResult).
+     */
+    private static CaptureResult findResult(Object o, int depth) throws IllegalAccessException {
+        if (o instanceof CaptureResult) return (CaptureResult) o;
+        if (o == null || depth >= MAX_DEPTH) return null;
+        Class<?> cls = o.getClass();
+        if (cls.isPrimitive() || cls.isArray() || cls.getName().startsWith("java.")
+                || cls.getName().startsWith("android.") || cls.getName().startsWith("kotlin.")) return null;
+        for (Field x : fieldsOf(cls)) {
+            CaptureResult r = findResult(x.get(o), depth + 1);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    private static List<Field> fieldsOf(Class<?> cls) {
+        synchronized (RESULT_FIELDS) {
+            List<Field> fs = RESULT_FIELDS.get(cls);
+            if (fs != null) return fs;
+            fs = new ArrayList<>();
+            for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+                for (Field x : c.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(x.getModifiers()) || x.getType().isPrimitive()) continue;
+                    try {
+                        x.setAccessible(true);
+                        fs.add(x);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            RESULT_FIELDS.put(cls, fs);
+            return fs;
+        }
+    }
+
     /** Prima dello scatto: HDR+ salva anche il RAW fuso, non compresso. */
     static void prepareShot(Object shotParams) {
         if (shotParams == null || !enabled()) return;
+        CaptureResult r = last;
+        // Tele e ultragrandangolo: la foto di HDR+ esce blu (filtri BGGR letti come RGGB), quindi l'ISP sempre.
+        String active = LogicalCamera.lastActive();
+        boolean otherLens = "3".equals(active) || "4".equals(active);
+        shotUsesIsp = otherLens || enoughLight(r);
+        if (!shotUsesIsp) {
+            // Al buio niente RAW fuso: HDR+ non perde tempo a scriverlo e la foto resta quella di HDR+.
+            Log.i(TAG, "poca luce (ISO " + iso(r) + "): resta la foto di HDR+");
+            return;
+        }
         try {
             Class<?> jni = Class.forName("com.google.googlex.gcam.GcamModuleJNI", true, shotParams.getClass().getClassLoader());
             long ptr = WhiteBalance.pointer(shotParams);
@@ -120,47 +181,106 @@ public final class SfIsp {
         ContentResolver cr = ctx.getContentResolver();
         Uri dng = null;
         try {
-            TotalCaptureResult result = last;
+            CaptureResult result = last;
             if (result == null) {
                 Log.w(TAG, "nessun risultato di scatto disponibile");
+                return null;
+            }
+            Log.i(TAG, "risultato di scatto: frame " + result.getFrameNumber() + ", ISO " + iso(result));
+            if (!shotUsesIsp) {
+                Log.i(TAG, "poca luce: sviluppo sull'ISP saltato");
                 return null;
             }
             String name = displayName(cr, jpegUri);
             if (name == null) return null;
             String base = name.contains(".") ? name.substring(0, name.indexOf('.')) : name;
-            dng = waitForDng(cr, ctx.getPackageName(), base);
-            if (dng == null) {
-                Log.w(TAG, "DNG di " + base + " non trovato");
-                return null;
+            // Tele a piena risoluzione: il fotogramma dello stream fisico al posto del RAW fuso da circa 1 MP.
+            boolean teleShot = SfTele.PHYS.equals(LogicalCamera.lastActive()) && SfTele.enabled();
+            byte[] teleFrame = teleShot ? SfTele.take(10_000) : null;
+            if (teleShot && teleFrame == null) Log.w(TAG, "tele: nessun fotogramma a piena risoluzione, uso il DNG");
+            Rect teleCrop = null;
+            Dng.Raw dr;
+            if (teleFrame != null) {
+                dr = new Dng.Raw(teleFrame, SfTele.W, SfTele.H);
+                teleCrop = SfTele.crop(result);
+                Log.i(TAG, "tele a piena risoluzione: fotogramma " + SfTele.W + "x" + SfTele.H + ", ritaglio " + teleCrop);
+            } else {
+                dng = waitForDng(cr, ctx.getPackageName(), base);
+                if (dng == null) {
+                    Log.w(TAG, "DNG di " + base + " non trovato");
+                    return null;
+                }
+                byte[] dngBytes;
+                try (InputStream in = cr.openInputStream(dng)) {
+                    dngBytes = readAll(in);
+                }
+                dr = Dng.toRaw10(dngBytes);
+                if (dr == null) return null;
             }
-            byte[] dngBytes;
-            try (InputStream in = cr.openInputStream(dng)) {
-                dngBytes = readAll(in);
+            int w = W, h = H;
+            byte[] raw = dr.data;
+            int cw = dr.w, ch = dr.h;
+            if (teleFrame != null) {
+                raw = Dng.reframe(dr, w, h, true);
+                cw--;
+                ch--;
+            } else if (dr.w != W || dr.h != H) {
+                // RAW più piccolo: tele o ultragrandangolo. Serve l'ordine dei filtri vero dell'obiettivo attivo.
+                String active = LogicalCamera.lastActive();
+                Integer cfa = active == null ? null : SfColor.physicalCfa(active);
+                if (cfa == null || (cfa != 0 && cfa != 3)) {
+                    Log.w(TAG, "DNG non usato: " + dr.w + "x" + dr.h + ", obiettivo " + active + ", filtri " + cfa);
+                    return null;
+                }
+                w = (dr.w + 31) / 32 * 32;
+                h = (dr.h + 31) / 32 * 32;
+                raw = Dng.reframe(dr, w, h, cfa == 3);
+                if (cfa == 3) {
+                    cw--;
+                    ch--;
+                }
+                Log.i(TAG, "RAW " + dr.w + "x" + dr.h + " dell'obiettivo " + active + (cfa == 3 ? " (BGGR, spostato di un pixel)" : "")
+                        + " -> " + w + "x" + h);
             }
-            byte[] raw = Dng.toRaw10(dngBytes, W, H);
-            if (raw == null) return null;
             byte[] meta = dumpResult(ctx, result);
             install(ctx);
             suWrite(DIR + "/in.raw16", raw);
             suWrite(DIR + "/result_meta.bin", meta);
-            String cmd = "LD_LIBRARY_PATH=/system/lib64 " + DIR + "/offline_isp mode=0 camera=2 w=" + W + " h=" + H
+            String cmd = "LD_LIBRARY_PATH=/system/lib64 " + DIR + "/offline_isp mode=0 camera=2 w=" + w + " h=" + h
                     + " in=" + DIR + "/in.raw16 resultmeta=" + DIR + "/result_meta.bin vtypes=" + DIR + "/vendor_tags.txt"
                     + " meta=1 settings=4 reqframe=-1 keys=1 intent=2 scene=0 nr=1 bpsmode=37 " + OPLUS_TAGS
-                    + " cfgtags=1 addzero=0x80600002:24808 bpsgain=1.0 waitms=1500 out=" + DIR + " outfile=" + DIR + "/out.nv";
+                    + " cfgtags=1 addzero=0x80600002:24808 bpsgain=1.0 waitms=150 out=" + DIR + " outfile=" + DIR + "/out.nv";
             String log = su(cmd, null, 20);
             Log.i(TAG, "offline_isp:\n" + log);
             byte[] nv12 = suRead(DIR + "/out.nv");
-            if (nv12 == null || nv12.length < W * H * 3 / 2 || !hasContent(nv12)) {
+            if (nv12 == null || nv12.length < w * h * 3 / 2 || !hasContent(nv12, w, h)) {
                 Log.w(TAG, "uscita ISP vuota");
                 return null;
             }
-            Bitmap bmp = toBitmap(nv12, W, H);
-            if ((origW > origH) != (W > H)) {
+            Bitmap bmp = toBitmap(nv12, w, h);
+            if (teleCrop != null) {
+                Rect r = new Rect(teleCrop);
+                r.intersect(0, 0, cw, ch);
+                Bitmap c = Bitmap.createBitmap(bmp, r.left, r.top, r.width(), r.height());
+                if (c != bmp) bmp.recycle();
+                bmp = c;
+            } else if (cw != w || ch != h) {
+                Bitmap c = Bitmap.createBitmap(bmp, 0, 0, cw, ch);
+                if (c != bmp) bmp.recycle();
+                bmp = c;
+            }
+            if ((origW > origH) != (bmp.getWidth() > bmp.getHeight())) {
                 Matrix m = new Matrix();
                 m.postRotate(90);
                 Bitmap r = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
                 bmp.recycle();
                 bmp = r;
+            }
+            if (bmp.getWidth() != origW || bmp.getHeight() != origH) {
+                // Stesse dimensioni della foto di HDR+ (EXIF, gain map e miniature restano coerenti).
+                Bitmap sc = Bitmap.createScaledBitmap(bmp, origW, origH, true);
+                if (sc != bmp) bmp.recycle();
+                bmp = sc;
             }
             Log.i(TAG, "foto sviluppata dall'ISP in " + (SystemClock.uptimeMillis() - t0) + " ms");
             return bmp;
@@ -174,6 +294,15 @@ public final class SfIsp {
                 } catch (Throwable ignored) {
                 }
             }
+        }
+    }
+
+    private static String iso(CaptureResult r) {
+        try {
+            Integer v = r == null ? null : r.get(CaptureResult.SENSOR_SENSITIVITY);
+            return v == null ? "?" : String.valueOf(v);
+        } catch (Throwable t) {
+            return "?";
         }
     }
 
@@ -209,7 +338,7 @@ public final class SfIsp {
     }
 
     /** Tutti i tag del risultato (standard e vendor) nel formato letto da offline_isp: tag, tipo, numero, dati. */
-    private static byte[] dumpResult(Context ctx, TotalCaptureResult r) throws Exception {
+    private static byte[] dumpResult(Context ctx, CaptureResult r) throws Exception {
         Field fr = CaptureResult.class.getDeclaredField("mResults");
         fr.setAccessible(true);
         Object nat = fr.get(r);
@@ -323,10 +452,10 @@ public final class SfIsp {
         return new String(out, "UTF-8");
     }
 
-    private static boolean hasContent(byte[] nv12) {
-        int nonzero = 0;
-        for (int i = 0; i < W * H; i += 4096) if (nv12[i] != 0) nonzero++;
-        return nonzero > (W * H / 4096) / 4;
+    private static boolean hasContent(byte[] nv12, int w, int h) {
+        int nonzero = 0, step = Math.max(1, w * h / 3072);
+        for (int i = 0; i < w * h; i += step) if (nv12[i] != 0) nonzero++;
+        return nonzero > (w * h / step) / 4;
     }
 
     /** NV12 (Y, poi UV) -> NV21 -> JPEG (qualità alta) -> Bitmap. */
@@ -357,7 +486,41 @@ public final class SfIsp {
     static final class Dng {
         private Dng() {}
 
-        static byte[] toRaw10(byte[] d, int w, int h) {
+        /** RAW16 10 bit con le sue dimensioni. */
+        static final class Raw {
+            final byte[] data;
+            final int w, h;
+
+            Raw(byte[] data, int w, int h) {
+                this.data = data;
+                this.w = w;
+                this.h = h;
+            }
+        }
+
+        /**
+         * Ingrandisce il RAW a w x h (bordi ripetuti a passo 2, così l'ordine dei filtri resta) e, con shift, lo
+         * sposta di un pixel in diagonale: BGGR diventa RGGB.
+         */
+        static byte[] reframe(Raw r, int w, int h, boolean shift) {
+            int o = shift ? 1 : 0;
+            byte[] out = new byte[w * h * 2];
+            int sw = r.w - o, sh = r.h - o;
+            for (int y = 0; y < h; y++) {
+                int sy = y < sh ? y : sh - 2 + ((y - sh) & 1);
+                sy = Math.max(0, sy) + o;
+                for (int x = 0; x < w; x++) {
+                    int sx = x < sw ? x : sw - 2 + ((x - sw) & 1);
+                    sx = Math.max(0, sx) + o;
+                    int si = (sy * r.w + sx) * 2, di = (y * w + x) * 2;
+                    out[di] = r.data[si];
+                    out[di + 1] = r.data[si + 1];
+                }
+            }
+            return out;
+        }
+
+        static Raw toRaw10(byte[] d) {
             ByteBuffer b = ByteBuffer.wrap(d);
             if (d[0] == 'I' && d[1] == 'I') b.order(ByteOrder.LITTLE_ENDIAN);
             else if (d[0] == 'M' && d[1] == 'M') b.order(ByteOrder.BIG_ENDIAN);
@@ -370,7 +533,8 @@ public final class SfIsp {
                 if (sub != null) for (long s : sub) ifds.add((int) s);
                 long[] photometric = t.get(262), width = t.get(256), height = t.get(257);
                 if (photometric == null || photometric[0] != 32803 || width == null || height == null) continue;
-                if (width[0] != w || height[0] != h) return fail("dimensione RAW " + width[0] + "x" + height[0] + " (servono " + w + "x" + h + ")");
+                int w = (int) width[0], h = (int) height[0];
+                if (w < 64 || h < 64 || w > 8192 || h > 8192) return fail("dimensione RAW " + w + "x" + h);
                 long[] comp = t.get(259), bits = t.get(258), offs = t.get(273), counts = t.get(279), cfa = t.get(33422);
                 if (comp != null && comp[0] != 1) return fail("DNG compresso (" + comp[0] + ")");
                 if (bits == null || bits[0] != 16 || offs == null || counts == null) return fail("formato RAW non supportato");
@@ -391,13 +555,13 @@ public final class SfIsp {
                     }
                 }
                 if (px < w * h) return fail("dati RAW incompleti");
-                Log.i(TAG, "DNG: nero " + black + ", bianco " + white);
-                return out;
+                Log.i(TAG, "DNG " + w + "x" + h + ": nero " + black + ", bianco " + white);
+                return new Raw(out, w, h);
             }
             return fail("nessuna immagine CFA nel DNG");
         }
 
-        private static byte[] fail(String why) {
+        private static Raw fail(String why) {
             Log.w(TAG, "DNG non usato: " + why);
             return null;
         }

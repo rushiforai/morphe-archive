@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg">
   <img alt="Ayufa Patches" src=".github/assets/banner-dark.png" width="540">
 </picture>
 
@@ -45,7 +45,7 @@ A personal Morphe patch collection — ad removal and small quality-of-life twea
 | :--- | :---: | :---: |
 | **Simeji** | `23.8` | 14 |
 | **Kakao Talk** | `26.10.1` | 79 |
-| **Twitch** | `32.4.0` | 11 |
+| **Twitch** | `32.4.0` | 26 |
 | **Yahoo! Transit** | `8.5.8` | 2 |
 
 <sub>Also includes 1 universal patch (Disable Sentry telemetry).</sub>
@@ -63,8 +63,9 @@ A personal Morphe patch collection — ad removal and small quality-of-life twea
 
 **Twitch (`32.4.0`)**
 - With `Ayufa Twitch settings` applied, a custom-designed "Ayufa Settings" screen is added to Twitch Settings with automatic 10-language detection (plus in-app language picker), live `/health` status & latency checks, and runtime toggles for all features.
-- `Turbo playlist proxy` fetches ad-free live HLS playlists via a `VideoAdBlockForTwitch`-compatible proxy server rather than blocking ads in-app (video segments stream directly from Twitch CDN). Includes automatic fallback if the server is unreachable or loses Turbo, and supports custom self-hosted servers via patch option or in-app settings.
-- Includes 11 patches covering Turbo playlist proxy, display & client ad blocking, auto-claim channel points & Drops, deleted chat messages, chat timestamps, background audio, startup tab selection, AMOLED black theme, exact counts, and update prompt blocking (distributed as APKM).
+- `Turbo playlist proxy` fetches ad-free live HLS playlists via a compatible proxy server rather than blocking ads in-app (video segments stream directly from Twitch CDN). Includes `/health` monitoring, and with `Auto fallback relay` it automatically fails over to an on-device relay when the primary proxy is unavailable or loses Turbo, then returns to the primary once it recovers. The current route and status are visible in Ayufa Settings and by long-pressing the reload button; custom self-hosted servers are supported via patch option or in-app settings.
+- Includes 26 individually selectable patches covering Turbo playlist proxy, automatic fallback relay, display & client ad blocking, auto-claim channel points & Drops, chat restriction notices, deleted chat messages, ignoring chat clears, chat timestamps, native player for live streams, background audio, hold-for-2x VOD playback speed, visible reload stream button, hiding share/clip/cast buttons, content classification notices, gift & Turbo promotions, Bits buttons, leaderboards, player tooltips, startup tab selection, exact counts, and update prompt blocking (distributed as APKM).
+- By default, the chat room-state notice (unique chat, slow mode, followers-only, etc.) is shown when opening a stream with a tappable info icon for details and a longer display time, then smoothly slides down into the chat input bar.
 
 **Yahoo! Transit (`8.5.8`)**
 - Removes banner/native ads, full-screen overlay ads, and the LY linkage modal. Video ads are out of scope (distributed as split APKs).

@@ -39,14 +39,6 @@ final class Player {
         void onPlayerChanged(MediaMetadata metadata, PlaybackState state, Bundle extras);
     }
 
-    private static final String BROWSER_SERVICE = "android.media.browse.MediaBrowserService";
-    private static final String STOCK_YOUTUBE_MUSIC = "com.google.android.apps.youtube.music";
-    private static final String STOCK_SPOTIFY = "com.spotify.music";
-
-    /** Spotify (com.spotify.*: com.spotify.music, or renamed by Package name such as com.spotify.music.morphe). */
-    private static boolean isSpotify(String pkg) {
-        return pkg.startsWith("com.spotify.");
-    }
     /** Wait before connecting again after a refusal or a lost player. */
     private static final long RETRY_MS = 15_000;
     /**
@@ -356,14 +348,14 @@ final class Player {
     }
 
     /**
-     * Settings → Live cards → Cards shown changed: lets go of the apps whose card is off, connects to the ones turned
-     * on, and the card follows another app if its own went.
+     * Settings → Live cards changed (a card shown or not, another copy of an app chosen): lets go of the apps no longer
+     * used, connects to the new ones, and the card follows another app if its own went.
      */
     void refreshApps() {
         if (!wanted) return;
-        android.content.SharedPreferences prefs = NowPlayingSettings.prefs(context);
+        List<ComponentName> keep = findServices();
         for (Link link : new ArrayList<>(links.values())) {
-            if (NowPlayingSettings.LiveApps.shown(prefs, link.service.getPackageName())) continue;
+            if (keep.contains(link.service)) continue;
             drop(link);
             links.remove(link.service.getPackageName());
             if (link == active) active = null;
@@ -412,22 +404,10 @@ final class Player {
         return found;
     }
 
-    /** An app's version code, or Long.MIN_VALUE if unknown. */
-    @SuppressWarnings("deprecation")
-    private static long versionCode(PackageManager pm, String pkg) {
-        try {
-            android.content.pm.PackageInfo info = pm.getPackageInfo(pkg, 0);
-            return android.os.Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
-        } catch (Throwable t) {
-            return Long.MIN_VALUE;
-        }
-    }
-
     private List<ComponentName> findAllServices() {
         List<ComponentName> found = new ArrayList<>();
         try {
-            PackageManager pm = context.getPackageManager();
-            List<ResolveInfo> all = pm.queryIntentServices(new Intent(BROWSER_SERVICE), 0);
+            List<ResolveInfo> all = MusicApps.players(context);
             String[] apps = NowPlaying.musicApps();
             if (apps.length > 0) {
                 for (String app : apps) {
@@ -436,25 +416,12 @@ final class Player {
                 }
                 return found;
             }
-            // No "Music apps" option: YouTube Music and Spotify, a patched, renamed one before the original. Of
-            // several renamed Spotifys (an older patched one left on the head unit), the newest version.
-            String youTubeMusic = null, spotify = null;
-            long spotifyVersion = Long.MIN_VALUE;
-            for (ResolveInfo info : all) {
-                if (info.serviceInfo == null) continue;
-                String pkg = info.serviceInfo.packageName;
-                if (pkg.contains("youtube.music")) {
-                    if (youTubeMusic == null || STOCK_YOUTUBE_MUSIC.equals(youTubeMusic)) youTubeMusic = pkg;
-                } else if (isSpotify(pkg)) {
-                    long version = STOCK_SPOTIFY.equals(pkg) ? Long.MIN_VALUE + 1 : versionCode(pm, pkg);
-                    if (spotify == null || version > spotifyVersion) {
-                        spotify = pkg;
-                        spotifyVersion = version;
-                    }
-                }
-            }
-            for (String pkg : new String[]{youTubeMusic, spotify}) {
-                ComponentName c = pkg == null ? null : service(all, pkg);
+            // No "Music apps" option: YouTube Music and Spotify, each the copy chosen in its card's settings, else
+            // (Automatic) a patched, renamed one before the original, the newest of several (MusicApps).
+            android.content.SharedPreferences prefs = NowPlayingSettings.prefs(context);
+            for (String app : NowPlayingSettings.LiveApps.ALL) {
+                MusicApps.Copy copy = MusicApps.used(prefs, app, MusicApps.copies(context, all, app));
+                ComponentName c = copy == null ? null : service(all, copy.pkg);
                 if (c != null) found.add(c);
             }
         } catch (Throwable t) {

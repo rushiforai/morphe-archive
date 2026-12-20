@@ -16,10 +16,6 @@ import me.toidicakhia.extension.locket.LocketSettings;
  */
 @SuppressWarnings("unused")
 public final class LocketOledTheme {
-    private static final java.util.Set<View> LISTENERS =
-            java.util.Collections.synchronizedSet(
-                    java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
-
     private LocketOledTheme() {
     }
 
@@ -66,13 +62,6 @@ public final class LocketOledTheme {
             if (decor != null) {
                 decor.setBackgroundColor(Color.BLACK);
                 decor.post(() -> applyDarkSurfaces(decor));
-                if (LISTENERS.add(decor)) {
-                    decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-                        if (LocketSettings.isOledBlackActive()) {
-                            applyDarkSurfaces(decor);
-                        }
-                    });
-                }
             }
         }
     }

@@ -195,6 +195,7 @@ def gates(mode=None, pages=None):
         ("SITES no static view leaks and every connection has timeouts", [sys.executable, "-I", str(GATES / "sites.py"), "--check"], None, False),
         ("SHAPES every Twitch name ViolaTV uses is in every declared version", [sys.executable, "-I", str(GATES / "shapes.py"),
                                                                                 str(pathlib.Path(TWITCH_APKM).parent), str(out / "shapes"), "--check", core_kt], env, False),
+        ("G15 native library ELF 16KB alignment and symbol hygiene", [sys.executable, "-I", str(GATES / "native_lib.py"), "--check"], None, False),
         ("build", [gradlew, "--no-daemon", f"-Djava.io.tmpdir={env['BUILD_TEMP']}", ":registry:test", ":patches:test",
                    ":extensions:extension:testDebugUnitTest", ":extensions:extension:lintDebug", ":patches:toolsClasses",
                    ":patches:twitchVersions", "buildAndroid"], env, False),
@@ -329,6 +330,9 @@ def app_gates(out, env, gradlew, mode=None, pages=None):
     g9_spec = ("G9 every manifest change is recorded",
                [sys.executable, "-I", str(GATES / "manifest.py"), str(resigned / "patched.apk"), str(every / "patched.apk"), str(out / "manifest")],
                None, False)
+    g15_apk_spec = ("G15 patched APK native library STORED and 16KB aligned",
+                    [sys.executable, "-I", str(GATES / "native_lib.py"), "--apk", str(every / "patched.apk")],
+                    None, False)
     g2_spec = ("G2 ART verifier: patched Twitch",
                [sys.executable, "-I", str(GATES / "art_verify.py"), serial, str(original), patched, str(out / "art-app"),
                 "--original-cache", art_cache_dir(env)],
@@ -347,14 +351,14 @@ def app_gates(out, env, gradlew, mode=None, pages=None):
         b6_spec = ("B6 every patch, next to the official app",
                    [sys.executable, "-I", str(GATES / "smoke.py"), serial2, str(every / "patched.apk"), str(out / "smoke-all"),
                     "--beside", TWITCH_APKM], None, False)
-        results += parallel_steps([g9_spec, g2_spec, g4_spec, b6_spec])
+        results += parallel_steps([g9_spec, g15_apk_spec, g2_spec, g4_spec, b6_spec])
         g7_spec = ("G7 launch (first case)", [sys.executable, "-I", str(GATES / "smoke.py"), serial, patched, str(out / "smoke")], None, False)
         s2_spec = ("S2 every declared Twitch version takes its features",
                    [sys.executable, "-I", str(GATES / "versions.py"), str(ROOT / "patches" / "build" / "twitch-versions.json"),
                     str(pathlib.Path(TWITCH_APKM).parent), str(every / "patched.apk"), str(out / "versions"), "--serial", serial2], env, False)
         results += parallel_steps([offguard_spec, g5_spec, g7_spec, s2_spec])
     else:
-        results += parallel_steps([g9_spec, g2_spec, g4_spec])
+        results += parallel_steps([g9_spec, g15_apk_spec, g2_spec, g4_spec])
         results += parallel_steps([offguard_spec, g5_spec])
         results += [
             step("G7 launch (first case)", [sys.executable, "-I", str(GATES / "smoke.py"), serial, patched, str(out / "smoke")]),

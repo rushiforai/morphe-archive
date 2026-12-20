@@ -1,3 +1,39 @@
+## [1.26.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.25.0...v1.26.0) (2026-12-19)
+
+### ✨ New Features
+
+* **reddit:** reorganise the bin0culars mods settings pages ([#210](https://github.com/bin0culars/bin0culars-patches/issues/210)) ([c84a048](https://github.com/bin0culars/bin0culars-patches/commit/c84a048f9f4e21cce909e455bc7c71e1b5eae2ba))
+* **reddit:** swipe posts in the feed to save, hide or mark them as viewed ([#208](https://github.com/bin0culars/bin0culars-patches/issues/208)) ([1d95168](https://github.com/bin0culars/bin0culars-patches/commit/1d95168cdd834a1b0b78e7faa97b64072634090c))
+* **reddit:** Theme editor with live preview, replacing Wallpaper colors ([#212](https://github.com/bin0culars/bin0culars-patches/issues/212)) ([659de2d](https://github.com/bin0culars/bin0culars-patches/commit/659de2d8c1c574e928fa14dbe5bcf131b49551c8))
+
+### 🐛 Bug Fixes
+
+* **reddit:** support 2026.51.0 ([#211](https://github.com/bin0culars/bin0culars-patches/issues/211)) ([5233f7b](https://github.com/bin0culars/bin0culars-patches/commit/5233f7bfe23d133fbd8ff4a9d2704520821def2a))
+
+## [1.26.0-dev.4](https://github.com/bin0culars/bin0culars-patches/compare/v1.26.0-dev.3...v1.26.0-dev.4) (2026-12-19)
+
+### ✨ New Features
+
+* **reddit:** Theme editor with live preview, replacing Wallpaper colors ([#212](https://github.com/bin0culars/bin0culars-patches/issues/212)) ([659de2d](https://github.com/bin0culars/bin0culars-patches/commit/659de2d8c1c574e928fa14dbe5bcf131b49551c8))
+
+## [1.26.0-dev.3](https://github.com/bin0culars/bin0culars-patches/compare/v1.26.0-dev.2...v1.26.0-dev.3) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **reddit:** support 2026.51.0 ([#211](https://github.com/bin0culars/bin0culars-patches/issues/211)) ([5233f7b](https://github.com/bin0culars/bin0culars-patches/commit/5233f7bfe23d133fbd8ff4a9d2704520821def2a))
+
+## [1.26.0-dev.2](https://github.com/bin0culars/bin0culars-patches/compare/v1.26.0-dev.1...v1.26.0-dev.2) (2026-12-17)
+
+### ✨ New Features
+
+* **reddit:** reorganise the bin0culars mods settings pages ([#210](https://github.com/bin0culars/bin0culars-patches/issues/210)) ([c84a048](https://github.com/bin0culars/bin0culars-patches/commit/c84a048f9f4e21cce909e455bc7c71e1b5eae2ba))
+
+## [1.26.0-dev.1](https://github.com/bin0culars/bin0culars-patches/compare/v1.25.0...v1.26.0-dev.1) (2026-12-17)
+
+### ✨ New Features
+
+* **reddit:** swipe posts in the feed to save, hide or mark them as viewed ([#208](https://github.com/bin0culars/bin0culars-patches/issues/208)) ([1d95168](https://github.com/bin0culars/bin0culars-patches/commit/1d95168cdd834a1b0b78e7faa97b64072634090c))
+
 ## [1.25.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.24.0...v1.25.0) (2026-12-17)
 
 ### ✨ New Features

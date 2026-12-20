@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.layout.videospeed
 
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsChoice
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.MEDIA_VIDEO
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.MEDIA
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -39,6 +40,7 @@ val videoPlaybackSpeedPatch =
                     summary = "Adds playback speed controls (0.5× to 2×) to the full-screen video player. Restart Reddit after changing this.",
                     aiHint = "Slow down or fast-forward full-screen clips with 2x and half-speed playback",
                     default = false,
+                    group = MEDIA_VIDEO,
                 ),
             )
             addBinocularsModsSetting(
@@ -54,6 +56,7 @@ val videoPlaybackSpeedPatch =
                         BinocularsModsChoice("menu_hold", "Menu and hold to speed up"),
                     ),
                     defaultChoice = "menu_hold",
+                    group = MEDIA_VIDEO,
                 ),
             )
 

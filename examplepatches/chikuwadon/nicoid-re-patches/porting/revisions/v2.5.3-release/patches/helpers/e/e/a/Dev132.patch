@@ -1,0 +1,15 @@
+--- a/e/e/a/Dev132.smali
++++ b/e/e/a/Dev132.smali
+@@ -2840,6 +2840,12 @@
+ 
+     invoke-virtual {v5, v6, v2}, Ljava/util/ArrayList;->add(ILjava/lang/Object;)V
+ 
++    move-object v5, p1
++    check-cast v5, Le/e/a/MultiTabs227$Host;
++    move-object v6, v2
++    check-cast v6, Le/e/a/SavedTabs227$Tab;
++    invoke-static {v5, v6}, Le/e/a/TabRecovery244;->consumeRestored255(Le/e/a/MultiTabs227$Host;Le/e/a/SavedTabs227$Tab;)V
++
+     .line 125
+     invoke-static {}, Le/e/a/Dev132;->save()V
+ 

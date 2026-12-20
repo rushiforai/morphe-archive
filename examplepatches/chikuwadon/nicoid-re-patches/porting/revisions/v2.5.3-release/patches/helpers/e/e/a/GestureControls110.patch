@@ -1,0 +1,23 @@
+--- a/e/e/a/GestureControls110.smali
++++ b/e/e/a/GestureControls110.smali
+@@ -2799,15 +2799,17 @@
+ 
+     move-result p1
+ 
++    const/4 v1, 0x0
++    invoke-static {p1, v1}, Ljava/lang/Math;->max(II)I
++    move-result p1
+     sget-object v1, Le/e/a/GestureControls110;->closed:Le/e/a/SavedTabs227$Tab;
+ 
+     invoke-virtual {p0, p1, v1}, Ljava/util/ArrayList;->add(ILjava/lang/Object;)V
++    invoke-static {v0, v1}, Le/e/a/TabRecovery244;->consumeRestored255(Le/e/a/MultiTabs227$Host;Le/e/a/SavedTabs227$Tab;)V
+ 
+     invoke-static {}, Le/e/a/MultiTabs227;->save()V
+ 
+-    sget-object p0, Le/e/a/GestureControls110;->closed:Le/e/a/SavedTabs227$Tab;
+-
+-    iget-object p0, p0, Le/e/a/SavedTabs227$Tab;->id:Ljava/lang/String;
++    iget-object p0, v1, Le/e/a/SavedTabs227$Tab;->id:Ljava/lang/String;
+ 
+     invoke-virtual {v0, p0}, Le/e/a/MultiTabs227$Host;->select(Ljava/lang/String;)V
+ 

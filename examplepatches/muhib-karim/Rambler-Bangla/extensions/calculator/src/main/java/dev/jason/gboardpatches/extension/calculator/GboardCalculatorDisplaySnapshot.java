@@ -4,7 +4,6 @@ import android.inputmethodservice.InputMethodService;
 import android.view.View;
 import android.view.inputmethod.InputConnection;
 import android.widget.FrameLayout;
-
 import java.lang.ref.WeakReference;
 
 /** Immutable identity of one displayed calculator suggestion. */
@@ -16,8 +15,7 @@ final class GboardCalculatorDisplaySnapshot {
     private final GboardCalculatorSuggestion.Candidate candidate;
 
     GboardCalculatorDisplaySnapshot(InputMethodService service, FrameLayout host,
-            InputConnection connection, long sessionGeneration,
-            GboardCalculatorSuggestion.Candidate candidate) {
+            InputConnection connection, long sessionGeneration, GboardCalculatorSuggestion.Candidate candidate) {
         this.service = new WeakReference<>(service);
         this.host = new WeakReference<>(host);
         this.connection = new WeakReference<>(connection);
@@ -26,40 +24,24 @@ final class GboardCalculatorDisplaySnapshot {
     }
 
     boolean matchesCurrent(InputMethodService currentService, View currentView,
-            InputConnection currentConnection, long currentGeneration,
-            GboardCalculatorSuggestion.Candidate currentCandidate) {
-        return matchesCurrent(
-                currentService, currentView, currentConnection, currentGeneration)
-                && matchesCandidate(currentCandidate);
+            InputConnection currentConnection, long currentGeneration, GboardCalculatorSuggestion.Candidate currentCandidate) {
+        return matchesCurrent(currentService, currentView, currentConnection, currentGeneration) && matchesCandidate(currentCandidate);
     }
 
     boolean matchesCurrent(InputMethodService currentService, View currentView,
             InputConnection currentConnection, long currentGeneration) {
-        return currentService != null
-                && service.get() == currentService
-                && host.get() == currentView
-                && currentConnection != null
-                && connection.get() == currentConnection
-                && sessionGeneration == currentGeneration;
+        return currentService != null && service.get() == currentService && host.get() == currentView
+                && currentConnection != null && connection.get() == currentConnection && sessionGeneration == currentGeneration;
     }
 
-    boolean matchesCandidate(GboardCalculatorSuggestion.Candidate currentCandidate) {
-        return candidate != null && currentCandidate != null
-                && candidate.getExpression().equals(currentCandidate.getExpression())
-                && candidate.getResult().equals(currentCandidate.getResult())
-                && candidate.getDeleteBeforeCursorCount()
-                == currentCandidate.getDeleteBeforeCursorCount();
+    boolean matchesCandidate(GboardCalculatorSuggestion.Candidate other) {
+        return candidate != null && other != null
+                && candidate.getExpression().equals(other.getExpression())
+                && candidate.getResult().equals(other.getResult())
+                && candidate.getDeleteBeforeCursorCount() == other.getDeleteBeforeCursorCount();
     }
 
-    InputMethodService service() {
-        return service.get();
-    }
-
-    long sessionGeneration() {
-        return sessionGeneration;
-    }
-
-    GboardCalculatorSuggestion.Candidate candidate() {
-        return candidate;
-    }
+    InputMethodService service() { return service.get(); }
+    long sessionGeneration() { return sessionGeneration; }
+    GboardCalculatorSuggestion.Candidate candidate() { return candidate; }
 }

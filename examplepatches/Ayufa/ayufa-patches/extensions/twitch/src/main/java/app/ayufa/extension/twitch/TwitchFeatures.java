@@ -188,4 +188,13 @@ public final class TwitchFeatures {
     public static boolean blockUpdates() {
         return TwitchSettings.isBlockUpdatesEnabled();
     }
+
+    /**
+     * Injection point: RNTheatreRouteDecisionKt.rnTheatreRouteDecision(isLive, ...).
+     * Returning false tells Twitch to open live channels in the native Android player
+     * instead of the React Native Ultralight theatre.
+     */
+    public static boolean routeLiveToReactNative(boolean isLive) {
+        return isLive && !TwitchSettings.isNativePlayerEnabled();
+    }
 }

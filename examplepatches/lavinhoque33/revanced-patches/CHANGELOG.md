@@ -1,12 +1,71 @@
 ## Unreleased
 
+### Features
+
+* **YouTube Music – Enable debug logging:** With **Enable debug logging** on, **Feature flags manager** in
+  **RVX → Miscellaneous** lists the feature flags the app reads. You can block or force flags, export and import
+  them, and run a **Binary search** that blocks half of the flags after each restart until it finds the flag behind
+  a behavior, like on YouTube (#208).
+
 ### Bug Fixes
 
+* **YouTube – Classic channel header:** The subscriber and video counts below the handle use YouTube's short
+  counts and a bullet, like `86.7K subscribers • 1.8K videos`, instead of `86.7 thousand subscribers, 1.8K videos`.
+  The labels follow the app language (#184).
+* **YouTube Music – Mini-player after relaunch:** After restarting the app, the mini-player keeps the restored
+  track, its cover and a working Play button instead of going empty a second later. Restoring a queue of several
+  songs no longer fails because of the stream shuffle bookkeeping (#207).
+
+### Translations
+
+* **YouTube and YouTube Music – Translations:** Added 139 YouTube and 115 YouTube Music Turkish strings
+  covering the settings assistant, on-device AI search, RVX Runtime, casting, glass navigation bars, the
+  voice-over connection test and settings search tips, and refreshed five strings whose English source or
+  quoting style changed. Translation by BlackDamage-Plugin.
+
+## [1.71.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.70.1...v1.71.0) (2026-12-19)
+
+### Features
+
+* **YouTube and YouTube Music – Settings:** **Mark all settings as seen**, next to **Highlight new settings**,
+  removes every new-setting dot at once. Settings added in later updates are still highlighted (#202).
+* **YouTube – Shorts:** On YouTube 21.39 and newer, **Show view count** in **RVX → Shorts → Shorts player →
+  Action buttons** shows the Short's view count above the Like button. On by default (#201).
+* **YouTube – Force system font:** **Font** offers YouTube font, Device font, or a TTF/OTF font file you pick
+  from storage, with **Reset font**. An earlier **Force system font** choice becomes Device font (#203).
+* **YouTube Music – Custom font:** New patch, off by default, to show the app with a TTF/OTF font file you pick
+  from storage (#203).
+* **YouTube – Ghost mode:** The Ghost mode icon wobbles when turned on and shakes when turned off in the
+  toolbar, player button, channel page button and player menu, like Morphe (#188).
+* **YouTube – GmsCore support:** **Sign in to Google apps** lets the Android VR client use the account signed in
+  to GmsCore, so you no longer sign in to Android VR again after reinstalling. On by default; needs a recent
+  GmsCore (#200).
+* **YouTube – Feed card layout:** **Disable avatar zoom transition** opens a channel from a feed video's avatar
+  without zooming the avatar into the channel page, and closes it without the reverse zoom. Off by default;
+  YouTube 21.39 and newer (#195).
+
+### Bug Fixes
+
+* **YouTube – Feed card layout:** With the Classic layout, inline playback on Home no longer stops working after
+  you open a video and scroll its related videos. The related videos' version of the layout, which cannot play
+  previews, no longer replaces the Home one until the app restarts (#191).
+* **YouTube – Feed card layout:** With the Classic layout, Home videos that scroll into view start their inline
+  preview like the Subscriptions ones, instead of only the first card playing (#191).
+* **YouTube – Glass thumbnail badges:** While a Subscriptions feed video plays in the feed, the Watch later
+  button stays in the top right corner. It only moves left where the inline player shows its mute and captions
+  buttons, such as on Home (#191).
+* **YouTube and YouTube Music – GmsCore support:** The startup check works again. If GmsCore is missing, the app
+  says so and opens its download page; if battery optimization is on for GmsCore, it asks you to turn it off
+  (**Don't show again** hides this).
+* **YouTube – Spoof video streams:** The app no longer freezes while the Android VR sign-in waits on a slow
+  network.
 * **YouTube and YouTube Music – Spoof video streams:** Visitor data is fetched again when no visitor ID is
   cached.
 * **YouTube – GmsCore support:** Playback no longer overheats the device or drains the battery when GmsCore has
   no Cast framework module (e.g. MicroG RE). YouTube retried the failed Cast setup in a tight loop; it now waits
-  longer between retries.
+  longer between retries (#206).
+* **YouTube – Feed:** With **Community posts → Hide in Subscriptions feed** on, community post shelves without a
+  link, such as "Communities you may like", are hidden too, including their header (#186).
 * **YouTube – Captions:** Bilingual captions and auto-translation work with Gemini-generated captions in the
   video's original language. Captions of dubbed audio tracks are still not treated as original.
 * **YouTube – Media notification controls:** Previous and Next use your chosen rewind and fast-forward lengths.

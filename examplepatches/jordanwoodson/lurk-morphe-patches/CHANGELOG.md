@@ -1,3 +1,59 @@
+## [1.25.3](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.2...v1.25.3) (2026-12-19)
+
+### Kick
+
+#### 🚀 Updated App Support
+
+* support Kick 40.35.11 ([4472170](https://github.com/jordanwoodson/lurk-morphe-patches/commit/44721703de4259eb9634e19abd3b6c41d03354ec))
+
+## [1.25.3-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.2...v1.25.3-dev.1) (2026-12-19)
+
+### Kick
+
+#### 🚀 Updated App Support
+
+* support Kick 40.35.11 ([4472170](https://github.com/jordanwoodson/lurk-morphe-patches/commit/44721703de4259eb9634e19abd3b6c41d03354ec))
+
+## [1.25.2](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.1...v1.25.2) (2026-12-19)
+
+### Rumble
+
+#### 🚀 Updated App Support
+
+* support Rumble 3.26.0 ([5b55ee4](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5b55ee4fb9da1f2195945d5738097f7874b86e98))
+
+### Twitch
+
+#### 🚀 Updated App Support
+
+* support Twitch 32.5.0 ([70cbdd8](https://github.com/jordanwoodson/lurk-morphe-patches/commit/70cbdd8d81caec460d9b4a314b489de4db4d0c93))
+
+#### 🐛 Bug Fixes
+
+* include enabled emote providers in plain-word autocomplete ([c2368c2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c2368c24ea808727dec36dc6e002cecbc3dfad99))
+* keep the playback timeline stable across ad break reloads ([2ef11f9](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2ef11f9be7fa8048eca90ca65f71e56cd6347d10))
+* load provider emotes in offline chat and open their local details ([7feccec](https://github.com/jordanwoodson/lurk-morphe-patches/commit/7feccecd1fdbfe958ade70dc578640465ebae0fb))
+
+## [1.25.2-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.1...v1.25.2-dev.1) (2026-12-19)
+
+### Rumble
+
+#### 🚀 Updated App Support
+
+* support Rumble 3.26.0 ([5b55ee4](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5b55ee4fb9da1f2195945d5738097f7874b86e98))
+
+### Twitch
+
+#### 🚀 Updated App Support
+
+* support Twitch 32.5.0 ([70cbdd8](https://github.com/jordanwoodson/lurk-morphe-patches/commit/70cbdd8d81caec460d9b4a314b489de4db4d0c93))
+
+#### 🐛 Bug Fixes
+
+* include enabled emote providers in plain-word autocomplete ([c2368c2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c2368c24ea808727dec36dc6e002cecbc3dfad99))
+* keep the playback timeline stable across ad break reloads ([2ef11f9](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2ef11f9be7fa8048eca90ca65f71e56cd6347d10))
+* load provider emotes in offline chat and open their local details ([7feccec](https://github.com/jordanwoodson/lurk-morphe-patches/commit/7feccecd1fdbfe958ade70dc578640465ebae0fb))
+
 ## [1.25.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.25.0...v1.25.1) (2026-12-12)
 
 ### Kick

@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-11-13
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.shared.spoof.requests;
@@ -25,7 +26,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import app.morphe.extension.shared.innertube.utils.AuthUtils;
-import app.morphe.extension.shared.oauth2.requests.OAuth2Requester;
+import app.morphe.extension.shared.oauth2.YouTubeVRAuthorization;
 import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
@@ -219,7 +220,7 @@ public final class VisitorIdRequester {
                     }
                 }
             } else if (clientType.supportsOAuth2) {
-                String oauth2Authorization = OAuth2Requester.getAndUpdateAccessTokenIfNeeded(true);
+                String oauth2Authorization = YouTubeVRAuthorization.get(true);
                 if (!AuthUtils.isNotLoggedIn() && Utils.isNotEmpty(oauth2Authorization)) {
                     connection.setRequestProperty("Authorization", oauth2Authorization);
                 }

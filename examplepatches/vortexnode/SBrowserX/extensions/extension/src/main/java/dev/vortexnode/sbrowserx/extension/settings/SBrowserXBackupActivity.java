@@ -59,6 +59,7 @@ public final class SBrowserXBackupActivity extends Activity {
         int cardColor = night ? (amoled ? 0xFF101012 : 0xFF1A1A1E) : 0xFFFFFFFF;
         int textPrimary = night ? 0xFFF5F5F7 : 0xFF141416;
         int textSecondary = night ? 0xFF9EA2AD : 0xFF6B707C;
+        int summaryAccent = SBrowserXHooks.getUiAccentColor(this);
 
         getWindow().setStatusBarColor(bgColor);
         getWindow().setNavigationBarColor(bgColor);
@@ -82,23 +83,23 @@ public final class SBrowserXBackupActivity extends Activity {
         LinearLayout localCard = card(cardColor);
         addRow(localCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_EXPORT_LOCAL),
                 SBrowserXStrings.get(SBrowserXStrings.BACKUP_EXPORT_LOCAL_SUM),
-                textPrimary, textSecondary, v -> launchExport(REQ_LOCAL_EXPORT));
+                textPrimary, summaryAccent, v -> launchExport(REQ_LOCAL_EXPORT));
         localCard.addView(divider(night));
         addRow(localCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_IMPORT_LOCAL),
                 SBrowserXStrings.get(SBrowserXStrings.BACKUP_IMPORT_LOCAL_SUM),
-                textPrimary, textSecondary, v -> launchImport(REQ_LOCAL_IMPORT, false));
+                textPrimary, summaryAccent, v -> launchImport(REQ_LOCAL_IMPORT, false));
         localCard.addView(divider(night));
         addRow(localCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_BM_EXPORT_LOCAL),
                 SBrowserXStrings.get(SBrowserXStrings.BACKUP_BM_EXPORT_LOCAL_SUM),
-                textPrimary, textSecondary, v -> launchBookmarksExport(REQ_LOCAL_BM_EXPORT, false));
+                textPrimary, summaryAccent, v -> launchBookmarksExport(REQ_LOCAL_BM_EXPORT, false));
         localCard.addView(divider(night));
         addRow(localCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_BM_IMPORT_LOCAL),
                 SBrowserXStrings.get(SBrowserXStrings.BACKUP_BM_IMPORT_LOCAL_SUM),
-                textPrimary, textSecondary, v -> launchImport(REQ_LOCAL_BM_IMPORT, false));
+                textPrimary, summaryAccent, v -> launchImport(REQ_LOCAL_BM_IMPORT, false));
         localCard.addView(divider(night));
         localFolderSummary = addRow(localCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_FOLDER_TITLE),
                 folderLabel(SBrowserXPrefs.getLocalBackupTreeUri(this)),
-                textPrimary, textSecondary, v -> launchFolderPicker(REQ_LOCAL_TREE, false));
+                textPrimary, summaryAccent, v -> launchFolderPicker(REQ_LOCAL_TREE, false));
         localCard.addView(divider(night));
         addSwitchRow(localCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_AUTO_TITLE),
                 SBrowserXStrings.get(SBrowserXStrings.BACKUP_AUTO_LOCAL_SUM),
@@ -115,7 +116,7 @@ public final class SBrowserXBackupActivity extends Activity {
         localIntervalRow.setOrientation(LinearLayout.VERTICAL);
         localIntervalSummary = addRow(localIntervalRow, SBrowserXStrings.get(SBrowserXStrings.BACKUP_INTERVAL_TITLE),
                 intervalLabel(SBrowserXPrefs.getLocalAutoBackupInterval(this)),
-                textPrimary, textSecondary, v -> showIntervalDialog(true, night));
+                textPrimary, summaryAccent, v -> showIntervalDialog(true, night));
         localCard.addView(localIntervalRow);
         localCard.addView(divider(night));
         localAutoBmRow = new LinearLayout(this);
@@ -129,7 +130,7 @@ public final class SBrowserXBackupActivity extends Activity {
         localLastSummary = addRow(localCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_LAST_TITLE),
                 SBrowserXBackupManager.formatTimestamp(
                         SBrowserXPrefs.getLocalBackupLastTs(this), SBrowserXStrings.get(SBrowserXStrings.BACKUP_NEVER)),
-                textPrimary, textSecondary, null);
+                textPrimary, summaryAccent, null);
         root.addView(localCard);
 
         // --- Block 2: Google Drive Backup ---
@@ -137,23 +138,23 @@ public final class SBrowserXBackupActivity extends Activity {
         LinearLayout driveCard = card(cardColor);
         addRow(driveCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_EXPORT_DRIVE),
                 SBrowserXStrings.get(SBrowserXStrings.BACKUP_EXPORT_DRIVE_SUM),
-                textPrimary, textSecondary, v -> launchGoogleDriveExport());
+                textPrimary, summaryAccent, v -> launchGoogleDriveExport());
         driveCard.addView(divider(night));
         addRow(driveCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_IMPORT_DRIVE),
                 SBrowserXStrings.get(SBrowserXStrings.BACKUP_IMPORT_DRIVE_SUM),
-                textPrimary, textSecondary, v -> launchImport(REQ_DRIVE_IMPORT, true));
+                textPrimary, summaryAccent, v -> launchImport(REQ_DRIVE_IMPORT, true));
         driveCard.addView(divider(night));
         addRow(driveCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_BM_EXPORT_DRIVE),
                 SBrowserXStrings.get(SBrowserXStrings.BACKUP_BM_EXPORT_DRIVE_SUM),
-                textPrimary, textSecondary, v -> launchGoogleDriveBookmarksExport());
+                textPrimary, summaryAccent, v -> launchGoogleDriveBookmarksExport());
         driveCard.addView(divider(night));
         addRow(driveCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_BM_IMPORT_DRIVE),
                 SBrowserXStrings.get(SBrowserXStrings.BACKUP_BM_IMPORT_DRIVE_SUM),
-                textPrimary, textSecondary, v -> launchImport(REQ_DRIVE_BM_IMPORT, true));
+                textPrimary, summaryAccent, v -> launchImport(REQ_DRIVE_BM_IMPORT, true));
         driveCard.addView(divider(night));
         driveFolderSummary = addRow(driveCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_DRIVE_FOLDER_TITLE),
                 folderLabel(SBrowserXPrefs.getDriveBackupTreeUri(this)),
-                textPrimary, textSecondary, v -> launchFolderPicker(REQ_DRIVE_TREE, true));
+                textPrimary, summaryAccent, v -> launchFolderPicker(REQ_DRIVE_TREE, true));
         driveCard.addView(divider(night));
         addSwitchRow(driveCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_AUTO_DRIVE_TITLE),
                 SBrowserXStrings.get(SBrowserXStrings.BACKUP_AUTO_DRIVE_SUM),
@@ -170,7 +171,7 @@ public final class SBrowserXBackupActivity extends Activity {
         driveIntervalRow.setOrientation(LinearLayout.VERTICAL);
         driveIntervalSummary = addRow(driveIntervalRow, SBrowserXStrings.get(SBrowserXStrings.BACKUP_INTERVAL_TITLE),
                 intervalLabel(SBrowserXPrefs.getDriveAutoBackupInterval(this)),
-                textPrimary, textSecondary, v -> showIntervalDialog(false, night));
+                textPrimary, summaryAccent, v -> showIntervalDialog(false, night));
         driveCard.addView(driveIntervalRow);
         driveCard.addView(divider(night));
         driveAutoBmRow = new LinearLayout(this);
@@ -184,7 +185,7 @@ public final class SBrowserXBackupActivity extends Activity {
         driveLastSummary = addRow(driveCard, SBrowserXStrings.get(SBrowserXStrings.BACKUP_LAST_TITLE),
                 SBrowserXBackupManager.formatTimestamp(
                         SBrowserXPrefs.getDriveBackupLastTs(this), SBrowserXStrings.get(SBrowserXStrings.BACKUP_NEVER)),
-                textPrimary, textSecondary, null);
+                textPrimary, summaryAccent, null);
         root.addView(driveCard);
 
         scroll.addView(root);

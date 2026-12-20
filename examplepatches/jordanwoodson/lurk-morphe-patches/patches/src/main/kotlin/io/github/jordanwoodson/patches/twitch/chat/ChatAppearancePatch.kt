@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.invokeStatic
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.twitch.emotes.EmoteUrlFingerprint
 import io.github.jordanwoodson.patches.twitch.shared.requireKept
@@ -190,11 +191,10 @@ private fun BytecodePatchContext.sizeChatImages() {
 /** The emote URL builder's image scale (a Float, null for the screen's own), at its start. */
 private fun BytecodePatchContext.sharpenLargeEmotes() {
     EmoteUrlFingerprint.twitchMatch("emote URL builder").method.apply {
-        if (parameterTypes[3].toString() != "Ljava/lang/Float;") throw PatchException("Twitch: emote URL scale moved")
-        val scale = parameterRegister(4)
+        val scale = argumentRegister(3)
         addInstructions(0, """
-            ${invokeStatic("$STYLE->emoteScale(Ljava/lang/Float;)Ljava/lang/Float;", scale)}
-            move-result-object v$scale
+            ${invokeStatic("$STYLE->emoteScale(F)F", scale)}
+            move-result v$scale
         """)
     }
 }

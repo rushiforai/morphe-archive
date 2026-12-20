@@ -12,924 +12,360 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Lightweight, per-editor Undo/Redo stack for JavaScript script text replacements.
- *
- * <p>Operates strictly through public Android {@link InputConnection} APIs with zero Gboard
- * internal hooks. Each entry verifies that the current editor text still matches the expected
- * state before mutating, so manual typing after a script safely falls back to stock Undo/Redo.
- */
+/** Per-editor Undo/Redo stack for JavaScript text replacements using public {@link InputConnection} APIs. */
 public final class GboardScriptUndoStack {
-    static final int MAX_EDITORS = 6;
-    static final int MAX_ENTRIES_PER_EDITOR = 10;
-    static final int MAX_TRACKED_TEXT_CHARS = 32_768;
-    static final int MAX_SURROUNDING_CAPTURE_CHARS = 16_384;
-    static final int CONTEXT_ANCHOR_CHARS = 32;
+    static final int MAX_EDITORS = 6, MAX_ENTRIES_PER_EDITOR = 10, MAX_TRACKED_TEXT_CHARS = 32_768;
+    static final int MAX_SURROUNDING_CAPTURE_CHARS = 16_384, CONTEXT_ANCHOR_CHARS = 32;
 
     private static final Object LOCK = new Object();
     private static final Map<EditorScopeKey, EditorHistory> HISTORIES =
             new LinkedHashMap<EditorScopeKey, EditorHistory>(16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<EditorScopeKey, EditorHistory> eldest) {
-                    return size() > MAX_EDITORS;
-                }
+                @Override protected boolean removeEldestEntry(Map.Entry<EditorScopeKey, EditorHistory> e) { return size() > MAX_EDITORS; }
             };
     private static volatile Runnable stateChangedListener;
 
-    public enum ReplaceKind {
-        FULL_REPLACE,
-        PARTIAL_REPLACE
-    }
+    public enum ReplaceKind { FULL_REPLACE, PARTIAL_REPLACE }
 
     public static final class PartialSnapshot {
-        public final String beforeSelectedText;
-        public final String prefixContext;
-        public final String suffixContext;
+        public final String beforeSelectedText, prefixContext, suffixContext, fullTextBefore;
         public final int startOffset;
-        public final String fullTextBefore;
-        public final boolean atStartOfText;
-        public final boolean atEndOfText;
+        public final boolean atStartOfText, atEndOfText;
 
-        public PartialSnapshot(
-                String beforeSelectedText,
-                String prefixContext,
-                String suffixContext,
-                int startOffset) {
-            this(beforeSelectedText, prefixContext, suffixContext, startOffset, null,
-                    (prefixContext == null || prefixContext.isEmpty()) && startOffset == 0,
-                    suffixContext == null || suffixContext.isEmpty());
+        public PartialSnapshot(String before, String prefix, String suffix, int startOffset) {
+            this(before, prefix, suffix, startOffset, null, (prefix == null || prefix.isEmpty()) && startOffset == 0, suffix == null || suffix.isEmpty());
         }
 
-        public PartialSnapshot(
-                String beforeSelectedText,
-                String prefixContext,
-                String suffixContext,
-                int startOffset,
-                String fullTextBefore,
-                boolean atStartOfText,
-                boolean atEndOfText) {
-            this.beforeSelectedText = beforeSelectedText != null ? beforeSelectedText : "";
-            this.prefixContext = prefixContext != null ? prefixContext : "";
-            this.suffixContext = suffixContext != null ? suffixContext : "";
-            this.startOffset = startOffset;
-            this.fullTextBefore = fullTextBefore;
-            this.atStartOfText = atStartOfText;
-            this.atEndOfText = atEndOfText;
+        public PartialSnapshot(String before, String prefix, String suffix, int startOffset, String fullBefore, boolean atStart, boolean atEnd) {
+            this.beforeSelectedText = nn(before); this.prefixContext = nn(prefix); this.suffixContext = nn(suffix);
+            this.startOffset = startOffset; this.fullTextBefore = fullBefore; this.atStartOfText = atStart; this.atEndOfText = atEnd;
         }
     }
 
     public static final class UndoEntry {
         public final ReplaceKind kind;
-        public final String beforeText;
-        public final String afterText;
-        public final String prefixContext;
-        public final String suffixContext;
+        public final String beforeText, afterText, prefixContext, suffixContext, expectedFullTextBefore, expectedFullTextAfter;
         public final int startOffset;
-        public final String expectedFullTextBefore;
-        public final String expectedFullTextAfter;
-        public final boolean atStartOfText;
-        public final boolean atEndOfText;
+        public final boolean atStartOfText, atEndOfText;
 
-        UndoEntry(
-                ReplaceKind kind,
-                String beforeText,
-                String afterText,
-                String prefixContext,
-                String suffixContext,
-                int startOffset,
-                String expectedFullTextBefore,
-                String expectedFullTextAfter,
-                boolean atStartOfText,
-                boolean atEndOfText) {
-            this.kind = kind;
-            this.beforeText = beforeText != null ? beforeText : "";
-            this.afterText = afterText != null ? afterText : "";
-            this.prefixContext = prefixContext != null ? prefixContext : "";
-            this.suffixContext = suffixContext != null ? suffixContext : "";
-            this.startOffset = startOffset;
-            this.expectedFullTextBefore = expectedFullTextBefore;
-            this.expectedFullTextAfter = expectedFullTextAfter;
-            this.atStartOfText = atStartOfText;
-            this.atEndOfText = atEndOfText;
+        UndoEntry(ReplaceKind kind, String before, String after, String prefix, String suffix,
+                int startOffset, String expectedFullBefore, String expectedFullAfter, boolean atStart, boolean atEnd) {
+            this.kind = kind; this.beforeText = nn(before); this.afterText = nn(after);
+            this.prefixContext = nn(prefix); this.suffixContext = nn(suffix); this.startOffset = startOffset;
+            this.expectedFullTextBefore = expectedFullBefore; this.expectedFullTextAfter = expectedFullAfter;
+            this.atStartOfText = atStart; this.atEndOfText = atEnd;
         }
     }
 
     static final class EditorScopeKey {
-        final String packageName;
-        final int fieldId;
-        final int inputType;
-        final String fieldName;
+        final String packageName, fieldName;
+        final int fieldId, inputType;
 
-        EditorScopeKey(String packageName, int fieldId, int inputType, String fieldName) {
-            this.packageName = packageName != null ? packageName : "";
-            this.fieldId = fieldId;
-            this.inputType = inputType;
-            this.fieldName = fieldName != null ? fieldName : "";
+        EditorScopeKey(String pkg, int fid, int type, String field) {
+            this.packageName = nn(pkg); this.fieldId = fid; this.inputType = type; this.fieldName = nn(field);
         }
-
-        static EditorScopeKey from(EditorInfo info) {
-            if (info == null) {
-                return new EditorScopeKey("", 0, 0, "");
-            }
-            return new EditorScopeKey(
-                    info.packageName,
-                    info.fieldId,
-                    info.inputType,
-                    info.fieldName);
+        static EditorScopeKey from(EditorInfo i) { return i == null ? new EditorScopeKey("", 0, 0, "") : new EditorScopeKey(i.packageName, i.fieldId, i.inputType, i.fieldName); }
+        @Override public boolean equals(Object o) {
+            return this == o || (o instanceof EditorScopeKey t && fieldId == t.fieldId && inputType == t.inputType
+                    && packageName.equals(t.packageName) && fieldName.equals(t.fieldName));
         }
-
-        @Override
-        public boolean equals(Object other) {
-            if (this == other) {
-                return true;
-            }
-            if (!(other instanceof EditorScopeKey that)) {
-                return false;
-            }
-            return fieldId == that.fieldId
-                    && inputType == that.inputType
-                    && packageName.equals(that.packageName)
-                    && fieldName.equals(that.fieldName);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(packageName, Integer.valueOf(fieldId),
-                    Integer.valueOf(inputType), fieldName);
-        }
+        @Override public int hashCode() { return Objects.hash(packageName, Integer.valueOf(fieldId), Integer.valueOf(inputType), fieldName); }
     }
 
     private static final class EditorHistory {
-        final Deque<UndoEntry> undoStack = new ArrayDeque<>();
-        final Deque<UndoEntry> redoStack = new ArrayDeque<>();
+        final Deque<UndoEntry> undoStack = new ArrayDeque<>(), redoStack = new ArrayDeque<>();
         boolean stockUndoSteppedPastRedo;
     }
 
-    private GboardScriptUndoStack() {
-    }
+    private interface BatchEditOp { boolean apply() throws Throwable; }
 
-    public static void setStateChangedListener(Runnable listener) {
-        stateChangedListener = listener;
-    }
+    private GboardScriptUndoStack() {}
+    public static void setStateChangedListener(Runnable listener) { stateChangedListener = listener; }
 
-    /**
-     * Captures surrounding anchor context before a partial selection replacement or insertion.
-     */
-    public static PartialSnapshot capturePartialSnapshot(
-            InputConnection connection,
-            String selectedText) {
-        if (connection == null) {
-            return new PartialSnapshot(selectedText, "", "", -1, null, false, false);
-        }
-        String safeSelected = selectedText != null ? selectedText : "";
-        String prefix = "";
-        String suffix = "";
+    /** Captures surrounding anchor context before a partial selection replacement or insertion. */
+    public static PartialSnapshot capturePartialSnapshot(InputConnection c, String selectedText) {
+        if (c == null) return new PartialSnapshot(selectedText, "", "", -1, null, false, false);
+        String prefix = "", suffix = "", fullBefore = null;
         int startOffset = -1;
-        String fullTextBefore = null;
-        boolean atStartOfText = false;
-        boolean atEndOfText = false;
+        boolean atStart = false, atEnd = false;
         try {
-            CharSequence before = connection.getTextBeforeCursor(CONTEXT_ANCHOR_CHARS, 0);
-            if (before != null) {
-                prefix = trimLeadingLowSurrogate(before.toString());
-                atStartOfText = before.length() == 0;
-            }
-        } catch (Throwable ignored) {
-        }
+            CharSequence before = c.getTextBeforeCursor(CONTEXT_ANCHOR_CHARS, 0);
+            if (before != null) { prefix = trimLeadingLowSurrogate(before.toString()); atStart = before.length() == 0; }
+        } catch (Throwable ignored) {}
         try {
-            CharSequence after = connection.getTextAfterCursor(CONTEXT_ANCHOR_CHARS, 0);
-            if (after != null) {
-                suffix = trimTrailingHighSurrogate(after.toString());
-                atEndOfText = after.length() == 0;
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            ExtractedTextRequest request = new ExtractedTextRequest();
-            request.hintMaxChars = MAX_TRACKED_TEXT_CHARS;
-            ExtractedText extracted = connection.getExtractedText(request, 0);
-            if (isFullExtractedText(extracted)) {
-                String extractedText = extracted.text.toString();
-                if (extractedText.length() <= MAX_TRACKED_TEXT_CHARS) {
-                    fullTextBefore = extractedText;
-                }
-                int selStart = Math.min(extracted.selectionStart, extracted.selectionEnd);
-                int selEnd = Math.max(extracted.selectionStart, extracted.selectionEnd);
-                if (selStart >= 0 && selStart <= extractedText.length()) {
-                    startOffset = selStart;
-                    atStartOfText = selStart == 0;
-                    if (selEnd >= selStart && selEnd <= extractedText.length()) {
-                        atEndOfText = selEnd == extractedText.length();
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        if (fullTextBefore == null) {
-            fullTextBefore = captureFullTextForUndo(connection);
-        }
-        return new PartialSnapshot(
-                safeSelected,
-                prefix,
-                suffix,
-                startOffset,
-                fullTextBefore,
-                atStartOfText,
-                atEndOfText);
-    }
-
-    /**
-     * Captures the full editor text when available and within {@link #MAX_TRACKED_TEXT_CHARS}.
-     */
-    public static String captureFullTextForUndo(InputConnection connection) {
-        if (connection == null) {
-            return null;
-        }
-        try {
-            ExtractedTextRequest request = new ExtractedTextRequest();
-            request.hintMaxChars = MAX_TRACKED_TEXT_CHARS;
-            ExtractedText extracted = connection.getExtractedText(request, 0);
-            if (isFullExtractedText(extracted)) {
-                String full = extracted.text.toString();
-                return full.length() <= MAX_TRACKED_TEXT_CHARS ? full : null;
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            CharSequence beforeCs = connection.getTextBeforeCursor(MAX_SURROUNDING_CAPTURE_CHARS, 0);
-            CharSequence selectedCs = connection.getSelectedText(0);
-            CharSequence afterCs = connection.getTextAfterCursor(MAX_SURROUNDING_CAPTURE_CHARS, 0);
-            if (beforeCs == null || afterCs == null) {
-                return null;
-            }
-            String before = beforeCs.toString();
-            String selected = selectedCs != null ? selectedCs.toString() : "";
-            String after = afterCs.toString();
-            if (isSurroundingLikelyTruncated(before, after)) {
-                return null;
-            }
-            String combined = before + selected + after;
-            return combined.length() <= MAX_TRACKED_TEXT_CHARS ? combined : null;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    public static void recordFullReplace(
-            InputMethodService service,
-            String beforeText,
-            String afterText) {
-        if (service == null) {
-            return;
-        }
-        try {
-            recordFullReplace(service.getCurrentInputEditorInfo(), beforeText, afterText);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    public static void recordFullReplace(
-            EditorInfo editorInfo,
-            String beforeText,
-            String afterText) {
-        if (GboardQuickJsFeature.isSensitiveOrIncognitoEditor(editorInfo)) {
-            return;
-        }
-        if (beforeText == null || afterText == null || beforeText.equals(afterText)) {
-            return;
-        }
-        if (beforeText.length() > MAX_TRACKED_TEXT_CHARS
-                || afterText.length() > MAX_TRACKED_TEXT_CHARS) {
-            return;
-        }
-        pushEntry(EditorScopeKey.from(editorInfo), new UndoEntry(
-                ReplaceKind.FULL_REPLACE,
-                beforeText,
-                afterText,
-                "",
-                "",
-                0,
-                beforeText,
-                afterText,
-                true,
-                true));
-    }
-
-    public static void recordPartialReplace(
-            InputMethodService service,
-            PartialSnapshot snapshot,
-            String afterText) {
-        recordPartialReplace(service, snapshot, afterText, null);
-    }
-
-    public static void recordPartialReplace(
-            InputMethodService service,
-            PartialSnapshot snapshot,
-            String afterText,
-            String actualFullTextAfter) {
-        if (service == null) {
-            return;
-        }
-        try {
-            recordPartialReplace(
-                    service.getCurrentInputEditorInfo(), snapshot, afterText, actualFullTextAfter);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    public static void recordPartialReplace(
-            EditorInfo editorInfo,
-            PartialSnapshot snapshot,
-            String afterText) {
-        recordPartialReplace(editorInfo, snapshot, afterText, null);
-    }
-
-    public static void recordPartialReplace(
-            EditorInfo editorInfo,
-            PartialSnapshot snapshot,
-            String afterText,
-            String actualFullTextAfter) {
-        if (GboardQuickJsFeature.isSensitiveOrIncognitoEditor(editorInfo)) {
-            return;
-        }
-        if (snapshot == null || afterText == null) {
-            return;
-        }
-        if (snapshot.beforeSelectedText.equals(afterText)) {
-            return;
-        }
-        if (snapshot.beforeSelectedText.length() > MAX_TRACKED_TEXT_CHARS
-                || afterText.length() > MAX_TRACKED_TEXT_CHARS) {
-            return;
-        }
-        String expectedFullBefore = null;
-        String expectedFullAfter = null;
-        if (snapshot.fullTextBefore != null
-                && snapshot.fullTextBefore.length() <= MAX_TRACKED_TEXT_CHARS) {
-            int start = snapshot.startOffset;
-            int end = start + snapshot.beforeSelectedText.length();
-            if (start >= 0
-                    && end <= snapshot.fullTextBefore.length()
-                    && snapshot.fullTextBefore.substring(start, end)
-                            .equals(snapshot.beforeSelectedText)) {
-                String derivedAfter = snapshot.fullTextBefore.substring(0, start)
-                        + afterText
-                        + snapshot.fullTextBefore.substring(end);
-                if (derivedAfter.length() <= MAX_TRACKED_TEXT_CHARS) {
-                    expectedFullBefore = snapshot.fullTextBefore;
-                    expectedFullAfter = derivedAfter;
-                }
-            } else if (actualFullTextAfter != null
-                    && actualFullTextAfter.length() <= MAX_TRACKED_TEXT_CHARS) {
-                expectedFullBefore = snapshot.fullTextBefore;
-                expectedFullAfter = actualFullTextAfter;
+            CharSequence after = c.getTextAfterCursor(CONTEXT_ANCHOR_CHARS, 0);
+            if (after != null) { suffix = trimTrailingHighSurrogate(after.toString()); atEnd = after.length() == 0; }
+        } catch (Throwable ignored) {}
+        ExtractedText extracted = fetchExtracted(c);
+        if (isFullExtractedText(extracted)) {
+            String full = extracted.text.toString();
+            if (full.length() <= MAX_TRACKED_TEXT_CHARS) fullBefore = full;
+            int selStart = Math.min(extracted.selectionStart, extracted.selectionEnd), selEnd = Math.max(extracted.selectionStart, extracted.selectionEnd);
+            if (selStart >= 0 && selStart <= full.length()) {
+                startOffset = selStart; atStart = selStart == 0;
+                if (selEnd >= selStart && selEnd <= full.length()) atEnd = selEnd == full.length();
             }
         }
-        pushEntry(EditorScopeKey.from(editorInfo), new UndoEntry(
-                ReplaceKind.PARTIAL_REPLACE,
-                snapshot.beforeSelectedText,
-                afterText,
-                snapshot.prefixContext,
-                snapshot.suffixContext,
-                snapshot.startOffset,
-                expectedFullBefore,
-                expectedFullAfter,
-                snapshot.atStartOfText,
-                snapshot.atEndOfText));
+        if (fullBefore == null) fullBefore = captureFullTextForUndo(c);
+        return new PartialSnapshot(nn(selectedText), prefix, suffix, startOffset, fullBefore, atStart, atEnd);
     }
 
-    public static boolean canUndo(InputMethodService service) {
-        if (service == null) {
-            return false;
+    /** Captures the full editor text when available and within {@link #MAX_TRACKED_TEXT_CHARS}. */
+    public static String captureFullTextForUndo(InputConnection c) {
+        if (c == null) return null;
+        ExtractedText extracted = fetchExtracted(c);
+        if (isFullExtractedText(extracted)) {
+            String full = extracted.text.toString();
+            return full.length() <= MAX_TRACKED_TEXT_CHARS ? full : null;
         }
         try {
-            return canUndo(service.getCurrentInputConnection(), service.getCurrentInputEditorInfo());
-        } catch (Throwable ignored) {
-            return false;
-        }
+            String combined = readSurroundingCombined(c);
+            return combined != null && combined.length() <= MAX_TRACKED_TEXT_CHARS ? combined : null;
+        } catch (Throwable ignored) { return null; }
     }
 
-    public static boolean canUndo(InputConnection connection, EditorInfo editorInfo) {
-        if (connection == null || GboardQuickJsFeature.isSensitiveOrIncognitoEditor(editorInfo)) {
-            return false;
+    public static void recordFullReplace(InputMethodService svc, String before, String after) {
+        if (svc != null) try { recordFullReplace(svc.getCurrentInputEditorInfo(), before, after); } catch (Throwable ignored) {}
+    }
+
+    public static void recordFullReplace(EditorInfo info, String before, String after) {
+        if (GboardQuickJsFeature.isSensitiveOrIncognitoEditor(info) || before == null || after == null
+                || before.equals(after) || before.length() > MAX_TRACKED_TEXT_CHARS || after.length() > MAX_TRACKED_TEXT_CHARS) return;
+        pushEntry(EditorScopeKey.from(info), new UndoEntry(ReplaceKind.FULL_REPLACE, before, after, "", "", 0, before, after, true, true));
+    }
+
+    public static void recordPartialReplace(InputMethodService s, PartialSnapshot snap, String after) { recordPartialReplace(s, snap, after, null); }
+    public static void recordPartialReplace(InputMethodService svc, PartialSnapshot snap, String after, String fullAfter) {
+        if (svc != null) try { recordPartialReplace(svc.getCurrentInputEditorInfo(), snap, after, fullAfter); } catch (Throwable ignored) {}
+    }
+    public static void recordPartialReplace(EditorInfo info, PartialSnapshot snap, String after) { recordPartialReplace(info, snap, after, null); }
+
+    public static void recordPartialReplace(EditorInfo info, PartialSnapshot snap, String after, String actualFullAfter) {
+        if (GboardQuickJsFeature.isSensitiveOrIncognitoEditor(info) || snap == null || after == null
+                || snap.beforeSelectedText.equals(after) || snap.beforeSelectedText.length() > MAX_TRACKED_TEXT_CHARS || after.length() > MAX_TRACKED_TEXT_CHARS) return;
+        String expBefore = null, expAfter = null;
+        if (snap.fullTextBefore != null && snap.fullTextBefore.length() <= MAX_TRACKED_TEXT_CHARS) {
+            int start = snap.startOffset, end = start + snap.beforeSelectedText.length();
+            if (start >= 0 && end <= snap.fullTextBefore.length() && snap.fullTextBefore.substring(start, end).equals(snap.beforeSelectedText)) {
+                String derived = snap.fullTextBefore.substring(0, start) + after + snap.fullTextBefore.substring(end);
+                if (derived.length() <= MAX_TRACKED_TEXT_CHARS) { expBefore = snap.fullTextBefore; expAfter = derived; }
+            } else if (actualFullAfter != null && actualFullAfter.length() <= MAX_TRACKED_TEXT_CHARS) {
+                expBefore = snap.fullTextBefore; expAfter = actualFullAfter;
+            }
         }
+        pushEntry(EditorScopeKey.from(info), new UndoEntry(ReplaceKind.PARTIAL_REPLACE, snap.beforeSelectedText, after,
+                snap.prefixContext, snap.suffixContext, snap.startOffset, expBefore, expAfter, snap.atStartOfText, snap.atEndOfText));
+    }
+
+    public static boolean canUndo(InputMethodService s) { return canStep(s, true); }
+    public static boolean canUndo(InputConnection c, EditorInfo i) { return canStep(c, i, true); }
+    public static boolean canRedo(InputMethodService s) { return canStep(s, false); }
+    public static boolean canRedo(InputConnection c, EditorInfo i) { return canStep(c, i, false); }
+    public static boolean tryUndo(InputMethodService s) { return tryStep(s, true); }
+    public static boolean tryUndo(InputConnection c, EditorInfo i) { return tryStep(c, i, true); }
+    public static boolean tryRedo(InputMethodService s) { return tryStep(s, false); }
+    public static boolean tryRedo(InputConnection c, EditorInfo i) { return tryStep(c, i, false); }
+
+    private static boolean canStep(InputMethodService s, boolean isUndo) {
+        if (s == null) return false;
+        try { return canStep(s.getCurrentInputConnection(), s.getCurrentInputEditorInfo(), isUndo); } catch (Throwable ignored) { return false; }
+    }
+
+    private static boolean canStep(InputConnection c, EditorInfo info, boolean isUndo) {
+        if (c == null || GboardQuickJsFeature.isSensitiveOrIncognitoEditor(info)) return false;
         try {
             UndoEntry entry;
             synchronized (LOCK) {
-                EditorHistory history = HISTORIES.get(EditorScopeKey.from(editorInfo));
-                entry = history != null ? history.undoStack.peekFirst() : null;
+                EditorHistory h = HISTORIES.get(EditorScopeKey.from(info));
+                entry = h != null ? (isUndo ? h.undoStack : h.redoStack).peekFirst() : null;
             }
-            return entry != null && matchesExpectedState(connection, entry, entry.afterText, true);
-        } catch (Throwable ignored) {
-            return false;
-        }
+            return entry != null && matchesExpectedState(c, entry, isUndo ? entry.afterText : entry.beforeText, isUndo);
+        } catch (Throwable ignored) { return false; }
     }
 
-    public static boolean canRedo(InputMethodService service) {
-        if (service == null) {
-            return false;
-        }
-        try {
-            return canRedo(service.getCurrentInputConnection(), service.getCurrentInputEditorInfo());
-        } catch (Throwable ignored) {
-            return false;
-        }
+    private static boolean tryStep(InputMethodService s, boolean isUndo) {
+        if (s == null) return false;
+        try { return tryStep(s.getCurrentInputConnection(), s.getCurrentInputEditorInfo(), isUndo); } catch (Throwable ignored) { return false; }
     }
 
-    public static boolean canRedo(InputConnection connection, EditorInfo editorInfo) {
-        if (connection == null || GboardQuickJsFeature.isSensitiveOrIncognitoEditor(editorInfo)) {
-            return false;
-        }
+    private static boolean tryStep(InputConnection c, EditorInfo info, boolean isUndo) {
+        if (c == null || GboardQuickJsFeature.isSensitiveOrIncognitoEditor(info)) return false;
         try {
-            UndoEntry entry;
+            EditorScopeKey key = EditorScopeKey.from(info);
+            UndoEntry entry, topRedo;
             synchronized (LOCK) {
-                EditorHistory history = HISTORIES.get(EditorScopeKey.from(editorInfo));
-                entry = history != null ? history.redoStack.peekFirst() : null;
+                EditorHistory h = HISTORIES.get(key);
+                entry = h != null ? (isUndo ? h.undoStack : h.redoStack).peekFirst() : null;
+                topRedo = isUndo && h != null ? h.redoStack.peekFirst() : null;
             }
-            return entry != null && matchesExpectedState(connection, entry, entry.beforeText, false);
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    public static boolean tryUndo(InputMethodService service) {
-        if (service == null) {
-            return false;
-        }
-        try {
-            return tryUndo(service.getCurrentInputConnection(), service.getCurrentInputEditorInfo());
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    public static boolean tryUndo(InputConnection connection, EditorInfo editorInfo) {
-        if (connection == null || GboardQuickJsFeature.isSensitiveOrIncognitoEditor(editorInfo)) {
-            return false;
-        }
-        try {
-            EditorScopeKey key = EditorScopeKey.from(editorInfo);
-            UndoEntry entry;
-            UndoEntry topRedo;
-            synchronized (LOCK) {
-                EditorHistory history = HISTORIES.get(key);
-                entry = history != null ? history.undoStack.peekFirst() : null;
-                topRedo = history != null ? history.redoStack.peekFirst() : null;
-            }
-            if (entry == null) {
-                invalidateStaleRedoBranch(connection, key, topRedo);
-                return false;
-            }
-            if (!applyTransition(connection, entry, entry.afterText, entry.beforeText, true)) {
-                invalidateStaleRedoBranch(connection, key, topRedo);
+            String expected = entry == null ? null : (isUndo ? entry.afterText : entry.beforeText);
+            String replace = entry == null ? null : (isUndo ? entry.beforeText : entry.afterText);
+            if (entry == null || !applyTransition(c, entry, expected, replace, isUndo)) {
+                if (isUndo) invalidateStaleRedoBranch(c, key, topRedo);
                 return false;
             }
             synchronized (LOCK) {
-                EditorHistory history = HISTORIES.get(key);
-                if (history != null && history.undoStack.peekFirst() == entry) {
-                    history.undoStack.pollFirst();
-                    pushBounded(history.redoStack, entry);
-                    history.stockUndoSteppedPastRedo = false;
+                EditorHistory h = HISTORIES.get(key);
+                if (h != null) {
+                    Deque<UndoEntry> from = isUndo ? h.undoStack : h.redoStack, to = isUndo ? h.redoStack : h.undoStack;
+                    if (from.peekFirst() == entry) { from.pollFirst(); pushBounded(to, entry); h.stockUndoSteppedPastRedo = false; }
                 }
             }
             notifyStateChanged();
             return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        } catch (Throwable ignored) { return false; }
     }
 
-    public static boolean tryRedo(InputMethodService service) {
-        if (service == null) {
-            return false;
-        }
-        try {
-            return tryRedo(service.getCurrentInputConnection(), service.getCurrentInputEditorInfo());
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    public static boolean tryRedo(InputConnection connection, EditorInfo editorInfo) {
-        if (connection == null || GboardQuickJsFeature.isSensitiveOrIncognitoEditor(editorInfo)) {
-            return false;
-        }
-        try {
-            EditorScopeKey key = EditorScopeKey.from(editorInfo);
-            UndoEntry entry;
-            synchronized (LOCK) {
-                EditorHistory history = HISTORIES.get(key);
-                entry = history != null ? history.redoStack.peekFirst() : null;
-            }
-            if (entry == null) {
-                return false;
-            }
-            if (!applyTransition(connection, entry, entry.beforeText, entry.afterText, false)) {
-                return false;
-            }
-            synchronized (LOCK) {
-                EditorHistory history = HISTORIES.get(key);
-                if (history != null && history.redoStack.peekFirst() == entry) {
-                    history.redoStack.pollFirst();
-                    pushBounded(history.undoStack, entry);
-                    history.stockUndoSteppedPastRedo = false;
-                }
-            }
-            notifyStateChanged();
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    public static void clearAll() {
-        synchronized (LOCK) {
-            HISTORIES.clear();
-        }
-        notifyStateChanged();
-    }
-
-    public static void resetForTests() {
-        synchronized (LOCK) {
-            HISTORIES.clear();
-        }
-        stateChangedListener = null;
-    }
+    public static void clearAll() { synchronized (LOCK) { HISTORIES.clear(); } notifyStateChanged(); }
+    public static void resetForTests() { synchronized (LOCK) { HISTORIES.clear(); } stateChangedListener = null; }
 
     private static void pushEntry(EditorScopeKey key, UndoEntry entry) {
         synchronized (LOCK) {
-            EditorHistory history = HISTORIES.get(key);
-            if (history == null) {
-                history = new EditorHistory();
-                HISTORIES.put(key, history);
-            }
-            pushBounded(history.undoStack, entry);
-            history.redoStack.clear();
-            history.stockUndoSteppedPastRedo = false;
+            EditorHistory h = HISTORIES.get(key);
+            if (h == null) { h = new EditorHistory(); HISTORIES.put(key, h); }
+            pushBounded(h.undoStack, entry); h.redoStack.clear(); h.stockUndoSteppedPastRedo = false;
         }
         notifyStateChanged();
     }
 
     private static void pushBounded(Deque<UndoEntry> stack, UndoEntry entry) {
         stack.addFirst(entry);
-        while (stack.size() > MAX_ENTRIES_PER_EDITOR) {
-            stack.removeLast();
-        }
+        while (stack.size() > MAX_ENTRIES_PER_EDITOR) stack.removeLast();
     }
 
-    private static void invalidateStaleRedoBranch(
-            InputConnection connection,
-            EditorScopeKey key,
-            UndoEntry topRedo) {
-        if (topRedo == null) {
-            return;
-        }
+    private static void invalidateStaleRedoBranch(InputConnection c, EditorScopeKey key, UndoEntry topRedo) {
+        if (topRedo == null) return;
         synchronized (LOCK) {
-            EditorHistory history = HISTORIES.get(key);
-            if (history == null || history.redoStack.peekFirst() != topRedo) {
-                return;
-            }
-            if (history.stockUndoSteppedPastRedo) {
-                // Already stepping further back through stock Undo past this redo boundary;
-                // preserve the script redo branch so sequential stock Redos can reach it again.
-                return;
-            }
+            EditorHistory h = HISTORIES.get(key);
+            if (h == null || h.redoStack.peekFirst() != topRedo || h.stockUndoSteppedPastRedo) return;
         }
-        if (matchesExpectedState(connection, topRedo, topRedo.beforeText, false)) {
-            synchronized (LOCK) {
-                EditorHistory history = HISTORIES.get(key);
-                if (history != null && history.redoStack.peekFirst() == topRedo) {
-                    history.stockUndoSteppedPastRedo = true;
-                }
-            }
-            return;
-        }
-        boolean cleared = false;
+        boolean matched = matchesExpectedState(c, topRedo, topRedo.beforeText, false), cleared = false;
         synchronized (LOCK) {
-            EditorHistory history = HISTORIES.get(key);
-            if (history != null && history.redoStack.peekFirst() == topRedo) {
-                history.redoStack.clear();
-                history.stockUndoSteppedPastRedo = false;
-                cleared = true;
+            EditorHistory h = HISTORIES.get(key);
+            if (h != null && h.redoStack.peekFirst() == topRedo) {
+                if (matched) h.stockUndoSteppedPastRedo = true;
+                else { h.redoStack.clear(); h.stockUndoSteppedPastRedo = false; cleared = true; }
             }
         }
-        if (cleared) {
-            notifyStateChanged();
-        }
+        if (cleared) notifyStateChanged();
     }
 
-    private static String expectedFullTextFor(UndoEntry entry, boolean isUndo) {
-        return isUndo ? entry.expectedFullTextAfter : entry.expectedFullTextBefore;
+    private static String expectedFullTextFor(UndoEntry entry, boolean isUndo) { return isUndo ? entry.expectedFullTextAfter : entry.expectedFullTextBefore; }
+
+    private static boolean matchesFullTextIfAvailable(InputConnection c, UndoEntry entry, boolean isUndo) {
+        String exp = expectedFullTextFor(entry, isUndo);
+        if (exp == null) return true;
+        String cur = captureFullTextForUndo(c);
+        return cur == null || cur.equals(exp);
     }
 
-    private static boolean matchesFullTextIfAvailable(
-            InputConnection connection,
-            UndoEntry entry,
-            boolean isUndo) {
-        String expectedFull = expectedFullTextFor(entry, isUndo);
-        if (expectedFull == null) {
-            return true;
-        }
-        String currentFull = captureFullTextForUndo(connection);
-        return currentFull == null || currentFull.equals(expectedFull);
-    }
-
-    private static boolean matchesExpectedState(
-            InputConnection connection,
-            UndoEntry entry,
-            String expectedCurrentText,
-            boolean isUndo) {
+    private static boolean matchesExpectedState(InputConnection c, UndoEntry entry, String expCur, boolean isUndo) {
         if (entry.kind == ReplaceKind.FULL_REPLACE) {
-            String full = captureFullTextForUndo(connection);
-            return full != null && full.equals(expectedCurrentText);
+            String full = captureFullTextForUndo(c);
+            return full != null && full.equals(expCur);
         }
-        if (!matchesFullTextIfAvailable(connection, entry, isUndo)) {
-            return false;
-        }
-        return matchesPartialAtCursor(connection, entry, expectedCurrentText)
-                || matchesPartialAtOffset(connection, entry, expectedCurrentText, isUndo);
+        return matchesFullTextIfAvailable(c, entry, isUndo)
+                && (matchesPartialAtCursor(c, entry, expCur) || matchesPartialAtOffset(c, entry, expCur, isUndo));
     }
 
-    private static boolean applyTransition(
-            InputConnection connection,
-            UndoEntry entry,
-            String expectedCurrentText,
-            String replacementText,
-            boolean isUndo) {
+    private static boolean applyTransition(InputConnection c, UndoEntry entry, String expCur, String repl, boolean isUndo) {
         if (entry.kind == ReplaceKind.FULL_REPLACE) {
-            return applyFullReplace(connection, expectedCurrentText, replacementText);
+            return runBatchEdit(c, () -> {
+                ExtractedText cur = fetchExtracted(c);
+                if (isFullExtractedText(cur)) {
+                    String curText = cur.text.toString();
+                    return curText.equals(expCur) && c.setSelection(0, curText.length()) && c.commitText(repl, 1);
+                }
+                CharSequence bCs = c.getTextBeforeCursor(MAX_SURROUNDING_CAPTURE_CHARS, 0);
+                CharSequence sCs = c.getSelectedText(0), aCs = c.getTextAfterCursor(MAX_SURROUNDING_CAPTURE_CHARS, 0);
+                if (bCs == null || aCs == null) return false;
+                String b = bCs.toString(), s = csStr(sCs), a = aCs.toString();
+                if (isSurroundingLikelyTruncated(b, a) || !(b + s + a).equals(expCur)) return false;
+                return (b.isEmpty() && a.isEmpty() || c.deleteSurroundingText(b.length(), a.length())) && c.commitText(repl, 1);
+            });
         }
-        return applyPartialReplace(connection, entry, expectedCurrentText, replacementText, isUndo);
-    }
-
-    private static boolean applyFullReplace(
-            InputConnection connection,
-            String expectedCurrentText,
-            String replacementText) {
-        boolean batchStarted = false;
-        try {
-            connection.beginBatchEdit();
-            batchStarted = true;
-            try {
-                connection.finishComposingText();
-            } catch (Throwable ignored) {
-            }
-            ExtractedText current = null;
-            try {
-                ExtractedTextRequest request = new ExtractedTextRequest();
-                request.hintMaxChars = MAX_TRACKED_TEXT_CHARS;
-                current = connection.getExtractedText(request, 0);
-            } catch (Throwable ignored) {
-            }
-            if (isFullExtractedText(current)) {
-                String currentText = current.text.toString();
-                if (!currentText.equals(expectedCurrentText)) {
-                    return false;
-                }
-                if (!connection.setSelection(0, currentText.length())) {
-                    return false;
-                }
-                return connection.commitText(replacementText, 1);
-            }
-            try {
-                CharSequence beforeCs = connection.getTextBeforeCursor(
-                        MAX_SURROUNDING_CAPTURE_CHARS, 0);
-                CharSequence selectedCs = connection.getSelectedText(0);
-                CharSequence afterCs = connection.getTextAfterCursor(
-                        MAX_SURROUNDING_CAPTURE_CHARS, 0);
-                if (beforeCs == null || afterCs == null) {
-                    return false;
-                }
-                String before = beforeCs.toString();
-                String selected = selectedCs != null ? selectedCs.toString() : "";
-                String after = afterCs.toString();
-                if (isSurroundingLikelyTruncated(before, after)) {
-                    return false;
-                }
-                String combined = before + selected + after;
-                if (!combined.equals(expectedCurrentText)) {
-                    return false;
-                }
-                if (before.length() > 0 || after.length() > 0) {
-                    if (!connection.deleteSurroundingText(before.length(), after.length())) {
-                        return false;
-                    }
-                }
-                return connection.commitText(replacementText, 1);
-            } catch (Throwable ignored) {
-                return false;
-            }
-        } catch (Throwable ignored) {
-            return false;
-        } finally {
-            if (batchStarted) {
-                endBatchEditSafely(connection);
-            }
+        if (!matchesFullTextIfAvailable(c, entry, isUndo)) return false;
+        if (matchesPartialAtCursor(c, entry, expCur)) {
+            return runBatchEdit(c, () -> (expCur.isEmpty() || c.deleteSurroundingText(expCur.length(), 0)) && c.commitText(repl, 1));
         }
-    }
-
-    private static boolean applyPartialReplace(
-            InputConnection connection,
-            UndoEntry entry,
-            String expectedCurrentText,
-            String replacementText,
-            boolean isUndo) {
-        if (!matchesFullTextIfAvailable(connection, entry, isUndo)) {
-            return false;
-        }
-        if (matchesPartialAtCursor(connection, entry, expectedCurrentText)) {
-            boolean batchStarted = false;
-            try {
-                connection.beginBatchEdit();
-                batchStarted = true;
-                try {
-                    connection.finishComposingText();
-                } catch (Throwable ignored) {
-                }
-                if (!expectedCurrentText.isEmpty()
-                        && !connection.deleteSurroundingText(expectedCurrentText.length(), 0)) {
-                    return false;
-                }
-                return connection.commitText(replacementText, 1);
-            } catch (Throwable ignored) {
-                return false;
-            } finally {
-                if (batchStarted) {
-                    endBatchEditSafely(connection);
-                }
-            }
-        }
-        if (matchesPartialAtOffset(connection, entry, expectedCurrentText, isUndo)) {
-            boolean batchStarted = false;
-            try {
-                connection.beginBatchEdit();
-                batchStarted = true;
-                try {
-                    connection.finishComposingText();
-                } catch (Throwable ignored) {
-                }
-                int start = entry.startOffset;
-                int end = start + expectedCurrentText.length();
-                if (!connection.setSelection(start, end)) {
-                    return false;
-                }
-                return connection.commitText(replacementText, 1);
-            } catch (Throwable ignored) {
-                return false;
-            } finally {
-                if (batchStarted) {
-                    endBatchEditSafely(connection);
-                }
-            }
+        if (matchesPartialAtOffset(c, entry, expCur, isUndo)) {
+            return runBatchEdit(c, () -> c.setSelection(entry.startOffset, entry.startOffset + expCur.length()) && c.commitText(repl, 1));
         }
         return false;
     }
 
-    private static boolean matchesPartialAtCursor(
-            InputConnection connection,
-            UndoEntry entry,
-            String expectedCurrentText) {
+    private static boolean runBatchEdit(InputConnection c, BatchEditOp op) {
+        boolean started = false;
         try {
-            CharSequence selected = connection.getSelectedText(0);
-            if (selected != null && selected.length() > 0) {
-                return false;
-            }
-            int neededBefore = entry.prefixContext.length() + expectedCurrentText.length();
+            c.beginBatchEdit(); started = true;
+            try { c.finishComposingText(); } catch (Throwable ignored) {}
+            return op.apply();
+        } catch (Throwable ignored) { return false; }
+        finally { if (started) { try { c.endBatchEdit(); } catch (Throwable ignored) {} } }
+    }
+
+    private static boolean matchesPartialAtCursor(InputConnection c, UndoEntry entry, String expCur) {
+        try {
+            CharSequence sel = c.getSelectedText(0);
+            if (sel != null && sel.length() > 0) return false;
+            int neededBefore = entry.prefixContext.length() + expCur.length();
             if (entry.prefixContext.isEmpty() && entry.atStartOfText) {
-                CharSequence beforeCs = connection.getTextBeforeCursor(
-                        expectedCurrentText.length() + 1, 0);
-                String before = beforeCs != null ? beforeCs.toString() : "";
-                if (!before.equals(expectedCurrentText)) {
-                    return false;
-                }
-            } else if (neededBefore > 0) {
-                CharSequence beforeCs = connection.getTextBeforeCursor(neededBefore, 0);
-                String before = beforeCs != null ? beforeCs.toString() : "";
-                String expectedBeforeTail = entry.prefixContext + expectedCurrentText;
-                if (!before.endsWith(expectedBeforeTail)) {
-                    return false;
-                }
+                if (!csStr(c.getTextBeforeCursor(expCur.length() + 1, 0)).equals(expCur)) return false;
+            } else if (neededBefore > 0 && !csStr(c.getTextBeforeCursor(neededBefore, 0)).endsWith(entry.prefixContext + expCur)) {
+                return false;
             }
             if (!entry.suffixContext.isEmpty()) {
-                CharSequence afterCs = connection.getTextAfterCursor(
-                        entry.suffixContext.length(), 0);
-                String after = afterCs != null ? afterCs.toString() : "";
-                if (!after.startsWith(entry.suffixContext)) {
-                    return false;
-                }
+                if (!csStr(c.getTextAfterCursor(entry.suffixContext.length(), 0)).startsWith(entry.suffixContext)) return false;
             } else if (entry.atEndOfText) {
-                CharSequence afterAny = connection.getTextAfterCursor(1, 0);
-                if (afterAny != null && afterAny.length() > 0) {
-                    return false;
-                }
-            } else if (entry.prefixContext.isEmpty() && expectedCurrentText.isEmpty()) {
-                CharSequence beforeAny = connection.getTextBeforeCursor(1, 0);
-                CharSequence afterAny = connection.getTextAfterCursor(1, 0);
-                if ((beforeAny != null && beforeAny.length() > 0)
-                        || (afterAny != null && afterAny.length() > 0)) {
-                    return false;
-                }
+                CharSequence a = c.getTextAfterCursor(1, 0);
+                if (a != null && a.length() > 0) return false;
+            } else if (entry.prefixContext.isEmpty() && expCur.isEmpty()) {
+                CharSequence bAny = c.getTextBeforeCursor(1, 0), aAny = c.getTextAfterCursor(1, 0);
+                if ((bAny != null && bAny.length() > 0) || (aAny != null && aAny.length() > 0)) return false;
             }
             return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        } catch (Throwable ignored) { return false; }
     }
 
-    private static boolean matchesPartialAtOffset(
-            InputConnection connection,
-            UndoEntry entry,
-            String expectedCurrentText,
-            boolean isUndo) {
-        if (entry.startOffset < 0) {
-            return false;
-        }
-        try {
-            ExtractedTextRequest request = new ExtractedTextRequest();
-            request.hintMaxChars = MAX_TRACKED_TEXT_CHARS;
-            ExtractedText extracted = connection.getExtractedText(request, 0);
-            if (!isFullExtractedText(extracted)) {
-                return false;
-            }
-            String full = extracted.text.toString();
-            String expectedFull = expectedFullTextFor(entry, isUndo);
-            if (expectedFull != null && !full.equals(expectedFull)) {
-                return false;
-            }
-            int start = entry.startOffset;
-            int end = start + expectedCurrentText.length();
-            if (start < 0 || end > full.length()) {
-                return false;
-            }
-            if (!full.substring(start, end).equals(expectedCurrentText)) {
-                return false;
-            }
-            if (!entry.prefixContext.isEmpty()) {
-                int prefixStart = start - entry.prefixContext.length();
-                if (prefixStart < 0
-                        || !full.substring(prefixStart, start).equals(entry.prefixContext)) {
-                    return false;
-                }
-            } else if (entry.atStartOfText && start != 0) {
-                return false;
-            }
-            if (!entry.suffixContext.isEmpty()) {
-                int suffixEnd = end + entry.suffixContext.length();
-                if (suffixEnd > full.length()
-                        || !full.substring(end, suffixEnd).equals(entry.suffixContext)) {
-                    return false;
-                }
-            } else if (entry.atEndOfText && end != full.length()) {
-                return false;
-            }
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
+    private static boolean matchesPartialAtOffset(InputConnection c, UndoEntry entry, String expCur, boolean isUndo) {
+        if (entry.startOffset < 0) return false;
+        ExtractedText ex = fetchExtracted(c);
+        if (!isFullExtractedText(ex)) return false;
+        String full = ex.text.toString(), expFull = expectedFullTextFor(entry, isUndo);
+        int start = entry.startOffset, end = start + expCur.length();
+        if ((expFull != null && !full.equals(expFull)) || start < 0 || end > full.length() || !full.substring(start, end).equals(expCur)) return false;
+        if (!entry.prefixContext.isEmpty()) {
+            int pStart = start - entry.prefixContext.length();
+            if (pStart < 0 || !full.substring(pStart, start).equals(entry.prefixContext)) return false;
+        } else if (entry.atStartOfText && start != 0) return false;
+        if (!entry.suffixContext.isEmpty()) {
+            int sEnd = end + entry.suffixContext.length();
+            if (sEnd > full.length() || !full.substring(end, sEnd).equals(entry.suffixContext)) return false;
+        } else if (entry.atEndOfText && end != full.length()) return false;
+        return true;
     }
 
-    private static boolean isFullExtractedText(ExtractedText extracted) {
-        return extracted != null
-                && extracted.text != null
-                && extracted.partialStartOffset < 0
-                && extracted.startOffset == 0;
+    private static ExtractedText fetchExtracted(InputConnection c) {
+        try { ExtractedTextRequest req = new ExtractedTextRequest(); req.hintMaxChars = MAX_TRACKED_TEXT_CHARS; return c.getExtractedText(req, 0); }
+        catch (Throwable ignored) { return null; }
     }
 
-    private static boolean isSurroundingLikelyTruncated(String before, String after) {
-        // Guard against surrogate-pair clamping (returning MAX - 1 chars when truncated).
-        int limit = MAX_SURROUNDING_CAPTURE_CHARS - 1;
-        return before.length() >= limit || after.length() >= limit;
+    private static String readSurroundingCombined(InputConnection c) {
+        CharSequence bCs = c.getTextBeforeCursor(MAX_SURROUNDING_CAPTURE_CHARS, 0);
+        CharSequence sCs = c.getSelectedText(0), aCs = c.getTextAfterCursor(MAX_SURROUNDING_CAPTURE_CHARS, 0);
+        if (bCs == null || aCs == null) return null;
+        String b = bCs.toString(), a = aCs.toString();
+        return isSurroundingLikelyTruncated(b, a) ? null : b + csStr(sCs) + a;
     }
 
-    private static String trimLeadingLowSurrogate(String value) {
-        if (value == null || value.isEmpty()) {
-            return "";
-        }
-        return Character.isLowSurrogate(value.charAt(0)) ? value.substring(1) : value;
+    private static boolean isFullExtractedText(ExtractedText e) { return e != null && e.text != null && e.partialStartOffset < 0 && e.startOffset == 0; }
+    private static boolean isSurroundingLikelyTruncated(String b, String a) { int l = MAX_SURROUNDING_CAPTURE_CHARS - 1; return b.length() >= l || a.length() >= l; }
+    private static String trimLeadingLowSurrogate(String v) { return v == null || v.isEmpty() ? "" : (Character.isLowSurrogate(v.charAt(0)) ? v.substring(1) : v); }
+    private static String trimTrailingHighSurrogate(String v) {
+        if (v == null || v.isEmpty()) return "";
+        int last = v.length() - 1;
+        return Character.isHighSurrogate(v.charAt(last)) ? v.substring(0, last) : v;
     }
-
-    private static String trimTrailingHighSurrogate(String value) {
-        if (value == null || value.isEmpty()) {
-            return "";
-        }
-        int last = value.length() - 1;
-        return Character.isHighSurrogate(value.charAt(last)) ? value.substring(0, last) : value;
-    }
-
-    private static void endBatchEditSafely(InputConnection connection) {
-        try {
-            connection.endBatchEdit();
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static void notifyStateChanged() {
-        Runnable listener = stateChangedListener;
-        if (listener != null) {
-            try {
-                listener.run();
-            } catch (Throwable ignored) {
-            }
-        }
-    }
+    private static void notifyStateChanged() { Runnable l = stateChangedListener; if (l != null) { try { l.run(); } catch (Throwable ignored) {} } }
+    private static String nn(String s) { return s != null ? s : ""; }
+    private static String csStr(CharSequence cs) { return cs != null ? cs.toString() : ""; }
 }

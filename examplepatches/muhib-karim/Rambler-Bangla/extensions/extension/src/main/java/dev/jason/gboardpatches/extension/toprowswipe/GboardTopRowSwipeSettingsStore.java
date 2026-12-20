@@ -1,1590 +1,530 @@
 package dev.jason.gboardpatches.extension.toprowswipe;
 
-import static dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings.PREF_FILE;
-
 import android.content.Context;
 import android.content.SharedPreferences;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
+import java.util.*;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
-import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings.ActionGroup;
-import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings.JavaScriptRuntimeLimits;
-import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings.RuntimeSettings;
-import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings.SlotText;
+import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings.*;
 
 final class GboardTopRowSwipeSettingsStore {
-    private GboardTopRowSwipeSettingsStore() {
-    }
+    private static final String[] BOOL_KEYS = {
+            GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENABLED, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_TOOLBAR_PANEL_ENABLED,
+            GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
+            GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_AUTO_CLOSE
+    };
+    private static final boolean[] BOOL_DEFAULTS = {
+            GboardTopRowSwipeSettings.DEFAULT_ENABLED, GboardTopRowSwipeSettings.DEFAULT_TOOLBAR_PANEL_ENABLED,
+            GboardTopRowSwipeSettings.DEFAULT_SWIPE_GESTURE_ENABLED, GboardTopRowSwipeSettings.DEFAULT_ZHUYIN_ENABLED,
+            GboardTopRowSwipeSettings.DEFAULT_ENGLISH_QWERTY_ENABLED, GboardTopRowSwipeSettings.DEFAULT_PANEL_AUTO_CLOSE
+    };
+    private static final String[] INT_KEYS = {
+            GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_RESPONSE_BODY_LIMIT_BYTES,
+            GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_TIMEOUT_MAX_MS, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MEMORY_LIMIT_BYTES,
+            GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_LIMIT_BYTES
+    };
+    private static final int[] INT_DEFAULTS = {
+            GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS, GboardTopRowSwipeSettings.DEFAULT_RESPONSE_BODY_LIMIT_BYTES,
+            GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MAX_MS, GboardTopRowSwipeSettings.DEFAULT_MEMORY_LIMIT_BYTES,
+            GboardTopRowSwipeSettings.DEFAULT_MAX_STACK_BYTES, GboardTopRowSwipeSettings.DEFAULT_STORAGE_LIMIT_BYTES
+    };
 
-    /**
-     * Credential-protected storage is unreadable before the first unlock (Direct Boot); report
-     * it as unavailable so callers keep stock behaviour instead of touching the locked file.
-     */
+    private GboardTopRowSwipeSettingsStore() {}
+
+    /** Credential-protected storage is unreadable before first unlock (Direct Boot). */
     static SharedPreferences preferences(Context context) {
-        Context lookupContext = resolveLookupContext(context);
-        if (lookupContext == null || !GboardPatchesSettings.isUserUnlocked(lookupContext)) {
-            return null;
-        }
-        return lookupContext.getSharedPreferences(
-                GboardTopRowSwipeSettings.PREF_FILE,
-                Context.MODE_PRIVATE);
+        Context lookup = resolveLookupContext(context);
+        if (lookup == null || !GboardPatchesSettings.isUserUnlocked(lookup)) return null;
+        return lookup.getSharedPreferences(GboardTopRowSwipeSettings.PREF_FILE, Context.MODE_PRIVATE);
     }
 
-    static void ensureDefaults(Context context) {
-        SharedPreferences preferences = preferences(context);
-        boolean modified = ensureDefaultsReturningModified(preferences);
-        if (modified) {
-            scheduleLocalMirrorSync(context);
-        } else {
-            initializeRemoteSync(resolveLookupContext(context));
-        }
+    static void ensureDefaults(Context c) {
+        if (ensureDefaultsReturningModified(preferences(c))) scheduleLocalMirrorSync(c);
+        else initializeRemoteSync(resolveLookupContext(c));
     }
 
-    static void ensureDefaults(SharedPreferences preferences) {
-        ensureDefaultsReturningModified(preferences);
-    }
+    static void ensureDefaults(SharedPreferences p) { ensureDefaultsReturningModified(p); }
 
-    private static boolean ensureDefaultsReturningModified(SharedPreferences preferences) {
-        if (preferences == null) {
-            return false;
+    private static boolean ensureDefaultsReturningModified(SharedPreferences p) {
+        if (p == null) return false;
+        boolean migrated = migrateLegacyKeys(p);
+        SharedPreferences.Editor ed = null;
+        for (int i = 0; i < BOOL_KEYS.length; i++) if (!p.contains(BOOL_KEYS[i])) ed = ed(ed, p).putBoolean(BOOL_KEYS[i], BOOL_DEFAULTS[i]);
+        for (int i = 0; i < INT_KEYS.length; i++) if (!p.contains(INT_KEYS[i])) ed = ed(ed, p).putInt(INT_KEYS[i], INT_DEFAULTS[i]);
+        if (!p.contains(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID)) {
+            ed = ed(ed, p).putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID, GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID);
         }
-        boolean migrated = migrateLegacyKeys(preferences);
-        SharedPreferences.Editor editor = null;
-        if (!preferences.contains(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENABLED)) {
-            editor = preferences.edit();
-            editor.putBoolean(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENABLED,
-                    GboardTopRowSwipeSettings.DEFAULT_ENABLED);
+        if (!p.contains(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON)) {
+            ed = ed(ed, p).putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON,
+                    GboardTopRowSwipeSettingsPreviewData.serializeGroupsJson(GboardTopRowSwipeSettingsPreviewData.defaultGroups()));
         }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_TOOLBAR_PANEL_ENABLED)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putBoolean(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_TOOLBAR_PANEL_ENABLED,
-                    GboardTopRowSwipeSettings.DEFAULT_TOOLBAR_PANEL_ENABLED);
+        if (!p.contains(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON)) {
+            ed = ed(ed, p).putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
+                    GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(GboardTopRowSwipeSettingsPreviewData.defaultSlots(),
+                            readGroups(p), readJavaScriptRuntimeLimits(p).timeoutMaxMs));
         }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putBoolean(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED,
-                    GboardTopRowSwipeSettings.DEFAULT_SWIPE_GESTURE_ENABLED);
+        if (!p.contains(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT)) {
+            ed = ed(ed, p).putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT, "");
         }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putString(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID,
-                    GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID);
+        if (!p.contains(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_JSON)) {
+            ed = ed(ed, p).putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_JSON, "{}");
         }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putBoolean(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
-                    GboardTopRowSwipeSettings.DEFAULT_ZHUYIN_ENABLED);
-        }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putBoolean(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED,
-                    GboardTopRowSwipeSettings.DEFAULT_ENGLISH_QWERTY_ENABLED);
-        }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_AUTO_CLOSE)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putBoolean(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_AUTO_CLOSE,
-                    GboardTopRowSwipeSettings.DEFAULT_PANEL_AUTO_CLOSE);
-        }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putInt(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS,
-                    GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS);
-        }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putString(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON,
-                    GboardTopRowSwipeSettingsPreviewData.serializeGroupsJson(
-                            GboardTopRowSwipeSettingsPreviewData.defaultGroups()));
-        }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON)) {
-            editor = ensureEditor(editor, preferences);
-            List<ActionGroup> groups = readGroups(preferences);
-            int timeoutMaxMs = readJavaScriptRuntimeLimits(preferences).timeoutMaxMs;
-            editor.putString(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
-                    GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(
-                            GboardTopRowSwipeSettingsPreviewData.defaultSlots(),
-                            groups,
-                            timeoutMaxMs));
-        }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putString(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT,
-                    "");
-        }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_RESPONSE_BODY_LIMIT_BYTES)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putInt(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_RESPONSE_BODY_LIMIT_BYTES,
-                    GboardTopRowSwipeSettings.DEFAULT_RESPONSE_BODY_LIMIT_BYTES);
-        }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_TIMEOUT_MAX_MS)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putInt(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_TIMEOUT_MAX_MS,
-                    GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MAX_MS);
-        }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MEMORY_LIMIT_BYTES)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putInt(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MEMORY_LIMIT_BYTES,
-                    GboardTopRowSwipeSettings.DEFAULT_MEMORY_LIMIT_BYTES);
-        }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putInt(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES,
-                    GboardTopRowSwipeSettings.DEFAULT_MAX_STACK_BYTES);
-        }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_LIMIT_BYTES)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putInt(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_LIMIT_BYTES,
-                    GboardTopRowSwipeSettings.DEFAULT_STORAGE_LIMIT_BYTES);
-        }
-        if (!preferences.contains(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_JSON)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putString(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_JSON,
-                    "{}");
-        }
-        if (editor != null) {
-            editor.apply();
-            return true;
-        }
+        if (ed != null) { ed.apply(); return true; }
         return migrated;
     }
 
-    static boolean migrateLegacyKeys(SharedPreferences preferences) {
-        if (preferences == null) {
-            return false;
-        }
-        Map<String, ?> all = preferences.getAll();
-        if (all == null || all.isEmpty()) {
-            return false;
-        }
+    static boolean migrateLegacyKeys(SharedPreferences prefs) {
+        Map<String, ?> all = prefs != null ? prefs.getAll() : null;
+        if (all == null || all.isEmpty()) return false;
         boolean hasLegacy = false;
-        for (String key : all.keySet()) {
-            if (key != null && (key.startsWith(GboardTopRowSwipeSettings.LEGACY_PREF_PREFIX)
-                    || GboardTopRowSwipeSettings.isObsoleteSwipePreferenceKey(key))) {
-                hasLegacy = true;
-                break;
-            }
-        }
-        if (!hasLegacy) {
-            return false;
-        }
-        SharedPreferences.Editor editor = preferences.edit();
+        for (String key : all.keySet()) if (isLegacyOrObsoleteKey(key)) { hasLegacy = true; break; }
+        if (!hasLegacy) return false;
+        SharedPreferences.Editor editor = prefs.edit();
         for (Map.Entry<String, ?> entry : all.entrySet()) {
             String key = entry.getKey();
-            if (key == null) {
-                continue;
-            }
-            if (key.startsWith(GboardTopRowSwipeSettings.LEGACY_PREF_PREFIX)
-                    || GboardTopRowSwipeSettings.isObsoleteSwipePreferenceKey(key)) {
+            if (isLegacyOrObsoleteKey(key)) {
                 String canonical = GboardTopRowSwipeSettings.canonicalPreferenceKey(key);
-                if (canonical != null && !all.containsKey(canonical)) {
-                    putAnyValue(editor, canonical, entry.getValue());
-                }
+                if (canonical != null && !all.containsKey(canonical)) putAnyValue(editor, canonical, entry.getValue());
                 editor.remove(key);
             }
         }
-        Object rawActions = all.containsKey(
-                GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_ACTIONS_JSON)
-                ? all.get(GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_ACTIONS_JSON)
-                : all.get("pref_top_row_swipe_actions_json");
-        boolean hasValidActions = rawActions instanceof String actionsStr
-                && hasNonEmptyActionsJson(actionsStr);
-        if (!hasValidActions) {
+        Object rawActions = all.containsKey(GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_ACTIONS_JSON)
+                ? all.get(GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_ACTIONS_JSON) : all.get("pref_top_row_swipe_actions_json");
+        if (!(rawActions instanceof String actionsStr && hasNonEmptyActionsJson(actionsStr))) {
             String reconstructed = reconstructActionsJsonFromLegacySlots(all);
-            if (reconstructed != null) {
-                editor.putString(
-                        GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_ACTIONS_JSON,
-                        reconstructed);
-            }
+            if (reconstructed != null) editor.putString(GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_ACTIONS_JSON, reconstructed);
         }
         editor.apply();
         return true;
     }
 
+    private static boolean isLegacyOrObsoleteKey(String key) {
+        return key != null && (key.startsWith(GboardTopRowSwipeSettings.LEGACY_PREF_PREFIX) || GboardTopRowSwipeSettings.isObsoleteSwipePreferenceKey(key));
+    }
+
     static boolean hasNonEmptyActionsJson(String raw) {
-        if (raw == null || raw.trim().isEmpty()) {
-            return false;
-        }
+        if (raw == null || raw.trim().isEmpty()) return false;
         List<SlotText> parsed = GboardTopRowSwipeSettingsPreviewData.parseActionsJson(
-                raw,
-                GboardTopRowSwipeSettingsPreviewData.defaultGroups(),
-                GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MAX_MS);
+                raw, GboardTopRowSwipeSettingsPreviewData.defaultGroups(), GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MAX_MS);
         return parsed != null && !parsed.isEmpty();
     }
 
-    static void removeLegacyKeys(SharedPreferences preferences, SharedPreferences.Editor editor) {
-        if (preferences == null || editor == null) {
-            return;
-        }
-        Map<String, ?> all = preferences.getAll();
-        if (all == null || all.isEmpty()) {
-            return;
-        }
-        for (String key : all.keySet()) {
-            if (key != null && (key.startsWith(GboardTopRowSwipeSettings.LEGACY_PREF_PREFIX)
-                    || GboardTopRowSwipeSettings.isObsoleteSwipePreferenceKey(key))) {
-                editor.remove(key);
-            }
-        }
+    static void removeLegacyKeys(SharedPreferences prefs, SharedPreferences.Editor editor) {
+        Map<String, ?> all = (prefs != null && editor != null) ? prefs.getAll() : null;
+        if (all != null) for (String key : all.keySet()) if (isLegacyOrObsoleteKey(key)) editor.remove(key);
     }
 
     static String reconstructActionsJsonFromLegacySlots(Map<String, ?> values) {
-        if (values == null || values.isEmpty()) {
-            return null;
-        }
-        boolean hasAnySlotKey = false;
-        for (String key : values.keySet()) {
-            if (GboardTopRowSwipeSettings.isLegacySlotPreferenceKey(key)) {
-                hasAnySlotKey = true;
-                break;
-            }
-        }
-        if (!hasAnySlotKey) {
-            return null;
-        }
-        JavaScriptRuntimeLimits limits = javaScriptRuntimeLimitsFromValues(values);
-        Object rawGroups = lookupValue(
-                values, GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_GROUPS_JSON);
-        List<ActionGroup> groups = GboardTopRowSwipeSettingsPreviewData.parseGroupsJson(
-                rawGroups instanceof String s ? s : null);
-        List<SlotText> slots = readLegacySlotsFromMap(values, limits.timeoutMaxMs);
-        List<SlotText> actions = GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(
-                slots, groups, limits.timeoutMaxMs);
+        if (values == null || values.isEmpty() || !hasAnyLegacySlotKey(values)) return null;
+        JavaScriptRuntimeLimits limits = runtimeLimitsFromValues(values, false);
+        Object rawGroups = lookupValue(values, GboardTopRowSwipeSettings.PREF_KEY_SNIPPETS_SCRIPTS_GROUPS_JSON);
+        List<ActionGroup> groups = GboardTopRowSwipeSettingsPreviewData.parseGroupsJson(rawGroups instanceof String s ? s : null);
         return GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(
-                actions, groups, limits.timeoutMaxMs);
+                GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(readLegacySlotsFromMap(values, limits.timeoutMaxMs), groups, limits.timeoutMaxMs),
+                groups, limits.timeoutMaxMs);
+    }
+
+    private static boolean hasAnyLegacySlotKey(Map<String, ?> values) {
+        for (String key : values.keySet()) if (GboardTopRowSwipeSettings.isLegacySlotPreferenceKey(key)) return true;
+        return false;
     }
 
     private static void putAnyValue(SharedPreferences.Editor editor, String key, Object value) {
-        if (value instanceof Boolean b) {
-            editor.putBoolean(key, b.booleanValue());
-        } else if (value instanceof Integer i) {
-            editor.putInt(key, i.intValue());
-        } else if (value instanceof Long l) {
-            editor.putLong(key, l.longValue());
-        } else if (value instanceof Float f) {
-            editor.putFloat(key, f.floatValue());
-        } else if (value instanceof String s) {
-            editor.putString(key, s);
-        } else if (value instanceof Set<?> set) {
-            Set<String> copy = new HashSet<String>();
-            for (Object item : set) {
-                if (item instanceof String s) {
-                    copy.add(s);
-                }
-            }
+        if (value instanceof Boolean b) editor.putBoolean(key, b);
+        else if (value instanceof Integer i) editor.putInt(key, i);
+        else if (value instanceof Long l) editor.putLong(key, l);
+        else if (value instanceof Float f) editor.putFloat(key, f);
+        else if (value instanceof String s) editor.putString(key, s);
+        else if (value instanceof Set<?> set) {
+            Set<String> copy = new HashSet<>();
+            for (Object item : set) if (item instanceof String s) copy.add(s);
             editor.putStringSet(key, copy);
         }
     }
 
-    static boolean readEnabled(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readEnabled(preferences);
+    private static SharedPreferences readPrefsEnsuringDefaults(Context c) { SharedPreferences p = preferences(c); ensureDefaults(p); return p; }
+    static boolean readEnabled(Context c) { return readEnabled(readPrefsEnsuringDefaults(c)); }
+    static boolean readEnabled(SharedPreferences p) { return readBool(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENABLED, GboardTopRowSwipeSettings.DEFAULT_ENABLED); }
+    static boolean readSwipeGestureEnabled(Context c) { return readSwipeGestureEnabled(readPrefsEnsuringDefaults(c)); }
+    static boolean readSwipeGestureEnabled(SharedPreferences p) { return readBool(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED, GboardTopRowSwipeSettings.DEFAULT_SWIPE_GESTURE_ENABLED); }
+    static boolean readZhuyinEnabled(Context c) { return readZhuyinEnabled(readPrefsEnsuringDefaults(c)); }
+    static boolean readZhuyinEnabled(SharedPreferences p) { return readBool(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED, GboardTopRowSwipeSettings.DEFAULT_ZHUYIN_ENABLED); }
+    static boolean readEnglishQwertyEnabled(Context c) { return readEnglishQwertyEnabled(readPrefsEnsuringDefaults(c)); }
+    static boolean readEnglishQwertyEnabled(SharedPreferences p) { return readBool(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED, GboardTopRowSwipeSettings.DEFAULT_ENGLISH_QWERTY_ENABLED); }
+    static boolean readToolbarPanelEnabled(Context c) { return readToolbarPanelEnabled(readPrefsEnsuringDefaults(c)); }
+    static boolean readToolbarPanelEnabled(SharedPreferences p) { return readBool(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_TOOLBAR_PANEL_ENABLED, GboardTopRowSwipeSettings.DEFAULT_TOOLBAR_PANEL_ENABLED); }
+    static boolean readPanelAutoClose(Context c) { return readPanelAutoClose(readPrefsEnsuringDefaults(c)); }
+    static boolean readPanelAutoClose(SharedPreferences p) { return readBool(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_AUTO_CLOSE, GboardTopRowSwipeSettings.DEFAULT_PANEL_AUTO_CLOSE); }
+
+    static String readSwipeGroupId(Context c) { return readSwipeGroupId(readPrefsEnsuringDefaults(c)); }
+    static String readSwipeGroupId(SharedPreferences p) {
+        return p == null ? GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID : GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(
+                readString(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID, GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID), readGroups(p));
     }
 
-    static boolean readEnabled(SharedPreferences preferences) {
-        if (preferences == null) {
-            return GboardTopRowSwipeSettings.DEFAULT_ENABLED;
-        }
-        Object value = lookupValue(
-                preferences.getAll(),
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENABLED);
-        if (value instanceof Boolean booleanValue) {
-            return booleanValue;
-        }
-        if (value instanceof String stringValue) {
-            return Boolean.parseBoolean(stringValue);
-        }
-        return GboardTopRowSwipeSettings.DEFAULT_ENABLED;
+    static int readPanelColumns(Context c) { return readPanelColumns(readPrefsEnsuringDefaults(c)); }
+    static int readPanelColumns(SharedPreferences p) {
+        if (p == null) return GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS;
+        Integer raw = integerValue(lookupValue(p.getAll(), GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS));
+        return GboardTopRowSwipeSettingsPreviewData.sanitizePanelColumns(raw != null ? raw : GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS);
     }
 
-    static boolean readZhuyinEnabled(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readZhuyinEnabled(preferences);
+    static List<ActionGroup> readGroups(Context c) { return readGroups(readPrefsEnsuringDefaults(c)); }
+    static List<ActionGroup> readGroups(SharedPreferences p) {
+        return p == null ? GboardTopRowSwipeSettingsPreviewData.defaultGroups()
+                : GboardTopRowSwipeSettingsPreviewData.parseGroupsJson(readString(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON, null));
     }
 
-    static boolean readSwipeGestureEnabled(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readSwipeGestureEnabled(preferences);
-    }
-
-    static boolean readSwipeGestureEnabled(SharedPreferences preferences) {
-        return readBoolean(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED,
-                GboardTopRowSwipeSettings.DEFAULT_SWIPE_GESTURE_ENABLED);
-    }
-
-    static String readSwipeGroupId(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readSwipeGroupId(preferences);
-    }
-
-    static String readSwipeGroupId(SharedPreferences preferences) {
-        if (preferences == null) {
-            return GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID;
-        }
-        String raw = readString(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID,
-                GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID);
-        return GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(
-                raw, readGroups(preferences));
-    }
-
-    static boolean readToolbarPanelEnabled(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readToolbarPanelEnabled(preferences);
-    }
-
-    static boolean readToolbarPanelEnabled(SharedPreferences preferences) {
-        return readBoolean(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_TOOLBAR_PANEL_ENABLED,
-                GboardTopRowSwipeSettings.DEFAULT_TOOLBAR_PANEL_ENABLED);
-    }
-
-    static boolean readPanelAutoClose(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readPanelAutoClose(preferences);
-    }
-
-    static boolean readPanelAutoClose(SharedPreferences preferences) {
-        return readBoolean(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_AUTO_CLOSE,
-                GboardTopRowSwipeSettings.DEFAULT_PANEL_AUTO_CLOSE);
-    }
-
-    static int readPanelColumns(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readPanelColumns(preferences);
-    }
-
-    static int readPanelColumns(SharedPreferences preferences) {
-        if (preferences == null) {
-            return GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS;
-        }
-        Integer raw = integerValue(lookupValue(
-                preferences.getAll(),
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS));
-        return GboardTopRowSwipeSettingsPreviewData.sanitizePanelColumns(
-                raw != null ? raw.intValue() : GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS);
-    }
-
-    static List<ActionGroup> readGroups(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readGroups(preferences);
-    }
-
-    static List<ActionGroup> readGroups(SharedPreferences preferences) {
-        if (preferences == null) {
-            return GboardTopRowSwipeSettingsPreviewData.defaultGroups();
-        }
-        String json = readString(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON,
-                null);
-        return GboardTopRowSwipeSettingsPreviewData.parseGroupsJson(json);
-    }
-
-    static List<SlotText> readActions(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readActions(preferences);
-    }
-
-    static List<SlotText> readActions(SharedPreferences preferences) {
-        if (preferences == null) {
-            return GboardTopRowSwipeSettingsPreviewData.defaultSlots();
-        }
-        JavaScriptRuntimeLimits limits = readJavaScriptRuntimeLimits(preferences);
-        List<ActionGroup> groups = readGroups(preferences);
-        String json = readString(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
-                null);
+    static List<SlotText> readActions(Context c) { return readActions(readPrefsEnsuringDefaults(c)); }
+    static List<SlotText> readActions(SharedPreferences p) {
+        if (p == null) return GboardTopRowSwipeSettingsPreviewData.defaultSlots();
+        int max = readJavaScriptRuntimeLimits(p).timeoutMaxMs;
+        List<ActionGroup> groups = readGroups(p);
         List<SlotText> parsed = GboardTopRowSwipeSettingsPreviewData.parseActionsJson(
-                json, groups, limits.timeoutMaxMs);
-        if (parsed != null && !parsed.isEmpty()) {
-            return parsed;
-        }
-        return GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(
-                readLegacySlots(preferences, limits.timeoutMaxMs), groups, limits.timeoutMaxMs);
+                readString(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON, null), groups, max);
+        return (parsed != null && !parsed.isEmpty()) ? parsed
+                : GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(readLegacySlotsFromMap(p.getAll(), max), groups, max);
     }
 
-    static String readJavaScriptStorageJson(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readJavaScriptStorageJson(preferences);
+    static String readJavaScriptStorageJson(Context c) { return readJavaScriptStorageJson(readPrefsEnsuringDefaults(c)); }
+    static String readJavaScriptStorageJson(SharedPreferences p) {
+        return p == null ? "{}" : GboardTopRowSwipeStorage.serializeJson(GboardTopRowSwipeStorage.parseJson(
+                readString(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_JSON, "{}")));
     }
 
-    static String readJavaScriptStorageJson(SharedPreferences preferences) {
-        if (preferences == null) {
-            return "{}";
-        }
-        String json = readString(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_JSON,
-                "{}");
-        return GboardTopRowSwipeStorage.serializeJson(GboardTopRowSwipeStorage.parseJson(json));
+    static String readGlobalJavaScript(Context c) { return c == null ? "" : readGlobalJavaScript(readPrefsEnsuringDefaults(c)); }
+    static String readGlobalJavaScript(SharedPreferences p) {
+        String v = p != null ? readString(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT, "") : "";
+        return v != null ? v : "";
     }
 
-    static boolean readZhuyinEnabled(SharedPreferences preferences) {
-        return readBoolean(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
-                GboardTopRowSwipeSettings.DEFAULT_ZHUYIN_ENABLED);
+    static JavaScriptRuntimeLimits readJavaScriptRuntimeLimits(Context c) { return readJavaScriptRuntimeLimits(readPrefsEnsuringDefaults(c)); }
+    static JavaScriptRuntimeLimits readJavaScriptRuntimeLimits(SharedPreferences p) {
+        return p == null ? GboardTopRowSwipeSettingsPreviewData.defaultJavaScriptRuntimeLimits() : runtimeLimitsFromValues(p.getAll(), false);
     }
 
-    static boolean readEnglishQwertyEnabled(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readEnglishQwertyEnabled(preferences);
+    static void writeEnabled(Context c, boolean v) { if (c != null) { writeEnabled(preferences(c), v); scheduleLocalMirrorSync(c); } }
+    static void writeEnabled(SharedPreferences p, boolean v) { writeBoolAndClearCache(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENABLED, v); }
+    static void writeSwipeGestureEnabled(Context c, boolean v) { if (c != null) { writeSwipeGestureEnabled(preferences(c), v); scheduleLocalMirrorSync(c); } }
+    static void writeSwipeGestureEnabled(SharedPreferences p, boolean v) { writeBoolAndClearCache(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED, v); }
+    static void writeZhuyinEnabled(Context c, boolean v) { if (c != null) { writeZhuyinEnabled(preferences(c), v); scheduleLocalMirrorSync(c); } }
+    static void writeZhuyinEnabled(SharedPreferences p, boolean v) { writeBoolAndClearCache(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED, v); }
+    static void writeEnglishQwertyEnabled(Context c, boolean v) { if (c != null) { writeEnglishQwertyEnabled(preferences(c), v); scheduleLocalMirrorSync(c); } }
+    static void writeEnglishQwertyEnabled(SharedPreferences p, boolean v) { writeBoolAndClearCache(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED, v); }
+    static void writeToolbarPanelEnabled(Context c, boolean v) { if (c != null) { writeToolbarPanelEnabled(preferences(c), v); scheduleLocalMirrorSync(c); } }
+    static void writeToolbarPanelEnabled(SharedPreferences p, boolean v) { writeBoolean(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_TOOLBAR_PANEL_ENABLED, v); }
+    static void writePanelAutoClose(Context c, boolean v) { if (c != null) { writePanelAutoClose(preferences(c), v); scheduleLocalMirrorSync(c); } }
+    static void writePanelAutoClose(SharedPreferences p, boolean v) { writeBoolean(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_AUTO_CLOSE, v); }
+    static void writePanelColumns(Context c, int cols) { if (c != null) { writePanelColumns(preferences(c), cols); scheduleLocalMirrorSync(c); } }
+    static void writePanelColumns(SharedPreferences p, int cols) {
+        if (p != null) p.edit().putInt(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS, GboardTopRowSwipeSettingsPreviewData.sanitizePanelColumns(cols)).apply();
     }
 
-    static boolean readEnglishQwertyEnabled(SharedPreferences preferences) {
-        return readBoolean(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED,
-                GboardTopRowSwipeSettings.DEFAULT_ENGLISH_QWERTY_ENABLED);
-    }
-
-    static String readGlobalJavaScript(Context context) {
-        if (context == null) {
-            return "";
-        }
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readGlobalJavaScript(preferences);
-    }
-
-    static String readGlobalJavaScript(SharedPreferences preferences) {
-        if (preferences == null) {
-            return "";
-        }
-        String value = readString(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT,
-                "");
-        return value != null ? value : "";
-    }
-
-    static JavaScriptRuntimeLimits readJavaScriptRuntimeLimits(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readJavaScriptRuntimeLimits(preferences);
-    }
-
-    static JavaScriptRuntimeLimits readJavaScriptRuntimeLimits(
-            SharedPreferences preferences) {
-        if (preferences == null) {
-            return GboardTopRowSwipeSettingsPreviewData.defaultJavaScriptRuntimeLimits();
-        }
-        Map<String, ?> values = preferences.getAll();
-        return javaScriptRuntimeLimitsFromValues(values);
-    }
-
-    static void writeEnabled(Context context, boolean enabled) {
-        if (context == null) {
-            return;
-        }
-        writeEnabled(preferences(context), enabled);
-        scheduleLocalMirrorSync(context);
-    }
-
-    static void writeEnabled(SharedPreferences preferences, boolean enabled) {
-        if (preferences == null) {
-            return;
-        }
-        preferences.edit()
-                .putBoolean(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENABLED, enabled)
-                .apply();
+    static void writeSwipeGroupId(Context c, String id) { if (c != null) { writeSwipeGroupId(preferences(c), id); scheduleLocalMirrorSync(c); } }
+    static void writeSwipeGroupId(SharedPreferences p, String id) {
+        if (p == null) return;
+        p.edit().putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID, GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(id, readGroups(p))).apply();
         GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
     }
 
-    static void writeSwipeGestureEnabled(Context context, boolean enabled) {
-        if (context == null) {
-            return;
-        }
-        writeSwipeGestureEnabled(preferences(context), enabled);
-        scheduleLocalMirrorSync(context);
+    static void writeGroups(Context c, List<ActionGroup> g) { if (c != null) { writeGroups(preferences(c), g); scheduleLocalMirrorSync(c); } }
+    static void writeGroups(SharedPreferences p, List<ActionGroup> groups) {
+        if (p == null) return;
+        List<ActionGroup> sg = GboardTopRowSwipeSettingsPreviewData.sanitizeGroups(groups);
+        int max = readJavaScriptRuntimeLimits(p).timeoutMaxMs;
+        List<SlotText> actions = GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(readActions(p), sg, max);
+        String swipeGrp = GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(
+                readString(p, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID, GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID), sg);
+        SharedPreferences.Editor editor = p.edit()
+                .putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON, GboardTopRowSwipeSettingsPreviewData.serializeGroupsJson(sg))
+                .putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON, GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(actions, sg, max))
+                .putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID, swipeGrp);
+        removeLegacyKeys(p, editor); editor.apply(); GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
     }
 
-    static void writeSwipeGestureEnabled(SharedPreferences preferences, boolean enabled) {
-        writeBoolean(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED,
-                enabled);
+    static void writeActions(Context c, List<SlotText> a) { if (c != null) { writeActions(preferences(c), a); scheduleLocalMirrorSync(c); } }
+    static void writeActions(SharedPreferences p, List<SlotText> actions) {
+        if (p == null) return;
+        List<ActionGroup> g = readGroups(p); int max = readJavaScriptRuntimeLimits(p).timeoutMaxMs;
+        SharedPreferences.Editor editor = p.edit().putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
+                GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(actions, g, max), g, max));
+        removeLegacyKeys(p, editor); editor.apply(); GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
+    }
+
+    static void writeJavaScriptStorageJson(Context c, String j) { if (c != null) writeJavaScriptStorageJson(preferences(c), j); }
+    static void writeJavaScriptStorageJson(SharedPreferences p, String j) {
+        if (p != null) p.edit().putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_JSON,
+                GboardTopRowSwipeStorage.serializeJson(GboardTopRowSwipeStorage.parseJson(j))).apply();
+    }
+    static void clearJavaScriptStorage(Context c) { writeJavaScriptStorageJson(c, "{}"); }
+    static void clearJavaScriptStorage(SharedPreferences p) { writeJavaScriptStorageJson(p, "{}"); }
+
+    static void writeGlobalJavaScript(Context c, String js) { if (c != null) { writeGlobalJavaScript(preferences(c), js); scheduleLocalMirrorSync(c); } }
+    static void writeGlobalJavaScript(SharedPreferences p, String js) {
+        if (p == null) return;
+        p.edit().putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT, js != null ? js : "").apply();
         GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
     }
 
-    static void writeSwipeGroupId(Context context, String groupId) {
-        if (context == null) {
-            return;
-        }
-        writeSwipeGroupId(preferences(context), groupId);
-        scheduleLocalMirrorSync(context);
-    }
-
-    static void writeSwipeGroupId(SharedPreferences preferences, String groupId) {
-        if (preferences == null) {
-            return;
-        }
-        String sanitized = GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(
-                groupId, readGroups(preferences));
-        preferences.edit()
-                .putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID, sanitized)
-                .apply();
+    static void writeJavaScriptRuntimeLimits(Context c, JavaScriptRuntimeLimits l) { if (c != null) { writeJavaScriptRuntimeLimits(preferences(c), l); scheduleLocalMirrorSync(c); } }
+    static void writeJavaScriptRuntimeLimits(SharedPreferences p, JavaScriptRuntimeLimits limits) {
+        if (p == null || limits == null) return;
+        JavaScriptRuntimeLimits s = GboardTopRowSwipeSettingsPreviewData.sanitizeJavaScriptRuntimeLimits(limits);
+        p.edit()
+                .putInt(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_RESPONSE_BODY_LIMIT_BYTES, s.responseBodyLimitBytes)
+                .putInt(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_TIMEOUT_MAX_MS, s.timeoutMaxMs)
+                .putInt(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MEMORY_LIMIT_BYTES, s.memoryLimitBytes)
+                .putInt(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES, s.maxStackBytes)
+                .putInt(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_LIMIT_BYTES, s.storageLimitBytes).apply();
         GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
     }
 
-    static void writeToolbarPanelEnabled(Context context, boolean enabled) {
-        if (context == null) {
-            return;
+    static List<SlotText> readSlots(Context c) { return readSlots(readPrefsEnsuringDefaults(c)); }
+    static List<SlotText> readSlots(SharedPreferences p) {
+        return p == null ? GboardTopRowSwipeSettingsPreviewData.defaultSlots()
+                : GboardTopRowSwipeSettingsPreviewData.resolveSwipeSlots(readActions(p), readGroups(p), readSwipeGroupId(p), readJavaScriptRuntimeLimits(p).timeoutMaxMs);
+    }
+
+    private static List<SlotText> readLegacySlotsFromMap(Map<String, ?> values, int max) {
+        int n = GboardTopRowSwipeSettings.SLOT_COUNT;
+        List<String> d = new ArrayList<>(n), c = new ArrayList<>(n), s = new ArrayList<>(n);
+        List<Boolean> js = new ArrayList<>(n), aa = new ArrayList<>(n);
+        List<Integer> to = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            d.add(stringFromMap(values, GboardTopRowSwipeSettingsPreviewData.displayPreferenceKey(i), null));
+            c.add(stringFromMap(values, GboardTopRowSwipeSettingsPreviewData.commitPreferenceKey(i), null));
+            js.add(booleanValue(values.get(GboardTopRowSwipeSettingsPreviewData.isJavaScriptPreferenceKey(i))));
+            s.add(stringFromMap(values, GboardTopRowSwipeSettingsPreviewData.scriptPreferenceKey(i), null));
+            to.add(integerValue(values.get(GboardTopRowSwipeSettingsPreviewData.timeoutPreferenceKey(i))));
+            aa.add(booleanValue(values.get(GboardTopRowSwipeSettingsPreviewData.autoUseAllInputPreferenceKey(i))));
         }
-        writeToolbarPanelEnabled(preferences(context), enabled);
-        scheduleLocalMirrorSync(context);
+        return GboardTopRowSwipeSettingsPreviewData.sanitizeSlots(d, c, js, s, to, aa, max);
     }
 
-    static void writeToolbarPanelEnabled(SharedPreferences preferences, boolean enabled) {
-        writeBoolean(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_TOOLBAR_PANEL_ENABLED,
-                enabled);
-    }
-
-    static void writePanelAutoClose(Context context, boolean enabled) {
-        if (context == null) {
-            return;
-        }
-        writePanelAutoClose(preferences(context), enabled);
-        scheduleLocalMirrorSync(context);
-    }
-
-    static void writePanelAutoClose(SharedPreferences preferences, boolean enabled) {
-        writeBoolean(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_AUTO_CLOSE,
-                enabled);
-    }
-
-    static void writePanelColumns(Context context, int columns) {
-        if (context == null) {
-            return;
-        }
-        writePanelColumns(preferences(context), columns);
-        scheduleLocalMirrorSync(context);
-    }
-
-    static void writePanelColumns(SharedPreferences preferences, int columns) {
-        if (preferences == null) {
-            return;
-        }
-        preferences.edit()
-                .putInt(
-                        GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS,
-                        GboardTopRowSwipeSettingsPreviewData.sanitizePanelColumns(columns))
-                .apply();
-    }
-
-    static void writeGroups(Context context, List<ActionGroup> groups) {
-        if (context == null) {
-            return;
-        }
-        writeGroups(preferences(context), groups);
-        scheduleLocalMirrorSync(context);
-    }
-
-    static void writeGroups(SharedPreferences preferences, List<ActionGroup> groups) {
-        if (preferences == null) {
-            return;
-        }
-        List<ActionGroup> sanitizedGroups =
-                GboardTopRowSwipeSettingsPreviewData.sanitizeGroups(groups);
-        int timeoutMaxMs = readJavaScriptRuntimeLimits(preferences).timeoutMaxMs;
-        List<SlotText> actions = GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(
-                readActions(preferences), sanitizedGroups, timeoutMaxMs);
-        String sanitizedSwipeGroupId = GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(
-                readString(
-                        preferences,
-                        GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID,
-                        GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID),
-                sanitizedGroups);
-        SharedPreferences.Editor editor = preferences.edit();
-        editor.putString(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON,
-                GboardTopRowSwipeSettingsPreviewData.serializeGroupsJson(sanitizedGroups));
-        editor.putString(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
-                GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(
-                        actions, sanitizedGroups, timeoutMaxMs));
-        editor.putString(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID,
-                sanitizedSwipeGroupId);
-        removeLegacyKeys(preferences, editor);
-        editor.apply();
-        GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
-    }
-
-    static void writeActions(Context context, List<SlotText> actions) {
-        if (context == null) {
-            return;
-        }
-        writeActions(preferences(context), actions);
-        scheduleLocalMirrorSync(context);
-    }
-
-    static void writeActions(SharedPreferences preferences, List<SlotText> actions) {
-        if (preferences == null) {
-            return;
-        }
-        List<ActionGroup> groups = readGroups(preferences);
-        int timeoutMaxMs = readJavaScriptRuntimeLimits(preferences).timeoutMaxMs;
-        List<SlotText> sanitized = GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(
-                actions, groups, timeoutMaxMs);
-        SharedPreferences.Editor editor = preferences.edit();
-        editor.putString(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
-                GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(
-                        sanitized, groups, timeoutMaxMs));
-        removeLegacyKeys(preferences, editor);
-        editor.apply();
-        GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
-    }
-
-    static void writeJavaScriptStorageJson(Context context, String json) {
-        if (context == null) {
-            return;
-        }
-        // JS storage stays in the in-process preferences file.
-        writeJavaScriptStorageJson(preferences(context), json);
-    }
-
-    static void writeJavaScriptStorageJson(SharedPreferences preferences, String json) {
-        if (preferences == null) {
-            return;
-        }
-        String canonical = GboardTopRowSwipeStorage.serializeJson(
-                GboardTopRowSwipeStorage.parseJson(json));
-        preferences.edit()
-                .putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_JSON,
-                        canonical)
-                .apply();
-    }
-
-    static void clearJavaScriptStorage(Context context) {
-        writeJavaScriptStorageJson(context, "{}");
-    }
-
-    static void clearJavaScriptStorage(SharedPreferences preferences) {
-        writeJavaScriptStorageJson(preferences, "{}");
-    }
-
-    static void writeZhuyinEnabled(Context context, boolean enabled) {
-        if (context == null) {
-            return;
-        }
-        writeZhuyinEnabled(preferences(context), enabled);
-        scheduleLocalMirrorSync(context);
-    }
-
-    static void writeZhuyinEnabled(SharedPreferences preferences, boolean enabled) {
-        writeBoolean(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
-                enabled);
-        GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
-    }
-
-    static void writeEnglishQwertyEnabled(Context context, boolean enabled) {
-        if (context == null) {
-            return;
-        }
-        writeEnglishQwertyEnabled(preferences(context), enabled);
-        scheduleLocalMirrorSync(context);
-    }
-
-    static void writeEnglishQwertyEnabled(SharedPreferences preferences,
-            boolean enabled) {
-        writeBoolean(
-                preferences,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED,
-                enabled);
-        GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
-    }
-
-    static void writeGlobalJavaScript(Context context, String globalJavaScript) {
-        if (context == null) {
-            return;
-        }
-        writeGlobalJavaScript(preferences(context), globalJavaScript);
-        scheduleLocalMirrorSync(context);
-    }
-
-    static void writeGlobalJavaScript(SharedPreferences preferences,
-            String globalJavaScript) {
-        if (preferences == null) {
-            return;
-        }
-        preferences.edit()
-                .putString(
-                        GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT,
-                        globalJavaScript != null ? globalJavaScript : "")
-                .apply();
-        GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
-    }
-
-    static void writeJavaScriptRuntimeLimits(Context context,
-            JavaScriptRuntimeLimits javaScriptRuntimeLimits) {
-        if (context == null) {
-            return;
-        }
-        writeJavaScriptRuntimeLimits(preferences(context), javaScriptRuntimeLimits);
-        scheduleLocalMirrorSync(context);
-    }
-
-    static void writeJavaScriptRuntimeLimits(SharedPreferences preferences,
-            JavaScriptRuntimeLimits javaScriptRuntimeLimits) {
-        if (preferences == null || javaScriptRuntimeLimits == null) {
-            return;
-        }
-        JavaScriptRuntimeLimits sanitized =
-                GboardTopRowSwipeSettingsPreviewData.sanitizeJavaScriptRuntimeLimits(
-                        javaScriptRuntimeLimits);
-        preferences.edit()
-                .putInt(
-                        GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_RESPONSE_BODY_LIMIT_BYTES,
-                        sanitized.responseBodyLimitBytes)
-                .putInt(
-                        GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_TIMEOUT_MAX_MS,
-                        sanitized.timeoutMaxMs)
-                .putInt(
-                        GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MEMORY_LIMIT_BYTES,
-                        sanitized.memoryLimitBytes)
-                .putInt(
-                        GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES,
-                        sanitized.maxStackBytes)
-                .putInt(
-                        GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_LIMIT_BYTES,
-                        sanitized.storageLimitBytes)
-                .apply();
-        GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
-    }
-
-    static List<SlotText> readSlots(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readSlots(preferences);
-    }
-
-    static List<SlotText> readSlots(SharedPreferences preferences) {
-        if (preferences == null) {
-            return GboardTopRowSwipeSettingsPreviewData.defaultSlots();
-        }
-        List<ActionGroup> groups = readGroups(preferences);
-        List<SlotText> actions = readActions(preferences);
-        String swipeGroupId = readSwipeGroupId(preferences);
-        JavaScriptRuntimeLimits limits = readJavaScriptRuntimeLimits(preferences);
-        return GboardTopRowSwipeSettingsPreviewData.resolveSwipeSlots(
-                actions, groups, swipeGroupId, limits.timeoutMaxMs);
-    }
-
-    private static List<SlotText> readLegacySlots(SharedPreferences preferences,
-            int timeoutMaxMs) {
-        return readLegacySlotsFromMap(preferences.getAll(), timeoutMaxMs);
-    }
-
-    private static List<SlotText> readLegacySlotsFromMap(Map<String, ?> values,
-            int timeoutMaxMs) {
-        List<String> displays = new ArrayList<String>(GboardTopRowSwipeSettings.SLOT_COUNT);
-        List<String> commits = new ArrayList<String>(GboardTopRowSwipeSettings.SLOT_COUNT);
-        List<Boolean> isJavaScripts = new ArrayList<Boolean>(GboardTopRowSwipeSettings.SLOT_COUNT);
-        List<String> scripts = new ArrayList<String>(GboardTopRowSwipeSettings.SLOT_COUNT);
-        List<Integer> timeouts = new ArrayList<Integer>(GboardTopRowSwipeSettings.SLOT_COUNT);
-        List<Boolean> autoUseAllInputs =
-                new ArrayList<Boolean>(GboardTopRowSwipeSettings.SLOT_COUNT);
-        for (int index = 0; index < GboardTopRowSwipeSettings.SLOT_COUNT; index++) {
-            displays.add(stringFromMap(
-                    values,
-                    GboardTopRowSwipeSettingsPreviewData.displayPreferenceKey(index),
-                    null));
-            commits.add(stringFromMap(
-                    values,
-                    GboardTopRowSwipeSettingsPreviewData.commitPreferenceKey(index),
-                    null));
-            isJavaScripts.add(booleanValue(
-                    values.get(GboardTopRowSwipeSettingsPreviewData
-                            .isJavaScriptPreferenceKey(index))));
-            scripts.add(stringFromMap(
-                    values,
-                    GboardTopRowSwipeSettingsPreviewData.scriptPreferenceKey(index),
-                    null));
-            timeouts.add(integerValue(
-                    values.get(GboardTopRowSwipeSettingsPreviewData.timeoutPreferenceKey(index))));
-            autoUseAllInputs.add(booleanValue(
-                    values.get(GboardTopRowSwipeSettingsPreviewData
-                            .autoUseAllInputPreferenceKey(index))));
-        }
-        return GboardTopRowSwipeSettingsPreviewData.sanitizeSlots(
-                displays,
-                commits,
-                isJavaScripts,
-                scripts,
-                timeouts,
-                autoUseAllInputs,
-                timeoutMaxMs);
-    }
-
-    static void writeMirroredLegacySlots(SharedPreferences.Editor editor,
-            List<SlotText> actions, int timeoutMaxMs) {
-        List<SlotText> mirrored = GboardTopRowSwipeSettingsPreviewData.sanitizeSlotTexts(
-                actions, timeoutMaxMs);
-        for (int index = 0; index < GboardTopRowSwipeSettings.SLOT_COUNT; index++) {
-            SlotText slot = mirrored.get(index);
-            editor.putString(
-                    GboardTopRowSwipeSettingsPreviewData.displayPreferenceKey(index),
-                    slot.displayText);
-            editor.putString(
-                    GboardTopRowSwipeSettingsPreviewData.commitPreferenceKey(index),
-                    slot.commitText);
-            editor.putBoolean(
-                    GboardTopRowSwipeSettingsPreviewData.isJavaScriptPreferenceKey(index),
-                    slot.isJavaScript);
-            editor.putString(
-                    GboardTopRowSwipeSettingsPreviewData.scriptPreferenceKey(index),
-                    slot.scriptText);
-            editor.putInt(
-                    GboardTopRowSwipeSettingsPreviewData.timeoutPreferenceKey(index),
-                    slot.timeoutMs);
-            editor.putBoolean(
-                    GboardTopRowSwipeSettingsPreviewData.autoUseAllInputPreferenceKey(index),
-                    slot.isJavaScript && slot.autoUseAllInput);
-        }
-    }
-
-    static RuntimeSettings readStrictRuntimeSettings(Context context) {
-        if (context == null) {
-            return unavailableRuntimeSettings();
-        }
-        return readStrictRuntimeSettings(preferences(context));
-    }
-
-    static RuntimeSettings readStrictRuntimeSettings(SharedPreferences preferences) {
-        if (preferences == null) {
-            return unavailableRuntimeSettings();
-        }
-        return strictRuntimeSettingsFromValues(preferences.getAll());
-    }
+    static RuntimeSettings readStrictRuntimeSettings(Context c) { return c == null ? unavailableRuntimeSettings() : readStrictRuntimeSettings(preferences(c)); }
+    static RuntimeSettings readStrictRuntimeSettings(SharedPreferences p) { return p == null ? unavailableRuntimeSettings() : strictRuntimeSettingsFromValues(p.getAll()); }
 
     static RuntimeSettings strictRuntimeSettingsFromValues(Map<String, ?> values) {
-        if (values == null) {
+        if (values == null) return unavailableRuntimeSettings();
+        Boolean en = booleanValue(lookupValue(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENABLED));
+        if (en == null) return unavailableRuntimeSettings();
+        Boolean sw = strictOptBool(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED, GboardTopRowSwipeSettings.DEFAULT_SWIPE_GESTURE_ENABLED);
+        Boolean zy = strictOptBool(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED, GboardTopRowSwipeSettings.DEFAULT_ZHUYIN_ENABLED);
+        Boolean eq = strictOptBool(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED, GboardTopRowSwipeSettings.DEFAULT_ENGLISH_QWERTY_ENABLED);
+        Boolean tp = strictOptBool(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_TOOLBAR_PANEL_ENABLED, GboardTopRowSwipeSettings.DEFAULT_TOOLBAR_PANEL_ENABLED);
+        Boolean ac = strictOptBool(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_AUTO_CLOSE, GboardTopRowSwipeSettings.DEFAULT_PANEL_AUTO_CLOSE);
+        Integer cols = strictOptInt(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS, GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS);
+        Object rawGjs = lookupValue(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT);
+        String gjs = rawGjs == null ? "" : (rawGjs instanceof String s ? s : null);
+        JavaScriptRuntimeLimits lim = runtimeLimitsFromValues(values, true);
+        Object rawGrps = lookupValue(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON);
+        Object rawSg = lookupValue(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID);
+        Object rawActs = lookupValue(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON);
+        if (sw == null || zy == null || eq == null || tp == null || ac == null || cols == null || gjs == null || lim == null
+                || (rawGrps != null && !(rawGrps instanceof String)) || (rawSg != null && !(rawSg instanceof String))
+                || (rawActs != null && !(rawActs instanceof String))) {
             return unavailableRuntimeSettings();
         }
-        Boolean enabled = strictBooleanValue(
-                lookupValue(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENABLED));
-        if (enabled == null) {
-            return unavailableRuntimeSettings();
-        }
-        Boolean swipeGestureEnabled = strictOptionalBooleanValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED,
-                GboardTopRowSwipeSettings.DEFAULT_SWIPE_GESTURE_ENABLED);
-        Boolean zhuyinEnabled = strictOptionalBooleanValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
-                GboardTopRowSwipeSettings.DEFAULT_ZHUYIN_ENABLED);
-        Boolean englishQwertyEnabled = strictOptionalBooleanValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED,
-                GboardTopRowSwipeSettings.DEFAULT_ENGLISH_QWERTY_ENABLED);
-        Boolean toolbarPanelEnabled = strictOptionalBooleanValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_TOOLBAR_PANEL_ENABLED,
-                GboardTopRowSwipeSettings.DEFAULT_TOOLBAR_PANEL_ENABLED);
-        Boolean panelAutoClose = strictOptionalBooleanValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_AUTO_CLOSE,
-                GboardTopRowSwipeSettings.DEFAULT_PANEL_AUTO_CLOSE);
-        Integer panelColumns = strictOptionalIntegerValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS,
-                GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS);
-        Object rawGlobalJs = lookupValue(
-                values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT);
-        String globalJavaScript = rawGlobalJs == null ? "" : strictStringValue(rawGlobalJs);
-        JavaScriptRuntimeLimits javaScriptRuntimeLimits =
-                strictJavaScriptRuntimeLimitsFromValues(values);
-        if (swipeGestureEnabled == null
-                || zhuyinEnabled == null
-                || englishQwertyEnabled == null
-                || toolbarPanelEnabled == null
-                || panelAutoClose == null
-                || panelColumns == null
-                || globalJavaScript == null
-                || javaScriptRuntimeLimits == null) {
-            return unavailableRuntimeSettings();
-        }
-        Object rawGroupsJson = lookupValue(
-                values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON);
-        if (rawGroupsJson != null && !(rawGroupsJson instanceof String)) {
-            return unavailableRuntimeSettings();
-        }
-        Object rawSwipeGroupId = lookupValue(
-                values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID);
-        if (rawSwipeGroupId != null && !(rawSwipeGroupId instanceof String)) {
-            return unavailableRuntimeSettings();
-        }
-        Object rawActionsJson = lookupValue(
-                values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON);
-        if (rawActionsJson != null && !(rawActionsJson instanceof String)) {
-            return unavailableRuntimeSettings();
-        }
-        List<ActionGroup> groups = GboardTopRowSwipeSettingsPreviewData.parseGroupsJson(
-                rawGroupsJson instanceof String s ? s : null);
-        String swipeGroupId = GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(
-                rawSwipeGroupId instanceof String s ? s : null,
-                groups);
-        List<SlotText> parsedActions = GboardTopRowSwipeSettingsPreviewData.parseActionsJson(
-                rawActionsJson instanceof String s ? s : null,
-                groups,
-                javaScriptRuntimeLimits.timeoutMaxMs);
-        List<SlotText> actions;
-        if (parsedActions != null && !parsedActions.isEmpty()) {
-            actions = parsedActions;
-        } else {
-            boolean hasLegacySlot = false;
-            for (String key : values.keySet()) {
-                if (GboardTopRowSwipeSettings.isLegacySlotPreferenceKey(key)) {
-                    hasLegacySlot = true;
-                    break;
-                }
-            }
-            List<SlotText> fallback = hasLegacySlot
-                    ? readLegacySlotsFromMap(values, javaScriptRuntimeLimits.timeoutMaxMs)
-                    : GboardTopRowSwipeSettingsPreviewData.defaultSlots();
-            actions = GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(
-                    fallback, groups, javaScriptRuntimeLimits.timeoutMaxMs);
-        }
-        List<SlotText> slots = GboardTopRowSwipeSettingsPreviewData.resolveSwipeSlots(
-                actions, groups, swipeGroupId, javaScriptRuntimeLimits.timeoutMaxMs);
-        return new RuntimeSettings(
-                true,
-                enabled.booleanValue(),
-                swipeGestureEnabled.booleanValue(),
-                swipeGroupId,
-                toolbarPanelEnabled.booleanValue(),
-                panelAutoClose.booleanValue(),
-                GboardTopRowSwipeSettingsPreviewData.sanitizePanelColumns(panelColumns.intValue()),
-                zhuyinEnabled.booleanValue(),
-                englishQwertyEnabled.booleanValue(),
-                globalJavaScript,
-                javaScriptRuntimeLimits,
-                groups,
-                Collections.unmodifiableList(slots),
+        List<ActionGroup> groups = GboardTopRowSwipeSettingsPreviewData.parseGroupsJson((String) rawGrps);
+        String swipeGroupId = GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId((String) rawSg, groups);
+        List<SlotText> parsed = GboardTopRowSwipeSettingsPreviewData.parseActionsJson((String) rawActs, groups, lim.timeoutMaxMs);
+        List<SlotText> actions = (parsed != null && !parsed.isEmpty()) ? parsed : GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(
+                hasAnyLegacySlotKey(values) ? readLegacySlotsFromMap(values, lim.timeoutMaxMs) : GboardTopRowSwipeSettingsPreviewData.defaultSlots(),
+                groups, lim.timeoutMaxMs);
+        return new RuntimeSettings(true, en, sw, swipeGroupId, tp, ac, GboardTopRowSwipeSettingsPreviewData.sanitizePanelColumns(cols), zy, eq,
+                gjs, lim, groups, Collections.unmodifiableList(GboardTopRowSwipeSettingsPreviewData.resolveSwipeSlots(actions, groups, swipeGroupId, lim.timeoutMaxMs)),
                 Collections.unmodifiableList(actions));
     }
 
-    static void writeSlot(Context context, int index, SlotText slot) {
-        if (context == null) {
-            return;
-        }
-        writeSlot(preferences(context), index, slot);
-        scheduleLocalMirrorSync(context);
-    }
-
-    static void writeSlot(SharedPreferences preferences, int index, SlotText slot) {
-        if (preferences == null || index < 0
-                || index >= GboardTopRowSwipeSettings.SLOT_COUNT || slot == null) {
-            return;
-        }
-        List<String> displays =
-                new ArrayList<String>(Collections.nCopies(GboardTopRowSwipeSettings.SLOT_COUNT, null));
-        List<String> commits =
-                new ArrayList<String>(Collections.nCopies(GboardTopRowSwipeSettings.SLOT_COUNT, null));
-        List<Boolean> isJavaScripts =
-                new ArrayList<Boolean>(Collections.nCopies(GboardTopRowSwipeSettings.SLOT_COUNT, null));
-        List<String> scripts =
-                new ArrayList<String>(Collections.nCopies(GboardTopRowSwipeSettings.SLOT_COUNT, null));
-        List<Integer> timeouts =
-                new ArrayList<Integer>(Collections.nCopies(GboardTopRowSwipeSettings.SLOT_COUNT, null));
-        List<Boolean> autoUseAllInputs =
-                new ArrayList<Boolean>(Collections.nCopies(GboardTopRowSwipeSettings.SLOT_COUNT, null));
-        displays.set(index, slot.displayText);
-        commits.set(index, slot.commitText);
-        isJavaScripts.set(index, Boolean.valueOf(slot.isJavaScript));
-        scripts.set(index, slot.scriptText);
-        timeouts.set(index, Integer.valueOf(slot.timeoutMs));
-        autoUseAllInputs.set(index, Boolean.valueOf(slot.autoUseAllInput));
-        int timeoutMaxMs = readJavaScriptRuntimeLimits(preferences).timeoutMaxMs;
-        SlotText sanitized = GboardTopRowSwipeSettingsPreviewData.sanitizeSlots(
-                displays,
-                commits,
-                isJavaScripts,
-                scripts,
-                timeouts,
-                autoUseAllInputs,
-                timeoutMaxMs).get(index);
-        SharedPreferences.Editor editor = preferences.edit();
-        editor.putString(
-                GboardTopRowSwipeSettingsPreviewData.displayPreferenceKey(index),
-                sanitized.displayText);
-        editor.putString(
-                GboardTopRowSwipeSettingsPreviewData.commitPreferenceKey(index),
-                sanitized.commitText);
-        editor.putBoolean(
-                GboardTopRowSwipeSettingsPreviewData.isJavaScriptPreferenceKey(index),
-                sanitized.isJavaScript);
-        editor.putString(
-                GboardTopRowSwipeSettingsPreviewData.scriptPreferenceKey(index),
-                sanitized.scriptText);
-        editor.putInt(
-                GboardTopRowSwipeSettingsPreviewData.timeoutPreferenceKey(index),
-                sanitized.timeoutMs);
-        editor.putBoolean(
-                GboardTopRowSwipeSettingsPreviewData.autoUseAllInputPreferenceKey(index),
-                sanitized.isJavaScript && sanitized.autoUseAllInput);
-        if (preferences.contains(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON)) {
-            List<ActionGroup> groups = readGroups(preferences);
-            List<SlotText> actions = new ArrayList<SlotText>(readActions(preferences));
-            if (index < actions.size()) {
-                SlotText existing = actions.get(index);
-                actions.set(index, new SlotText(
-                        existing.id,
-                        slot.groupId != null && !slot.groupId.isEmpty()
-                                ? slot.groupId : existing.groupId,
-                        sanitized.displayText,
-                        sanitized.commitText,
-                        sanitized.isJavaScript,
-                        sanitized.scriptText,
-                        sanitized.timeoutMs,
-                        sanitized.autoUseAllInput,
-                        slot.showInToolbar,
-                        GboardSnippetToolbarIcons.sanitizeIconPreset(slot.toolbarIcon),
-                        GboardSnippetToolbarIcons.sanitizeCustomBadgeLabel(slot.toolbarLabel)));
-                editor.putString(
-                        GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
-                        GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(
-                                actions, groups, timeoutMaxMs));
+    static void writeSlot(Context c, int i, SlotText s) { if (c != null) { writeSlot(preferences(c), i, s); scheduleLocalMirrorSync(c); } }
+    static void writeSlot(SharedPreferences p, int idx, SlotText slot) {
+        if (p == null || idx < 0 || idx >= GboardTopRowSwipeSettings.SLOT_COUNT || slot == null) return;
+        int n = GboardTopRowSwipeSettings.SLOT_COUNT;
+        List<String> d = new ArrayList<>(Collections.nCopies(n, null)), c = new ArrayList<>(Collections.nCopies(n, null)), sc = new ArrayList<>(Collections.nCopies(n, null));
+        List<Boolean> js = new ArrayList<>(Collections.nCopies(n, null)), aa = new ArrayList<>(Collections.nCopies(n, null));
+        List<Integer> to = new ArrayList<>(Collections.nCopies(n, null));
+        d.set(idx, slot.displayText); c.set(idx, slot.commitText); js.set(idx, slot.isJavaScript); sc.set(idx, slot.scriptText); to.set(idx, slot.timeoutMs); aa.set(idx, slot.autoUseAllInput);
+        int max = readJavaScriptRuntimeLimits(p).timeoutMaxMs;
+        SlotText san = GboardTopRowSwipeSettingsPreviewData.sanitizeSlots(d, c, js, sc, to, aa, max).get(idx);
+        SharedPreferences.Editor editor = p.edit();
+        putLegacySlot(editor, idx, san);
+        if (p.contains(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON)) {
+            List<ActionGroup> groups = readGroups(p); List<SlotText> actions = new ArrayList<>(readActions(p));
+            if (idx < actions.size()) {
+                SlotText ex = actions.get(idx);
+                actions.set(idx, new SlotText(ex.id, slot.groupId != null && !slot.groupId.isEmpty() ? slot.groupId : ex.groupId,
+                        san.displayText, san.commitText, san.isJavaScript, san.scriptText, san.timeoutMs, san.autoUseAllInput,
+                        slot.showInToolbar, GboardSnippetToolbarIcons.sanitizeIconPreset(slot.toolbarIcon), GboardSnippetToolbarIcons.sanitizeCustomBadgeLabel(slot.toolbarLabel)));
+                editor.putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
+                        GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(actions, groups, max));
             }
         }
-        editor.apply();
-        GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
+        editor.apply(); GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
     }
 
-    static void writeSlots(Context context, List<SlotText> slots) {
-        if (context == null) {
-            return;
+    static void writeSlots(Context c, List<SlotText> s) { if (c != null) { writeSlots(preferences(c), s); scheduleLocalMirrorSync(c); } }
+    static void writeSlots(SharedPreferences p, List<SlotText> slots) {
+        if (p == null) return;
+        int max = readJavaScriptRuntimeLimits(p).timeoutMaxMs;
+        List<SlotText> san = GboardTopRowSwipeSettingsPreviewData.sanitizeSlotTexts(slots, max);
+        SharedPreferences.Editor editor = p.edit();
+        for (int i = 0; i < GboardTopRowSwipeSettings.SLOT_COUNT; i++) putLegacySlot(editor, i, san.get(i));
+        if (p.contains(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON)) {
+            editor.putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
+                    GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(san, readGroups(p), max));
         }
-        writeSlots(preferences(context), slots);
-        scheduleLocalMirrorSync(context);
+        editor.apply(); GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
     }
 
-    static void writeSlots(SharedPreferences preferences, List<SlotText> slots) {
-        if (preferences == null) {
-            return;
-        }
-        int timeoutMaxMs = readJavaScriptRuntimeLimits(preferences).timeoutMaxMs;
-        List<SlotText> sanitized = GboardTopRowSwipeSettingsPreviewData.sanitizeSlotTexts(
-                slots,
-                timeoutMaxMs);
-        SharedPreferences.Editor editor = preferences.edit();
-        for (int index = 0; index < GboardTopRowSwipeSettings.SLOT_COUNT; index++) {
-            SlotText slot = sanitized.get(index);
-            editor.putString(
-                    GboardTopRowSwipeSettingsPreviewData.displayPreferenceKey(index),
-                    slot.displayText);
-            editor.putString(
-                    GboardTopRowSwipeSettingsPreviewData.commitPreferenceKey(index),
-                    slot.commitText);
-            editor.putBoolean(
-                    GboardTopRowSwipeSettingsPreviewData.isJavaScriptPreferenceKey(index),
-                    slot.isJavaScript);
-            editor.putString(
-                    GboardTopRowSwipeSettingsPreviewData.scriptPreferenceKey(index),
-                    slot.scriptText);
-            editor.putInt(
-                    GboardTopRowSwipeSettingsPreviewData.timeoutPreferenceKey(index),
-                    slot.timeoutMs);
-            editor.putBoolean(
-                    GboardTopRowSwipeSettingsPreviewData.autoUseAllInputPreferenceKey(index),
-                    slot.isJavaScript && slot.autoUseAllInput);
-        }
-        if (preferences.contains(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON)) {
-            List<ActionGroup> groups = readGroups(preferences);
-            editor.putString(
-                    GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
-                    GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(
-                            sanitized, groups, timeoutMaxMs));
-        }
-        editor.apply();
-        GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
+    private static void putLegacySlot(SharedPreferences.Editor ed, int i, SlotText s) {
+        ed.putString(GboardTopRowSwipeSettingsPreviewData.displayPreferenceKey(i), s.displayText)
+                .putString(GboardTopRowSwipeSettingsPreviewData.commitPreferenceKey(i), s.commitText)
+                .putBoolean(GboardTopRowSwipeSettingsPreviewData.isJavaScriptPreferenceKey(i), s.isJavaScript)
+                .putString(GboardTopRowSwipeSettingsPreviewData.scriptPreferenceKey(i), s.scriptText)
+                .putInt(GboardTopRowSwipeSettingsPreviewData.timeoutPreferenceKey(i), s.timeoutMs)
+                .putBoolean(GboardTopRowSwipeSettingsPreviewData.autoUseAllInputPreferenceKey(i), s.isJavaScript && s.autoUseAllInput);
     }
 
-    static void resetSlot(Context context, int index) {
-        if (context == null) {
-            return;
-        }
-        resetSlot(preferences(context), index);
-        scheduleLocalMirrorSync(context);
+    static void resetSlot(Context c, int i) { if (c != null) { resetSlot(preferences(c), i); scheduleLocalMirrorSync(c); } }
+    static void resetSlot(SharedPreferences p, int i) {
+        if (p != null && i >= 0 && i < GboardTopRowSwipeSettings.SLOT_COUNT) writeSlot(p, i, GboardTopRowSwipeSettingsPreviewData.defaultSlot(i));
     }
 
-    static void resetSlot(SharedPreferences preferences, int index) {
-        if (preferences == null || index < 0 || index >= GboardTopRowSwipeSettings.SLOT_COUNT) {
-            return;
+    static void resetGroupSlots(Context c, String g) { if (c != null) { resetGroupSlots(preferences(c), g); scheduleLocalMirrorSync(c); } }
+    static void resetGroupSlots(SharedPreferences p, String groupId) {
+        if (p == null || groupId == null || groupId.trim().isEmpty()) return;
+        String target = groupId.trim();
+        boolean exists = false;
+        for (ActionGroup g : readGroups(p)) if (g != null && target.equals(g.id)) { exists = true; break; }
+        if (!exists) return;
+        List<SlotText> updated = new ArrayList<>(); Set<String> used = new HashSet<>();
+        for (SlotText a : readActions(p)) if (a != null && !target.equals(a.groupId)) {
+            updated.add(a); if (a.id != null && !a.id.isEmpty()) used.add(a.id);
         }
-        writeSlot(preferences, index, GboardTopRowSwipeSettingsPreviewData.defaultSlot(index));
-    }
-
-    static void resetGroupSlots(Context context, String groupId) {
-        if (context == null) {
-            return;
-        }
-        resetGroupSlots(preferences(context), groupId);
-        scheduleLocalMirrorSync(context);
-    }
-
-    static void resetGroupSlots(SharedPreferences preferences, String groupId) {
-        if (preferences == null || groupId == null || groupId.trim().isEmpty()) {
-            return;
-        }
-        String targetGroupId = groupId.trim();
-        List<ActionGroup> groups = readGroups(preferences);
-        boolean groupExists = false;
-        for (ActionGroup group : groups) {
-            if (group != null && targetGroupId.equals(group.id)) {
-                groupExists = true;
-                break;
+        if (GboardTopRowSwipeSettings.DEFAULT_GROUP_ID.equals(target)) {
+            int seq = 1;
+            for (SlotText def : GboardTopRowSwipeSettingsPreviewData.defaultSlots()) {
+                String id = def.id;
+                while (id == null || id.isEmpty() || !used.add(id)) { id = "slot_" + (seq < 10 ? "0" + seq : seq); seq++; }
+                updated.add(def.withId(id));
             }
         }
-        if (!groupExists) {
-            return;
-        }
-        List<SlotText> existingActions = readActions(preferences);
-        List<SlotText> updatedActions = new ArrayList<SlotText>();
-        Set<String> usedIds = new HashSet<String>();
-        for (SlotText action : existingActions) {
-            if (action != null && !targetGroupId.equals(action.groupId)) {
-                updatedActions.add(action);
-                if (action.id != null && !action.id.isEmpty()) {
-                    usedIds.add(action.id);
-                }
-            }
-        }
-        if (GboardTopRowSwipeSettings.DEFAULT_GROUP_ID.equals(targetGroupId)) {
-            List<SlotText> defaults = GboardTopRowSwipeSettingsPreviewData.defaultSlots();
-            int nextSeq = 1;
-            for (SlotText defaultSlot : defaults) {
-                String slotId = defaultSlot.id;
-                if (slotId == null || slotId.isEmpty() || !usedIds.add(slotId)) {
-                    while (true) {
-                        String candidate = "slot_" + (nextSeq < 10 ? "0" + nextSeq : nextSeq);
-                        nextSeq++;
-                        if (usedIds.add(candidate)) {
-                            slotId = candidate;
-                            break;
-                        }
-                    }
-                }
-                updatedActions.add(defaultSlot.withId(slotId));
-            }
-        }
-        writeActions(preferences, updatedActions);
+        writeActions(p, updated);
     }
 
-    static void resetSlots(Context context) {
-        resetGroupSlots(context, GboardTopRowSwipeSettings.DEFAULT_GROUP_ID);
-    }
+    static void resetSlots(Context c) { resetGroupSlots(c, GboardTopRowSwipeSettings.DEFAULT_GROUP_ID); }
+    static void resetSlots(SharedPreferences p) { resetGroupSlots(p, GboardTopRowSwipeSettings.DEFAULT_GROUP_ID); }
+    static void initializeRemoteSync(Context c) {}
+    static void scheduleLocalMirrorSync(Context c) {}
+    static boolean syncLocalMirrorToRemote(Context c) { return true; }
 
-    static void resetSlots(SharedPreferences preferences) {
-        resetGroupSlots(preferences, GboardTopRowSwipeSettings.DEFAULT_GROUP_ID);
-    }
-
-    static void initializeRemoteSync(Context context) {
-        // In-process runtime reads local SharedPreferences directly.
-    }
-
-    static void scheduleLocalMirrorSync(Context context) {
-        // In-process runtime reads local SharedPreferences directly.
-    }
-
-    static boolean syncLocalMirrorToRemote(Context context) {
-        return true;
-    }
-
-    static boolean copyToRemotePreferences(SharedPreferences localPreferences,
-            SharedPreferences remotePreferences) {
-        if (localPreferences == null || remotePreferences == null) {
-            return false;
-        }
-        RuntimeSettings runtimeSettings = readStrictRuntimeSettings(localPreferences);
-        if (!runtimeSettings.available) {
-            return false;
-        }
-        Map<String, String> desired = new java.util.LinkedHashMap<>(16);
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENABLED,
-                Boolean.toString(runtimeSettings.enabled));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED,
-                Boolean.toString(runtimeSettings.swipeGestureEnabled));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID,
-                runtimeSettings.swipeGroupId);
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
-                Boolean.toString(runtimeSettings.zhuyinEnabled));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED,
-                Boolean.toString(runtimeSettings.englishQwertyEnabled));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_TOOLBAR_PANEL_ENABLED,
-                Boolean.toString(runtimeSettings.toolbarPanelEnabled));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_AUTO_CLOSE,
-                Boolean.toString(runtimeSettings.panelAutoClose));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS,
-                Integer.toString(runtimeSettings.panelColumns));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON,
-                GboardTopRowSwipeSettingsPreviewData.serializeGroupsJson(runtimeSettings.groups));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
-                GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(
-                        runtimeSettings.actions,
-                        runtimeSettings.groups,
-                        runtimeSettings.javaScriptRuntimeLimits.timeoutMaxMs));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT,
-                runtimeSettings.globalJavaScript);
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_RESPONSE_BODY_LIMIT_BYTES,
-                Integer.toString(runtimeSettings.javaScriptRuntimeLimits.responseBodyLimitBytes));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_TIMEOUT_MAX_MS,
-                Integer.toString(runtimeSettings.javaScriptRuntimeLimits.timeoutMaxMs));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MEMORY_LIMIT_BYTES,
-                Integer.toString(runtimeSettings.javaScriptRuntimeLimits.memoryLimitBytes));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES,
-                Integer.toString(runtimeSettings.javaScriptRuntimeLimits.maxStackBytes));
-        desired.put(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_LIMIT_BYTES,
-                Integer.toString(runtimeSettings.javaScriptRuntimeLimits.storageLimitBytes));
-        try {
-            Map<String, ?> existing = remotePreferences.getAll();
-            if (existing != null && existing.equals(desired)) {
-                return true;
-            }
-        } catch (Throwable ignored) {
-        }
+    static boolean copyToRemotePreferences(SharedPreferences localPreferences, SharedPreferences remotePreferences) {
+        if (localPreferences == null || remotePreferences == null) return false;
+        RuntimeSettings s = readStrictRuntimeSettings(localPreferences);
+        if (!s.available) return false;
+        Map<String, String> desired = new LinkedHashMap<>(16);
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENABLED, Boolean.toString(s.enabled));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GESTURE_ENABLED, Boolean.toString(s.swipeGestureEnabled));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID, s.swipeGroupId);
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED, Boolean.toString(s.zhuyinEnabled));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED, Boolean.toString(s.englishQwertyEnabled));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_TOOLBAR_PANEL_ENABLED, Boolean.toString(s.toolbarPanelEnabled));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_AUTO_CLOSE, Boolean.toString(s.panelAutoClose));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS, Integer.toString(s.panelColumns));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON, GboardTopRowSwipeSettingsPreviewData.serializeGroupsJson(s.groups));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
+                GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(s.actions, s.groups, s.javaScriptRuntimeLimits.timeoutMaxMs));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT, s.globalJavaScript);
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_RESPONSE_BODY_LIMIT_BYTES, Integer.toString(s.javaScriptRuntimeLimits.responseBodyLimitBytes));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_TIMEOUT_MAX_MS, Integer.toString(s.javaScriptRuntimeLimits.timeoutMaxMs));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MEMORY_LIMIT_BYTES, Integer.toString(s.javaScriptRuntimeLimits.memoryLimitBytes));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES, Integer.toString(s.javaScriptRuntimeLimits.maxStackBytes));
+        desired.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_LIMIT_BYTES, Integer.toString(s.javaScriptRuntimeLimits.storageLimitBytes));
+        try { Map<String, ?> existing = remotePreferences.getAll(); if (existing != null && existing.equals(desired)) return true; } catch (Throwable ignored) {}
         SharedPreferences.Editor editor = remotePreferences.edit().clear();
-        for (Map.Entry<String, String> entry : desired.entrySet()) {
-            editor.putString(entry.getKey(), entry.getValue());
-        }
+        for (Map.Entry<String, String> e : desired.entrySet()) editor.putString(e.getKey(), e.getValue());
         return editor.commit();
     }
 
     private static RuntimeSettings unavailableRuntimeSettings() {
-        return new RuntimeSettings(
-                false,
-                false,
-                false,
-                false,
-                "",
-                GboardTopRowSwipeSettingsPreviewData.defaultJavaScriptRuntimeLimits(),
-                Collections.emptyList());
+        return new RuntimeSettings(false, false, false, false, "", GboardTopRowSwipeSettingsPreviewData.defaultJavaScriptRuntimeLimits(), Collections.emptyList());
     }
 
-    private static Object lookupValue(Map<String, ?> values, String key) {
-        if (values == null || key == null) {
-            return null;
-        }
-        if (values.containsKey(key)) {
-            return values.get(key);
-        }
-        String legacy = GboardTopRowSwipeSettings.legacyPreferenceKey(key);
-        if (legacy != null && values.containsKey(legacy)) {
-            return values.get(legacy);
+    private static Object lookupValue(Map<String, ?> v, String k) {
+        if (v == null || k == null) return null;
+        if (v.containsKey(k)) return v.get(k);
+        String leg = GboardTopRowSwipeSettings.legacyPreferenceKey(k);
+        return (leg != null && v.containsKey(leg)) ? v.get(leg) : null;
+    }
+
+    private static boolean hasKey(Map<String, ?> v, String k) {
+        if (v == null || k == null) return false;
+        if (v.containsKey(k)) return true;
+        String leg = GboardTopRowSwipeSettings.legacyPreferenceKey(k);
+        return leg != null && v.containsKey(leg);
+    }
+
+    private static boolean readBool(SharedPreferences p, String k, boolean def) {
+        if (p == null) return def;
+        Object v = lookupValue(p.getAll(), k);
+        return v instanceof Boolean b ? b : (v instanceof String s ? Boolean.parseBoolean(s) : def);
+    }
+
+    private static void writeBoolean(SharedPreferences p, String k, boolean v) { if (p != null) p.edit().putBoolean(k, v).apply(); }
+    private static void writeBoolAndClearCache(SharedPreferences p, String k, boolean v) {
+        if (p != null) { writeBoolean(p, k, v); GboardTopRowSwipeRuntime.clearSettingsSnapshotCache(); }
+    }
+    private static Boolean strictOptBool(Map<String, ?> v, String k, boolean def) { return hasKey(v, k) ? booleanValue(lookupValue(v, k)) : Boolean.valueOf(def); }
+
+    private static Boolean booleanValue(Object val) {
+        if (val instanceof Boolean b) return b;
+        if (val instanceof String s) {
+            String n = s.trim();
+            if ("true".equalsIgnoreCase(n)) return Boolean.TRUE;
+            if ("false".equalsIgnoreCase(n)) return Boolean.FALSE;
         }
         return null;
     }
 
-    private static boolean hasKey(Map<String, ?> values, String key) {
-        if (values == null || key == null) {
-            return false;
-        }
-        if (values.containsKey(key)) {
-            return true;
-        }
-        String legacy = GboardTopRowSwipeSettings.legacyPreferenceKey(key);
-        return legacy != null && values.containsKey(legacy);
+    private static JavaScriptRuntimeLimits runtimeLimitsFromValues(Map<String, ?> values, boolean strict) {
+        if (values == null) return strict ? null : GboardTopRowSwipeSettingsPreviewData.defaultJavaScriptRuntimeLimits();
+        Integer r = readIntField(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_RESPONSE_BODY_LIMIT_BYTES, GboardTopRowSwipeSettings.DEFAULT_RESPONSE_BODY_LIMIT_BYTES, strict);
+        Integer t = readIntField(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_TIMEOUT_MAX_MS, GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MAX_MS, strict);
+        Integer m = readIntField(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MEMORY_LIMIT_BYTES, GboardTopRowSwipeSettings.DEFAULT_MEMORY_LIMIT_BYTES, strict);
+        Integer s = readIntField(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES, GboardTopRowSwipeSettings.DEFAULT_MAX_STACK_BYTES, strict);
+        Integer st = readIntField(values, GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_LIMIT_BYTES, GboardTopRowSwipeSettings.DEFAULT_STORAGE_LIMIT_BYTES, strict);
+        if (strict && (r == null || t == null || m == null || s == null || st == null)) return null;
+        return GboardTopRowSwipeSettingsPreviewData.sanitizeJavaScriptRuntimeLimits(new JavaScriptRuntimeLimits(
+                r != null ? r : GboardTopRowSwipeSettings.DEFAULT_RESPONSE_BODY_LIMIT_BYTES, t != null ? t : GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MAX_MS,
+                m != null ? m : GboardTopRowSwipeSettings.DEFAULT_MEMORY_LIMIT_BYTES, s != null ? s : GboardTopRowSwipeSettings.DEFAULT_MAX_STACK_BYTES,
+                st != null ? st : GboardTopRowSwipeSettings.DEFAULT_STORAGE_LIMIT_BYTES));
     }
 
-    private static boolean readBoolean(SharedPreferences preferences, String key,
-            boolean defaultValue) {
-        if (preferences == null) {
-            return defaultValue;
-        }
-        Object value = lookupValue(preferences.getAll(), key);
-        if (value instanceof Boolean booleanValue) {
-            return booleanValue;
-        }
-        if (value instanceof String stringValue) {
-            return Boolean.parseBoolean(stringValue);
-        }
-        return defaultValue;
-    }
+    private static Integer readIntField(Map<String, ?> v, String k, int def, boolean strict) { return strict ? strictOptInt(v, k, def) : integerValue(lookupValue(v, k)); }
+    private static SharedPreferences.Editor ed(SharedPreferences.Editor cur, SharedPreferences p) { return cur != null ? cur : p.edit(); }
+    private static Integer strictOptInt(Map<String, ?> v, String k, int def) { return hasKey(v, k) ? integerValue(lookupValue(v, k)) : Integer.valueOf(def); }
 
-    private static void writeBoolean(SharedPreferences preferences, String key,
-            boolean enabled) {
-        if (preferences == null) {
-            return;
+    private static Integer integerValue(Object val) {
+        if (val instanceof Long l) return (l < Integer.MIN_VALUE || l > Integer.MAX_VALUE) ? null : Integer.valueOf((int) l.longValue());
+        if (val instanceof Number n) {
+            double d = n.doubleValue();
+            return (!Double.isFinite(d) || d != Math.rint(d) || d < Integer.MIN_VALUE || d > Integer.MAX_VALUE) ? null : Integer.valueOf((int) d);
         }
-        preferences.edit()
-                .putBoolean(key, enabled)
-                .apply();
-    }
-
-    private static Boolean strictOptionalBooleanValue(Map<String, ?> values,
-            String key, boolean defaultValue) {
-        if (!hasKey(values, key)) {
-            return Boolean.valueOf(defaultValue);
-        }
-        return strictBooleanValue(lookupValue(values, key));
-    }
-
-    private static Boolean strictBooleanValue(Object value) {
-        if (value instanceof Boolean booleanValue) {
-            return booleanValue;
-        }
-        if (value instanceof String stringValue) {
-            String normalized = stringValue.trim();
-            if ("true".equalsIgnoreCase(normalized)) {
-                return Boolean.TRUE;
-            }
-            if ("false".equalsIgnoreCase(normalized)) {
-                return Boolean.FALSE;
-            }
-        }
+        if (val instanceof String s) try { return Integer.valueOf(Integer.parseInt(s.trim())); } catch (NumberFormatException ignored) { return null; }
         return null;
     }
 
-    private static Boolean booleanValue(Object value) {
-        return strictBooleanValue(value);
-    }
-
-    private static String strictTextValue(Object value) {
-        if (!(value instanceof String stringValue)) {
-            return null;
-        }
-        String trimmed = stringValue.trim();
-        return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    private static String strictStringValue(Object value) {
-        return value instanceof String stringValue ? stringValue : null;
-    }
-
-    private static Integer strictIntegerValue(Object value) {
-        return integerValue(value);
-    }
-
-    private static JavaScriptRuntimeLimits javaScriptRuntimeLimitsFromValues(
-            Map<String, ?> values) {
-        if (values == null) {
-            return GboardTopRowSwipeSettingsPreviewData.defaultJavaScriptRuntimeLimits();
-        }
-        Integer responseBody = integerValue(lookupValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_RESPONSE_BODY_LIMIT_BYTES));
-        Integer timeoutMax = integerValue(lookupValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_TIMEOUT_MAX_MS));
-        Integer memoryLimit = integerValue(lookupValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MEMORY_LIMIT_BYTES));
-        Integer maxStack = integerValue(lookupValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES));
-        Integer storageLimit = integerValue(lookupValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_LIMIT_BYTES));
-        return GboardTopRowSwipeSettingsPreviewData.sanitizeJavaScriptRuntimeLimits(
-                new JavaScriptRuntimeLimits(
-                        responseBody != null
-                                ? responseBody.intValue()
-                                : GboardTopRowSwipeSettings.DEFAULT_RESPONSE_BODY_LIMIT_BYTES,
-                        timeoutMax != null
-                                ? timeoutMax.intValue()
-                                : GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MAX_MS,
-                        memoryLimit != null
-                                ? memoryLimit.intValue()
-                                : GboardTopRowSwipeSettings.DEFAULT_MEMORY_LIMIT_BYTES,
-                        maxStack != null
-                                ? maxStack.intValue()
-                                : GboardTopRowSwipeSettings.DEFAULT_MAX_STACK_BYTES,
-                        storageLimit != null
-                                ? storageLimit.intValue()
-                                : GboardTopRowSwipeSettings.DEFAULT_STORAGE_LIMIT_BYTES));
-    }
-
-    private static JavaScriptRuntimeLimits strictJavaScriptRuntimeLimitsFromValues(
-            Map<String, ?> values) {
-        Integer responseBodyLimitBytes = strictOptionalIntegerValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_RESPONSE_BODY_LIMIT_BYTES,
-                GboardTopRowSwipeSettings.DEFAULT_RESPONSE_BODY_LIMIT_BYTES);
-        Integer timeoutMaxMs = strictOptionalIntegerValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_TIMEOUT_MAX_MS,
-                GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MAX_MS);
-        Integer memoryLimitBytes = strictOptionalIntegerValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MEMORY_LIMIT_BYTES,
-                GboardTopRowSwipeSettings.DEFAULT_MEMORY_LIMIT_BYTES);
-        Integer maxStackBytes = strictOptionalIntegerValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES,
-                GboardTopRowSwipeSettings.DEFAULT_MAX_STACK_BYTES);
-        Integer storageLimitBytes = strictOptionalIntegerValue(
-                values,
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_LIMIT_BYTES,
-                GboardTopRowSwipeSettings.DEFAULT_STORAGE_LIMIT_BYTES);
-        if (responseBodyLimitBytes == null
-                || timeoutMaxMs == null
-                || memoryLimitBytes == null
-                || maxStackBytes == null
-                || storageLimitBytes == null) {
-            return null;
-        }
-        return GboardTopRowSwipeSettingsPreviewData.sanitizeJavaScriptRuntimeLimits(
-                new JavaScriptRuntimeLimits(
-                        responseBodyLimitBytes.intValue(),
-                        timeoutMaxMs.intValue(),
-                        memoryLimitBytes.intValue(),
-                        maxStackBytes.intValue(),
-                        storageLimitBytes.intValue()));
-    }
-
-    private static SharedPreferences.Editor ensureEditor(SharedPreferences.Editor editor,
-            SharedPreferences preferences) {
-        return editor != null ? editor : preferences.edit();
-    }
-
-    private static Integer strictOptionalIntegerValue(Map<String, ?> values, String key,
-            int defaultValue) {
-        if (!hasKey(values, key)) {
-            return Integer.valueOf(defaultValue);
-        }
-        return strictIntegerValue(lookupValue(values, key));
-    }
-
-    private static Integer integerValue(Object value) {
-        if (value instanceof Long longValue) {
-            long rawValue = longValue.longValue();
-            if (rawValue < Integer.MIN_VALUE || rawValue > Integer.MAX_VALUE) {
-                return null;
-            }
-            return Integer.valueOf((int) rawValue);
-        }
-        if (value instanceof Number numberValue) {
-            double rawValue = numberValue.doubleValue();
-            if (!Double.isFinite(rawValue) || rawValue != Math.rint(rawValue)
-                    || rawValue < Integer.MIN_VALUE || rawValue > Integer.MAX_VALUE) {
-                return null;
-            }
-            return Integer.valueOf((int) rawValue);
-        }
-        if (value instanceof String stringValue) {
-            try {
-                return Integer.valueOf(Integer.parseInt(stringValue.trim()));
-            } catch (NumberFormatException ignored) {
-                return null;
-            }
-        }
-        return null;
-    }
-
-    private static String readString(SharedPreferences preferences, String key,
-            String defaultValue) {
-        if (preferences == null) {
-            return defaultValue;
-        }
-        return stringFromMap(preferences.getAll(), key, defaultValue);
-    }
-
-    private static String stringFromMap(Map<String, ?> values, String key,
-            String defaultValue) {
-        Object value = lookupValue(values, key);
-        if (value instanceof String stringValue) {
-            return stringValue;
-        }
-        if (value instanceof Number number) {
-            return Long.toString(number.longValue());
-        }
-        if (value instanceof Boolean booleanValue) {
-            return Boolean.toString(booleanValue);
-        }
-        return defaultValue;
+    private static String readString(SharedPreferences p, String k, String def) { return p == null ? def : stringFromMap(p.getAll(), k, def); }
+    private static String stringFromMap(Map<String, ?> v, String k, String def) {
+        Object val = lookupValue(v, k);
+        if (val instanceof String s) return s;
+        if (val instanceof Number n) return Long.toString(n.longValue());
+        if (val instanceof Boolean b) return Boolean.toString(b);
+        return def;
     }
 
     private static Context resolveLookupContext(Context context) {
-        if (context == null) {
-            return null;
-        }
-        try {
-            Context applicationContext = context.getApplicationContext();
-            return applicationContext != null ? applicationContext : context;
-        } catch (Throwable ignored) {
-            return context;
-        }
+        if (context == null) return null;
+        try { Context app = context.getApplicationContext(); return app != null ? app : context; }
+        catch (Throwable ignored) { return context; }
     }
 }

@@ -1,0 +1,1074 @@
+--- a/e/e/a/PlayerGestures219.smali
++++ b/e/e/a/PlayerGestures219.smali
+@@ -380,6 +380,17 @@
+     .line 72
+     invoke-static {p0}, Le/e/a/Dev140;->retireReturnToken(Landroid/app/Activity;)V
+ 
++    instance-of v0, p0, Lcom/sauzask/nicoid/NicoidVideoListActivity;
++
++    if-eqz v0, :cond_0
++
++    check-cast p1, Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    invoke-virtual {p1}, Lcom/sauzask/nicoid/NicoidVideoFragment;->h0()V
++
++    return-void
++
++    :cond_0
+     invoke-virtual {p1}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+ 
+     move-result-object v0
+@@ -404,13 +415,13 @@
+ 
+     invoke-virtual {v0, p1, p2}, Ljava/lang/reflect/Field;->setBoolean(Ljava/lang/Object;Z)V
+ 
+-    if-eqz p2, :cond_0
++    if-eqz p2, :cond_1
+ 
+     const/4 p1, 0x6
+ 
+     goto :goto_0
+ 
+-    :cond_0
++    :cond_1
+     const/4 p1, 0x7
+ 
+     :goto_0
+@@ -463,6 +474,71 @@
+     return p0
+ .end method
+ 
++.method public static inlineTouch(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
++    .registers 5
++
++    const/4 v0, 0x0
++
++    if-eqz p1, :cond_2
++
++    invoke-static {p0}, Le/e/a/VideoTabInlineController248;->inlineTouchPlayer(Landroid/app/Activity;)Ljava/lang/Object;
++
++    move-result-object v2
++
++    if-eqz v2, :cond_2
++
++    invoke-static {p0, p1}, Le/e/a/TapControls141;->activityInput(Landroid/app/Activity;Landroid/view/MotionEvent;)V
++
++    invoke-virtual {p1}, Landroid/view/MotionEvent;->getActionMasked()I
++
++    move-result v1
++
++    if-nez v1, :cond_0
++
++    invoke-static {p0, p1}, Le/e/a/VideoTitleOverrides;->miniOwnsDown(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
++
++    move-result v1
++
++    if-nez v1, :cond_1
++
++    :cond_0
++    instance-of v1, v2, Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    if-eqz v1, :normal_gestures_253
++
++    check-cast v2, Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    iget-object v2, v2, Lcom/sauzask/nicoid/NicoidVideoFragment;->x1:Landroid/view/View;
++
++    invoke-static {v2, p1}, Le/e/a/LandscapeDivider;->routeInline253(Landroid/view/View;Landroid/view/MotionEvent;)Z
++
++    move-result v1
++
++    if-nez v1, :cond_3
++
++    :normal_gestures_253
++    invoke-static {p0, p1}, Le/e/a/PlayerGestures219;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
++
++    move-result v1
++
++    if-nez v1, :cond_3
++
++    invoke-static {p0, p1}, Le/e/a/PlayerGestures;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
++
++    move-result v1
++
++    if-nez v1, :cond_3
++
++    :cond_1
++    invoke-static {p0, p1}, Le/e/a/TapControls141;->activityTouch(Landroid/app/Activity;Landroid/view/MotionEvent;)V
++
++    :cond_2
++    return v0
++
++    :cond_3
++    return v1
++.end method
++
+ .method static interactive(Landroid/view/View;FF)Z
+     .registers 7
+ 
+@@ -585,9 +661,18 @@
+ .end method
+ 
+ .method static legacy(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+-    .registers 2
++    .registers 3
++
++    instance-of v0, p0, Lcom/sauzask/nicoid/NicoidVideoListActivity;
++
++    if-eqz v0, :cond_0
++
++    const/4 p0, 0x0
++
++    return p0
+ 
+     .line 65
++    :cond_0
+     invoke-static {p0, p1}, Le/e/a/Review181;->seekTouchLegacy(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+ 
+     move-result p0
+@@ -598,7 +683,18 @@
+ .method static owner(Landroid/app/Activity;)Ljava/lang/Object;
+     .registers 2
+ 
++    instance-of v0, p0, Lcom/sauzask/nicoid/NicoidVideoListActivity;
++
++    if-eqz v0, :cond_0
++
++    invoke-static {p0}, Le/e/a/VideoTabInlineController248;->inlineTouchPlayer(Landroid/app/Activity;)Ljava/lang/Object;
++
++    move-result-object p0
++
++    return-object p0
++
+     .line 69
++    :cond_0
+     :try_start_0
+     const-string v0, "v"
+ 
+@@ -1332,7 +1428,7 @@
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_35
++    if-nez v0, :cond_36
+ 
+     invoke-static/range {p0 .. p0}, Le/e/a/PlaybackTransfer221;->retaining(Landroid/app/Activity;)Z
+ 
+@@ -1342,7 +1438,7 @@
+ 
+     move-object/from16 v4, p1
+ 
+-    goto/16 :goto_18
++    goto/16 :goto_19
+ 
+     .line 24
+     :cond_5
+@@ -1367,13 +1463,11 @@
+ 
+     const/4 v11, 0x0
+ 
+-    if-nez v0, :cond_18
++    if-nez v0, :cond_19
+ 
+     .line 26
+     :try_start_1
+-    const-string v0, "v"
+-
+-    invoke-static {v1, v0}, Le/e/a/PlayerGestures219;->get(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
++    invoke-static {v1}, Le/e/a/PlayerGestures219;->owner(Landroid/app/Activity;)Ljava/lang/Object;
+ 
+     move-result-object v0
+ 
+@@ -1647,27 +1741,37 @@
+ 
+     .line 32
+     :goto_6
++    instance-of v12, v1, Lcom/sauzask/nicoid/NicoidVideoListActivity;
++
++    if-eqz v12, :cond_10
++
++    const/4 v5, 0x0
++
++    goto :goto_7
++
++    :cond_10
+     invoke-static {v1, v5}, Le/e/a/PlayerGestures219;->pref(Landroid/app/Activity;Ljava/lang/String;)Z
+ 
+     move-result v5
+ 
+-    if-eqz v5, :cond_10
++    if-eqz v5, :cond_11
+ 
+     invoke-static/range {p0 .. p0}, Le/e/a/PlayerControlsDock;->enabled(Landroid/content/Context;)Z
+ 
+     move-result v5
+ 
+-    if-nez v5, :cond_10
++    if-nez v5, :cond_11
+ 
+     const/4 v5, 0x1
+ 
+-    goto :goto_7
+-
+-    :cond_10
++    goto :goto_8
++
++    :cond_11
++    :goto_7
+     move v5, v7
+ 
+     .line 33
+-    :goto_7
++    :goto_8
+     invoke-virtual/range {p1 .. p1}, Landroid/view/MotionEvent;->getRawX()F
+ 
+     move-result v6
+@@ -1678,34 +1782,34 @@
+ 
+     cmpg-float v6, v6, v9
+ 
+-    if-gez v6, :cond_11
++    if-gez v6, :cond_12
+ 
+     const/4 v6, -0x1
+ 
+-    goto :goto_8
+-
+-    :cond_11
++    goto :goto_9
++
++    :cond_12
+     const/4 v6, 0x1
+ 
+     .line 34
+-    :goto_8
+-    if-eqz v5, :cond_12
++    :goto_9
++    if-eqz v5, :cond_13
+ 
+     invoke-static/range {p0 .. p0}, Le/e/a/PlayerGestures219;->seekEnabled(Landroid/app/Activity;)Z
+ 
+     move-result v9
+ 
+-    if-eqz v9, :cond_12
++    if-eqz v9, :cond_13
+ 
+     iget-object v9, v8, Le/e/a/PlayerGestures219$State;->single:Ljava/lang/Runnable;
+ 
+-    if-eqz v9, :cond_12
++    if-eqz v9, :cond_13
+ 
+     invoke-static {v8, v1}, Le/e/a/PlayerGestures219;->validOwner(Le/e/a/PlayerGestures219$State;Landroid/app/Activity;)Z
+ 
+     move-result v9
+ 
+-    if-eqz v9, :cond_12
++    if-eqz v9, :cond_13
+ 
+     iget-object v9, v8, Le/e/a/PlayerGestures219$State;->owner:Ljava/lang/ref/WeakReference;
+ 
+@@ -1713,7 +1817,7 @@
+ 
+     move-result-object v9
+ 
+-    if-ne v9, v0, :cond_12
++    if-ne v9, v0, :cond_13
+ 
+     iget-object v9, v8, Le/e/a/PlayerGestures219$State;->player:Ljava/lang/ref/WeakReference;
+ 
+@@ -1721,7 +1825,7 @@
+ 
+     move-result-object v9
+ 
+-    if-ne v9, v11, :cond_12
++    if-ne v9, v11, :cond_13
+ 
+     invoke-virtual/range {p1 .. p1}, Landroid/view/MotionEvent;->getEventTime()J
+ 
+@@ -1739,11 +1843,11 @@
+ 
+     cmp-long v9, v9, v14
+ 
+-    if-gtz v9, :cond_12
++    if-gtz v9, :cond_13
+ 
+     iget v9, v8, Le/e/a/PlayerGestures219$State;->side:I
+ 
+-    if-ne v9, v6, :cond_12
++    if-ne v9, v6, :cond_13
+ 
+     invoke-virtual/range {p1 .. p1}, Landroid/view/MotionEvent;->getRawX()F
+ 
+@@ -1781,18 +1885,18 @@
+ 
+     cmpg-double v9, v9, v14
+ 
+-    if-gez v9, :cond_12
++    if-gez v9, :cond_13
+ 
+     const/4 v9, 0x1
+ 
+-    goto :goto_9
+-
+-    :cond_12
++    goto :goto_a
++
++    :cond_13
+     move v9, v7
+ 
+     .line 35
+-    :goto_9
+-    if-eqz v9, :cond_13
++    :goto_a
++    if-eqz v9, :cond_14
+ 
+     invoke-static {v8}, Le/e/a/PlayerGestures219;->cancelSingle(Le/e/a/PlayerGestures219$State;)V
+ 
+@@ -1825,7 +1929,7 @@
+     return v0
+ 
+     .line 36
+-    :cond_13
++    :cond_14
+     invoke-static {v8}, Le/e/a/PlayerGestures219;->flush(Le/e/a/PlayerGestures219$State;)V
+ 
+     invoke-static {v8}, Le/e/a/PlayerGestures219;->recycle(Le/e/a/PlayerGestures219$State;)V
+@@ -1880,11 +1984,11 @@
+ 
+     iput-boolean v3, v8, Le/e/a/PlayerGestures219$State;->downEnabled:Z
+ 
+-    if-nez v4, :cond_14
+-
+-    if-eqz v3, :cond_15
+-
+-    :cond_14
++    if-nez v4, :cond_15
++
++    if-eqz v3, :cond_16
++
++    :cond_15
+     iget v0, v8, Le/e/a/PlayerGestures219$State;->x:F
+ 
+     iget v2, v13, Landroid/graphics/Rect;->left:I
+@@ -1903,16 +2007,16 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_15
++    if-eqz v0, :cond_16
+ 
+     const/4 v0, 0x1
+ 
+-    goto :goto_a
+-
+-    :cond_15
++    goto :goto_b
++
++    :cond_16
+     move v0, v7
+ 
+-    :goto_a
++    :goto_b
+     iput-boolean v0, v8, Le/e/a/PlayerGestures219$State;->candidate:Z
+ 
+     iput-boolean v7, v8, Le/e/a/PlayerGestures219$State;->claimed:Z
+@@ -1924,7 +2028,7 @@
+     iput-boolean v5, v8, Le/e/a/PlayerGestures219$State;->quiet:Z
+ 
+     .line 37
+-    if-eqz v5, :cond_16
++    if-eqz v5, :cond_17
+ 
+     invoke-static/range {p1 .. p1}, Landroid/view/MotionEvent;->obtain(Landroid/view/MotionEvent;)Landroid/view/MotionEvent;
+ 
+@@ -1939,20 +2043,20 @@
+     return v0
+ 
+     .line 38
+-    :cond_16
++    :cond_17
+     invoke-static/range {p0 .. p1}, Le/e/a/PlayerGestures219;->legacy(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_17
++    if-eqz v0, :cond_18
+ 
+     iput-boolean v7, v8, Le/e/a/PlayerGestures219$State;->candidate:Z
+ 
+-    :cond_17
++    :cond_18
+     return v0
+ 
+     .line 40
+-    :cond_18
++    :cond_19
+     invoke-virtual/range {p1 .. p1}, Landroid/view/MotionEvent;->getDownTime()J
+ 
+     move-result-wide v2
+@@ -1961,11 +2065,11 @@
+ 
+     cmp-long v2, v2, v4
+ 
+-    if-eqz v2, :cond_19
++    if-eqz v2, :cond_1a
+ 
+     iget-boolean v2, v8, Le/e/a/PlayerGestures219$State;->doubleTap:Z
+ 
+-    if-nez v2, :cond_19
++    if-nez v2, :cond_1a
+ 
+     invoke-static/range {p0 .. p1}, Le/e/a/PlayerGestures219;->legacy(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+ 
+@@ -1974,10 +2078,10 @@
+     return v0
+ 
+     .line 41
+-    :cond_19
++    :cond_1a
+     const/4 v2, 0x5
+ 
+-    if-eq v0, v2, :cond_32
++    if-eq v0, v2, :cond_33
+ 
+     invoke-virtual/range {p1 .. p1}, Landroid/view/MotionEvent;->getPointerCount()I
+ 
+@@ -1985,18 +2089,18 @@
+ 
+     const/4 v3, 0x1
+ 
+-    if-gt v2, v3, :cond_32
++    if-gt v2, v3, :cond_33
+ 
+     const/4 v2, 0x3
+ 
+-    if-ne v0, v2, :cond_1a
++    if-ne v0, v2, :cond_1b
+ 
+     move-object/from16 v4, p1
+ 
+-    goto/16 :goto_16
++    goto/16 :goto_17
+ 
+     .line 42
+-    :cond_1a
++    :cond_1b
+     invoke-virtual/range {p1 .. p1}, Landroid/view/MotionEvent;->getRawX()F
+ 
+     move-result v2
+@@ -2016,31 +2120,31 @@
+     .line 43
+     const/4 v4, 0x2
+ 
+-    if-ne v0, v4, :cond_1f
++    if-ne v0, v4, :cond_20
+ 
+     iget-boolean v4, v8, Le/e/a/PlayerGestures219$State;->candidate:Z
+ 
+-    if-eqz v4, :cond_1f
++    if-eqz v4, :cond_20
+ 
+     iget-boolean v4, v8, Le/e/a/PlayerGestures219$State;->held:Z
+ 
+-    if-nez v4, :cond_1f
++    if-nez v4, :cond_20
+ 
+     const/4 v4, 0x0
+ 
+     cmpg-float v4, v3, v4
+ 
+-    if-gez v4, :cond_1b
++    if-gez v4, :cond_1c
+ 
+     iget-boolean v4, v8, Le/e/a/PlayerGestures219$State;->upEnabled:Z
+ 
+-    goto :goto_b
+-
+-    :cond_1b
++    goto :goto_c
++
++    :cond_1c
+     iget-boolean v4, v8, Le/e/a/PlayerGestures219$State;->downEnabled:Z
+ 
+     .line 44
+-    :goto_b
++    :goto_c
+     invoke-static {v2}, Ljava/lang/Math;->abs(F)F
+ 
+     move-result v5
+@@ -2059,9 +2163,9 @@
+ 
+     cmpl-float v5, v5, v13
+ 
+-    if-gtz v5, :cond_1e
+-
+-    if-nez v4, :cond_1c
++    if-gtz v5, :cond_1f
++
++    if-nez v4, :cond_1d
+ 
+     invoke-static {v3}, Ljava/lang/Math;->abs(F)F
+ 
+@@ -2069,15 +2173,15 @@
+ 
+     cmpl-float v5, v5, v12
+ 
+-    if-lez v5, :cond_1c
++    if-lez v5, :cond_1d
+ 
+     move-object/from16 v4, p1
+ 
+-    goto :goto_c
++    goto :goto_d
+ 
+     .line 45
+-    :cond_1c
+-    if-eqz v4, :cond_1d
++    :cond_1d
++    if-eqz v4, :cond_1e
+ 
+     invoke-static {v3}, Ljava/lang/Math;->abs(F)F
+ 
+@@ -2107,7 +2211,7 @@
+ 
+     cmpl-float v4, v4, v5
+ 
+-    if-lez v4, :cond_1d
++    if-lez v4, :cond_1e
+ 
+     invoke-static {v3}, Ljava/lang/Math;->abs(F)F
+ 
+@@ -2123,11 +2227,11 @@
+ 
+     cmpl-float v4, v4, v5
+ 
+-    if-lez v4, :cond_1d
++    if-lez v4, :cond_1e
+ 
+     iget-boolean v4, v8, Le/e/a/PlayerGestures219$State;->claimed:Z
+ 
+-    if-nez v4, :cond_1d
++    if-nez v4, :cond_1e
+ 
+     const/4 v4, 0x1
+ 
+@@ -2144,35 +2248,35 @@
+     :try_start_3
+     invoke-static {v1, v8, v4}, Le/e/a/PlayerGestures219;->cancelNative(Landroid/app/Activity;Le/e/a/PlayerGestures219$State;Landroid/view/MotionEvent;)V
+ 
+-    goto :goto_d
+-
+-    :cond_1d
+-    move-object/from16 v4, p1
+-
+-    goto :goto_d
+-
+-    .line 44
++    goto :goto_e
++
+     :cond_1e
+     move-object/from16 v4, p1
+ 
+-    :goto_c
+-    iput-boolean v7, v8, Le/e/a/PlayerGestures219$State;->candidate:Z
+-
+-    goto :goto_d
+-
+-    .line 43
++    goto :goto_e
++
++    .line 44
+     :cond_1f
+     move-object/from16 v4, p1
+ 
++    :goto_d
++    iput-boolean v7, v8, Le/e/a/PlayerGestures219$State;->candidate:Z
++
++    goto :goto_e
++
++    .line 43
++    :cond_20
++    move-object/from16 v4, p1
++
+     .line 47
+-    :goto_d
++    :goto_e
+     iget-boolean v5, v8, Le/e/a/PlayerGestures219$State;->claimed:Z
+ 
+-    if-eqz v5, :cond_28
++    if-eqz v5, :cond_29
+ 
+     const/4 v5, 0x1
+ 
+-    if-ne v0, v5, :cond_27
++    if-ne v0, v5, :cond_28
+ 
+     iget-object v0, v8, Le/e/a/PlayerGestures219$State;->player:Ljava/lang/ref/WeakReference;
+ 
+@@ -2198,27 +2302,27 @@
+ 
+     move-result v0
+ 
+-    if-gez v0, :cond_20
++    if-gez v0, :cond_21
+ 
+     iget-boolean v2, v8, Le/e/a/PlayerGestures219$State;->upEnabled:Z
+ 
+-    goto :goto_e
+-
+-    :cond_20
+-    if-lez v0, :cond_21
++    goto :goto_f
++
++    :cond_21
++    if-lez v0, :cond_22
+ 
+     iget-boolean v2, v8, Le/e/a/PlayerGestures219$State;->downEnabled:Z
+ 
+-    if-eqz v2, :cond_21
++    if-eqz v2, :cond_22
+ 
+     const/4 v2, 0x1
+ 
+-    goto :goto_e
+-
+-    :cond_21
++    goto :goto_f
++
++    :cond_22
+     move v2, v7
+ 
+-    :goto_e
++    :goto_f
+     iput-boolean v7, v8, Le/e/a/PlayerGestures219$State;->claimed:Z
+ 
+     iput-boolean v7, v8, Le/e/a/PlayerGestures219$State;->candidate:Z
+@@ -2227,48 +2331,48 @@
+ 
+     invoke-static {v8}, Le/e/a/PlayerGestures219;->recycle(Le/e/a/PlayerGestures219$State;)V
+ 
+-    if-eqz v2, :cond_27
++    if-eqz v2, :cond_28
+ 
+     invoke-static {v8, v1}, Le/e/a/PlayerGestures219;->validOwner(Le/e/a/PlayerGestures219$State;Landroid/app/Activity;)Z
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_27
++    if-eqz v2, :cond_28
+ 
+     iget-boolean v2, v8, Le/e/a/PlayerGestures219$State;->portrait:Z
+ 
+-    if-eqz v2, :cond_25
+-
+-    if-lez v0, :cond_25
++    if-eqz v2, :cond_26
++
++    if-lez v0, :cond_26
+ 
+     invoke-static {v1, v10}, Le/e/a/PlayerGestures219;->pref(Landroid/app/Activity;Ljava/lang/String;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_23
++    if-nez v0, :cond_24
+ 
+     invoke-static/range {p0 .. p0}, Le/e/a/MiniSession225;->wasExpanded(Landroid/app/Activity;)Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_22
++    if-eqz v0, :cond_23
+ 
+     invoke-static {v1, v6}, Le/e/a/PlayerGestures219;->pref(Landroid/app/Activity;Ljava/lang/String;)Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_23
+-
+-    :cond_22
++    if-eqz v0, :cond_24
++
++    :cond_23
+     move v0, v7
+ 
+-    goto :goto_f
+-
+-    :cond_23
++    goto :goto_10
++
++    :cond_24
+     const/4 v0, 0x1
+ 
+-    :goto_f
+-    if-eqz v0, :cond_24
++    :goto_10
++    if-eqz v0, :cond_25
+ 
+     iget-object v2, v8, Le/e/a/PlayerGestures219$State;->owner:Ljava/lang/ref/WeakReference;
+ 
+@@ -2280,18 +2384,7 @@
+ 
+     move-result v2
+ 
+-    if-nez v2, :cond_27
+-
+-    :cond_24
+-    iget-object v2, v8, Le/e/a/PlayerGestures219$State;->owner:Ljava/lang/ref/WeakReference;
+-
+-    invoke-static {v2}, Le/e/a/PlayerGestures219;->ref(Ljava/lang/ref/WeakReference;)Ljava/lang/Object;
+-
+-    move-result-object v2
+-
+-    invoke-static {v2, v0}, Le/e/a/PlaybackTransfer221;->popup(Ljava/lang/Object;Z)Z
+-
+-    goto :goto_11
++    if-nez v2, :cond_28
+ 
+     :cond_25
+     iget-object v2, v8, Le/e/a/PlayerGestures219$State;->owner:Ljava/lang/ref/WeakReference;
+@@ -2300,42 +2393,53 @@
+ 
+     move-result-object v2
+ 
+-    if-gez v0, :cond_26
++    invoke-static {v2, v0}, Le/e/a/PlaybackTransfer221;->popup(Ljava/lang/Object;Z)Z
++
++    goto :goto_12
++
++    :cond_26
++    iget-object v2, v8, Le/e/a/PlayerGestures219$State;->owner:Ljava/lang/ref/WeakReference;
++
++    invoke-static {v2}, Le/e/a/PlayerGestures219;->ref(Ljava/lang/ref/WeakReference;)Ljava/lang/Object;
++
++    move-result-object v2
++
++    if-gez v0, :cond_27
+ 
+     const/4 v0, 0x1
+ 
+-    goto :goto_10
+-
+-    :cond_26
++    goto :goto_11
++
++    :cond_27
+     move v0, v7
+ 
+-    :goto_10
++    :goto_11
+     invoke-static {v1, v2, v0}, Le/e/a/PlayerGestures219;->fullscreen(Landroid/app/Activity;Ljava/lang/Object;Z)V
+ 
+-    :cond_27
+-    :goto_11
++    :cond_28
++    :goto_12
+     const/4 v0, 0x1
+ 
+     return v0
+ 
+     .line 48
+-    :cond_28
++    :cond_29
+     iget-boolean v5, v8, Le/e/a/PlayerGestures219$State;->quiet:Z
+ 
+-    if-eqz v5, :cond_31
++    if-eqz v5, :cond_32
+ 
+     .line 49
+     const/4 v5, 0x2
+ 
+-    if-ne v0, v5, :cond_29
++    if-ne v0, v5, :cond_2a
+ 
+     iget-boolean v5, v8, Le/e/a/PlayerGestures219$State;->candidate:Z
+ 
+-    if-eqz v5, :cond_29
++    if-eqz v5, :cond_2a
+ 
+     iget-boolean v5, v8, Le/e/a/PlayerGestures219$State;->held:Z
+ 
+-    if-nez v5, :cond_29
++    if-nez v5, :cond_2a
+ 
+     invoke-static/range {p0 .. p1}, Le/e/a/HoldSpeed;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+ 
+@@ -2344,10 +2448,10 @@
+     return v0
+ 
+     .line 50
+-    :cond_29
++    :cond_2a
+     const/4 v5, 0x2
+ 
+-    if-ne v0, v5, :cond_2c
++    if-ne v0, v5, :cond_2d
+ 
+     float-to-double v5, v2
+ 
+@@ -2369,35 +2473,35 @@
+ 
+     cmpl-double v2, v2, v5
+ 
+-    if-lez v2, :cond_2c
++    if-lez v2, :cond_2d
+ 
+     iget-boolean v2, v8, Le/e/a/PlayerGestures219$State;->doubleTap:Z
+ 
+-    if-nez v2, :cond_2c
++    if-nez v2, :cond_2d
+ 
+     invoke-static/range {p0 .. p0}, Le/e/a/PlayerGestures219;->holding(Landroid/app/Activity;)Z
+ 
+     move-result v2
+ 
+-    if-nez v2, :cond_2c
++    if-nez v2, :cond_2d
+ 
+     iget-object v0, v8, Le/e/a/PlayerGestures219$State;->down:Landroid/view/MotionEvent;
+ 
+-    if-nez v0, :cond_2a
+-
+-    :goto_12
++    if-nez v0, :cond_2b
++
++    :goto_13
++    goto :goto_14
++
++    :cond_2b
++    iget-object v0, v8, Le/e/a/PlayerGestures219$State;->down:Landroid/view/MotionEvent;
++
++    invoke-static {v0}, Landroid/view/MotionEvent;->obtain(Landroid/view/MotionEvent;)Landroid/view/MotionEvent;
++
++    move-result-object v11
++
+     goto :goto_13
+ 
+-    :cond_2a
+-    iget-object v0, v8, Le/e/a/PlayerGestures219$State;->down:Landroid/view/MotionEvent;
+-
+-    invoke-static {v0}, Landroid/view/MotionEvent;->obtain(Landroid/view/MotionEvent;)Landroid/view/MotionEvent;
+-
+-    move-result-object v11
+-
+-    goto :goto_12
+-
+-    :goto_13
++    :goto_14
+     invoke-static {v8}, Le/e/a/PlayerGestures219;->cancelSingle(Le/e/a/PlayerGestures219$State;)V
+ 
+     invoke-static {v8}, Le/e/a/PlayerGestures219;->recycle(Le/e/a/PlayerGestures219$State;)V
+@@ -2408,13 +2512,13 @@
+ 
+     invoke-static/range {p0 .. p0}, Le/e/a/HoldSpeed;->stop(Landroid/app/Activity;)V
+ 
+-    if-eqz v11, :cond_2b
++    if-eqz v11, :cond_2c
+ 
+     invoke-static {v1, v8, v11}, Le/e/a/PlayerGestures219;->replay(Landroid/app/Activity;Le/e/a/PlayerGestures219$State;Landroid/view/MotionEvent;)V
+ 
+     invoke-virtual {v11}, Landroid/view/MotionEvent;->recycle()V
+ 
+-    :cond_2b
++    :cond_2c
+     invoke-static/range {p0 .. p1}, Le/e/a/PlayerGestures219;->legacy(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+ 
+     move-result v0
+@@ -2422,33 +2526,33 @@
+     return v0
+ 
+     .line 51
+-    :cond_2c
++    :cond_2d
+     invoke-static/range {p0 .. p0}, Le/e/a/PlayerGestures219;->holding(Landroid/app/Activity;)Z
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_2d
++    if-eqz v2, :cond_2e
+ 
+     const/4 v2, 0x1
+ 
+     iput-boolean v2, v8, Le/e/a/PlayerGestures219$State;->held:Z
+ 
+     .line 52
+-    :cond_2d
++    :cond_2e
+     invoke-static/range {p0 .. p1}, Le/e/a/HoldSpeed;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+ 
+     .line 53
+     const/4 v2, 0x1
+ 
+-    if-ne v0, v2, :cond_30
++    if-ne v0, v2, :cond_31
+ 
+     iget-boolean v0, v8, Le/e/a/PlayerGestures219$State;->doubleTap:Z
+ 
+-    if-nez v0, :cond_2f
++    if-nez v0, :cond_30
+ 
+     iget-boolean v0, v8, Le/e/a/PlayerGestures219$State;->held:Z
+ 
+-    if-nez v0, :cond_2f
++    if-nez v0, :cond_30
+ 
+     invoke-virtual/range {p1 .. p1}, Landroid/view/MotionEvent;->getEventTime()J
+ 
+@@ -2468,12 +2572,12 @@
+ 
+     cmp-long v0, v2, v5
+ 
+-    if-lez v0, :cond_2e
+-
+-    goto :goto_14
++    if-lez v0, :cond_2f
++
++    goto :goto_15
+ 
+     .line 54
+-    :cond_2e
++    :cond_2f
+     invoke-static/range {p1 .. p1}, Landroid/view/MotionEvent;->obtain(Landroid/view/MotionEvent;)Landroid/view/MotionEvent;
+ 
+     move-result-object v0
+@@ -2506,28 +2610,28 @@
+ 
+     invoke-virtual {v0, v2, v5, v6}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+ 
+-    goto :goto_15
++    goto :goto_16
+ 
+     .line 53
+-    :cond_2f
+-    :goto_14
+-    invoke-static {v8}, Le/e/a/PlayerGestures219;->recycle(Le/e/a/PlayerGestures219$State;)V
+-
+-    iput-boolean v7, v8, Le/e/a/PlayerGestures219$State;->quiet:Z
+-
+-    iput-boolean v7, v8, Le/e/a/PlayerGestures219$State;->doubleTap:Z
+-
+-    iput-boolean v7, v8, Le/e/a/PlayerGestures219$State;->held:Z
+-
+-    .line 55
+     :cond_30
+     :goto_15
++    invoke-static {v8}, Le/e/a/PlayerGestures219;->recycle(Le/e/a/PlayerGestures219$State;)V
++
++    iput-boolean v7, v8, Le/e/a/PlayerGestures219$State;->quiet:Z
++
++    iput-boolean v7, v8, Le/e/a/PlayerGestures219$State;->doubleTap:Z
++
++    iput-boolean v7, v8, Le/e/a/PlayerGestures219$State;->held:Z
++
++    .line 55
++    :cond_31
++    :goto_16
+     const/4 v0, 0x1
+ 
+     return v0
+ 
+     .line 57
+-    :cond_31
++    :cond_32
+     invoke-static/range {p0 .. p1}, Le/e/a/PlayerGestures219;->legacy(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+ 
+     move-result v0
+@@ -2535,26 +2639,26 @@
+     return v0
+ 
+     .line 41
+-    :cond_32
++    :cond_33
+     move-object/from16 v4, p1
+ 
+-    :goto_16
++    :goto_17
+     iget-boolean v0, v8, Le/e/a/PlayerGestures219$State;->quiet:Z
+ 
+-    if-nez v0, :cond_33
++    if-nez v0, :cond_34
+ 
+     iget-boolean v0, v8, Le/e/a/PlayerGestures219$State;->claimed:Z
+ 
+-    if-nez v0, :cond_33
++    if-nez v0, :cond_34
+ 
+     move v12, v7
+ 
+-    goto :goto_17
+-
+-    :cond_33
++    goto :goto_18
++
++    :cond_34
+     const/4 v12, 0x1
+ 
+-    :goto_17
++    :goto_18
+     invoke-static {v8}, Le/e/a/PlayerGestures219;->cancelSingle(Le/e/a/PlayerGestures219$State;)V
+ 
+     invoke-static {v8}, Le/e/a/PlayerGestures219;->recycle(Le/e/a/PlayerGestures219$State;)V
+@@ -2569,26 +2673,26 @@
+ 
+     invoke-static/range {p0 .. p0}, Le/e/a/HoldSpeed;->stop(Landroid/app/Activity;)V
+ 
+-    if-nez v12, :cond_34
++    if-nez v12, :cond_35
+ 
+     invoke-static/range {p0 .. p1}, Le/e/a/PlayerGestures219;->legacy(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_34
++    if-nez v0, :cond_35
+ 
+     return v7
+ 
+-    :cond_34
++    :cond_35
+     const/4 v0, 0x1
+ 
+     return v0
+ 
+     .line 23
+-    :cond_35
++    :cond_36
+     move-object/from16 v4, p1
+ 
+-    :goto_18
++    :goto_19
+     invoke-static/range {p0 .. p1}, Le/e/a/PlayerGestures219;->legacy(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+ 
+     move-result v0
+@@ -2601,14 +2705,14 @@
+     :catch_0
+     move-exception v0
+ 
+-    goto :goto_19
++    goto :goto_1a
+ 
+     :catch_1
+     move-exception v0
+ 
+     move-object/from16 v4, p1
+ 
+-    :goto_19
++    :goto_1a
+     invoke-static {v8}, Le/e/a/PlayerGestures219;->cancelSingle(Le/e/a/PlayerGestures219$State;)V
+ 
+     invoke-static {v8}, Le/e/a/PlayerGestures219;->recycle(Le/e/a/PlayerGestures219$State;)V
+@@ -2639,11 +2743,11 @@
+     const/4 v0, 0x0
+ 
+     :try_start_0
+-    const-string v1, "v"
+-
+-    invoke-static {p1, v1}, Le/e/a/PlayerGestures219;->get(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
++    invoke-static {p1}, Le/e/a/PlayerGestures219;->owner(Landroid/app/Activity;)Ljava/lang/Object;
+ 
+     move-result-object p1
++
++    if-eqz p1, :cond_0
+ 
+     iget-object v1, p0, Le/e/a/PlayerGestures219$State;->owner:Ljava/lang/ref/WeakReference;
+ 

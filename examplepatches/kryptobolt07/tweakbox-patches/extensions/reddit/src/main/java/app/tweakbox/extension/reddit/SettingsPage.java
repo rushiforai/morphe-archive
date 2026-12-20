@@ -164,6 +164,7 @@ final class SettingsPage {
         arrow.setScaleType(ImageView.ScaleType.CENTER);
         arrow.setBackgroundResource(attribute(activity, android.R.attr.selectableItemBackgroundBorderless));
         arrow.setContentDescription(activity.getString(string(activity, "back")));
+        if (Diagnostics.RECORDING) Diagnostics.watch(arrow, "settings.back");
         arrow.setOnClickListener(v -> close());
         bar.addView(arrow, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
         TextView title = text(activity, "Body.H4");
@@ -199,10 +200,16 @@ final class SettingsPage {
 
     /** Reddit's settings row: an icon, one line and a chevron, opening a page of its own. */
     View navigation(String rowTitle, String icon, Content content) {
+        return action(rowTitle, icon, () -> push(rowTitle, content));
+    }
+
+    View action(String rowTitle, String icon, Runnable action) {
         View view = RedditCompose.create(activity);
+        if (Diagnostics.RECORDING) Diagnostics.delegated(view, "settings.action");
         kotlin.jvm.functions.Function2<Object, Integer, Object> leading = SettingsIcon.of(icon);
         kotlin.jvm.functions.Function0<Object> click = () -> {
-            push(rowTitle, content);
+            if (Diagnostics.RECORDING) Diagnostics.event("settings row action received");
+            action.run();
             return RedditCompose.unit();
         };
         RedditCompose.content(view, (composer, flags) -> {

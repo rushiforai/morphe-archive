@@ -14,6 +14,9 @@ private const val MISSING = "CameraMetadata missing value for key-"
 private const val HELPER = "Lapp/euthopiar/extension/pixelcamera/SfColor;->characteristic(" +
     "Ljava/lang/Object;Landroid/hardware/camera2/CameraCharacteristics\$Key;Ljava/lang/Object;)Ljava/lang/Object;"
 
+private const val ZOOM_HELPER = "Lapp/euthopiar/extension/pixelcamera/SfColor;->characteristicZoom(" +
+    "Landroid/hardware/camera2/CameraCharacteristics\$Key;Ljava/lang/Object;)Ljava/lang/Object;"
+
 private const val NOT_FOUND = "Physical camera with matching ID not found: "
 private const val PREFERRED = "Lapp/euthopiar/extension/pixelcamera/SfColor;->preferredPhysical(" +
     "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
@@ -21,6 +24,12 @@ private const val PREFERRED = "Lapp/euthopiar/extension/pixelcamera/SfColor;->pr
 private fun Method.hasNotFound(): Boolean = implementation?.instructions?.any {
     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == NOT_FOUND
 } == true
+
+/** Altri lettori (chiave) -> valore della stessa classe, senza il messaggio di valore mancante (es. quello del range di zoom). */
+private fun Method.isOtherKeyGetter(): Boolean =
+    returnType == "Ljava/lang/Object;" && parameterTypes.size == 1 && !isCharacteristicGetter() &&
+        parameterTypes[0].toString() == "Landroid/hardware/camera2/CameraCharacteristics\$Key;" &&
+        implementation != null && (accessFlags and 0x0008) == 0
 
 private fun Method.isCharacteristicGetter(): Boolean =
     returnType == "Ljava/lang/Object;" && parameterTypes.size == 1 &&
@@ -81,6 +90,31 @@ val pixelCameraPhysicalColorsPatch = patch(
                             i,
                             """
                             invoke-static { v$p0, v${p0 + 1}, v$r }, $HELPER
+                            move-result-object v$r
+                            """,
+                        )
+                    }
+            }
+        }
+
+        // 3) Gli altri lettori delle stesse classi: solo il range di zoom (avvio a 1x vero, vedi SfColor.zoomRange).
+        owners.forEach { type ->
+            mutableClassDefBy(type).methods.filter { it.isOtherKeyGetter() }.forEach { method ->
+                val impl = method.implementation!!
+                val key = impl.registerCount - 1
+                if (key > 15) return@forEach
+                // Il registro della chiave deve restare la chiave fino al ritorno (altrimenti il verificatore rifiuta).
+                if (impl.instructions.any { (it as? OneRegisterInstruction)?.registerA == key }) return@forEach
+                impl.instructions.withIndex()
+                    .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+                    .map { it.index to (it.value as OneRegisterInstruction).registerA }
+                    .reversed()
+                    .forEach { (i, r) ->
+                        if (r > 15 || r == key) return@forEach
+                        method.addInstructions(
+                            i,
+                            """
+                            invoke-static { v$key, v$r }, $ZOOM_HELPER
                             move-result-object v$r
                             """,
                         )

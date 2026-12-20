@@ -16,6 +16,8 @@ import java.util.Collections;
 import app.variablenine.archive.core.FeaturesTesting;
 import app.variablenine.archive.core.NoticeTesting;
 import app.variablenine.archive.core.OwnTesting;
+import app.variablenine.archive.core.Switches.Switch;
+import app.variablenine.archive.core.SwitchesTesting;
 import app.variablenine.archive.core.ViewerTesting;
 import app.variablenine.archive.gql.PostTextTest;
 import app.variablenine.archive.gql.ThreadSample;
@@ -40,6 +42,9 @@ public class PostPageTest {
         PostPage.reset();
         app = new MiniApp();
         NoticeTesting.listen();
+        // What Reddit lists no more is looked for behind the app's back, with questions of
+        // its own. That has its own tests, in UnlistedTest.
+        SwitchesTesting.off(Switch.UNLISTED);
         // A post with one comment that is gone and one that answers it.
         sample = new ThreadSample();
         sample.comment(0, null, "c0", "Someone", "hello");
@@ -50,6 +55,7 @@ public class PostPageTest {
 
     @After
     public void tearDown() {
+        SwitchesTesting.restore();
         PostPage.reset();
         ShiftTesting.restore();
         OwnTesting.restore();
@@ -295,5 +301,163 @@ public class PostPageTest {
         // Somebody who is shown mature content gets it whatever the marks say.
         ViewerTesting.mature(true);
         assertEquals("what the post said", bodyOf(loadPost(marked, "t3_post1")));
+    }
+
+    // Where the archive has nothing of what is gone.
+
+    /** Comments of which the one that is gone is not in the archive. */
+    private static String gapTheArchiveLacks() throws Exception {
+        ThreadSample other = new ThreadSample();
+        other.comment(0, null, "c0", "Someone", "hello");
+        other.gap(1, "t1_c0", "MODERATOR");
+        other.comment(2, "t1_gone9", "c2", "Someone", "what did it say?");
+        return other.text();
+    }
+
+    private static void eventuallySaid(int messages) throws Exception {
+        long until = System.nanoTime() + 10_000_000_000L;
+        while (NoticeTesting.said().size() < messages) {
+            if (System.nanoTime() - until > 0) throw new AssertionError("said: " + NoticeTesting.said());
+            Thread.sleep(10);
+        }
+    }
+
+    @Test
+    public void whereTheArchiveHasNoneOfTheCommentsThatAreGoneItSaysSo() throws Exception {
+        String reddit = gapTheArchiveLacks();
+        String out = load("PostComments", reddit);
+        // Nothing to put in: Reddit's answer, and a word about why there is still a gap.
+        assertEquals(new JSONObject(reddit).toString(), new JSONObject(out).toString());
+        eventuallySaid(1);
+        assertEquals(Collections.singletonList("Arctic Shift has none of the removed comments here."),
+                NoticeTesting.said());
+    }
+
+    @Test
+    public void anArchiveThatHasFallenBehindIsSaidToBe() throws Exception {
+        // The archive stopped taking in what is new a day and nine hours ago.
+        ShiftTesting.setTheTime();
+        archive.newest = ShiftTesting.NOW - 33 * 3600;
+        load("PostComments", gapTheArchiveLacks());
+        eventuallySaid(1);
+        assertEquals(Collections.singletonList("Arctic Shift has none of these. It is 33 hours behind."),
+                NoticeTesting.said());
+        // How far behind it is is asked once in a while, not for every page.
+        load("PostComments", gapTheArchiveLacks());
+        Thread.sleep(200);
+        int howFar = 0;
+        for (okhttp3.HttpUrl asked : archive.asked) {
+            if (asked.encodedPath().equals("/api/comments/search")) howFar++;
+        }
+        assertEquals(1, howFar);
+    }
+
+    @Test
+    public void aPostTheArchiveHasNoTextOfIsSaidToBeMissing() throws Exception {
+        // The archive does not know the post at all.
+        String out = loadPost(removedPost(), "t3_post1");
+        assertEquals("[removed]", bodyOf(out));
+        eventuallySaid(1);
+        assertEquals(Collections.singletonList("Arctic Shift has no text for this post."), NoticeTesting.said());
+    }
+
+    @Test
+    public void anEditedPostGetsTheArchivesEarlierTextBelowItsOwn() throws Exception {
+        archive.post("post1", THEN, "Alice", "A title").put("selftext", "what the post said at first");
+        String reddit = PostTextTest.answer(PostTextTest.editedPost("what the post says now"));
+        String out = loadPost(reddit, "t3_post1");
+        MiniApp.sample("thread-post-edited.json", out);
+        assertEquals("what the post says now", bodyOf(out));
+        String drawn = new JSONObject(out).getJSONObject("data").getJSONArray("postsInfoByIds").getJSONObject(0)
+                .getJSONObject("content").getString("richtext");
+        assertTrue(drawn, drawn.contains("what the post says now"));
+        assertTrue(drawn, drawn.contains("which first saw this post 5 seconds after it was posted:"));
+        assertTrue(drawn, drawn.contains("what the post said at first"));
+        assertEquals(1, archive.asked.size());
+        assertEquals("post1", archive.asked.get(0).queryParameter("ids"));
+        assertTrue(NoticeTesting.said().isEmpty());
+    }
+
+    @Test
+    public void nothingIsSaidAboutAnEditedPostTheArchiveHasNothingFor() throws Exception {
+        String reddit = PostTextTest.answer(PostTextTest.editedPost("what the post says now"));
+        // The archive does not know the post.
+        assertEquals(reddit, loadPost(reddit, "t3_post1"));
+        // It knows it, and looked after the change.
+        archive.post("post2", THEN, "Alice", "A title").put("retrieved_on", THEN + 7200);
+        String other = PostTextTest.answer(PostTextTest.editedPost("what the post says now").put("id", "t3_post2"));
+        assertEquals(other, loadPost(other, "t3_post2"));
+        // It gives no answer.
+        archive.mode = "down";
+        String third = PostTextTest.answer(PostTextTest.editedPost("what the post says now").put("id", "t3_post3"));
+        assertEquals(third, loadPost(third, "t3_post3"));
+        // Or none in time.
+        archive.mode = "ok";
+        PostPage.waitNs = 150_000_000L;
+        archive.hold();
+        String fourth = PostTextTest.answer(PostTextTest.editedPost("what the post says now").put("id", "t3_post4"));
+        assertEquals(fourth, loadPost(fourth, "t3_post4"));
+        archive.release();
+        Thread.sleep(200);
+        assertTrue(NoticeTesting.said().toString(), NoticeTesting.said().isEmpty());
+    }
+
+    @Test
+    public void aPostByADeletedAccountGetsItsAuthorsNameFromTheArchive() throws Exception {
+        archive.post("post1", THEN, "Alice", "A title");
+        String reddit = PostTextTest.answer(PostTextTest.postBy("DeletedRedditor", "[deleted]",
+                PostTextTest.emptied("words that are still there")));
+        String out = loadPost(reddit, "t3_post1");
+        MiniApp.sample("thread-post-nameless.json", out);
+        JSONObject post = new JSONObject(out).getJSONObject("data").getJSONArray("postsInfoByIds").getJSONObject(0);
+        assertEquals("Alice", post.getJSONObject("authorInfo").getString("name"));
+        assertEquals("Redditor", post.getJSONObject("authorInfo").getString("__typename"));
+        assertEquals(1, archive.asked.size());
+        assertTrue(NoticeTesting.said().isEmpty());
+
+        // An archive that does not know the post leaves it as it is, without a word.
+        String other = PostTextTest.answer(PostTextTest.postBy("DeletedRedditor", "[deleted]",
+                PostTextTest.emptied("words")).put("id", "t3_post2"));
+        assertEquals(other, loadPost(other, "t3_post2"));
+        Thread.sleep(200);
+        assertTrue(NoticeTesting.said().toString(), NoticeTesting.said().isEmpty());
+    }
+
+    @Test
+    public void aPostByASuspendedAccountIsMarkedAndTheArchiveIsNotAsked() throws Exception {
+        String reddit = PostTextTest.answer(PostTextTest.postBy("UnavailableRedditor", "Bob", PostTextTest.emptied("words")));
+        String out = loadPost(reddit, "t3_post1");
+        MiniApp.sample("thread-post-suspended.json", out);
+        JSONObject post = new JSONObject(out).getJSONObject("data").getJSONArray("postsInfoByIds").getJSONObject(0);
+        assertEquals("\uD83D\uDEAB suspended account", post.getJSONObject("authorFlair").getString("text"));
+        assertEquals("Bob", post.getJSONObject("authorInfo").getString("name"));
+        assertTrue(archive.asked.isEmpty());
+    }
+
+    @Test
+    public void whatIsSwitchedOffUnderAPostIsLeftAsRedditShowsItAndNotAskedAbout() throws Exception {
+        SwitchesTesting.off(Switch.COMMENTS);
+        String reddit = sample.text();
+        assertEquals(reddit, load("PostComments", reddit));
+        assertTrue(archive.asked.isEmpty());
+
+        SwitchesTesting.restore();
+        SwitchesTesting.off(Switch.POST_TEXT, Switch.UNLISTED);
+        archive.post("post1", THEN, "Alice", "A title").put("selftext", "what the post said");
+        String post = removedPost();
+        assertEquals(post, loadPost(post, "t3_post1"));
+        assertTrue(archive.asked.isEmpty());
+        assertTrue(NoticeTesting.said().isEmpty());
+        // The comments under it are a switch of their own.
+        assertEquals("the text that was removed", textOf(load("PostComments", reddit), "gone1"));
+    }
+
+    @Test
+    public void withEverythingAboutAPostsPageSwitchedOffItsAnswersAreNotEvenRead() throws Exception {
+        SwitchesTesting.off(Switch.COMMENTS, Switch.UNLISTED, Switch.POST_TEXT, Switch.EDITS, Switch.NAMES);
+        // Not one that could be understood: handed on as it came.
+        assertEquals("{\"data\":", load("PostComments", "{\"data\":"));
+        assertEquals("{\"data\":", loadPost("{\"data\":", "t3_post1"));
+        assertTrue(archive.asked.isEmpty());
     }
 }

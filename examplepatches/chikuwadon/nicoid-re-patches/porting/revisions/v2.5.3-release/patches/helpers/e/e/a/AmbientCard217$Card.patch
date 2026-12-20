@@ -1,0 +1,35 @@
+--- a/e/e/a/AmbientCard217$Card.smali
++++ b/e/e/a/AmbientCard217$Card.smali
+@@ -16,6 +16,8 @@
+ 
+ # instance fields
+ .field final backdrop:Z
++
++.field tabUnderlay253:Z
+ 
+ .field base:Landroid/graphics/drawable/Drawable;
+ 
+@@ -143,6 +145,23 @@
+ 
+     if-nez v0, :cond_5
+ 
++    iget-boolean v0, p0, Le/e/a/AmbientCard217$Card;->tabUnderlay253:Z
++
++    if-eqz v0, :regular_card
++
++    iget-object v0, p0, Le/e/a/AmbientCard217$Card;->panel:Le/e/a/AmbientCard217$Panel;
++
++    iget-boolean v2, v0, Le/e/a/AmbientCard217$Panel;->configured:Z
++
++    if-eqz v2, :cond_5
++
++    iget-object v2, p0, Le/e/a/AmbientCard217$Card;->position:[I
++
++    invoke-virtual {v0, p1, v2, v1}, Le/e/a/AmbientCard217$Panel;->paintTabBackdrop253(Landroid/graphics/Canvas;[ILandroid/graphics/Rect;)V
++
++    goto :cond_5
++
++    :regular_card
+     iget-object v0, p0, Le/e/a/AmbientCard217$Card;->panel:Le/e/a/AmbientCard217$Panel;
+ 
+     iget-object v2, p0, Le/e/a/AmbientCard217$Card;->position:[I

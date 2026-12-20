@@ -145,3 +145,7 @@ work/
 delivery/
 delivery-*/
 **/build-candidate/
+*.so
+spotify/native/vendor-mornye/
+spotify/native/target/
+spotify/patches/src/main/resources/native/

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "patches": [
     {
       "name": "AIアシスタントのアイコンを非表示",
@@ -409,10 +409,39 @@
       "options": []
     },
     {
+      "name": "Auto fallback relay",
+      "description": "Adds the built-in on-device fallback relay for the Turbo playlist proxy. When the primary proxy is unreachable or loses Turbo, live playlists are relayed automatically, and playback returns to the primary once it recovers.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Auto-claim Drops",
       "description": "Automatically claims eligible Drops from channel notifications.",
       "default": true,
-      "category": null,
+      "category": "Twitch",
       "compatiblePackages": [
         {
           "packageName": "tv.twitch.android.app",
@@ -441,7 +470,7 @@
       "name": "Auto-claim channel points",
       "description": "Automatically claims bonus channel point chests when they appear in chat.",
       "default": true,
-      "category": null,
+      "category": "Twitch",
       "compatiblePackages": [
         {
           "packageName": "tv.twitch.android.app",
@@ -468,9 +497,9 @@
     },
     {
       "name": "Ayufa Twitch settings",
-      "description": "Adds a custom-designed Ayufa Settings screen to Twitch Settings with automatic multi-language support (10 languages), live Turbo playlist proxy health checks, server URL configuration, and runtime toggles for all Twitch features.",
+      "description": "Adds a custom-designed Ayufa Settings screen to Twitch Settings with automatic multi-language support (10 languages), live Turbo playlist proxy status/health display, server URL configuration, and runtime toggles for all Twitch features.",
       "default": true,
-      "category": null,
+      "category": "Twitch",
       "compatiblePackages": [
         {
           "packageName": "tv.twitch.android.app",
@@ -499,7 +528,7 @@
       "name": "Background audio",
       "description": "Changes the default background audio playback mode when leaving a stream (Always, Headphones/Speaker, or Never).",
       "default": true,
-      "category": null,
+      "category": "Twitch",
       "compatiblePackages": [
         {
           "packageName": "tv.twitch.android.app",
@@ -525,10 +554,10 @@
       "options": []
     },
     {
-      "name": "Block display & client ads",
-      "description": "Blocks display, feed, audio, and tracker ad requests and declines native client-side ad eligibility requests.",
+      "name": "Block display & tracker ads",
+      "description": "Blocks display, feed, audio, and tracker ad requests by wrapping native ad API services and filtering React Native ad/tracker hosts.",
       "default": true,
-      "category": null,
+      "category": "Twitch",
       "compatiblePackages": [
         {
           "packageName": "tv.twitch.android.app",
@@ -615,7 +644,7 @@
       "name": "Block update prompts",
       "description": "Hides optional and forced in-app update dialogs.",
       "default": true,
-      "category": null,
+      "category": "Twitch",
       "compatiblePackages": [
         {
           "packageName": "tv.twitch.android.app",
@@ -923,10 +952,39 @@
       ]
     },
     {
+      "name": "Chat restriction notices",
+      "description": "Shows a chat-native notice above the chat input with the active channel restrictions (followers-only, subscribers-only, emote-only, unique chat, slow mode), an info button with setting details, and longer display before auto-hiding.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Chat timestamps",
       "description": "Displays the send time in front of each live chat message.",
       "default": true,
-      "category": null,
+      "category": "Twitch",
       "compatiblePackages": [
         {
           "packageName": "tv.twitch.android.app",
@@ -989,6 +1047,35 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Decline client-side ads",
+      "description": "Declines native client-side ad eligibility requests so Twitch does not request or insert client-side video ads.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Default external browser",
@@ -1782,6 +1869,93 @@
       "options": []
     },
     {
+      "name": "Hide Bits buttons",
+      "description": "Hides Bits purchase buttons ('Get Bits' / ビッツを購入) in the chat header, input bar, and Bits picker.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Cast button",
+      "description": "Hides the Chromecast/Cast button on player screens.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Clip button",
+      "description": "Hides the Clip button on live streams, VODs/clips, and vertical theatre.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide More tab Game tab",
       "description": "Hides the Game tab from the More tab.",
       "default": true,
@@ -1840,6 +2014,151 @@
       "options": []
     },
     {
+      "name": "Hide Share button",
+      "description": "Hides the Share button in the player overlay, VOD/clip overlay, and vertical theatre.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide content classification notices",
+      "description": "Hides content classification labels ('Intended for certain audiences') and mature content warnings.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide gift & Turbo promotions",
+      "description": "Hides Gift a Sub, Upgrade, and Turbo / Try Ad-Free upsells, Turbo signup prompts, and Turbo start dialogs on stream screens while keeping the Subscribe button visible.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide leaderboards",
+      "description": "Hides Gift, Cheer, and Clip leaderboards above chat.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hold for 2x speed",
+      "description": "Plays archived videos (VODs) and clips at 2x speed while holding a finger on the player, restoring the original speed on release.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hook Package Manager",
       "description": "Hooks the Package Manager to bypass integrity checks.",
       "default": true,
@@ -1869,6 +2188,35 @@
       "options": []
     },
     {
+      "name": "Ignore chat clears",
+      "description": "Ignores whole-chat CLEARCHAT clear events so the visible chat history is kept instead of being wiped.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Ignore forward restriction",
       "description": "Ignores the restrictions that stop messages such as KakaoLink from being forwarded to another chatroom.",
       "default": true,
@@ -1887,6 +2235,35 @@
           "targets": [
             {
               "version": "26.10.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Native player for live streams",
+      "description": "Routes live streams to Twitch's native Android player so native player controls, chat features, and the other Twitch patches work on live content.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2373,9 +2750,9 @@
     },
     {
       "name": "Show deleted messages",
-      "description": "Keeps moderated chat messages struck through instead of hiding them, and optionally ignores whole-chat CLEARCHAT clears.",
+      "description": "Keeps moderated chat messages struck through instead of hiding them.",
       "default": true,
-      "category": null,
+      "category": "Twitch",
       "compatiblePackages": [
         {
           "packageName": "tv.twitch.android.app",
@@ -2452,7 +2829,7 @@
       "name": "Show exact counts",
       "description": "Displays full viewer and follower counts (e.g. 24,213) instead of abbreviated numbers (e.g. 24.2K).",
       "default": true,
-      "category": null,
+      "category": "Twitch",
       "compatiblePackages": [
         {
           "packageName": "tv.twitch.android.app",
@@ -2554,6 +2931,35 @@
           "targets": [
             {
               "version": "26.10.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show reload stream button",
+      "description": "Adds a visible reload button beside the player's speaker (mute/unmute) button to refresh live streams and VODs with one tap.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2742,7 +3148,7 @@
       "name": "Startup tab",
       "description": "Lets you choose which screen opens when launching Twitch (Home, Browse, Following, or Activity) via patch options and in-app settings.",
       "default": true,
-      "category": null,
+      "category": "Twitch",
       "compatiblePackages": [
         {
           "packageName": "tv.twitch.android.app",
@@ -2812,10 +3218,39 @@
       "options": []
     },
     {
-      "name": "Turbo playlist proxy",
-      "description": "Fetches ad-free live HLS playlists via a VideoAdBlockForTwitch-compatible proxy server instead of blocking ads in-app. Video segments stream directly from Twitch CDN. Includes /health monitoring and automatic fallback on server errors.",
+      "name": "Suppress player tooltips",
+      "description": "Suppresses Twitch's recurring player tap tooltips and onboarding bubbles (such as the chat mode/display customization hint).",
       "default": true,
-      "category": null,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Turbo playlist proxy",
+      "description": "Fetches ad-free live HLS playlists via a VideoAdBlockForTwitch-compatible proxy server instead of blocking ads in-app. Video segments stream directly from Twitch CDN. Includes /health monitoring; pair with the Auto fallback relay patch for automatic failover.",
+      "default": true,
+      "category": "Turbo",
       "compatiblePackages": [
         {
           "packageName": "tv.twitch.android.app",

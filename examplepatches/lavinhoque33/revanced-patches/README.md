@@ -111,7 +111,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Feed view count` | Adds options to hide view counts or upload dates below feed videos and show view counts on thumbnails. | 21.49.128 ~ 20.05.46 |
 | `Force animations` | Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, and to animate the floating menus. | 21.49.128 ~ 20.05.46 |
 | `Force original audio` | Adds an option to disable audio tracks from being automatically enabled. | 21.49.128 ~ 20.05.46 |
-| `Force system font` | Adds an option to show the app with the device system font instead of YouTube Sans. | 21.49.128 ~ 20.05.46 |
+| `Force system font` | Adds an option to show the app with the device system font or a custom TTF or OTF font file instead of YouTube Sans. | 21.49.128 ~ 20.05.46 |
 | `Fullscreen components` | Adds options to hide or change components related to fullscreen. | 21.49.128 ~ 20.05.46 |
 | `Fullscreen video scale` | Adds options to stretch or zoom videos to fill the screen in fullscreen mode. | 21.49.128 ~ 20.05.46 |
 | `Gemini` | Adds options to use Gemini for video summaries, transcription, and settings search. | 21.49.128 ~ 20.05.46 |
@@ -209,6 +209,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Change share sheet` | Adds an option to change the in-app share sheet to the system share sheet. | 9.50.51 ~ 8.12.54 |
 | `Change start page` | Adds an option to set which page the app opens in instead of the homepage. | 9.50.51 ~ 8.12.54 |
 | `Custom branding for YouTube Music` | Adds in-app app-name, launcher-icon, header, splash, and settings-icon selection. | 9.50.51 ~ 8.12.54 |
+| `Custom font` | Adds an option to show the app with a custom TTF or OTF font file instead of YouTube Sans. | 9.50.51 ~ 8.12.54 |
 | `Disable Cairo splash animation` | Adds an option to disable Cairo splash animation. | 9.50.51 ~ 8.12.54 |
 | `Disable QUIC protocol` | Adds an option to disable CronetEngine's QUIC protocol. | 9.50.51 ~ 8.12.54 |
 | `Disable audio ducking` | Adds an option to keep the volume unchanged when another app plays a short sound, such as a notification. | 9.50.51 ~ 8.12.54 |

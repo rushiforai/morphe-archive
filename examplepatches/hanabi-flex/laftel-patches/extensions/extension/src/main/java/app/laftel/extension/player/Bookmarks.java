@@ -159,6 +159,7 @@ public final class Bookmarks {
     public static void onSourceSet(Object player, Object source) {
         try {
             String episode = null;
+            boolean episodePlayer = true;
             if (source instanceof PlaybackSourceAccess) {
                 PlaybackSourceAccess access = (PlaybackSourceAccess) source;
                 episode = access.patch_getItemId();
@@ -170,11 +171,19 @@ public final class Bookmarks {
                             + " (content " + access.patch_getContentId() + ")");
                     episode = null;
                 }
+                // The premiere (같이보기) has numeric ids too ("67"), but the app offers no seeking
+                // there. The episode is still kept for the view: episodeOf checks the config on
+                // every use, because the order of the config and source props is not known
+                // (unverified), so the config may still be the default here.
+                episodePlayer = isEpisodePlayer(player);
                 String previous;
                 synchronized (Bookmarks.class) {
                     previous = playerEpisodes.get(player);
                 }
-                if (episode != null && !episode.equals(previous)) {
+                if (episode != null && !episodePlayer) {
+                    Utils.logDebug("Bookmarks: premiere or live player (no OS media controls), no bookmarks: "
+                            + episode + " (content " + access.patch_getContentId() + ")");
+                } else if (episode != null && !episode.equals(previous)) {
                     Utils.logDebug("Bookmarks: episode " + episode + " (content " + access.patch_getContentId() + ")");
                 }
             } else if (source != null) {
@@ -186,8 +195,10 @@ public final class Bookmarks {
                     playerEpisodes.remove(player);
                 } else {
                     playerEpisodes.put(player, episode);
-                    lastPlayer = new WeakReference<>(player);
-                    lastEpisode = episode;
+                    if (episodePlayer) {
+                        lastPlayer = new WeakReference<>(player);
+                        lastEpisode = episode;
+                    }
                 }
             }
             changed();
@@ -198,7 +209,23 @@ public final class Bookmarks {
 
     /** The episode the player view shows, or null. */
     static synchronized String episodeOf(Object player) {
-        return player == null ? null : playerEpisodes.get(player);
+        if (player == null || !isEpisodePlayer(player)) return null;
+        return playerEpisodes.get(player);
+    }
+
+    /**
+     * Whether the player view plays a VOD episode, streaming or downloaded. JS turns the OS media
+     * controls off only for the premiere (같이보기) and live TV players
+     * (docs/analysis/findings/2026-12-19-premiere-player.md §4); VOD keeps the default, on.
+     */
+    private static boolean isEpisodePlayer(Object player) {
+        if (!(player instanceof PlayerAccess)) return true;
+        try {
+            return ((PlayerAccess) player).patch_hasOsMediaControls();
+        } catch (Throwable ex) {
+            Utils.logException("Bookmarks: player config check failure", ex);
+            return true;
+        }
     }
 
     /**
@@ -207,7 +234,7 @@ public final class Bookmarks {
      */
     public static synchronized String lastPlayedEpisode() {
         Object player = lastPlayer.get();
-        if (player == null) return null;
+        if (player == null || !isEpisodePlayer(player)) return null;
         return playerEpisodes.get(player) != null ? lastEpisode : null;
     }
 

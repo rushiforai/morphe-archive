@@ -46,6 +46,8 @@ ARRAY = re.compile(r"public static final (?:String|boolean|int)(\[\])+ (\w+) = \
 SETTINGS_ENTRY = "io.github.sabopura.violatv.ui.SettingsEntry"
 GROUP_EXTRA = "io.github.sabopura.violatv.group"
 PAUSED_TEXT = "Paused. Every feature is stopped; the switches keep their values."
+HIDE_PREVIEW = "\u25b4 Hide preview"
+ADVANCED_CLOSED = "\u25be Appearance & advanced"
 MOST_PARTS = 30
 # One item of a String[]: a quoted text, or null (a list shown whatever its choice holds has no value it waits for).
 STRING_ITEM = re.compile(r'"(?:[^"\\]|\\.)*"|\bnull\b')
@@ -336,6 +338,72 @@ def with_hints(raw, nodes):
     return nodes
 
 
+def reveal_target(nodes):
+    """A button on this part that collapses the pinned preview, opens folded sub-options, or reveals a secret list's
+    stored text: ((x, y), shifts_layout), or None when nothing hidden is ready to tap."""
+    for n in nodes:
+        x1, y1, x2, y2 = n["bounds"]
+        if x2 - x1 < 48 or y2 - y1 < 48:
+            continue
+        center = ((x1 + x2) // 2, (y1 + y2) // 2)
+        if n["text"] == HIDE_PREVIEW:
+            return center, False
+        if n["text"] == ADVANCED_CLOSED:
+            return center, True
+        if n["text"] == "Show" and n["desc"].startswith("Show "):
+            return center, False
+    return None
+
+
+def reveal_visible(serial, nodes):
+    """Taps every visible preview-collapse, advanced-options, or secret-Show toggle on the current viewport and returns
+    (raw, nodes, shifted_layout)."""
+    shifted = False
+    raw = ""
+    for _ in range(12):
+        target = reveal_target(nodes)
+        if target is None:
+            break
+        (x, y), shifts = target
+        shifted = shifted or shifts
+        smoke.adb(serial, "shell", "input", "tap", x, y)
+        time.sleep(0.4)
+        raw, nodes = nodes_now(serial)
+    return raw, nodes, shifted
+
+
+def scroll_to_top(serial, width, height):
+    seen = None
+    for _ in range(10):
+        smoke.adb(serial, "shell", "input", "swipe", width // 2, height * 3 // 10, width // 2, height * 8 // 10, 150)
+        time.sleep(0.8)
+        _, nodes = nodes_now(serial)
+        key = tuple((n["text"], n["desc"], n["bounds"]) for n in nodes)
+        if key == seen:
+            return
+        seen = key
+
+
+def scan_group_page(serial, width, height, out, group):
+    parts, seen, shifted_mid_scroll = [], None, False
+    for part in range(MOST_PARTS):
+        raw, nodes = nodes_now(serial)
+        revealed_raw, nodes, shifted = reveal_visible(serial, nodes)
+        if revealed_raw:
+            raw = revealed_raw
+        if shifted and parts:
+            shifted_mid_scroll = True
+        (out / f"group{group}-{part}.xml").write_text(raw, encoding="utf-8")
+        key = tuple((n["text"], n["desc"], n["bounds"]) for n in nodes)
+        if key == seen:
+            break
+        seen = key
+        parts.append(nodes)
+        smoke.adb(serial, "shell", "input", "swipe", width // 2, height * 7 // 10, width // 2, height * 3 // 10, 500)
+        time.sleep(1)
+    return parts, shifted_mid_scroll
+
+
 def read_screen(serial, package, a, out):
     """What ViolaTV's settings screen shows, in English: {"paused": the top says so, "values": every page's values}."""
     smoke.adb(serial, "shell", "cmd", "locale", "set-app-locales", package, "--locales", "en-US")
@@ -350,17 +418,12 @@ def read_screen(serial, package, a, out):
     for group in sorted({g for g, switch in zip(a["GROUP"], a["SWITCH"]) if switch}):
         smoke.adb(serial, "shell", "am", "start", "--activity-clear-task", "-n", f"{package}/{SETTINGS_ENTRY}", "--ei", GROUP_EXTRA, group)
         time.sleep(1.5)
-        parts, seen = [], None
-        for part in range(MOST_PARTS):
-            raw, nodes = nodes_now(serial)
-            (out / f"group{group}-{part}.xml").write_text(raw, encoding="utf-8")
-            key = tuple((n["text"], n["desc"], n["bounds"]) for n in nodes)
-            if key == seen:
-                break
-            seen = key
-            parts.append(nodes)
-            smoke.adb(serial, "shell", "input", "swipe", width // 2, height * 7 // 10, width // 2, height * 3 // 10, 500)
-            time.sleep(1)
+        parts, shifted = scan_group_page(serial, width, height, out, group)
+        if shifted:
+            # Expanding folded sub-options mid-page pushes lower rows down; re-read from the top once everything is open
+            # so offsets() sees uniform scroll steps across the whole page.
+            scroll_to_top(serial, width, height)
+            parts, _ = scan_group_page(serial, width, height, out, group)
         shown["values"].update(page_values(parts, a, group))
     return shown
 
@@ -445,6 +508,8 @@ def old_release(tag, out):
 
 
 def main(argv):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     parser = argparse.ArgumentParser()
     parser.add_argument("serial")
     parser.add_argument("apkm")

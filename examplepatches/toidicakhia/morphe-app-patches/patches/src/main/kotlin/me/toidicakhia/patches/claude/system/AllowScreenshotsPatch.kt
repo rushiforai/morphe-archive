@@ -25,7 +25,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * the enabled argument to true.
  */
 private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
-    definingClass = "Lk85/c3;",
+    definingClass = "Lk93/c4;",
     name = "J",
     parameters = listOf(
         "Landroid/app/Activity;",
@@ -43,7 +43,7 @@ private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
  * the preview toggle, which the sibling fingerprint forces on.
  */
 private object AddSecureWindowFingerprint : Fingerprint(
-    definingClass = "Lk85/c3;",
+    definingClass = "Lk93/c4;",
     name = "K",
     parameters = listOf("Landroid/app/Activity;"),
     returnType = "V",
@@ -59,9 +59,9 @@ private object AddSecureWindowFingerprint : Fingerprint(
  * disposables intact while never registering either callback.
  */
 private object ScreenCaptureDetectionInitFingerprint : Fingerprint(
-    definingClass = "Lj55/b4;",
+    definingClass = "Lj61/b4;",
     name = "<init>",
-    parameters = listOf("Lh44/h;"),
+    parameters = listOf("Lh50/h;"),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
 )
@@ -85,12 +85,14 @@ val claudeAllowScreenshotsPatch = bytecodePatch(
             "const/16 p1, 0x1"
         )
 
-        val initMethod = ScreenCaptureDetectionInitFingerprint.match().method
+        val initMatch = ScreenCaptureDetectionInitFingerprint.match()
+        val initMethod = initMatch.method
+        val owner = initMatch.originalClassDef.type
         val storeIndex = initMethod.indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT_BOOLEAN &&
                     (this as? ReferenceInstruction)?.reference.let { ref ->
                         ref is FieldReference &&
-                                ref.definingClass == "Lj55/b4;" &&
+                                ref.definingClass == owner &&
                                 ref.name == "C" &&
                                 ref.type == "Z"
                     }
@@ -103,7 +105,7 @@ val claudeAllowScreenshotsPatch = bytecodePatch(
             storeIndex + 1,
             """
                 const/4 v$zeroRegister, 0x0
-                iput-boolean v$zeroRegister, v${storeInstruction.registerB}, Lj55/b4;->C:Z
+                iput-boolean v$zeroRegister, v${storeInstruction.registerB}, $owner->C:Z
             """.trimIndent()
         )
     }

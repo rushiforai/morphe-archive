@@ -24,6 +24,8 @@ Apply the [repository responsibility rule](../AGENTS.md#responsibilities-across-
 - **Code style:** `@Nullable` where null is possible, `final` for primitive locals/fields, named constants over magic numbers, ASCII comments.
 - **Resources:** English `values/` strings only; use `%s` placeholders (`%1$s` only with multiple args).
 
+- **Compose interop:** For actions that appear after data arrives, test the first transition from unbound to ready. Check measured and visible bounds of the host and child, then activate the control. Keep fixed targets measured while hidden and disable input. A painted icon alone cannot prove hit testing works.
+
 ## ProGuard (`extensions/proguard-rules.pro`)
 
 - Every static hook entry point called from Smali (`invoke-static`, `Lapp/tweakbox/extension/...`) and every `patch_`-prefixed interface must be kept from shrinking/obfuscation.

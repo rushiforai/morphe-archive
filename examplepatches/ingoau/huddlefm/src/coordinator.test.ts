@@ -9960,6 +9960,33 @@ test("ending can keep HuddleFM out of the rest of the huddle", async () => {
   store.close();
 });
 
+test("ending still finishes when keeping HuddleFM out fails", async () => {
+  const store = new Store(":memory:");
+  const result = sessionSaveSetup(store);
+  await result.coordinator.start();
+  Reflect.set(store, "setHuddleBlock", () => {
+    throw new Error("disk full");
+  });
+  await result.coordinator.action(
+    submission(result.coordinator, "end_session_confirm", "host", {
+      save_to: { choice: { selected_option: { value: "none" } } },
+      block_huddle: {
+        enabled: { selected_options: [{ value: "enabled" }] },
+      },
+    }),
+  );
+  expect(Reflect.get(result.coordinator, "state")).toBe("ended");
+  expect(result.audit).toContainEqual([
+    "session.ended",
+    "host",
+    expect.anything(),
+  ]);
+  expect(JSON.stringify(result.updatedModals.at(-1))).toContain(
+    "HuddleFM couldn’t be kept out of this huddle.",
+  );
+  store.close();
+});
+
 test("ending without the box ticked leaves the huddle open", async () => {
   const store = new Store(":memory:");
   const result = sessionSaveSetup(store);
@@ -10811,6 +10838,46 @@ test("client mods seek, move and end with a save as the player's dialogs do", as
     type: "state",
     session: { state: "ended" },
   });
+});
+
+test("client mods can keep HuddleFM out of the rest of the huddle as they end", async () => {
+  const store = new Store(":memory:");
+  const result = await pluginSetup({ store });
+  await result.send("host", { type: "sync" });
+  await result.send("host", {
+    type: "command",
+    id: "r1",
+    command: { type: "end", save: "none", block: true },
+  });
+  expect(Reflect.get(result.coordinator, "state")).toBe("ended");
+  // with nothing saved, a notice still says what the box did
+  expect(JSON.stringify(result.ephemeralCalls)).toContain(
+    "HuddleFM won’t join this huddle again.",
+  );
+  expect(store.huddleBlock("call")).toMatchObject({
+    channelId: "channel",
+    blockedBy: "host",
+  });
+  expect(result.audit).toContainEqual([
+    "huddle.blocked",
+    "host",
+    expect.objectContaining({ via: "data_channel" }),
+  ]);
+  store.close();
+});
+
+test("client mods ending without block leave the huddle open", async () => {
+  const store = new Store(":memory:");
+  const result = await pluginSetup({ store });
+  await result.send("host", { type: "sync" });
+  await result.send("host", {
+    type: "command",
+    id: "r1",
+    command: { type: "end", save: "none", block: "yes" },
+  });
+  expect(Reflect.get(result.coordinator, "state")).toBe("ended");
+  expect(store.huddleBlock("call")).toBeUndefined();
+  store.close();
 });
 
 test("client mods add a pasted link as Add songs' search has it", async () => {

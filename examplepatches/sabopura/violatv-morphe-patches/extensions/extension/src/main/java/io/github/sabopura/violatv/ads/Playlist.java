@@ -20,8 +20,8 @@ final class Playlist {
     private static final Pattern SOURCE = Pattern.compile("X-TV-TWITCH-STREAM-SOURCE=\"([^\"]*)\"");
     /** Cues of an ad, which no longer hold once the ad is gone from what is served. */
     private static final Set<String> AD_CUES = set("twitch-stitched-ad", "twitch-ad-quartile");
-    /** Cues that name the session a playlist came from (they reach the player's watch reports). */
-    private static final Set<String> SESSION_CUES = set("twitch-assignment", "twitch-session");
+    /** Cues that name the session a playlist came from (they reach the player's watch reports and trigger URL). */
+    private static final Set<String> SESSION_CUES = set("twitch-assignment", "twitch-session", "twitch-trigger");
 
     /** A segment: its number in the stream, its title (a stream's is "live", an ad's is the ad server's), and its lines. */
     static final class Segment {
@@ -138,12 +138,20 @@ final class Playlist {
      * follow its last ad (while old ad segments leave the 30s HLS window).
      */
     boolean cleanAfter(long first, long served) {
+        return cleanPast(first, Math.max(lastAd(), served));
+    }
+
+    /** As [cleanAfter], for an already-open session reloading between 2s segment ticks (when last() still equals served). */
+    boolean cleanReload(long first) {
+        return cleanPast(first, lastAd());
+    }
+
+    private boolean cleanPast(long first, long past) {
         if (segments.isEmpty() || ended) return false;
         if (!hasAd()) return hasSegmentsFrom(Math.max(first, 0));
-        long lastAd = lastAd();
         for (Segment segment : segments) {
             if (!segment.numbered) return false;
-            if (segment.sequence > lastAd && segment.sequence > served) return true;
+            if (segment.sequence > past && segment.sequence >= first) return true;
         }
         return false;
     }

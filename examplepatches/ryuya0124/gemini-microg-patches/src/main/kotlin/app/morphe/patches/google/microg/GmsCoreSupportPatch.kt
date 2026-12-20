@@ -76,7 +76,10 @@ val googleAppManifestPatch = rawResourcePatch(
             // アプリ表示名を "Google (Morphe)" に変更
             appNode?.setAndroid("label", "Google (Morphe)")
             for (act in document.elements("activity")) {
-                if (act.android("name").contains("RobinEntryPointActivity")) act.setAndroid("label", "Gemini (Morphe)")
+                val activity = act.android("name")
+                if (activity.contains("RobinEntryPointActivity") ||
+                    activity == "com.google.android.apps.search.assistant.surfaces.voice.robin.main.MainActivity"
+                ) act.setAndroid("label", "Gemini (Morphe)")
             }
 
             // activity-alias のラベル更新（特に SearchActivity 等のメインランチャーアイコン）
@@ -123,7 +126,7 @@ val gmsCoreBytecodePatch = bytecodePatch(
         val vendorReplacement = "app.revanced"
 
         // ReVanced の GmsCore support と同じ範囲だけを書き換える。
-        // GMS の service action は MicroG が互換名のまま受け取るため、変更してはいけない。
+        // Preserve services that also accept their original GMS actions, including People.
         val exactReplaceMap = mutableMapOf<String, String>()
         exactReplaceMap[targetPrefix] = replacementPrefix
         exactReplaceMap[vendorTarget] = vendorReplacement
@@ -158,9 +161,10 @@ val gmsCoreBytecodePatch = bytecodePatch(
         for (authority in GmsConstants.AUTHORITIES) {
             exactReplaceMap[authority] = authority.replace(vendorTarget, vendorReplacement)
         }
-        // These activities use namespaced actions in the installed microG
-        // manifest. Binder service actions remain the original GMS names.
+        // microG RE 7.6.1 registers only namespaced actions for these two services.
         for (action in listOf(
+            "com.google.android.gms.phenotype.service.START",
+            "com.google.android.gms.clearcut.service.START",
             "com.google.android.gms.common.account.CHOOSE_ACCOUNT",
             "com.google.android.gms.common.account.CHOOSE_ACCOUNT_USERTILE",
             "com.google.android.gms.auth.GOOGLE_SIGN_IN"

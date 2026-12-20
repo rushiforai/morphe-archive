@@ -31,14 +31,16 @@ import dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeySettingsFeature;
 public final class GboardPatchesSettingsFeatureRegistry {
     private static final String TAG = "GboardPatches";
 
-    private GboardPatchesSettingsFeatureRegistry() {
-    }
+    private GboardPatchesSettingsFeatureRegistry() { }
 
     public static List<GboardPatchesSettingsContract.Feature> features(Context context) {
-        List<GboardPatchesSettingsContract.Feature> features =
-                new ArrayList<GboardPatchesSettingsContract.Feature>();
+        List<GboardPatchesSettingsContract.Feature> features = new ArrayList<GboardPatchesSettingsContract.Feature>();
         for (GboardPatchesSettingsContract.Feature feature : allFeatures(context)) {
-            addIfAvailable(context, features, feature);
+            try {
+                if (feature.isAvailable(context)) features.add(feature);
+            } catch (Throwable throwable) {
+                Log.w(TAG, "Failed to evaluate feature availability: " + feature.getClass().getName(), throwable);
+            }
         }
         return Collections.unmodifiableList(features);
     }
@@ -46,41 +48,24 @@ public final class GboardPatchesSettingsFeatureRegistry {
     /** Every home-page feature in display order, before availability filtering. */
     public static List<GboardPatchesSettingsContract.Feature> allFeatures(Context context) {
         return Collections.unmodifiableList(Arrays.asList(
-                // Rambler & Voice
                 new GboardRamblerEnhancementsSettingsFeature(context),
                 new GboardFloatingVoiceToolbarSettingsFeature(context),
                 new GboardWaveformAnimationSettingsFeature(context),
                 new GboardRamblerCustomInstructionsSettingsFeature(context),
                 new GboardAiVoiceSettingsGroupFeature(context),
                 new GboardLanguageModelSettingsFeature(context),
-                // Keyboard
                 new GboardKeyboardAppearanceSettingsGroupFeature(context),
                 new GboardKeyboardLayoutSettingsGroupFeature(context),
                 new GboardKeyboardToolsSettingsGroupFeature(context),
                 new GboardAtMentionSettingsFeature(context),
                 new GboardSwiftKeySettingsFeature(context),
-                // Clipboard & Sharing
                 new GboardClipboardSettingsFeature(),
                 new GboardLanFtpSettingsFeature(context),
-                // System & Preferences
                 new GboardSettingsHomepageSettingsFeature(),
                 new GboardLauncherIconSettingsFeature(context),
                 new GboardBackupRestoreSettingsFeature(context),
                 new GboardRamblerUpdatesSettingsFeature(context),
                 new GboardHelpFeedbackSettingsFeature(context),
                 new GboardDeveloperOptionsSettingsFeature(context)));
-    }
-
-    private static void addIfAvailable(Context context,
-            List<GboardPatchesSettingsContract.Feature> features,
-            GboardPatchesSettingsContract.Feature feature) {
-        try {
-            if (feature.isAvailable(context)) {
-                features.add(feature);
-            }
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to evaluate feature availability: " + feature.getClass().getName(),
-                    throwable);
-        }
     }
 }

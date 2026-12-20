@@ -1,14 +1,8 @@
 public final class hcw {
     public static final FakeMkr b = new FakeMkr();
-
-    private hcw() {
-    }
-
+    private hcw() { }
     public static final class FakeMkr {
         public Boolean value = Boolean.FALSE;
-
-        public Boolean g() {
-            return value;
-        }
+        public Boolean g() { return value; }
     }
 }

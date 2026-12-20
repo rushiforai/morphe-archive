@@ -26,6 +26,8 @@ import java.util.concurrent.TimeUnit;
 
 import app.variablenine.archive.core.NoticeTesting;
 import app.variablenine.archive.core.OwnTesting;
+import app.variablenine.archive.core.Switches.Switch;
+import app.variablenine.archive.core.SwitchesTesting;
 import app.variablenine.archive.core.ViewerTesting;
 import app.variablenine.archive.shift.ArcticShift;
 import app.variablenine.archive.shift.ShiftTesting;
@@ -57,6 +59,7 @@ public class ProfileTest {
 
     @After
     public void tearDown() {
+        SwitchesTesting.restore();
         ShiftTesting.restore();
         OwnTesting.restore();
         ViewerTesting.restore();
@@ -850,6 +853,25 @@ public class ProfileTest {
             assertTrue(String.valueOf(cursor), cursor == null || cursor.matches("r\\d+"));
         }
     }
+
+    @Test
+    public void aProfileThatIsSwitchedOffIsRedditsOwnAndNobodyIsAsked() throws Exception {
+        SwitchesTesting.off(Switch.PROFILE);
+        listed(0);
+        archived(1);
+        listed(2);
+        assertEquals(Arrays.asList("c0", "c2"), ids(app.scroll(USER)));
+        assertTrue(archive.asked.isEmpty());
+
+        // Switched on again, the next list that is opened is filled.
+        SwitchesTesting.restore();
+        startOver();
+        listed(0);
+        archived(1);
+        listed(2);
+        assertEquals(range(0, 3), ids(app.scroll(USER)));
+    }
+
 
     @Test
     public void anArchiveThatIsDownLeavesRedditsAnswerUntouched() throws Exception {

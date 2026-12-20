@@ -416,9 +416,9 @@ public final class ChatStyleArtProbe {
         check(boxSize("Emote") == emote && boxSize("Badge") == badge, "Off keeps Twitch's sizes");
 
         // Larger emotes ask Twitch's emote URL builder for its larger image.
-        Method scale = Class.forName(STYLE).getMethod("emoteScale", Float.class);
+        Method scale = Class.forName(STYLE).getMethod("emoteScale", float.class);
         reset();
-        check(scale.invoke(null, 2f).equals(2f) && scale.invoke(null, (Object) null) == null, "Default keeps the scale");
+        check(scale.invoke(null, 2f).equals(2f), "Default keeps the scale");
         settings.put("chat_emote_size", "150");
         check(scale.invoke(null, 2f).equals(3f) && scale.invoke(null, 3f).equals(3f), "150% asks for Twitch's 3x");
         settings.put("chat_emote_size", "75");
@@ -570,17 +570,7 @@ public final class ChatStyleArtProbe {
 
     private static android.content.Context viewContext() throws Exception {
         if (android.os.Looper.getMainLooper() == null) android.os.Looper.prepareMainLooper();
-        // app_process has no preloaded fonts: give TextView a system font map, as UiBoundaryProbe does.
-        android.graphics.fonts.Font font = new android.graphics.fonts.Font.Builder(
-            new java.io.File("/system/fonts/Roboto-Regular.ttf")).build();
-        Method makeFace = Typeface.class.getDeclaredMethod("createFromFamilies", String.class,
-            android.graphics.fonts.FontFamily[].class);
-        makeFace.setAccessible(true);
-        Typeface face = (Typeface) makeFace.invoke(null, "sans-serif",
-            new android.graphics.fonts.FontFamily[]{new android.graphics.fonts.FontFamily.Builder(font).build()});
-        Method fonts = Typeface.class.getDeclaredMethod("setSystemFontMap", Map.class);
-        fonts.setAccessible(true);
-        fonts.invoke(null, Map.of("sans-serif", face, "serif", face, "monospace", face));
+        ProbeFonts.install();
         Object thread = Class.forName("android.app.ActivityThread").getMethod("systemMain").invoke(null);
         return (android.content.Context) thread.getClass().getMethod("getSystemContext").invoke(thread);
     }

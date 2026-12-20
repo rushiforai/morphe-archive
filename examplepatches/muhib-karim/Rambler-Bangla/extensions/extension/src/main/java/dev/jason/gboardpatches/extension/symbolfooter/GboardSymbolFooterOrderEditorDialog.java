@@ -1,514 +1,201 @@
 package dev.jason.gboardpatches.extension.symbolfooter;
 
-import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.*;
 import android.content.res.Configuration;
-import android.graphics.Color;
-import android.graphics.Typeface;
+import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
-import android.util.Log;
-import android.util.TypedValue;
-import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
-import android.view.MotionEvent;
-import android.view.View;
-import android.view.ViewConfiguration;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import android.util.*;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
 
 final class GboardSymbolFooterOrderEditorDialog {
     private static final String TAG = "GboardPatches";
-    interface LabelResolver {
-        String labelFor(String tabType);
-    }
+    interface LabelResolver { String labelFor(String tabType); }
+    interface SaveCallback { void onSave(List<String> reorderedVisibleOrder); }
 
-    interface SaveCallback {
-        void onSave(List<String> reorderedVisibleOrder);
-    }
+    private GboardSymbolFooterOrderEditorDialog() {}
 
-    private static final String DIALOG_TITLE = "Reorder tabs";
-    private static final String DIALOG_MESSAGE = "Drag the handle to move tabs.";
-    private static final String SAVE_LABEL = "Save";
-    private static final String CANCEL_LABEL = "Cancel";
-
-    private GboardSymbolFooterOrderEditorDialog() {
-    }
-
-    static boolean show(Activity activity,
-            List<String> currentOrder,
-            LabelResolver labelResolver,
-            SaveCallback saveCallback,
-            Runnable onDismiss) {
-        if (activity == null || activity.isFinishing() || isDestroyed(activity)) {
-            return false;
-        }
+    static boolean show(Activity activity, List<String> currentOrder, LabelResolver labelResolver,
+            SaveCallback saveCallback, Runnable onDismiss) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
         Controller controller = null;
         try {
             controller = new Controller(activity, currentOrder, labelResolver);
-            AlertDialog dialog = new AlertDialog.Builder(activity)
-                    .setTitle(DIALOG_TITLE)
-                    .setView(controller.buildContentView())
-                    .setPositiveButton(
-                            SAVE_LABEL,
-                            new SaveDialogClickListener(controller, saveCallback))
-                    .setNegativeButton(CANCEL_LABEL, null)
-                    .create();
             Controller finalController = controller;
+            AlertDialog dialog = new AlertDialog.Builder(activity)
+                    .setTitle("Reorder tabs").setView(controller.buildContentView())
+                    .setPositiveButton("Save", (d, w) -> {
+                        if (saveCallback == null) return;
+                        try { saveCallback.onSave(finalController.currentOrder()); }
+                        catch (Throwable t) { Log.w(TAG, "Failed to save expression footer reorder result", t); }
+                    })
+                    .setNegativeButton("Cancel", null).create();
             dialog.setOnDismissListener(ignored -> {
-                try {
-                    finalController.release();
-                } catch (Throwable throwable) {
-                    Log.w(TAG, "Failed to dismiss expression footer reorder dialog", throwable);
-                } finally {
-                    if (onDismiss != null) {
-                        onDismiss.run();
-                    }
-                }
+                try { finalController.release(); } catch (Throwable t) { Log.w(TAG, "Failed to dismiss expression footer reorder dialog", t); }
+                finally { if (onDismiss != null) onDismiss.run(); }
             });
-            dialog.show();
-            return true;
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to show expression footer reorder dialog", throwable);
-            if (controller != null) {
-                controller.release();
-            }
-            return false;
+            dialog.show(); return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to show expression footer reorder dialog", t);
+            if (controller != null) controller.release(); return false;
         }
     }
 
     private static final class Controller {
         private final Activity activity;
         private final LabelResolver labelResolver;
-        private final ArrayList<String> currentOrder = new ArrayList<String>();
-        private final ArrayList<RowBinding> rowBindings = new ArrayList<RowBinding>();
+        private final ArrayList<String> currentOrder = new ArrayList<>();
         private final GboardSymbolFooterOrderReorderAnimator reorderAnimator;
         private final int touchSlop;
-
-        private ScrollView scrollView;
-        private LinearLayout listContainer;
-        private GboardSymbolFooterOrderDragOverlay dragOverlay;
-        private RowBinding draggingRow;
+        private ScrollView scrollView; private LinearLayout listContainer;
+        private GboardSymbolFooterOrderDragOverlay dragOverlay; private View draggingRow;
 
         Controller(Activity activity, List<String> currentOrder, LabelResolver labelResolver) {
-            this.activity = activity;
-            this.labelResolver = labelResolver;
-            if (currentOrder != null) {
-                this.currentOrder.addAll(currentOrder);
-            }
+            this.activity = activity; this.labelResolver = labelResolver;
+            if (currentOrder != null) this.currentOrder.addAll(currentOrder);
             this.reorderAnimator = new GboardSymbolFooterOrderReorderAnimator(activity);
             this.touchSlop = ViewConfiguration.get(activity).getScaledTouchSlop();
         }
 
         View buildContentView() {
-            scrollView = new ScrollView(activity);
-            scrollView.setFillViewport(true);
-            scrollView.setClipToPadding(false);
-
-            LinearLayout content = new LinearLayout(activity);
-            content.setOrientation(LinearLayout.VERTICAL);
+            scrollView = new ScrollView(activity); scrollView.setFillViewport(true); scrollView.setClipToPadding(false);
+            LinearLayout content = new LinearLayout(activity); content.setOrientation(LinearLayout.VERTICAL);
             content.setPadding(dp(24), dp(8), dp(24), 0);
-
-            TextView messageView = new TextView(activity);
-            messageView.setText(DIALOG_MESSAGE);
-            messageView.setTextColor(resolveColor(android.R.attr.textColorSecondary, 0xFF5F6B7A));
-            messageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-            content.addView(messageView);
-
-            listContainer = new LinearLayout(activity);
-            listContainer.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            listParams.topMargin = dp(16);
-            content.addView(listContainer, listParams);
-
-            renderRows();
-            scrollView.addView(content);
-            return scrollView;
+            content.addView(styledText("Drag the handle to move tabs.", 14f, false,
+                    resolveColor(android.R.attr.textColorSecondary, 0xFF5F6B7A)));
+            listContainer = new LinearLayout(activity); listContainer.setOrientation(LinearLayout.VERTICAL);
+            content.addView(listContainer, topMarginLp(ViewGroup.LayoutParams.MATCH_PARENT, 16));
+            renderRows(); scrollView.addView(content); return scrollView;
         }
 
-        List<String> currentOrder() {
-            return new ArrayList<String>(currentOrder);
-        }
+        List<String> currentOrder() { return new ArrayList<>(currentOrder); }
 
         void release() {
-            try {
-                finishDrag(false);
-                reorderAnimator.cancel(listContainer);
-            } catch (Throwable throwable) {
-                Log.w(TAG, "Failed to release expression footer reorder controller", throwable);
-            }
+            try { finishDrag(false); reorderAnimator.cancel(listContainer); }
+            catch (Throwable t) { Log.w(TAG, "Failed to release expression footer reorder controller", t); }
         }
 
         private void renderRows() {
-            if (listContainer == null) {
-                return;
-            }
+            if (listContainer == null) return;
             listContainer.removeAllViews();
-            rowBindings.clear();
-            for (int index = 0; index < currentOrder.size(); index++) {
-                String tabType = currentOrder.get(index);
-                RowBinding binding = buildRow(tabType);
-                rowBindings.add(binding);
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
-                if (index > 0) {
-                    params.topMargin = dp(10);
-                }
-                listContainer.addView(binding.root, params);
+            for (int i = 0; i < currentOrder.size(); i++) {
+                listContainer.addView(buildRow(currentOrder.get(i)), topMarginLp(ViewGroup.LayoutParams.MATCH_PARENT, i > 0 ? 10 : 0));
             }
         }
 
-        private RowBinding buildRow(String tabType) {
-            LinearLayout root = new LinearLayout(activity);
-            root.setOrientation(LinearLayout.HORIZONTAL);
-            root.setGravity(Gravity.CENTER_VERTICAL);
-            root.setPadding(dp(14), dp(14), dp(14), dp(14));
-            root.setBackground(buildCardBackground());
+        private View buildRow(String tabType) {
+            LinearLayout root = new LinearLayout(activity); root.setOrientation(LinearLayout.HORIZONTAL);
+            root.setGravity(Gravity.CENTER_VERTICAL); root.setPadding(dp(14), dp(14), dp(14), dp(14));
+            boolean night = (activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+            GradientDrawable bg = new GradientDrawable(); bg.setColor(night ? Color.parseColor("#FF161B22") : Color.WHITE);
+            bg.setCornerRadius(dp(18)); bg.setStroke(dp(1), night ? 0x33FFFFFF : 0x140F172A); root.setBackground(bg);
 
-            LinearLayout textColumn = new LinearLayout(activity);
-            textColumn.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
-                    0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    1f);
-            root.addView(textColumn, textParams);
+            TextView title = styledText(labelResolver != null ? labelResolver.labelFor(tabType) : tabType,
+                    16f, true, resolveColor(android.R.attr.textColorPrimary, 0xFF101828));
+            root.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            TextView titleView = new TextView(activity);
-            titleView.setText(labelResolver != null ? labelResolver.labelFor(tabType) : tabType);
-            titleView.setTextColor(resolveColor(android.R.attr.textColorPrimary, 0xFF101828));
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-            titleView.setTypeface(Typeface.DEFAULT_BOLD);
-            textColumn.addView(titleView);
-
-            TextView handleView = new TextView(activity);
-            handleView.setText("\u2630");
-            handleView.setGravity(Gravity.CENTER);
-            handleView.setTextColor(resolveColor(android.R.attr.textColorSecondary, 0xFF5F6B7A));
-            handleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-            handleView.setTypeface(Typeface.DEFAULT_BOLD);
-            handleView.setMinWidth(dp(36));
-            handleView.setMinHeight(dp(40));
-            LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            handleParams.setMarginStart(dp(12));
-            root.addView(handleView, handleParams);
-
-            RowBinding binding = new RowBinding(root, tabType);
-            handleView.setOnTouchListener(new HandleTouchListener(binding));
-            return binding;
+            TextView handle = styledText("\u2630", 18f, true, resolveColor(android.R.attr.textColorSecondary, 0xFF5F6B7A));
+            handle.setGravity(Gravity.CENTER); handle.setMinWidth(dp(36)); handle.setMinHeight(dp(40));
+            LinearLayout.LayoutParams hp = topMarginLp(ViewGroup.LayoutParams.WRAP_CONTENT, 0); hp.setMarginStart(dp(12));
+            root.addView(handle, hp); handle.setOnTouchListener(new HandleTouchListener(root));
+            return root;
         }
 
-        private void startDrag(RowBinding rowBinding, float rawY) {
+        private TextView styledText(String text, float sp, boolean bold, int color) {
+            TextView tv = new TextView(activity); tv.setText(text); tv.setTextColor(color);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+            if (bold) tv.setTypeface(Typeface.DEFAULT_BOLD);
+            return tv;
+        }
+
+        private void startDrag(View row, float rawY) {
             try {
-                if (rowBinding == null
-                        || listContainer == null
-                        || rowBinding.root.getParent() != listContainer) {
-                    return;
-                }
-                GboardSymbolFooterOrderDragOverlay overlay =
-                        GboardSymbolFooterOrderDragOverlay.attach(
-                                listContainer,
-                                rowBinding.root,
-                                rawY);
-                if (overlay == null) {
-                    return;
-                }
-                draggingRow = rowBinding;
-                dragOverlay = overlay;
-                rowBinding.root.setAlpha(0f);
-                listContainer.requestDisallowInterceptTouchEvent(true);
-            } catch (Throwable throwable) {
-                Log.w(TAG, "Failed to start expression footer drag", throwable);
-                finishDrag(false);
-            }
+                if (row == null || listContainer == null || row.getParent() != listContainer) return;
+                GboardSymbolFooterOrderDragOverlay overlay = GboardSymbolFooterOrderDragOverlay.attach(listContainer, row, rawY);
+                if (overlay == null) return;
+                draggingRow = row; dragOverlay = overlay; row.setAlpha(0f); listContainer.requestDisallowInterceptTouchEvent(true);
+            } catch (Throwable t) { Log.w(TAG, "Failed to start expression footer drag", t); finishDrag(false); }
         }
 
         private void updateDrag(float rawY) {
             try {
-                if (draggingRow == null || dragOverlay == null) {
-                    return;
-                }
+                if (draggingRow == null || dragOverlay == null) return;
                 dragOverlay.updateRawY(rawY);
-                maybeMoveDraggedRow();
-                maybeAutoScroll(rawY);
-            } catch (Throwable throwable) {
-                Log.w(TAG, "Failed to update expression footer drag", throwable);
-                finishDrag(false);
-            }
+                int cur = listContainer.indexOfChild(draggingRow);
+                if (cur >= 0) {
+                    View next = cur < listContainer.getChildCount() - 1 ? listContainer.getChildAt(cur + 1) : null;
+                    View prev = cur > 0 ? listContainer.getChildAt(cur - 1) : null;
+                    if (next != null && dragOverlay.bottomInHost() > next.getTop() + next.getHeight() * 0.6f) moveRowAcross(cur, cur + 1);
+                    else if (prev != null && dragOverlay.topInHost() < prev.getTop() + prev.getHeight() * 0.4f) moveRowAcross(cur, cur - 1);
+                }
+                if (scrollView != null) {
+                    int[] loc = new int[2]; scrollView.getLocationOnScreen(loc); int thr = dp(56), step = dp(16);
+                    if (rawY < loc[1] + thr) scrollView.smoothScrollBy(0, -step);
+                    else if (rawY > loc[1] + scrollView.getHeight() - thr) scrollView.smoothScrollBy(0, step);
+                }
+            } catch (Throwable t) { Log.w(TAG, "Failed to update expression footer drag", t); finishDrag(false); }
         }
 
-        private void finishDrag(boolean animateOverlay) {
+        private void finishDrag(boolean animate) {
             try {
-                if (draggingRow == null) {
-                    return;
-                }
-                RowBinding finishedRow = draggingRow;
-                GboardSymbolFooterOrderDragOverlay finishedOverlay = dragOverlay;
-                draggingRow = null;
-                dragOverlay = null;
-                if (listContainer != null) {
-                    listContainer.requestDisallowInterceptTouchEvent(false);
-                }
-                Runnable endAction = new RestoreDraggedRowAction(finishedRow);
-                if (!animateOverlay || finishedOverlay == null) {
-                    if (finishedOverlay != null) {
-                        finishedOverlay.remove();
-                    }
-                    endAction.run();
-                    return;
-                }
-                finishedOverlay.animateTo(finishedRow.root, endAction);
-            } catch (Throwable throwable) {
-                Log.w(TAG, "Failed to finish expression footer drag", throwable);
-            }
+                if (draggingRow == null) return;
+                View row = draggingRow; GboardSymbolFooterOrderDragOverlay overlay = dragOverlay; draggingRow = null; dragOverlay = null;
+                if (listContainer != null) listContainer.requestDisallowInterceptTouchEvent(false);
+                Runnable end = () -> row.setAlpha(1f);
+                if (!animate || overlay == null) { if (overlay != null) overlay.remove(); end.run(); } else overlay.animateTo(row, end);
+            } catch (Throwable t) { Log.w(TAG, "Failed to finish expression footer drag", t); }
         }
 
-        private void maybeMoveDraggedRow() {
-            if (draggingRow == null || dragOverlay == null || listContainer == null) {
-                return;
-            }
-            int currentIndex = listContainer.indexOfChild(draggingRow.root);
-            if (currentIndex < 0) {
-                return;
-            }
-            float dragTop = dragOverlay.topInHost();
-            float dragBottom = dragOverlay.bottomInHost();
-            View next = currentIndex < listContainer.getChildCount() - 1
-                    ? listContainer.getChildAt(currentIndex + 1)
-                    : null;
-            if (next != null && dragBottom > next.getTop() + next.getHeight() * 0.6f) {
-                moveRowAcross(currentIndex, currentIndex + 1);
-                return;
-            }
-            View previous = currentIndex > 0
-                    ? listContainer.getChildAt(currentIndex - 1)
-                    : null;
-            if (previous != null && dragTop < previous.getTop() + previous.getHeight() * 0.4f) {
-                moveRowAcross(currentIndex, currentIndex - 1);
-            }
-        }
-
-        private void moveRowAcross(int currentIndex, int siblingIndex) {
+        private void moveRowAcross(int cur, int siblingIdx) {
             try {
-                if (listContainer == null
-                        || currentIndex < 0
-                        || siblingIndex < 0
-                        || currentIndex >= listContainer.getChildCount()
-                        || siblingIndex >= listContainer.getChildCount()) {
-                    return;
+                if (listContainer == null || cur < 0 || siblingIdx < 0 || cur >= listContainer.getChildCount()
+                        || siblingIdx >= listContainer.getChildCount()) return;
+                View sibling = listContainer.getChildAt(siblingIdx); if (sibling == null) return;
+                List<GboardSymbolFooterOrderReorderAnimator.RowPosition> prev = reorderAnimator.capture(listContainer, draggingRow);
+                listContainer.removeViewAt(siblingIdx); listContainer.addView(sibling, cur); Collections.swap(currentOrder, cur, siblingIdx);
+                for (int i = 0; i < listContainer.getChildCount(); i++) {
+                    View c = listContainer.getChildAt(i);
+                    if (c != null && c.getLayoutParams() instanceof LinearLayout.LayoutParams lp) { lp.topMargin = i > 0 ? dp(10) : 0; c.setLayoutParams(lp); }
                 }
-                View sibling = listContainer.getChildAt(siblingIndex);
-                if (sibling == null) {
-                    return;
-                }
-                List<GboardSymbolFooterOrderReorderAnimator.RowPosition> previousPositions =
-                        reorderAnimator.capture(
-                                listContainer,
-                                draggingRow != null ? draggingRow.root : null);
-                listContainer.removeViewAt(siblingIndex);
-                listContainer.addView(sibling, currentIndex);
-                Collections.swap(currentOrder, currentIndex, siblingIndex);
-                Collections.swap(rowBindings, currentIndex, siblingIndex);
-                updateRowSpacing();
-                reorderAnimator.animateToNewLayout(
-                        listContainer,
-                        previousPositions,
-                        draggingRow != null ? draggingRow.root : null);
-            } catch (Throwable throwable) {
-                Log.w(TAG, "Failed to move expression footer row", throwable);
-            }
-        }
-
-        private void updateRowSpacing() {
-            if (listContainer == null) {
-                return;
-            }
-            for (int index = 0; index < listContainer.getChildCount(); index++) {
-                View child = listContainer.getChildAt(index);
-                ViewGroup.LayoutParams rawParams = child != null ? child.getLayoutParams() : null;
-                if (!(rawParams instanceof LinearLayout.LayoutParams)) {
-                    continue;
-                }
-                ((LinearLayout.LayoutParams) rawParams).topMargin = index > 0 ? dp(10) : 0;
-                child.setLayoutParams(rawParams);
-            }
-        }
-
-        private void maybeAutoScroll(float rawY) {
-            if (scrollView == null) {
-                return;
-            }
-            int[] location = new int[2];
-            scrollView.getLocationOnScreen(location);
-            int top = location[1];
-            int bottom = top + scrollView.getHeight();
-            int threshold = dp(56);
-            int step = dp(16);
-            if (rawY < top + threshold) {
-                scrollView.smoothScrollBy(0, -step);
-            } else if (rawY > bottom - threshold) {
-                scrollView.smoothScrollBy(0, step);
-            }
-        }
-
-        private GradientDrawable buildCardBackground() {
-            GradientDrawable drawable = new GradientDrawable();
-            drawable.setColor(resolveDialogSurface());
-            drawable.setCornerRadius(dp(18));
-            drawable.setStroke(dp(1), resolveDialogStroke());
-            return drawable;
-        }
-
-        private int resolveDialogSurface() {
-            return isNightMode() ? Color.parseColor("#FF161B22") : Color.WHITE;
-        }
-
-        private int resolveDialogStroke() {
-            return isNightMode() ? 0x33FFFFFF : 0x140F172A;
+                reorderAnimator.animateToNewLayout(listContainer, prev, draggingRow);
+            } catch (Throwable t) { Log.w(TAG, "Failed to move expression footer row", t); }
         }
 
         private int resolveColor(int attr, int fallback) {
-            android.util.TypedValue typedValue = new android.util.TypedValue();
-            if (activity.getTheme().resolveAttribute(attr, typedValue, true)) {
-                if (typedValue.type >= android.util.TypedValue.TYPE_FIRST_COLOR_INT
-                        && typedValue.type <= android.util.TypedValue.TYPE_LAST_COLOR_INT) {
-                    return typedValue.data;
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    try {
-                        return activity.getColor(typedValue.resourceId);
-                    } catch (Throwable ignored) {
-                        return fallback;
-                    }
-                }
+            TypedValue tv = new TypedValue();
+            if (activity.getTheme().resolveAttribute(attr, tv, true)) {
+                if (tv.type >= TypedValue.TYPE_FIRST_COLOR_INT && tv.type <= TypedValue.TYPE_LAST_COLOR_INT) return tv.data;
+                try { return activity.getColor(tv.resourceId); } catch (Throwable ignored) { return fallback; }
             }
             return fallback;
         }
 
-        private boolean isNightMode() {
-            int nightModeFlags = activity.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK;
-            return nightModeFlags == Configuration.UI_MODE_NIGHT_YES;
+        private LinearLayout.LayoutParams topMarginLp(int w, int topDp) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (topDp > 0) lp.topMargin = dp(topDp); return lp;
         }
-
-        private int dp(int value) {
-            return Math.round(value * activity.getResources().getDisplayMetrics().density);
-        }
+        private int dp(int v) { return Math.round(v * activity.getResources().getDisplayMetrics().density); }
 
         private final class HandleTouchListener implements View.OnTouchListener {
-            private final RowBinding rowBinding;
-            private float downRawX;
-            private float downRawY;
-
-            private HandleTouchListener(RowBinding rowBinding) {
-                this.rowBinding = rowBinding;
-            }
-
-            @Override
-            public boolean onTouch(View view, MotionEvent event) {
-                if (view == null || event == null) {
-                    return false;
-                }
+            private final View row; private float downX, downY;
+            HandleTouchListener(View row) { this.row = row; }
+            @Override public boolean onTouch(View view, MotionEvent e) {
+                if (view == null || e == null) return false;
                 try {
-                    switch (event.getActionMasked()) {
+                    switch (e.getActionMasked()) {
                         case MotionEvent.ACTION_DOWN:
-                            downRawX = event.getRawX();
-                            downRawY = event.getRawY();
-                            if (draggingRow != null) {
-                                return false;
-                            }
-                            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                            startDrag(rowBinding, downRawY);
-                            return true;
+                            downX = e.getRawX(); downY = e.getRawY(); if (draggingRow != null) return false;
+                            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); startDrag(row, downY); return true;
                         case MotionEvent.ACTION_MOVE:
-                            if (draggingRow == rowBinding) {
-                                updateDrag(event.getRawY());
-                                return true;
-                            }
-                            return Math.abs(event.getRawX() - downRawX) <= touchSlop
-                                    && Math.abs(event.getRawY() - downRawY) <= touchSlop;
-                        case MotionEvent.ACTION_UP:
-                        case MotionEvent.ACTION_CANCEL:
-                            if (draggingRow == rowBinding) {
-                                finishDrag(true);
-                                return true;
-                            }
-                            return false;
-                        default:
-                            return false;
+                            if (draggingRow == row) { updateDrag(e.getRawY()); return true; }
+                            return Math.abs(e.getRawX() - downX) <= touchSlop && Math.abs(e.getRawY() - downY) <= touchSlop;
+                        case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL:
+                            if (draggingRow == row) { finishDrag(true); return true; } return false;
+                        default: return false;
                     }
-                } catch (Throwable throwable) {
-                    Log.w(TAG, "Expression footer drag gesture failed", throwable);
-                    if (draggingRow == rowBinding) {
-                        finishDrag(false);
-                    }
-                    return false;
-                }
+                } catch (Throwable t) { Log.w(TAG, "Expression footer drag gesture failed", t); if (draggingRow == row) finishDrag(false); return false; }
             }
         }
-    }
-
-    private static final class RowBinding {
-        final LinearLayout root;
-        final String tabType;
-
-        RowBinding(LinearLayout root, String tabType) {
-            this.root = root;
-            this.tabType = tabType;
-        }
-    }
-
-    private static final class SaveDialogClickListener
-            implements android.content.DialogInterface.OnClickListener {
-        private final Controller controller;
-        private final SaveCallback saveCallback;
-
-        SaveDialogClickListener(Controller controller, SaveCallback saveCallback) {
-            this.controller = controller;
-            this.saveCallback = saveCallback;
-        }
-
-        @Override
-        public void onClick(android.content.DialogInterface dialogInterface, int which) {
-            if (saveCallback == null || controller == null) {
-                return;
-            }
-            try {
-                saveCallback.onSave(controller.currentOrder());
-            } catch (Throwable throwable) {
-                Log.w(TAG, "Failed to save expression footer reorder result", throwable);
-            }
-        }
-    }
-
-    private static final class RestoreDraggedRowAction implements Runnable {
-        private final RowBinding rowBinding;
-
-        RestoreDraggedRowAction(RowBinding rowBinding) {
-            this.rowBinding = rowBinding;
-        }
-
-        @Override
-        public void run() {
-            if (rowBinding == null || rowBinding.root == null) {
-                return;
-            }
-            rowBinding.root.setAlpha(1f);
-        }
-    }
-
-    private static boolean isDestroyed(Activity activity) {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1
-                && activity.isDestroyed();
     }
 }

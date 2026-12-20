@@ -20,32 +20,18 @@
 
 package me.toidicakhia.patches.locket.camera
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.locket.locketMarkerPatch
 
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
-
+// 🐉 photo-resolution-patch-5c7191
 @Suppress("unused")
-val locketPhotoResolutionPatch = bytecodePatch(
+val locketPhotoResolutionPatch = locketMarkerPatch(
     name = "Cap camera photo resolution",
     description = "Caps Locket's default camera photo output at 1440x1920 instead of the " +
             "sensor's full resolution. An explicit camera-config resolution still wins.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.CAMERA)
-    dependsOn(locketCameraSettingsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-        // 🐉 photo-resolution-patch-5c7191
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
-            addInstruction(1, "invoke-static {}, $SETTINGS->markPhotoResolutionPatchApplied()V")
-        }
-    }
-}
+    category = LocketCategories.CAMERA,
+    markMethod = "markPhotoResolutionPatchApplied",
+    default = true,
+    includeExtraMenu = false,
+    extraDependencies = listOf(locketCameraSettingsPatch),
+)

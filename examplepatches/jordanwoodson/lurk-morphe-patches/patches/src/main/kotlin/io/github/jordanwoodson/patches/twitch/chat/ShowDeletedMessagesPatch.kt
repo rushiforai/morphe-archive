@@ -183,15 +183,14 @@ private fun BytecodePatchContext.ignoreChatClears() {
 private fun HermesBundle.ignoreClearChatEvents() {
     val name = stringId("onClearChatEvent")
     if (name !in 0..65535) throw PatchException("Twitch: onClearChatEvent needs a long string index")
-    // LoadFromEnvironment r2, r0, 0; GetById r1, r2, 0, 'onClearChatEvent'; LoadParam r0, 1; Call2; Ret.
-    val call = hex("3b 02 00 00 45 01 02 00") + byteArrayOf(name.toByte(), (name ushr 8).toByte()) +
+    // LoadFromEnvironment r2, r0, 1; GetById r1, r2, 0, 'onClearChatEvent'; LoadParam r0, 1; Call2; Ret.
+    val call = hex("3b 02 00 01 45 01 02 00") + byteArrayOf(name.toByte(), (name ushr 8).toByte()) +
         hex("89 00 01 6e 00 01 02 00 76 00")
     val handler = matchingFunction(call)
     if (!handler.body.contentEquals(hex("34 00 00") + call)) throw PatchException("Twitch: unexpected clearchat handler")
-    // wireEvents subscribes it: LoadConstStringLongIndex r3, 'clearchat'; StoreToEnvironment r1, 0, r3 (since 32.1.0
-    // each event's name goes in an environment of its own); CreateClosure r2, <the component's environment>, <handler>.
+    // wireEvents loads clearchat in r2 and creates the subscriber in r1 from the shared environment.
     val event = stringId("clearchat")
-    val subscribe = byteArrayOf(0x91.toByte(), 3) + ByteArray(4) { (event ushr (8 * it)).toByte() } + hex("37 01 00 03 84 02")
+    val subscribe = byteArrayOf(0x91.toByte(), 2) + ByteArray(4) { (event ushr (8 * it)).toByte() } + hex("84 01")
     val id = byteArrayOf(handler.id.toByte(), (handler.id ushr 8).toByte())
     val wire = function("wireEvents").body
     val subscribers = (0..wire.size - subscribe.size - 1 - id.size).count { at ->

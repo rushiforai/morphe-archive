@@ -1,2 +1,1 @@
-public final class dgf extends dgg {
-}
+public final class dgf extends dgg { }

@@ -9,44 +9,16 @@ import java.util.List;
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
-import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
-/**
- * Patches -> Keyboard Tools: live controls for Unlimited Translate (with automatic chunking)
- * and Android 12+ Inline Spell Checker Chips.
- */
-public final class GboardTranslateAndSpellCheckSettingsFeature
-        implements GboardPatchesSettingsContract.Feature {
+public final class GboardTranslateAndSpellCheckSettingsFeature implements GboardPatchesSettingsContract.Feature {
     private final Context textContext;
+    public GboardTranslateAndSpellCheckSettingsFeature(Context context) { this.textContext = context; }
 
-    public GboardTranslateAndSpellCheckSettingsFeature(Context context) {
-        this.textContext = context;
-    }
-
-    @Override
-    public String getEntryTitle() {
-        return text(R.string.gboard_patches_translate_spell_title);
-    }
-
-    @Override
-    public String getEntrySummary() {
-        return text(R.string.gboard_patches_translate_spell_summary);
-    }
-
-    @Override
-    public int getEntryIcon() {
-        return GboardPatchesIcons.TRANSLATE;
-    }
-
-    @Override
-    public String getEntryTone() {
-        return "teal";
-    }
-
-    @Override
-    public String getRootSectionKey() {
-        return GboardPatchesSettingsContract.ROOT_SECTION_KEYBOARD;
-    }
+    @Override public String getEntryTitle() { return GboardKeyboardFeatureSupport.t(textContext, R.string.gboard_patches_translate_spell_title); }
+    @Override public String getEntrySummary() { return GboardKeyboardFeatureSupport.t(textContext, R.string.gboard_patches_translate_spell_summary); }
+    @Override public int getEntryIcon() { return GboardPatchesIcons.TRANSLATE; }
+    @Override public String getEntryTone() { return "teal"; }
+    @Override public String getRootSectionKey() { return GboardPatchesSettingsContract.ROOT_SECTION_KEYBOARD; }
 
     @Override
     public boolean isAvailable(Context context) {
@@ -56,57 +28,31 @@ public final class GboardTranslateAndSpellCheckSettingsFeature
 
     @Override
     public Boolean isEntryActive(Context context) {
-        return context == null
-                ? null
-                : GboardRamblerKeyboardPrefs.readUnlimitedTranslateEnabled(context)
-                        || GboardRamblerKeyboardPrefs.readSpellCheckerChipsEnabled(context);
+        return context == null ? null : GboardRamblerKeyboardPrefs.readUnlimitedTranslateEnabled(context)
+                || GboardRamblerKeyboardPrefs.readSpellCheckerChipsEnabled(context);
     }
 
     @Override
-    public GboardPatchesSettingsContract.Screen buildScreen(
-            GboardPatchesSettingsContract.FeatureHost host) {
-        Context ctx = host == null ? textContext : host.getContext();
-        String title = text(R.string.gboard_patches_translate_spell_title);
-        String summary = text(R.string.gboard_patches_translate_spell_summary);
-        String badge = text(R.string.gboard_patches_header_badge);
-
-        List<GboardPatchesSettingsContract.Row> rows =
-                new ArrayList<GboardPatchesSettingsContract.Row>();
+    public GboardPatchesSettingsContract.Screen buildScreen(GboardPatchesSettingsContract.FeatureHost host) {
+        Context ctx = GboardKeyboardFeatureSupport.ctx(host, textContext);
+        List<GboardPatchesSettingsContract.Row> rows = new ArrayList<GboardPatchesSettingsContract.Row>();
         if (GboardRamblerKeyboardPrefs.isUnlimitedTranslateAvailable()) {
-            rows.add(new GboardPatchesSettingsContract.ToggleRow(
-                    text(R.string.gboard_patches_unlimited_translate_title),
-                    text(R.string.gboard_patches_unlimited_translate_summary),
-                    true,
-                    GboardRamblerKeyboardPrefs.readUnlimitedTranslateEnabled(ctx),
-                    value -> {
-                        GboardRamblerKeyboardPrefs.writeUnlimitedTranslateEnabled(ctx, value);
-                        GboardPatchesSettingsContract.refresh(host);
-                    }));
+            rows.add(GboardKeyboardFeatureSupport.toggle(textContext, host,
+                    R.string.gboard_patches_unlimited_translate_title,
+                    R.string.gboard_patches_unlimited_translate_summary,
+                    true, GboardRamblerKeyboardPrefs.readUnlimitedTranslateEnabled(ctx),
+                    v -> GboardRamblerKeyboardPrefs.writeUnlimitedTranslateEnabled(ctx, v)));
         }
         if (GboardRamblerKeyboardPrefs.isSpellCheckerChipsAvailable()) {
-            rows.add(new GboardPatchesSettingsContract.ToggleRow(
-                    text(R.string.gboard_patches_spell_checker_chips_title),
-                    text(R.string.gboard_patches_spell_checker_chips_summary),
-                    true,
-                    GboardRamblerKeyboardPrefs.readSpellCheckerChipsEnabled(ctx),
-                    value -> {
-                        GboardRamblerKeyboardPrefs.writeSpellCheckerChipsEnabled(ctx, value);
-                        GboardPatchesSettingsContract.refresh(host);
-                    }));
+            rows.add(GboardKeyboardFeatureSupport.toggle(textContext, host,
+                    R.string.gboard_patches_spell_checker_chips_title,
+                    R.string.gboard_patches_spell_checker_chips_summary,
+                    true, GboardRamblerKeyboardPrefs.readSpellCheckerChipsEnabled(ctx),
+                    v -> GboardRamblerKeyboardPrefs.writeSpellCheckerChipsEnabled(ctx, v)));
         }
-
-        return new GboardPatchesSettingsContract.Screen(
-                title,
-                badge,
-                title,
-                summary,
-                Collections.emptyList(),
+        return GboardKeyboardFeatureSupport.screen(textContext, R.string.gboard_patches_translate_spell_title,
+                R.string.gboard_patches_translate_spell_summary, Collections.emptyList(),
                 Collections.singletonList(new GboardPatchesSettingsContract.Section(
-                        text(R.string.gboard_patches_translate_spell_section),
-                        rows)));
-    }
-
-    private String text(int resId) {
-        return GboardSettingsText.get(textContext, resId);
+                        GboardKeyboardFeatureSupport.t(textContext, R.string.gboard_patches_translate_spell_section), rows)));
     }
 }

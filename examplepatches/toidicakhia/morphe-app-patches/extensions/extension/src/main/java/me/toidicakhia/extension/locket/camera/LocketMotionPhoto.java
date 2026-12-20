@@ -23,7 +23,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 public final class LocketMotionPhoto {
 
     private static final String TAG = "MotionPhotoUpload";
-    private static final int HEAD_BYTES = 1024 * 1024;
+    static final int HEAD_BYTES = 64 * 1024;
     private static final Pattern MICRO_VIDEO_OFFSET = Pattern.compile(
             "MicroVideoOffset(?:\\s*=\\s*\"|\\s*>|\\s*=\\s*)([0-9]+)");
     private static final Pattern VIDEO_ITEM_LENGTH = Pattern.compile(
@@ -106,7 +106,7 @@ public final class LocketMotionPhoto {
             if (hasMotionMarker(text) || hasMotionFileName(context, uri)) {
                 return -1;
             }
-            return hasAppendedVideoTail(context, uri) ? -1 : -2;
+            return -2;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Motion photo probe failed", error);
             return -2;
@@ -125,54 +125,6 @@ public final class LocketMotionPhoto {
 
         }
         return false;
-    }
-
-    // The embedded MP4 begins right after the JPEG EOI marker (FF D9);
-    // entropy-coded data cannot contain that pair (FF is byte-stuffed).
-    private static boolean hasAppendedVideoTail(Context context, Uri uri) {
-        try {
-            long total = fileSize(context, uri);
-            if (total <= HEAD_BYTES) {
-                return false;
-            }
-            long tailStart = Math.max(0, total - 2L * 1024 * 1024);
-            try (InputStream in = context.getContentResolver().openInputStream(uri)) {
-                if (in == null) {
-                    return false;
-                }
-                long skipped = 0;
-                while (skipped < tailStart) {
-                    long n = in.skip(tailStart - skipped);
-                    if (n <= 0) {
-                        if (in.read() == -1) {
-                            return false;
-                        }
-                        n = 1;
-                    }
-                    skipped += n;
-                }
-                java.io.ByteArrayOutputStream tail = new java.io.ByteArrayOutputStream();
-                byte[] buffer = new byte[64 * 1024];
-                int read;
-                while ((read = in.read(buffer)) != -1) {
-                    tail.write(buffer, 0, read);
-                }
-                byte[] bytes = tail.toByteArray();
-                for (int i = 0; i + 10 < bytes.length; i++) {
-                    if ((bytes[i] & 0xff) == 0xff && (bytes[i + 1] & 0xff) == 0xd9
-                            && isMp4BoxType(new byte[]{bytes[i + 6], bytes[i + 7], bytes[i + 8], bytes[i + 9]})) {
-                        long boxSize = ((bytes[i + 2] & 0xffL) << 24) | ((bytes[i + 3] & 0xffL) << 16)
-                                | ((bytes[i + 4] & 0xffL) << 8) | (bytes[i + 5] & 0xffL);
-                        if (boxSize == 0 || boxSize == 1 || (boxSize >= 8 && boxSize <= 4096)) {
-                            return true;
-                        }
-                    }
-                }
-                return false;
-            }
-        } catch (Throwable ignored) {
-            return false;
-        }
     }
 
     public static void extractAndSubmit(

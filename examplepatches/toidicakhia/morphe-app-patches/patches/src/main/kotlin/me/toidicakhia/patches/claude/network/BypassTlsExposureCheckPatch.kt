@@ -19,10 +19,10 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * withheld. Returning ALLOWED unconditionally marks the device cleared.
  */
 private object TlsExposureGateFingerprint : Fingerprint(
-    definingClass = "Ll17/jp;",
+    definingClass = "Ll25/k3;",
     name = "H",
     parameters = emptyList(),
-    returnType = "Ll17/jn;",
+    returnType = "Ll25/k2;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
 
@@ -33,7 +33,7 @@ private object TlsExposureGateFingerprint : Fingerprint(
  * calls on the default engine.
  */
 private object TlsDivertDecisionFingerprint : Fingerprint(
-    definingClass = "Li46/bb;",
+    definingClass = "Li52/bb;",
     name = "B",
     parameters = emptyList(),
     returnType = "Z",
@@ -59,11 +59,10 @@ val claudeBypassTlsExposureCheckPatch = bytecodePatch(
         TlsExposureGateFingerprint.match().method.addInstructions(
             0,
             """
-                sget-object v0, Ll17/jn;->CJ:Ll17/jn;
+                sget-object v0, Ll25/k2;->CH:Ll25/k2;
                 return-object v0
             """.trimIndent()
         )
-
         TlsDivertDecisionFingerprint.match().method.returnEarly(false)
     }
 }

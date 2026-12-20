@@ -1,3 +1,38 @@
+## [1.72.2](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.72.1...v1.72.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **netflix:** recognise build 27250 when its versionName is plain "13.2.2" ([#410](https://github.com/ajstrick81/morphe-androidtv-patches/issues/410)) ([3da8c83](https://github.com/ajstrick81/morphe-androidtv-patches/commit/3da8c834eb8f863963263d7332c9edce7f3c066c)), closes [#408](https://github.com/ajstrick81/morphe-androidtv-patches/issues/408)
+
+## [1.72.1](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.72.0...v1.72.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **netflix:** don't scan ART's ashmem Java heap on Fire OS 7 ([#409](https://github.com/ajstrick81/morphe-androidtv-patches/issues/409)) ([4916ad0](https://github.com/ajstrick81/morphe-androidtv-patches/commit/4916ad0a732893942a3c2f6c97a14bd0262357a3)), closes [#376](https://github.com/ajstrick81/morphe-androidtv-patches/issues/376) [#376](https://github.com/ajstrick81/morphe-androidtv-patches/issues/376)
+
+# [1.72.0](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.71.1...v1.72.0) (2026-12-19)
+
+
+### Features
+
+* **netflix:** ship opt-in "Suppress Netflix -14 dialog" ([#407](https://github.com/ajstrick81/morphe-androidtv-patches/issues/407)) ([aba8ecd](https://github.com/ajstrick81/morphe-androidtv-patches/commit/aba8ecdf05d482b8bc24c9a26ee47deb9f0c1b51)), closes [#385](https://github.com/ajstrick81/morphe-androidtv-patches/issues/385)
+
+## [1.71.1](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.71.0...v1.71.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **tubi): no hitch at ad cue points; feat(peacock:** 7.11.200 + Layer 8 by field name ([#406](https://github.com/ajstrick81/morphe-androidtv-patches/issues/406)) ([cb6955e](https://github.com/ajstrick81/morphe-androidtv-patches/commit/cb6955e0defb55358b115c8ff68124d124037725)), closes [#405](https://github.com/ajstrick81/morphe-androidtv-patches/issues/405) [#273](https://github.com/ajstrick81/morphe-androidtv-patches/issues/273) [#404](https://github.com/ajstrick81/morphe-androidtv-patches/issues/404)
+
+# [1.71.0](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.70.0...v1.71.0) (2026-12-19)
+
+
+### Features
+
+* **netflix:** promote 13.2.2 build 27250 to stable ([#403](https://github.com/ajstrick81/morphe-androidtv-patches/issues/403)) ([816d56c](https://github.com/ajstrick81/morphe-androidtv-patches/commit/816d56c8b5ca59cf254c6fbef382941ed7928c7d))
+
 # [1.70.0](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.69.1...v1.70.0) (2026-12-16)
 
 

@@ -1,3 +1,15 @@
+## [1.37.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.36.0...v1.37.0) (2026-12-19)
+
+### ✨ New Features
+
+* **stronglifts:** support 4.4.2 with root and non-root patches ([f82a117](https://github.com/callMeBeyonder/morphe-patches/commit/f82a1176debd8a52acee8bb67d587d39333c55a4))
+
+## [1.36.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.35.0...v1.36.0) (2026-12-19)
+
+### ✨ New Features
+
+* **macrofactor:** support Workouts 1.5.1 and diet 5.8.15 ([be81960](https://github.com/callMeBeyonder/morphe-patches/commit/be81960c6551658482c5a2fc6520f815b16e11a8))
+
 ## [1.35.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.34.0...v1.35.0) (2026-12-19)
 
 ### ✨ New Features

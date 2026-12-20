@@ -8,16 +8,13 @@ import dev.jason.gboardpatches.extension.lanftp.runtime.LanFtpUserManager;
 public final class LanFtpFileSystemFactory implements FtpFileSystemFactory {
     private final LanFtpDocumentStore store;
     private final String ownerName;
-    private final boolean readOnly;
-    private final boolean allowAnonymous;
+    private final boolean readOnly, allowAnonymous;
 
-    public LanFtpFileSystemFactory(LanFtpDocumentStore store, String ownerName,
-            boolean readOnly) {
+    public LanFtpFileSystemFactory(LanFtpDocumentStore store, String ownerName, boolean readOnly) {
         this(store, ownerName, readOnly, false);
     }
 
-    public LanFtpFileSystemFactory(LanFtpDocumentStore store, String ownerName,
-            boolean readOnly, boolean allowAnonymous) {
+    public LanFtpFileSystemFactory(LanFtpDocumentStore store, String ownerName, boolean readOnly, boolean allowAnonymous) {
         this.store = Objects.requireNonNull(store, "store");
         this.ownerName = Objects.requireNonNull(ownerName, "ownerName");
         this.readOnly = readOnly;
@@ -27,8 +24,7 @@ public final class LanFtpFileSystemFactory implements FtpFileSystemFactory {
     @Override
     public FtpFileSystemView createFileSystemView(FtpUser user) throws IOException {
         if (user == null || (!ownerName.equals(user.getName())
-                && !(allowAnonymous
-                        && LanFtpUserManager.ANONYMOUS_USERNAME.equals(user.getName())))) {
+                && !(allowAnonymous && LanFtpUserManager.ANONYMOUS_USERNAME.equals(user.getName())))) {
             throw new IOException("FTP user does not match the configured filesystem owner");
         }
         return new LanFtpFileSystemView(store, ownerName, readOnly);

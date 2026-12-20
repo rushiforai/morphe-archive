@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.content.SharedPreferences;
+import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import org.junit.jupiter.api.AfterEach;
@@ -502,6 +503,287 @@ class LocketDraftStoreTest {
     }
 
     @Test
+    void testSweepsOrphanMediaAndTempFilesOnLoad(@TempDir Path tempDir) throws Exception {
+        File storeDir = tempDir.resolve("store").toFile();
+        File srcDir = tempDir.resolve("src").toFile();
+        assertTrue(srcDir.mkdirs());
+
+        File srcPhoto = writeBytes(
+                new File(srcDir, "photo.jpg"),
+                "valid-photo".getBytes(StandardCharsets.UTF_8));
+        File srcPoster = writeBytes(
+                new File(srcDir, "poster.jpg"),
+                "valid-poster".getBytes(StandardCharsets.UTF_8));
+        File srcVideo = writeBytes(
+                new File(srcDir, "clip.mp4"),
+                "valid-video".getBytes(StandardCharsets.UTF_8));
+
+        LocketDraftStore.initDir(storeDir);
+        LocketDraftStore.DraftRecord photoDraft =
+                LocketDraftStore.saveFilesSync(srcPhoto, null, 0L, "keep photo");
+        LocketDraftStore.DraftRecord videoDraft =
+                LocketDraftStore.saveFilesSync(srcPoster, srcVideo, 2500L, "keep video");
+        assertNotNull(photoDraft);
+        assertNotNull(videoDraft);
+
+        File orphanJpg = writeBytes(new File(storeDir, "orphan.jpg"), "x".getBytes(StandardCharsets.UTF_8));
+        File orphanMp4 = writeBytes(new File(storeDir, "orphan.mp4"), "y".getBytes(StandardCharsets.UTF_8));
+        File orphanTmp = writeBytes(new File(storeDir, "d_999.jpg.tmp"), "z".getBytes(StandardCharsets.UTF_8));
+        File indexTmp = writeBytes(new File(storeDir, "drafts.json.tmp"), "w".getBytes(StandardCharsets.UTF_8));
+        File keepOther = writeBytes(new File(storeDir, "notes.txt"), "keep".getBytes(StandardCharsets.UTF_8));
+
+        LocketDraftStore.initDir(storeDir);
+        List<LocketDraftStore.DraftRecord> reloaded = LocketDraftStore.listDrafts();
+        assertEquals(2, reloaded.size());
+
+        File keptPhoto = LocketDraftStore.getImageFile(photoDraft);
+        File keptPoster = LocketDraftStore.getImageFile(videoDraft);
+        File keptVideo = LocketDraftStore.getVideoFile(videoDraft);
+        assertNotNull(keptPhoto);
+        assertNotNull(keptPoster);
+        assertNotNull(keptVideo);
+        assertTrue(keptPhoto.isFile());
+        assertTrue(keptPoster.isFile());
+        assertTrue(keptVideo.isFile());
+        assertTrue(new File(storeDir, "drafts.json").isFile());
+        assertTrue(keepOther.isFile());
+
+        assertFalse(orphanJpg.exists(), "Orphan .jpg must be swept on load");
+        assertFalse(orphanMp4.exists(), "Orphan .mp4 must be swept on load");
+        assertFalse(orphanTmp.exists(), "Orphan .tmp must be swept on load");
+        assertFalse(indexTmp.exists(), "Orphan drafts.json.tmp must be swept on load");
+    }
+
+    @Test
+    void testPruneOlderThanDeletesExpiredDraftsAndPersistsIndex(@TempDir Path tempDir)
+            throws Exception {
+        File storeDir = tempDir.resolve("store").toFile();
+        File srcDir = tempDir.resolve("src").toFile();
+        assertTrue(srcDir.mkdirs());
+
+        File img1 = writeBytes(new File(srcDir, "1.jpg"), "one".getBytes(StandardCharsets.UTF_8));
+        File img2 = writeBytes(new File(srcDir, "2.jpg"), "two".getBytes(StandardCharsets.UTF_8));
+        File vid2 = writeBytes(new File(srcDir, "2.mp4"), "two-mp4".getBytes(StandardCharsets.UTF_8));
+        File img3 = writeBytes(new File(srcDir, "3.jpg"), "three".getBytes(StandardCharsets.UTF_8));
+
+        LocketDraftStore.initDir(storeDir);
+        LocketDraftStore.DraftRecord oldPhoto = LocketDraftStore.saveFilesSync(img1, null, 0L, "old-1");
+        LocketDraftStore.DraftRecord oldVideo = LocketDraftStore.saveFilesSync(img2, vid2, 3000L, "old-2");
+        LocketDraftStore.DraftRecord freshPhoto = LocketDraftStore.saveFilesSync(img3, null, 0L, "fresh");
+        assertNotNull(oldPhoto);
+        assertNotNull(oldVideo);
+        assertNotNull(freshPhoto);
+
+        long nowMs = 1_750_000_000_000L;
+        long dayMs = 24L * 60L * 60L * 1000L;
+        File indexFile = new File(storeDir, "drafts.json");
+        String json = new String(Files.readAllBytes(indexFile.toPath()), StandardCharsets.UTF_8);
+        org.json.JSONArray arr = new org.json.JSONArray(json);
+        for (int i = 0; i < arr.length(); i++) {
+            org.json.JSONObject item = arr.getJSONObject(i);
+            String id = item.getString("id");
+            if (oldPhoto.id.equals(id) || oldVideo.id.equals(id)) {
+                item.put("createdAtMs", nowMs - 10L * dayMs);
+                item.put("updatedAtMs", nowMs - 10L * dayMs);
+            } else {
+                item.put("createdAtMs", nowMs - 1L * dayMs);
+                item.put("updatedAtMs", nowMs - 1L * dayMs);
+            }
+        }
+        Files.write(indexFile.toPath(), arr.toString().getBytes(StandardCharsets.UTF_8));
+
+        LocketDraftStore.initDir(storeDir);
+        assertEquals(0, LocketDraftStore.pruneOlderThan((android.content.Context) null, dayMs));
+        assertEquals(0, LocketDraftStore.pruneOlderThan(nowMs, 0L));
+        assertEquals(0, LocketDraftStore.pruneOlderThan(nowMs, -100L));
+
+        int pruned = LocketDraftStore.pruneOlderThan(nowMs, 7L * dayMs);
+        assertEquals(2, pruned);
+        assertEquals(1, LocketDraftStore.getDraftCount());
+        assertEquals(1, LocketDraftStore.getDraftCountFast());
+
+        assertFalse(LocketDraftStore.getImageFile(oldPhoto).exists());
+        assertFalse(LocketDraftStore.getImageFile(oldVideo).exists());
+        assertFalse(LocketDraftStore.getVideoFile(oldVideo).exists());
+        assertTrue(LocketDraftStore.getImageFile(freshPhoto).isFile());
+
+        // Reload to verify persisted drafts.json reflects pruning.
+        LocketDraftStore.initDir(storeDir);
+        List<LocketDraftStore.DraftRecord> remaining = LocketDraftStore.listDrafts();
+        assertEquals(1, remaining.size());
+        assertEquals(freshPhoto.id, remaining.get(0).id);
+
+        // Prune remaining draft as well.
+        assertEquals(1, LocketDraftStore.pruneOlderThan(nowMs + 2L * dayMs, dayMs));
+        assertEquals(0, LocketDraftStore.getDraftCount());
+        assertFalse(LocketDraftStore.getImageFile(freshPhoto).exists());
+        assertFalse(indexFile.exists());
+    }
+
+    @Test
+    void testCorruptIndexPreservesExistingMediaFiles(@TempDir Path tempDir) throws Exception {
+        File storeDir = tempDir.resolve("store").toFile();
+        File srcDir = tempDir.resolve("src").toFile();
+        assertTrue(srcDir.mkdirs());
+
+        File srcPhoto = writeBytes(
+                new File(srcDir, "photo.jpg"),
+                "corrupt-keep-photo".getBytes(StandardCharsets.UTF_8));
+        File srcPoster = writeBytes(
+                new File(srcDir, "poster.jpg"),
+                "corrupt-keep-poster".getBytes(StandardCharsets.UTF_8));
+        File srcVideo = writeBytes(
+                new File(srcDir, "clip.mp4"),
+                "corrupt-keep-video".getBytes(StandardCharsets.UTF_8));
+
+        LocketDraftStore.initDir(storeDir);
+        LocketDraftStore.DraftRecord photoDraft =
+                LocketDraftStore.saveFilesSync(srcPhoto, null, 0L, "keep-photo");
+        LocketDraftStore.DraftRecord videoDraft =
+                LocketDraftStore.saveFilesSync(srcPoster, srcVideo, 2000L, "keep-video");
+        assertNotNull(photoDraft);
+        assertNotNull(videoDraft);
+
+        File storedPhoto = LocketDraftStore.getImageFile(photoDraft);
+        File storedPoster = LocketDraftStore.getImageFile(videoDraft);
+        File storedVideo = LocketDraftStore.getVideoFile(videoDraft);
+        assertNotNull(storedPhoto);
+        assertNotNull(storedPoster);
+        assertNotNull(storedVideo);
+
+        File indexFile = new File(storeDir, "drafts.json");
+        Files.write(indexFile.toPath(), "{not valid json".getBytes(StandardCharsets.UTF_8));
+
+        LocketDraftStore.initDir(storeDir);
+        assertTrue(LocketDraftStore.listDrafts().isEmpty());
+        assertTrue(storedPhoto.isFile(), "Corrupt drafts.json must not wipe existing .jpg media");
+        assertTrue(storedPoster.isFile(), "Corrupt drafts.json must not wipe existing poster .jpg");
+        assertTrue(storedVideo.isFile(), "Corrupt drafts.json must not wipe existing .mp4 media");
+    }
+
+    @Test
+    void testOversizedIndexPreservesExistingMediaFiles(@TempDir Path tempDir) throws Exception {
+        File storeDir = tempDir.resolve("store").toFile();
+        File srcDir = tempDir.resolve("src").toFile();
+        assertTrue(srcDir.mkdirs());
+
+        File srcPhoto = writeBytes(
+                new File(srcDir, "photo.jpg"),
+                "oversized-keep-photo".getBytes(StandardCharsets.UTF_8));
+        File srcPoster = writeBytes(
+                new File(srcDir, "poster.jpg"),
+                "oversized-keep-poster".getBytes(StandardCharsets.UTF_8));
+        File srcVideo = writeBytes(
+                new File(srcDir, "clip.mp4"),
+                "oversized-keep-video".getBytes(StandardCharsets.UTF_8));
+
+        LocketDraftStore.initDir(storeDir);
+        LocketDraftStore.DraftRecord photoDraft =
+                LocketDraftStore.saveFilesSync(srcPhoto, null, 0L, "keep-photo");
+        LocketDraftStore.DraftRecord videoDraft =
+                LocketDraftStore.saveFilesSync(srcPoster, srcVideo, 2000L, "keep-video");
+        assertNotNull(photoDraft);
+        assertNotNull(videoDraft);
+
+        File storedPhoto = LocketDraftStore.getImageFile(photoDraft);
+        File storedPoster = LocketDraftStore.getImageFile(videoDraft);
+        File storedVideo = LocketDraftStore.getVideoFile(videoDraft);
+        assertNotNull(storedPhoto);
+        assertNotNull(storedPoster);
+        assertNotNull(storedVideo);
+
+        File indexFile = new File(storeDir, "drafts.json");
+        try (RandomAccessFile raf = new RandomAccessFile(indexFile, "rw")) {
+            raf.setLength(4L * 1024L * 1024L + 1L);
+        }
+
+        LocketDraftStore.initDir(storeDir);
+        assertTrue(LocketDraftStore.listDrafts().isEmpty());
+        assertTrue(storedPhoto.isFile(), "Oversized drafts.json must not wipe existing .jpg media");
+        assertTrue(storedPoster.isFile(), "Oversized drafts.json must not wipe existing poster .jpg");
+        assertTrue(storedVideo.isFile(), "Oversized drafts.json must not wipe existing .mp4 media");
+    }
+
+    @Test
+    void testPruneOlderThanCutoffBoundaryAndCreatedVsUpdated(@TempDir Path tempDir)
+            throws Exception {
+        File storeDir = tempDir.resolve("store").toFile();
+        File srcDir = tempDir.resolve("src").toFile();
+        assertTrue(srcDir.mkdirs());
+
+        File img1 = writeBytes(new File(srcDir, "1.jpg"), "exact-cutoff".getBytes(StandardCharsets.UTF_8));
+        File img2 = writeBytes(new File(srcDir, "2.jpg"), "before-cutoff".getBytes(StandardCharsets.UTF_8));
+        File img3 = writeBytes(new File(srcDir, "3.jpg"), "after-cutoff".getBytes(StandardCharsets.UTF_8));
+
+        LocketDraftStore.initDir(storeDir);
+        LocketDraftStore.DraftRecord exactCutoff =
+                LocketDraftStore.saveFilesSync(img1, null, 0L, "exact");
+        LocketDraftStore.DraftRecord beforeCutoff =
+                LocketDraftStore.saveFilesSync(img2, null, 0L, "before");
+        LocketDraftStore.DraftRecord afterCutoff =
+                LocketDraftStore.saveFilesSync(img3, null, 0L, "after");
+        assertNotNull(exactCutoff);
+        assertNotNull(beforeCutoff);
+        assertNotNull(afterCutoff);
+
+        long nowMs = 1_750_000_000_000L;
+        long maxAgeMs = 7L * 24L * 60L * 60L * 1000L;
+        long cutoffMs = nowMs - maxAgeMs;
+
+        File indexFile = new File(storeDir, "drafts.json");
+        String json = new String(Files.readAllBytes(indexFile.toPath()), StandardCharsets.UTF_8);
+        org.json.JSONArray arr = new org.json.JSONArray(json);
+        for (int i = 0; i < arr.length(); i++) {
+            org.json.JSONObject item = arr.getJSONObject(i);
+            String id = item.getString("id");
+            if (exactCutoff.id.equals(id)) {
+                item.put("createdAtMs", cutoffMs);
+                item.put("updatedAtMs", cutoffMs - 5_000L);
+            } else if (beforeCutoff.id.equals(id)) {
+                item.put("createdAtMs", cutoffMs - 1L);
+                item.put("updatedAtMs", nowMs);
+            } else {
+                item.put("createdAtMs", cutoffMs + 1L);
+                item.put("updatedAtMs", cutoffMs - 10_000L);
+            }
+        }
+        Files.write(indexFile.toPath(), arr.toString().getBytes(StandardCharsets.UTF_8));
+
+        LocketDraftStore.initDir(storeDir);
+        assertEquals(0, LocketDraftStore.pruneOlderThan(nowMs, nowMs));
+        assertEquals(0, LocketDraftStore.pruneOlderThan(nowMs, Long.MAX_VALUE));
+
+        int pruned = LocketDraftStore.pruneOlderThan(nowMs, maxAgeMs);
+        assertEquals(1, pruned, "Only createdAtMs < cutoffMs should be pruned");
+
+        List<LocketDraftStore.DraftRecord> remaining = LocketDraftStore.listDrafts();
+        assertEquals(2, remaining.size());
+        Set<String> remainingIds = new HashSet<>();
+        for (LocketDraftStore.DraftRecord rec : remaining) {
+            remainingIds.add(rec.id);
+        }
+        assertTrue(remainingIds.contains(exactCutoff.id),
+                "Draft with createdAtMs == cutoffMs must be kept even if updatedAtMs < cutoffMs");
+        assertTrue(remainingIds.contains(afterCutoff.id),
+                "Draft with createdAtMs > cutoffMs must be kept even if updatedAtMs < cutoffMs");
+        assertFalse(remainingIds.contains(beforeCutoff.id),
+                "Draft with createdAtMs < cutoffMs must be pruned even if updatedAtMs == nowMs");
+        assertFalse(LocketDraftStore.getImageFile(beforeCutoff).exists());
+        assertTrue(LocketDraftStore.getImageFile(exactCutoff).isFile());
+        assertTrue(LocketDraftStore.getImageFile(afterCutoff).isFile());
+    }
+
+    @Test
+    void testComputePreviewSampleSizeCapsAtMaxEdge() {
+        assertEquals(1, LocketDraftController.computePreviewSampleSize(1080, 1080, 1080));
+        assertEquals(1, LocketDraftController.computePreviewSampleSize(720, 960, 1080));
+        assertEquals(2, LocketDraftController.computePreviewSampleSize(1440, 1080, 1080));
+        assertEquals(2, LocketDraftController.computePreviewSampleSize(1920, 1440, 1080));
+        assertEquals(4, LocketDraftController.computePreviewSampleSize(4032, 3024, 1080));
+        assertEquals(1, LocketDraftController.computePreviewSampleSize(0, 0, 1080));
+    }
+
+    @Test
     void testDraftOverlayDialogAndCaptionsPerformanceGuards() throws Exception {
         String overlaySrc = new String(
                 Files.readAllBytes(Paths.get(
@@ -626,140 +908,5 @@ class LocketDraftStoreTest {
             fos.write(bytes);
         }
         return file;
-    }
-
-    private static final class InMemorySharedPreferences implements SharedPreferences {
-        private final Map<String, Object> values = new HashMap<>();
-
-        @Override
-        public Map<String, ?> getAll() {
-            return new HashMap<>(values);
-        }
-
-        @Override
-        public String getString(String key, String defValue) {
-            Object v = values.get(key);
-            return v instanceof String ? (String) v : defValue;
-        }
-
-        @Override
-        @SuppressWarnings("unchecked")
-        public Set<String> getStringSet(String key, Set<String> defValues) {
-            Object v = values.get(key);
-            return v instanceof Set ? new HashSet<>((Set<String>) v) : defValues;
-        }
-
-        @Override
-        public int getInt(String key, int defValue) {
-            Object v = values.get(key);
-            return v instanceof Integer ? (Integer) v : defValue;
-        }
-
-        @Override
-        public long getLong(String key, long defValue) {
-            Object v = values.get(key);
-            return v instanceof Long ? (Long) v : defValue;
-        }
-
-        @Override
-        public float getFloat(String key, float defValue) {
-            Object v = values.get(key);
-            return v instanceof Float ? (Float) v : defValue;
-        }
-
-        @Override
-        public boolean getBoolean(String key, boolean defValue) {
-            Object v = values.get(key);
-            return v instanceof Boolean ? (Boolean) v : defValue;
-        }
-
-        @Override
-        public boolean contains(String key) {
-            return values.containsKey(key);
-        }
-
-        @Override
-        public Editor edit() {
-            return new Editor() {
-                private final Map<String, Object> pending = new HashMap<>();
-                private final Set<String> removals = new HashSet<>();
-                private boolean clear;
-
-                @Override
-                public Editor putString(String key, String value) {
-                    pending.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor putStringSet(String key, Set<String> vals) {
-                    pending.put(key, vals == null ? null : new HashSet<>(vals));
-                    return this;
-                }
-
-                @Override
-                public Editor putInt(String key, int value) {
-                    pending.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor putLong(String key, long value) {
-                    pending.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor putFloat(String key, float value) {
-                    pending.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor putBoolean(String key, boolean value) {
-                    pending.put(key, value);
-                    return this;
-                }
-
-                @Override
-                public Editor remove(String key) {
-                    removals.add(key);
-                    return this;
-                }
-
-                @Override
-                public Editor clear() {
-                    clear = true;
-                    return this;
-                }
-
-                @Override
-                public boolean commit() {
-                    apply();
-                    return true;
-                }
-
-                @Override
-                public void apply() {
-                    if (clear) {
-                        values.clear();
-                    }
-                    for (String k : removals) {
-                        values.remove(k);
-                    }
-                    values.putAll(pending);
-                }
-            };
-        }
-
-        @Override
-        public void registerOnSharedPreferenceChangeListener(
-                OnSharedPreferenceChangeListener listener) {
-        }
-
-        @Override
-        public void unregisterOnSharedPreferenceChangeListener(
-                OnSharedPreferenceChangeListener listener) {
-        }
     }
 }

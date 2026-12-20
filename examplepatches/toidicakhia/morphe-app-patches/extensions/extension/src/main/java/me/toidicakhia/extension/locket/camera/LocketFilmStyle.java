@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 toidicakhia
+ * Copyright (C) 2026 toidicakhia, RyuuseiAkira
  *
  * This file is part of morphe-app-patches.
  *
@@ -19,7 +19,7 @@
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
@@ -29,26 +29,33 @@ import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
+import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
  * iOS-style camera film looks for Android captures.
@@ -260,6 +267,28 @@ public final class LocketFilmStyle {
     private static final Object TAG = TINT_TAG;
     private static final Object BUTTON_TAG = new Object();
     private static final Object CAROUSEL_TAG = new Object();
+    private static final Object CAROUSEL_ROW_TAG = new Object();
+    static final int CAROUSEL_STATE_TAG_KEY = 0x5F170001;
+    private static final ConcurrentHashMap<String, Integer> SWATCH_CACHE = new ConcurrentHashMap<>();
+
+    private static final class TileViews {
+        final LinearLayout tile;
+        final View swatch;
+        final TextView label;
+        final int swatchColor;
+
+        TileViews(LinearLayout tile, View swatch, TextView label, int swatchColor) {
+            this.tile = tile;
+            this.swatch = swatch;
+            this.label = label;
+            this.swatchColor = swatchColor;
+        }
+    }
+
+    private static final class CarouselState {
+        final Map<String, TileViews> tilesById = new HashMap<>();
+        String selectedId;
+    }
 
     private LocketFilmStyle() {
     }
@@ -377,17 +406,33 @@ public final class LocketFilmStyle {
         return (40 << 24) | (205 << 16) | (205 << 8) | 205;
     }
 
-    private static int swatchColor(Preset preset) {
+    static int swatchColorFor(Preset preset) {
+        if (preset == null) {
+            return 0xFF808080;
+        }
+        Integer cached = SWATCH_CACHE.get(preset.id);
+        if (cached != null) {
+            return cached;
+        }
         int[] rgb = applyToPixel(preset, 200, 160, 120, 50, 50, 100, 100);
-        return android.graphics.Color.rgb(rgb[0], rgb[1], rgb[2]);
+        int argb = 0xFF000000 | ((rgb[0] & 0xFF) << 16) | ((rgb[1] & 0xFF) << 8) | (rgb[2] & 0xFF);
+        SWATCH_CACHE.putIfAbsent(preset.id, argb);
+        return argb;
+    }
+
+    static int swatchCacheSizeForTest() {
+        return SWATCH_CACHE.size();
+    }
+
+    static void clearSwatchCacheForTest() {
+        SWATCH_CACHE.clear();
     }
 
     /**
      * Toggles the bottom carousel strip of film styles.
      */
     public static void toggleCarousel(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || activity.getWindow() == null) {
+        if (!LocketUiKit.isActivityAlive(activity) || activity.getWindow() == null) {
             return;
         }
         View decorView = activity.getWindow().getDecorView();
@@ -400,6 +445,7 @@ public final class LocketFilmStyle {
             if (existing.getParent() instanceof ViewGroup) {
                 ((ViewGroup) existing.getParent()).removeView(existing);
             }
+            syncFilmButtonVisual(activity, decor, false);
             return;
         }
         LinearLayout carousel = createCarouselView(activity);
@@ -407,11 +453,13 @@ public final class LocketFilmStyle {
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         float density = activity.getResources().getDisplayMetrics().density;
-        params.setMargins((int) (12 * density), 0, (int) (12 * density),
-                (int) (148 * density));
+        params.setMarginStart(LocketUiKit.dp(density, 12));
+        params.setMarginEnd(LocketUiKit.dp(density, 12));
+        params.bottomMargin = LocketUiKit.dp(density, 148);
         decor.addView(carousel, params);
+        syncFilmButtonVisual(activity, decor, true);
         LocketLogger.d("LocketFilmStyle", "Carousel opened");
     }
 
@@ -419,76 +467,177 @@ public final class LocketFilmStyle {
         float density = activity.getResources().getDisplayMetrics().density;
         LinearLayout column = new LinearLayout(activity);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setBackgroundColor(0xE6000000);
-        column.setPadding((int) (10 * density), (int) (10 * density),
-                (int) (10 * density), (int) (6 * density));
+        column.setBackground(LocketUiKit.roundedRect(
+                0xE6141416,
+                LocketUiKit.dp(density, 16),
+                LocketUiKit.dp(density, 1),
+                LocketUiKit.COLOR_STROKE));
+        column.setClipToOutline(true);
+        column.setPaddingRelative(
+                LocketUiKit.dp(density, 10), LocketUiKit.dp(density, 10),
+                LocketUiKit.dp(density, 10), LocketUiKit.dp(density, 6));
 
         HorizontalScrollView scroller = new HorizontalScrollView(activity);
         scroller.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(activity);
+        row.setTag(CAROUSEL_ROW_TAG);
         row.setOrientation(LinearLayout.HORIZONTAL);
         scroller.addView(row);
         column.addView(scroller);
-        rebuildCarouselTiles(activity, row);
+        populateCarouselTiles(activity, row);
 
         LinearLayout footer = new LinearLayout(activity);
         footer.setOrientation(LinearLayout.HORIZONTAL);
-        footer.setGravity(android.view.Gravity.END);
+        footer.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams footerLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        footerLp.topMargin = LocketUiKit.dp(density, 4);
+        footer.setLayoutParams(footerLp);
+
+        int touchPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
         TextView more = new TextView(activity);
         more.setText("More");
-        more.setTextColor(0xFFFFB000);
-        more.setTextSize(13);
-        more.setPadding((int) (12 * density), (int) (6 * density),
-                (int) (12 * density), (int) (6 * density));
+        more.setTextColor(LocketUiKit.COLOR_ACCENT);
+        more.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        more.setTypeface(LocketFonts.brandSemiBold(activity));
+        more.setGravity(Gravity.CENTER);
+        more.setMinimumHeight(touchPx);
+        more.setMinimumWidth(touchPx);
+        more.setPaddingRelative(
+                LocketUiKit.dp(density, 14), LocketUiKit.dp(density, 8),
+                LocketUiKit.dp(density, 14), LocketUiKit.dp(density, 8));
+        more.setBackground(LocketUiKit.rippleBackground(
+                null, LocketUiKit.dp(density, 12), LocketUiKit.COLOR_RIPPLE));
+        more.setClickable(true);
+        more.setFocusable(true);
+        more.setContentDescription("Browse all camera styles");
+        LocketUiKit.setButtonRole(more);
         more.setOnClickListener(v -> showGroupedSheet(activity));
-        footer.addView(more);
-        TextView close = new TextView(activity);
-        close.setText("\u2715");
-        close.setTextColor(0xFFFFFFFF);
-        close.setTextSize(13);
-        close.setPadding((int) (12 * density), (int) (6 * density),
-                (int) (12 * density), (int) (6 * density));
+        LinearLayout.LayoutParams moreLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, touchPx);
+        moreLp.setMarginEnd(LocketUiKit.dp(density, 4));
+        footer.addView(more, moreLp);
+
+        ImageView close = new ImageView(activity);
+        GradientDrawable closeCircle = new GradientDrawable();
+        closeCircle.setShape(GradientDrawable.OVAL);
+        closeCircle.setColor(0x1AFFFFFF);
+        close.setImageDrawable(LocketUiKit.closeDrawable(
+                activity, LocketUiKit.COLOR_TEXT_PRIMARY, LocketUiKit.dp(density, 16)));
+        close.setScaleType(ImageView.ScaleType.CENTER);
+        close.setBackground(LocketUiKit.createInsetTouchTarget(
+                closeCircle, LocketUiKit.dp(density, 34), touchPx));
+        close.setClickable(true);
+        close.setFocusable(true);
+        close.setContentDescription("Close camera styles");
+        LocketUiKit.setButtonRole(close);
         close.setOnClickListener(v -> toggleCarousel(activity));
-        footer.addView(close);
+        footer.addView(close, new LinearLayout.LayoutParams(touchPx, touchPx));
+
         column.addView(footer);
         return column;
     }
 
-    private static void rebuildCarouselTiles(Activity activity, LinearLayout row) {
+    private static void populateCarouselTiles(Activity activity, LinearLayout row) {
         row.removeAllViews();
         float density = activity.getResources().getDisplayMetrics().density;
         String selectedId = LocketSettings.getCameraFilmStyle();
+        CarouselState state = new CarouselState();
+        state.selectedId = selectedId;
+        row.setTag(CAROUSEL_STATE_TAG_KEY, state);
+
+        int tileRadius = LocketUiKit.dp(density, 12);
+        int swatchPx = LocketUiKit.dp(density, 40);
+        int tileWidthPx = LocketUiKit.dp(density, 72);
+        int minHeightPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
+
         for (Preset preset : PRESETS) {
             LinearLayout tile = new LinearLayout(activity);
             tile.setOrientation(LinearLayout.VERTICAL);
-            tile.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            tile.setPadding((int) (6 * density), (int) (2 * density),
-                    (int) (6 * density), (int) (2 * density));
+            tile.setGravity(Gravity.CENTER_HORIZONTAL);
+            tile.setMinimumHeight(minHeightPx);
+            tile.setMinimumWidth(minHeightPx);
+            tile.setPaddingRelative(
+                    LocketUiKit.dp(density, 6), LocketUiKit.dp(density, 4),
+                    LocketUiKit.dp(density, 6), LocketUiKit.dp(density, 4));
+            tile.setBackground(LocketUiKit.rippleBackground(null, tileRadius, LocketUiKit.COLOR_RIPPLE));
+            tile.setClickable(true);
+            tile.setFocusable(true);
+            tile.setContentDescription(preset.label);
+
+            int swatchArgb = swatchColorFor(preset);
             View swatch = new View(activity);
-            GradientDrawable circle = new GradientDrawable();
-            circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(swatchColor(preset));
-            boolean selected = preset.id.equals(selectedId);
-            circle.setStroke((int) ((selected ? 3 : 1) * density),
-                    selected ? 0xFFFFB000 : 0x55FFFFFF);
-            swatch.setBackground(circle);
-            LinearLayout.LayoutParams swatchParams = new LinearLayout.LayoutParams(
-                    (int) (40 * density), (int) (40 * density));
+            swatch.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LinearLayout.LayoutParams swatchParams = new LinearLayout.LayoutParams(swatchPx, swatchPx);
             tile.addView(swatch, swatchParams);
+
             TextView label = new TextView(activity);
             label.setText(preset.label);
-            label.setTextColor(0xFFFFFFFF);
-            label.setTextSize(9);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             label.setSingleLine(true);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            label.setGravity(android.view.Gravity.CENTER);
-            label.setWidth((int) (64 * density));
-            tile.addView(label);
+            label.setGravity(Gravity.CENTER);
+            label.setWidth(tileWidthPx);
+            label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
+                    tileWidthPx, ViewGroup.LayoutParams.WRAP_CONTENT);
+            labelLp.topMargin = LocketUiKit.dp(density, 4);
+            tile.addView(label, labelLp);
+
+            TileViews tv = new TileViews(tile, swatch, label, swatchArgb);
+            boolean selected = preset.id.equals(selectedId);
+            applyTileSelectedVisual(activity, tv, selected, density);
+            state.tilesById.put(preset.id, tv);
+
             tile.setOnClickListener(v -> {
                 applyStyleFromPicker(activity, preset.id);
-                rebuildCarouselTiles(activity, row);
+                updateCarouselSelection(activity, row, preset.id, density);
             });
             row.addView(tile);
+        }
+    }
+
+    private static void applyTileSelectedVisual(
+            Context context, TileViews tv, boolean selected, float density) {
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(tv.swatchColor);
+        circle.setStroke(
+                Math.max(1, LocketUiKit.dp(density, selected ? 2.5f : 1f)),
+                selected ? LocketUiKit.COLOR_ACCENT : 0x55FFFFFF);
+        tv.swatch.setBackground(circle);
+        tv.label.setTextColor(selected ? LocketUiKit.COLOR_ACCENT : LocketUiKit.COLOR_TEXT_PRIMARY);
+        tv.label.setTypeface(selected
+                ? LocketFonts.brandSemiBold(context)
+                : LocketFonts.brandRegular(context));
+        LocketUiKit.setSelectedState(tv.tile, selected);
+    }
+
+    private static void updateCarouselSelection(
+            Context context, LinearLayout row, String newSelectedId, float density) {
+        if (row == null) {
+            return;
+        }
+        Object rawState = row.getTag(CAROUSEL_STATE_TAG_KEY);
+        if (!(rawState instanceof CarouselState)) {
+            return;
+        }
+        CarouselState state = (CarouselState) rawState;
+        if (newSelectedId != null && newSelectedId.equals(state.selectedId)) {
+            return;
+        }
+        if (state.selectedId != null) {
+            TileViews oldTile = state.tilesById.get(state.selectedId);
+            if (oldTile != null) {
+                applyTileSelectedVisual(context, oldTile, false, density);
+            }
+        }
+        state.selectedId = newSelectedId;
+        if (newSelectedId != null) {
+            TileViews newTile = state.tilesById.get(newSelectedId);
+            if (newTile != null) {
+                applyTileSelectedVisual(context, newTile, true, density);
+            }
         }
     }
 
@@ -499,7 +648,7 @@ public final class LocketFilmStyle {
         LocketSettings.setCameraFilmStyle(activity, presetId);
         LocketPreferences.flush(activity);
         LocketLogger.d("LocketFilmStyle", "Selected film style: " + presetId);
-        if (activity.isFinishing() || activity.isDestroyed() || activity.getWindow() == null) {
+        if (!LocketUiKit.isActivityAlive(activity) || activity.getWindow() == null) {
             return;
         }
         View decor = activity.getWindow().getDecorView();
@@ -513,11 +662,24 @@ public final class LocketFilmStyle {
         } else if (tint != null) {
             tint.invalidate();
         }
+        boolean carouselOpen = decor.findViewWithTag(CAROUSEL_TAG) != null;
+        syncFilmButtonVisual(activity, decor, carouselOpen);
+        if (carouselOpen) {
+            View rowView = decor.findViewWithTag(CAROUSEL_ROW_TAG);
+            if (rowView instanceof LinearLayout) {
+                float density = activity.getResources().getDisplayMetrics().density;
+                updateCarouselSelection(activity, (LinearLayout) rowView, presetId, density);
+            }
+        }
+    }
+
+    private static void syncFilmButtonVisual(Activity activity, View decor, boolean carouselOpen) {
         View button = decor.findViewWithTag(BUTTON_TAG);
-        if (button instanceof Button) {
+        if (button instanceof ImageView) {
             float density = activity.getResources().getDisplayMetrics().density;
-            updateButtonStyle((Button) button,
-                    LocketSettings.isCameraFilmStyleActive(), density);
+            updateButtonStyle(
+                    activity, (ImageView) button,
+                    LocketSettings.isCameraFilmStyleActive(), carouselOpen, density);
         }
     }
 
@@ -525,67 +687,151 @@ public final class LocketFilmStyle {
      * Full grouped sheet (Digital / Film / Instant / Special + Original).
      */
     public static void showGroupedSheet(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+        if (!LocketUiKit.isActivityAlive(activity)) {
             return;
         }
-        LinearLayout column = new LinearLayout(activity);
-        column.setOrientation(LinearLayout.VERTICAL);
         float density = activity.getResources().getDisplayMetrics().density;
-        column.setPadding((int) (16 * density), (int) (8 * density),
-                (int) (16 * density), (int) (16 * density));
+        LinearLayout body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPaddingRelative(
+                LocketUiKit.dp(density, 20), LocketUiKit.dp(density, 20),
+                LocketUiKit.dp(density, 20), LocketUiKit.dp(density, 16));
+
+        TextView title = new TextView(activity);
+        title.setText("Camera style");
+        title.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+        title.setTypeface(LocketFonts.brandBold(activity));
+        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        LocketUiKit.setHeadingRole(title);
+        body.addView(title);
+
+        final Dialog[] dialogRef = new Dialog[1];
         String selectedId = LocketSettings.getCameraFilmStyle();
-        addSheetRow(activity, column, PRESETS[0], selectedId, null);
+
+        LinearLayout list = new LinearLayout(activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        listLp.topMargin = LocketUiKit.dp(density, 12);
+        listLp.bottomMargin = LocketUiKit.dp(density, 12);
+        body.addView(list, listLp);
+
+        addSheetRow(activity, list, PRESETS[0], selectedId, density, () -> {
+            applyStyleFromPicker(activity, PRESETS[0].id);
+            if (dialogRef[0] != null) {
+                dialogRef[0].dismiss();
+            }
+        });
         for (String category : new String[]{"Digital", "Film", "Instant", "Special"}) {
             TextView header = new TextView(activity);
-            header.setText(category);
-            header.setTextColor(0xFFFFB000);
-            header.setTextSize(13);
-            header.setPadding(0, (int) (14 * density), 0, (int) (6 * density));
-            column.addView(header);
+            header.setText(category.toUpperCase(Locale.ROOT));
+            header.setTextColor(LocketUiKit.COLOR_ACCENT);
+            header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            header.setTypeface(LocketFonts.brandSemiBold(activity));
+            header.setLetterSpacing(0.08f);
+            header.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            header.setPaddingRelative(
+                    LocketUiKit.dp(density, 4), LocketUiKit.dp(density, 14),
+                    LocketUiKit.dp(density, 4), LocketUiKit.dp(density, 6));
+            LocketUiKit.setHeadingRole(header);
+            list.addView(header);
             for (Preset preset : PRESETS) {
                 if (category.equals(preset.category)) {
-                    addSheetRow(activity, column, preset, selectedId, null);
+                    addSheetRow(activity, list, preset, selectedId, density, () -> {
+                        applyStyleFromPicker(activity, preset.id);
+                        if (dialogRef[0] != null) {
+                            dialogRef[0].dismiss();
+                        }
+                    });
                 }
             }
         }
-        ScrollView scroll = new ScrollView(activity);
-        scroll.addView(column);
-        AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Pick a camera style")
-                .setView(scroll)
-                .setNegativeButton("Close", null)
-                .create();
-        // Rebuild rows with dialog-aware clicks (dismiss on select).
-        for (int i = 0; i < column.getChildCount(); i++) {
-            View child = column.getChildAt(i);
-            Object tag = child.getTag();
-            if (tag instanceof Preset) {
-                Preset preset = (Preset) tag;
-                child.setOnClickListener(v -> {
-                    applyStyleFromPicker(activity, preset.id);
-                    dialog.dismiss();
+
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        footer.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        TextView closeBtn = LocketUiKit.buildModalButton(
+                activity, "Close", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
+                    if (dialogRef[0] != null) {
+                        dialogRef[0].dismiss();
+                    }
                 });
-            }
-        }
-        dialog.show();
+        footer.addView(closeBtn);
+        body.addView(footer);
+
+        Dialog dialog = LocketUiKit.createDarkDialog(activity, body, true);
+        dialogRef[0] = dialog;
+        LocketUiKit.showIfAlive(activity, dialog);
     }
 
-    private static void addSheetRow(Activity activity, LinearLayout column,
-                                    Preset preset, String selectedId, Runnable onClick) {
-        TextView row = new TextView(activity);
-        float density = activity.getResources().getDisplayMetrics().density;
-        row.setText(preset.label + (preset.id.equals(selectedId) ? "  \u2713" : ""));
-        row.setTextColor(0xFFFFFFFF);
-        row.setTextSize(15);
-        row.setPadding((int) (8 * density), (int) (10 * density),
-                (int) (8 * density), (int) (10 * density));
+    private static void addSheetRow(
+            Activity activity,
+            LinearLayout column,
+            Preset preset,
+            String selectedId,
+            float density,
+            Runnable onClick) {
+        boolean isSelected = preset.id.equals(selectedId);
+        int rowRadius = LocketUiKit.dp(density, 12);
+
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP));
+        row.setPaddingRelative(
+                LocketUiKit.dp(density, 10), LocketUiKit.dp(density, 10),
+                LocketUiKit.dp(density, 10), LocketUiKit.dp(density, 10));
+        Drawable fill = isSelected
+                ? LocketUiKit.roundedRect(LocketUiKit.COLOR_ACCENT_TINT, rowRadius)
+                : null;
+        row.setBackground(LocketUiKit.rippleBackground(fill, rowRadius, LocketUiKit.COLOR_RIPPLE));
+        row.setClickable(true);
+        row.setFocusable(true);
         row.setTag(preset);
+
+        View swatch = new View(activity);
+        GradientDrawable swatchBg = new GradientDrawable();
+        swatchBg.setShape(GradientDrawable.OVAL);
+        swatchBg.setColor(swatchColorFor(preset));
+        swatchBg.setStroke(LocketUiKit.dp(density, 1), 0x44FFFFFF);
+        swatch.setBackground(swatchBg);
+        swatch.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int swatchPx = LocketUiKit.dp(density, 22);
+        LinearLayout.LayoutParams swatchLp = new LinearLayout.LayoutParams(swatchPx, swatchPx);
+        swatchLp.setMarginEnd(LocketUiKit.dp(density, 12));
+        row.addView(swatch, swatchLp);
+
+        TextView label = new TextView(activity);
+        label.setText(preset.label);
+        label.setTextColor(isSelected ? LocketUiKit.COLOR_ACCENT : LocketUiKit.COLOR_TEXT_PRIMARY);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        label.setTypeface(isSelected
+                ? LocketFonts.brandSemiBold(activity)
+                : LocketFonts.brandRegular(activity));
+        label.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView check = new ImageView(activity);
+        check.setImageDrawable(LocketUiKit.checkmarkDrawable(activity, LocketUiKit.COLOR_ACCENT));
+        check.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        check.setVisibility(isSelected ? View.VISIBLE : View.INVISIBLE);
+        check.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int checkPx = LocketUiKit.dp(density, 20);
+        LinearLayout.LayoutParams checkLp = new LinearLayout.LayoutParams(checkPx, checkPx);
+        checkLp.setMarginStart(LocketUiKit.dp(density, 10));
+        row.addView(check, checkLp);
+
+        row.setContentDescription(preset.label);
+        LocketUiKit.setSelectedState(row, isSelected);
         row.setOnClickListener(v -> {
             if (onClick != null) {
                 onClick.run();
             }
         });
-        column.addView(row);
+        column.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     public static void applyPreviewTint(Activity activity) {
@@ -614,7 +860,11 @@ public final class LocketFilmStyle {
                         ViewGroup.LayoutParams.MATCH_PARENT));
             }
             if (decor.findViewWithTag(BUTTON_TAG) == null) {
-                decor.addView(createFilmButton(activity), filmButtonParams(activity));
+                ImageView button = createFilmButton(activity);
+                if (!LocketSettings.FILM_BUTTON_ENABLED.get()) {
+                    button.setVisibility(View.GONE);
+                }
+                decor.addView(button, filmButtonParams(activity));
                 if (!LocketSettings.FILM_TOOLTIP_SHOWN.get()) {
                     LocketSettings.FILM_TOOLTIP_SHOWN.set(activity, true);
                     Toast.makeText(activity, "Pick a camera style",
@@ -624,21 +874,20 @@ public final class LocketFilmStyle {
         });
     }
 
-    /**
-     * Real Button (not a drawn hit-area) so taps use standard dispatch.
-     */
-    private static Button createFilmButton(Activity activity) {
-        Button button = new Button(activity);
-        button.setTag(BUTTON_TAG);
-        button.setText("^");
-        button.setTextSize(16);
-        button.setTextColor(0xFFFFFFFF);
-        button.setAllCaps(false);
+    /** Accessible 48dp ImageView trigger using a crisp Canvas chevron icon. */
+    private static ImageView createFilmButton(Activity activity) {
         float density = activity.getResources().getDisplayMetrics().density;
-        button.setMinWidth((int) (44 * density));
-        button.setMinHeight((int) (44 * density));
-        button.setPadding(0, 0, 0, 0);
-        updateButtonStyle(button, LocketSettings.isCameraFilmStyleActive(), density);
+        int touchPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
+        ImageView button = new ImageView(activity);
+        button.setTag(BUTTON_TAG);
+        button.setScaleType(ImageView.ScaleType.CENTER);
+        button.setMinimumWidth(touchPx);
+        button.setMinimumHeight(touchPx);
+        button.setClickable(true);
+        button.setFocusable(true);
+        LocketUiKit.setButtonRole(button);
+        updateButtonStyle(
+                activity, button, LocketSettings.isCameraFilmStyleActive(), false, density);
         button.setOnClickListener(view -> {
             LocketLogger.d("LocketFilmStyle", "Film button tapped");
             toggleCarousel(activity);
@@ -648,29 +897,67 @@ public final class LocketFilmStyle {
 
     private static FrameLayout.LayoutParams filmButtonParams(Activity activity) {
         // Initial placement only: the TintView repositions the button
-        // into the preview's bottom-left corner on layout (see
+        // into the preview's bottom-start corner on layout (see
         // syncFilmButtonVisibility), following the live preview rect.
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.LEFT | Gravity.TOP);
         float density = activity.getResources().getDisplayMetrics().density;
-        params.setMargins((int) (12 * density), (int) (12 * density), 0, 0);
+        int touchPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                touchPx, touchPx, Gravity.START | Gravity.TOP);
+        params.setMarginStart(LocketUiKit.dp(density, 12));
+        params.topMargin = LocketUiKit.dp(density, 12);
         return params;
     }
 
-    private static void updateButtonStyle(Button button, boolean active, float density) {
-        GradientDrawable background = new GradientDrawable();
-        background.setShape(GradientDrawable.OVAL);
-        background.setColor(0xB3000000);
-        background.setStroke(Math.max(1, (int) (2 * density)),
-                active ? 0xFFFFB000 : 0xFFFFFFFF);
-        button.setBackground(background);
+    private static void updateButtonStyle(
+            Context context, ImageView button, boolean active, boolean carouselOpen, float density) {
+        int touchPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
+        int visualPx = LocketUiKit.dp(density, 38);
+        int accentOrWhite = active ? LocketUiKit.COLOR_ACCENT : LocketUiKit.COLOR_TEXT_PRIMARY;
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(0xB3000000);
+        circle.setStroke(Math.max(1, LocketUiKit.dp(density, 1.5f)), accentOrWhite);
+        button.setBackground(LocketUiKit.createInsetTouchTarget(circle, visualPx, touchPx));
+        button.setImageDrawable(
+                LocketUiKit.upDownChevronDrawable(context, accentOrWhite, !carouselOpen));
+        String currentLabel = labelFor(LocketSettings.getCameraFilmStyle());
+        button.setContentDescription(carouselOpen
+                ? "Close camera style picker, current style " + currentLabel
+                : "Camera style: " + currentLabel + ". Tap to open style picker");
     }
 
     static boolean hasFisheyeRenderEffectHandles() {
         TintView.ensureRenderEffectReflection();
         return TintView.hasRenderEffectHandles();
+    }
+
+    static int desiredButtonVisibility(boolean hasPreview, boolean buttonEnabled) {
+        return hasPreview && buttonEnabled ? View.VISIBLE : View.GONE;
+    }
+
+    static boolean shouldInvalidateTint(
+            boolean shouldDraw,
+            boolean lastDrawnActive,
+            boolean rectChanged,
+            boolean styleChanged) {
+        return (shouldDraw || lastDrawnActive)
+                && (rectChanged || styleChanged || shouldDraw != lastDrawnActive);
+    }
+
+    static boolean shouldUpdateButtonLayoutParams(
+            int desiredVisibility,
+            int currentGravity,
+            int expectedGravity,
+            int currentStartMargin,
+            int currentTopMargin,
+            int targetStartMargin,
+            int targetTopMargin) {
+        if (desiredVisibility != View.VISIBLE) {
+            return false;
+        }
+        return currentGravity != expectedGravity
+                || currentStartMargin != targetStartMargin
+                || currentTopMargin != targetTopMargin;
     }
 
     private static final class TintView extends View {
@@ -684,12 +971,16 @@ public final class LocketFilmStyle {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Matrix grainMatrix = new Matrix();
         private final Rect cachedShaderRect = new Rect();
+        private final Rect cachedPreviewRect = new Rect();
+        private final Rect scratchPreviewRect = new Rect();
+        private final int[] scratchLocation = new int[2];
         private final ViewTreeObserver.OnGlobalLayoutListener layoutListener =
                 this::syncPreviewLayout;
-        private boolean lastButtonActive;
+        private String lastButtonStyleId;
+        private String lastDrawnStyleId;
         private boolean lastDrawnActive;
+        private boolean hasCachedPreviewRect;
         private View lastPreviewView;
-        private Rect cachedPreviewRect;
         private Preset cachedShaderPreset;
         private boolean hasCachedShaderRect;
         private RadialGradient cachedVignetteShader;
@@ -732,12 +1023,21 @@ public final class LocketFilmStyle {
 
         private void syncPreviewLayout() {
             Rect preview = findPreviewRect();
-            boolean changed = (cachedPreviewRect == null) != (preview == null)
-                    || (preview != null && !preview.equals(cachedPreviewRect));
-            cachedPreviewRect = preview;
-            syncFilmButtonVisibility(preview);
+            boolean hasPreview = preview != null;
+            boolean rectChanged = hasPreview != hasCachedPreviewRect
+                    || (hasPreview && !cachedPreviewRect.equals(preview));
+            if (hasPreview) {
+                cachedPreviewRect.set(preview);
+            }
+            hasCachedPreviewRect = hasPreview;
+            Rect activePreview = hasPreview ? cachedPreviewRect : null;
+            syncFilmButtonVisibility(activePreview);
             syncFisheyeRenderEffect();
-            if (changed || LocketSettings.isCameraFilmStyleActive() || lastDrawnActive) {
+            boolean active = LocketSettings.isCameraFilmStyleActive();
+            String currentStyleId = active ? LocketSettings.getCameraFilmStyle() : ORIGINAL_ID;
+            boolean styleChanged = !currentStyleId.equals(lastDrawnStyleId);
+            boolean shouldDraw = active && hasPreview;
+            if (shouldInvalidateTint(shouldDraw, lastDrawnActive, rectChanged, styleChanged)) {
                 invalidate();
             }
         }
@@ -775,13 +1075,15 @@ public final class LocketFilmStyle {
         @Override
         protected void onDraw(Canvas canvas) {
             syncFisheyeRenderEffect();
-            Rect preview = cachedPreviewRect;
+            Rect preview = hasCachedPreviewRect ? cachedPreviewRect : null;
             boolean active = LocketSettings.isCameraFilmStyleActive();
+            String currentStyleId = active ? LocketSettings.getCameraFilmStyle() : ORIGINAL_ID;
             lastDrawnActive = active && preview != null;
+            lastDrawnStyleId = currentStyleId;
             if (preview == null || !active) {
                 return;
             }
-            Preset preset = presetFor(LocketSettings.getCameraFilmStyle());
+            Preset preset = presetFor(currentStyleId);
             paint.setShader(null);
             // Faded presets lift the blacks: white wash over the preview.
             if (preset.fade > 0) {
@@ -823,31 +1125,44 @@ public final class LocketFilmStyle {
             if (button == null) {
                 return;
             }
-            int desired = preview != null && LocketSettings.FILM_BUTTON_ENABLED.get()
-                    ? View.VISIBLE : View.GONE;
+            int desired = desiredButtonVisibility(
+                    preview != null, LocketSettings.FILM_BUTTON_ENABLED.get());
             if (button.getVisibility() != desired) {
                 button.setVisibility(desired);
             }
-            if (preview != null && button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            if (desired != View.VISIBLE || preview == null) {
+                return;
+            }
+            if (button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
                 float density = getResources().getDisplayMetrics().density;
-                int margin = (int) (12 * density);
-                int size = (int) (44 * density);
+                int margin = LocketUiKit.dp(density, 12);
+                int size = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
                 FrameLayout.LayoutParams params =
                         (FrameLayout.LayoutParams) button.getLayoutParams();
-                int left = preview.left + margin;
+                boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                int start = rtl
+                        ? Math.max(0, getWidth() - preview.right + margin)
+                        : preview.left + margin;
                 int top = preview.bottom - margin - size;
-                if (params.gravity != (Gravity.LEFT | Gravity.TOP)
-                        || params.leftMargin != left || params.topMargin != top) {
-                    params.gravity = Gravity.LEFT | Gravity.TOP;
-                    params.setMargins(left, top, 0, 0);
+                int expectedGravity = Gravity.START | Gravity.TOP;
+                if (shouldUpdateButtonLayoutParams(
+                        desired, params.gravity, expectedGravity,
+                        params.getMarginStart(), params.topMargin, start, top)) {
+                    params.gravity = expectedGravity;
+                    params.setMarginStart(start);
+                    params.topMargin = top;
+                    params.setMarginEnd(0);
+                    params.bottomMargin = 0;
                     button.setLayoutParams(params);
                 }
             }
-            boolean active = LocketSettings.isCameraFilmStyleActive();
-            if (button instanceof Button && active != lastButtonActive) {
-                lastButtonActive = active;
+            String currentStyleId = LocketSettings.getCameraFilmStyle();
+            if (button instanceof ImageView && !currentStyleId.equals(lastButtonStyleId)) {
+                lastButtonStyleId = currentStyleId;
+                boolean active = LocketSettings.isCameraFilmStyleActive();
                 float density = getResources().getDisplayMetrics().density;
-                updateButtonStyle((Button) button, active, density);
+                boolean carouselOpen = ((ViewGroup) getParent()).findViewWithTag(CAROUSEL_TAG) != null;
+                updateButtonStyle(getContext(), (ImageView) button, active, carouselOpen, density);
             }
         }
 
@@ -1006,18 +1321,19 @@ public final class LocketFilmStyle {
 
         private Rect findPreviewRect() {
             if (!(getParent() instanceof ViewGroup) || getWidth() == 0) {
+                lastPreviewView = null;
                 return null;
             }
-            Rect best = new Rect();
-            View bestView = LocketCameraControls.findPreviewView((View) getParent(), this, best);
+            scratchPreviewRect.setEmpty();
+            View bestView = LocketCameraControls.findPreviewView(
+                    (View) getParent(), this, scratchPreviewRect);
             lastPreviewView = bestView;
             if (bestView == null) {
                 return null;
             }
-            int[] location = new int[2];
-            getLocationInWindow(location);
-            best.offset(-location[0], -location[1]);
-            return best;
+            getLocationInWindow(scratchLocation);
+            scratchPreviewRect.offset(-scratchLocation[0], -scratchLocation[1]);
+            return scratchPreviewRect;
         }
     }
 }

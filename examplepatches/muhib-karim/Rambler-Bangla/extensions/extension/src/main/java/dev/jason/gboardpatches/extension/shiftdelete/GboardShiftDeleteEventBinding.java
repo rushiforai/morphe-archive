@@ -1,201 +1,101 @@
 package dev.jason.gboardpatches.extension.shiftdelete;
 
 import android.view.KeyEvent;
-import java.lang.reflect.Array;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.lang.reflect.*;
+import java.util.*;
 
-/**
- * Rewrites one keyboard soft-key event into a copy that carries another key code.
- *
- * <p>Nothing here is named per version: the event's members are derived from shapes that are
- * unique in the keyboard (an enum with DOWN/UP/PRESS, an entry array, the soft-key metadata,
- * a hardware KeyEvent, a static copy and a four-argument entry constructor), so a renamed
- * field resolves without a new adapter. Any ambiguity throws, and the caller then leaves the
- * keyboard on its native behaviour.
- */
 public final class GboardShiftDeleteEventBinding {
-    /** Maps one event's action name and key code to the code to deliver. */
-    @FunctionalInterface
-    public interface KeyMapper {
-        int map(String action, int code);
-    }
+    @FunctionalInterface public interface KeyMapper { int map(String action, int code); }
+    @FunctionalInterface public interface SoftKeyObserver { boolean onSoftKey(String action, int code, Object payload); }
 
-    /** Observes one soft-key event (including payload) and returns true to neutralize it. */
-    @FunctionalInterface
-    public interface SoftKeyObserver {
-        boolean onSoftKey(String action, int code, Object payload);
-    }
-
-    private static final String SOFT_KEY_DEF =
-            "com.google.android.libraries.inputmethod.metadata.SoftKeyDef";
-    private static final List<String> ACTION_NAMES = List.of("DOWN", "UP", "PRESS");
-    // Distinct non-zero values that tell the entry's code and flags ints apart.
-    private static final int PROBE_CODE = 0x5a17;
-    private static final int PROBE_FLAGS = 0x2b3c;
-
-    // Resolved members are public for diagnostics and tests only; remap is the supported entry.
+    private static final String SOFT_KEY_DEF = "com.google.android.libraries.inputmethod.metadata.SoftKeyDef";
+    private static final List<String> ACTION_NAMES = Arrays.asList("DOWN", "UP", "PRESS");
+    private static final int PROBE_CODE = 0x5a17, PROBE_FLAGS = 0x2b3c;
     public final Class<?> eventType;
-    public final Field action;
-    public final Field entries;
-    public final Field metadata;
-    public final Field hardwareEvent;
-    public final Field code;
-    public final Field intention;
-    public final Field payload;
-    public final Field flags;
+    public final Field action, entries, metadata, hardwareEvent, code, intention, payload, flags;
     public final Method copy;
     private final Constructor<?> entryConstructor;
     private final Class<?> entryType;
 
     private GboardShiftDeleteEventBinding(Class<?> event) throws ReflectiveOperationException {
         eventType = event;
-        action = uniqueField(event, "action enum", f -> hasActionNames(f.getType()));
-        entries = uniqueField(event, "entry array", f -> f.getType().isArray()
-                && entryConstructorOrNull(f.getType().getComponentType()) != null);
-        entryType = entries.getType().getComponentType();
-        entryConstructor = entryConstructorOrNull(entryType);
+        action = unique(event, "action enum", event.getDeclaredFields(), true, f -> hasActionNames(f.getType()));
+        entries = unique(event, "entry array", event.getDeclaredFields(), true,
+                f -> f.getType().isArray() && entryConstructorOrNull(f.getType().getComponentType()) != null);
+        entryType = entries.getType().getComponentType(); entryConstructor = entryConstructorOrNull(entryType);
         Class<?> intentionType = entryConstructor.getParameterTypes()[1];
-        metadata = uniqueField(event, "SoftKeyDef", f -> f.getType().getName().equals(SOFT_KEY_DEF));
-        hardwareEvent = uniqueField(event, "KeyEvent", f -> f.getType() == KeyEvent.class);
-        intention = uniqueField(entryType, "intention", f -> f.getType() == intentionType);
-        payload = uniqueField(entryType, "payload", f -> f.getType() == Object.class);
-        // The entry has two instance ints; the constructor's own stores tell them apart.
+        metadata = unique(event, "SoftKeyDef", event.getDeclaredFields(), true, f -> f.getType().getName().equals(SOFT_KEY_DEF));
+        hardwareEvent = unique(event, "KeyEvent", event.getDeclaredFields(), true, f -> f.getType() == KeyEvent.class);
+        intention = unique(entryType, "intention", entryType.getDeclaredFields(), true, f -> f.getType() == intentionType);
+        payload = unique(entryType, "payload", entryType.getDeclaredFields(), true, f -> f.getType() == Object.class);
         Object probe = entryConstructor.newInstance(PROBE_CODE, null, null, PROBE_FLAGS);
-        code = uniqueField(entryType, "code", f -> f.getType() == int.class
-                && f.getInt(probe) == PROBE_CODE);
-        flags = uniqueField(entryType, "flags", f -> f.getType() == int.class
-                && f.getInt(probe) == PROBE_FLAGS);
-        copy = uniqueMethod(event, "static event copy", m -> Modifier.isStatic(m.getModifiers())
-                && m.getReturnType() == event
-                && Arrays.equals(m.getParameterTypes(), new Class<?>[] {event}));
+        code = unique(entryType, "code", entryType.getDeclaredFields(), true, f -> f.getType() == int.class && f.getInt(probe) == PROBE_CODE);
+        flags = unique(entryType, "flags", entryType.getDeclaredFields(), true, f -> f.getType() == int.class && f.getInt(probe) == PROBE_FLAGS);
+        copy = unique(event, "static event copy", event.getDeclaredMethods(), false,
+                m -> Modifier.isStatic(m.getModifiers()) && m.getReturnType() == event && Arrays.equals(m.getParameterTypes(), new Class<?>[] {event}));
     }
 
-    /** Resolves every member the remap needs; throws when any of them is missing or ambiguous. */
-    public static GboardShiftDeleteEventBinding resolve(Class<?> eventType)
-            throws ReflectiveOperationException {
-        return new GboardShiftDeleteEventBinding(eventType);
-    }
-
-    public Class<?> eventType() {
-        return eventType;
-    }
+    public static GboardShiftDeleteEventBinding resolve(Class<?> eventType) throws ReflectiveOperationException { return new GboardShiftDeleteEventBinding(eventType); }
+    public Class<?> eventType() { return eventType; }
 
     public Object remap(Object event, KeyMapper mapper) throws ReflectiveOperationException {
-        if (event == null || event.getClass() != eventType) return event;
-        Object data = entries.get(event);
-        if (data == null || Array.getLength(data) != 1) return event;
-        Object entry = Array.get(data, 0);
-        if (entry == null) return event;
-        int original = code.getInt(entry);
-        if (hardwareEvent.get(event) != null || metadata.get(event) == null) return event;
-        // Events carrying a payload come from another feature and must never arm this one.
-        if (payload.get(entry) != null) return event;
-        Object type = action.get(event);
-        if (!(type instanceof Enum<?> kind)) return event;
-        int mapped = mapper.map(kind.name(), original);
-        if (mapped == original) return event;
-        return replaceKeyCode(event, entry, mapped);
+        Object entry = softEntry(event);
+        if (entry == null || payload.get(entry) != null) return event;
+        int orig = code.getInt(entry), mapped = mapper.map(((Enum<?>) action.get(event)).name(), orig);
+        return mapped == orig ? event : replaceKeyCode(event, entry, mapped);
     }
 
-    /**
-     * Observes any soft-key event (including events with String punctuation payloads) and, if the
-     * observer requests suppression, returns a copy whose key code is neutralized to
-     * {@link KeyEvent#KEYCODE_UNKNOWN}.
-     */
-    public Object observeSoftKey(Object event, SoftKeyObserver observer)
-            throws ReflectiveOperationException {
-        if (event == null || observer == null || event.getClass() != eventType) return event;
-        if (hardwareEvent.get(event) != null || metadata.get(event) == null) return event;
-        Object data = entries.get(event);
-        if (data == null || Array.getLength(data) != 1) return event;
-        Object entry = Array.get(data, 0);
-        if (entry == null) return event;
-        Object type = action.get(event);
-        if (!(type instanceof Enum<?> kind)) return event;
-        int original = code.getInt(entry);
-        Object entryPayload = payload.get(entry);
-        boolean suppress = observer.onSoftKey(kind.name(), original, entryPayload);
-        if (!suppress) return event;
-        return replaceKeyCode(event, entry, KeyEvent.KEYCODE_UNKNOWN);
+    public Object observeSoftKey(Object event, SoftKeyObserver observer) throws ReflectiveOperationException {
+        Object entry = observer == null ? null : softEntry(event);
+        return entry != null && observer.onSoftKey(((Enum<?>) action.get(event)).name(), code.getInt(entry), payload.get(entry))
+                ? replaceKeyCode(event, entry, KeyEvent.KEYCODE_UNKNOWN) : event;
     }
 
-    private Object replaceKeyCode(Object event, Object entry, int mapped)
-            throws ReflectiveOperationException {
-        Object replacement = entryConstructor.newInstance(
-                mapped, intention.get(entry), null, flags.getInt(entry));
-        Object result = copy.invoke(null, event);
-        Object array = Array.newInstance(entryType, 1);
-        Array.set(array, 0, replacement);
-        entries.set(result, array);
-        return result;
+    private Object softEntry(Object event) throws ReflectiveOperationException {
+        if (event == null || event.getClass() != eventType || hardwareEvent.get(event) != null
+                || metadata.get(event) == null || !(action.get(event) instanceof Enum<?>)) return null;
+        Object data = entries.get(event);
+        return data != null && Array.getLength(data) == 1 ? Array.get(data, 0) : null;
+    }
+
+    private Object replaceKeyCode(Object event, Object entry, int mapped) throws ReflectiveOperationException {
+        Object replacement = entryConstructor.newInstance(mapped, intention.get(entry), null, flags.getInt(entry));
+        Object result = copy.invoke(null, event), array = Array.newInstance(entryType, 1);
+        Array.set(array, 0, replacement); entries.set(result, array); return result;
     }
 
     private static boolean hasActionNames(Class<?> type) {
         if (!type.isEnum()) return false;
-        Set<String> names = new HashSet<>();
-        for (Object constant : type.getEnumConstants()) names.add(((Enum<?>) constant).name());
+        Set<String> names = new HashSet<>(); for (Object c : type.getEnumConstants()) names.add(((Enum<?>) c).name());
         return names.containsAll(ACTION_NAMES);
     }
 
-    /** {@code (int code, Enum intention, Object payload, int flags)}; null unless exactly one. */
     private static Constructor<?> entryConstructorOrNull(Class<?> type) {
         Constructor<?> found = null;
-        for (Constructor<?> candidate : type.getDeclaredConstructors()) {
-            Class<?>[] p = candidate.getParameterTypes();
-            if (p.length == 4 && p[0] == int.class && p[1].isEnum()
-                    && p[2] == Object.class && p[3] == int.class) {
-                if (found != null) return null;
-                found = candidate;
+        for (Constructor<?> c : type.getDeclaredConstructors()) {
+            Class<?>[] p = c.getParameterTypes();
+            if (p.length == 4 && p[0] == int.class && p[1].isEnum() && p[2] == Object.class && p[3] == int.class) {
+                if (found != null) return null; found = c;
             }
         }
-        if (found != null) found.setAccessible(true);
-        return found;
+        if (found != null) found.setAccessible(true); return found;
     }
 
-    private interface Shape<T> {
-        boolean matches(T member) throws ReflectiveOperationException;
-    }
+    private interface Shape<T> { boolean matches(T member) throws ReflectiveOperationException; }
 
-    private static Field uniqueField(Class<?> owner, String role, Shape<Field> shape)
-            throws ReflectiveOperationException {
-        Field found = null;
-        for (Field field : owner.getDeclaredFields()) {
-            if (Modifier.isStatic(field.getModifiers())) continue;
-            field.setAccessible(true);
-            if (!shape.matches(field)) continue;
+    private static <M extends AccessibleObject & Member> M unique(
+            Class<?> owner, String role, M[] members, boolean field, Shape<M> shape) throws ReflectiveOperationException {
+        M found = null;
+        for (M m : members) {
+            if (field) { if (Modifier.isStatic(m.getModifiers())) continue; m.setAccessible(true); }
+            if (!shape.matches(m)) continue;
             if (found != null) {
-                throw new NoSuchFieldException("Shift delete " + role + " is ambiguous in "
-                        + owner.getName() + ": " + found.getName() + ", " + field.getName());
+                String msg = "Shift delete " + role + " is ambiguous in " + owner.getName() + (field ? ": " + found.getName() + ", " + m.getName() : "");
+                throw field ? new NoSuchFieldException(msg) : new NoSuchMethodException(msg);
             }
-            found = field;
+            found = m;
         }
-        if (found == null) {
-            throw new NoSuchFieldException("Shift delete " + role + " missing in " + owner.getName());
-        }
-        return found;
-    }
-
-    private static Method uniqueMethod(Class<?> owner, String role, Shape<Method> shape)
-            throws ReflectiveOperationException {
-        Method found = null;
-        for (Method method : owner.getDeclaredMethods()) {
-            if (!shape.matches(method)) continue;
-            if (found != null) {
-                throw new NoSuchMethodException("Shift delete " + role + " is ambiguous in " + owner.getName());
-            }
-            found = method;
-        }
-        if (found == null) {
-            throw new NoSuchMethodException("Shift delete " + role + " missing in " + owner.getName());
-        }
-        found.setAccessible(true);
-        return found;
+        if (found == null) { String msg = "Shift delete " + role + " missing in " + owner.getName(); throw field ? new NoSuchFieldException(msg) : new NoSuchMethodException(msg); }
+        found.setAccessible(true); return found;
     }
 }

@@ -17,19 +17,22 @@ public final class CommentLineColorsPatch {
     private CommentLineColorsPatch() {
     }
 
+    static int[] getPalette() {
+        String choice = BinocularsMods.getChoice("comment_line_palette");
+        if ("pastel".equals(choice)) {
+            return PALETTE_PASTEL;
+        }
+        if ("muted".equals(choice)) {
+            return PALETTE_MUTED;
+        }
+        return PALETTE_RAINBOW;
+    }
+
     public static long lineColor(int depth, long original) {
         if (!BinocularsMods.isEnabled("comment_line_colors")) {
             return original;
         }
-        String choice = BinocularsMods.getChoice("comment_line_palette");
-        int[] palette;
-        if ("pastel".equals(choice)) {
-            palette = PALETTE_PASTEL;
-        } else if ("muted".equals(choice)) {
-            palette = PALETTE_MUTED;
-        } else {
-            palette = PALETTE_RAINBOW;
-        }
+        int[] palette = getPalette();
         int index = Math.max(depth - 1, 0) % palette.length;
         long argb = palette[index];
         return (argb & 0xFFFFFFFFL) << 32;

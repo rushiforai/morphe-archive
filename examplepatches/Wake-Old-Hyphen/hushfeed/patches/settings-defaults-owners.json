@@ -58,6 +58,8 @@
       "DOWNLOAD_PHOTO_PATH",
       "DOWNLOAD_VIDEO_FILENAME_TEMPLATE",
       "DOWNLOAD_PHOTO_FILENAME_TEMPLATE",
+      "SAVE_FOLDER_PER_CREATOR",
+      "DATE_SAVES_BY_POST_TIME",
       "SHARE_AFTER_SAVE",
       "VIDEO_BUTTON_SIZE",
       "VIDEO_BUTTONS_OVER_RAIL"
@@ -178,6 +180,7 @@
       "BLOCK_FROM_COMMENT_MENU",
       "COUNTRY_FROM_COMMENT_MENU",
       "HIDE_COMMENT_LIKE_COUNT",
+      "KEEP_OWN_COMMENT_LIKE_COUNT",
       "HIDE_COMMENT_DISLIKE",
       "HIDE_COMMENT_AVATARS",
       "HIDE_COMMENT_LIKE_BUTTON",
@@ -207,6 +210,7 @@
       "REMEMBER_COMMENTS_EXPANDED",
       "KEEP_VIDEO_SIZE_UNDER_COMMENTS",
       "SHARE_ANY_COMMENT",
+      "COMMENT_SHARE_PANEL",
       "REPOST_FROM_COMMENT_MENU",
       "LARGER_COMMENT_LIKE_TARGET"
     ],
@@ -293,6 +297,8 @@
     "Double-tap controls": [
       "DOUBLE_TAP_SPLIT_ZONES",
       "DOUBLE_TAP_ACTION",
+      "DOUBLE_TAP_PROFILE",
+      "DOUBLE_TAP_WHEN",
       "DOUBLE_TAP_SEEK_SECONDS",
       "DOUBLE_TAP_TOP_LEFT_ACTION",
       "DOUBLE_TAP_TOP_RIGHT_ACTION",
@@ -311,6 +317,8 @@
       "DOWNLOAD_STICKER_PATH",
       "DOWNLOAD_VIDEO_FILENAME_TEMPLATE",
       "DOWNLOAD_PHOTO_FILENAME_TEMPLATE",
+      "SAVE_FOLDER_PER_CREATOR",
+      "DATE_SAVES_BY_POST_TIME",
       "DOWNLOAD_COMMENT_MEDIA_FILENAME_TEMPLATE",
       "REMOVE_DOWNLOAD_WATERMARK",
       "SKIP_POST_DOWNLOAD_SHARE_SHEET"
@@ -384,6 +392,7 @@
       "HIDE_SUBSCRIBER_ONLY",
       "HIDE_PLAYABLE_GAMES",
       "LIVE_FEED_FILTER",
+      "LIVE_HIDE_BATTLES",
       "LIVE_HIDE_GAMING",
       "LIVE_HIDE_SHOPPING",
       "LIVE_HIDE_SPONSORED",
@@ -544,6 +553,7 @@
       "INBOX_HIDDEN_KINDS",
       "SHOW_INBOX_FILTERS",
       "PIN_MORE_CHATS",
+      "UNREAD_COUNT_EDITS",
       "SHOW_MESSAGE_TIMES",
       "KEEP_CHAT_PLACE"
     ],
@@ -601,6 +611,7 @@
       "HIDE_STORY_CREATE",
       "HIDE_REPOST_CHIP",
       "HIDE_QUICK_COMMENT_BAR",
+      "HIDE_QUICK_SHARE_BAR",
       "HIDE_DETAIL_COMMENT_BAR",
       "HIDE_CLEAR_DISPLAY_CONTROLS",
       "KEEP_CLEAR_DISPLAY_SEEK_BAR",
@@ -609,6 +620,7 @@
       "FADE_IN_CLEAR_DISPLAY",
       "INVISIBLE_CONTROLS_BUTTON",
       "INVISIBLE_CONTROLS_ON",
+      "INVISIBLE_CONTROLS_FADE_EYE",
       "INVISIBLE_CONTROLS_KEEP_CAPTION",
       "SEE_THROUGH_BOTTOM_BAR",
       "SEE_THROUGH_VIDEO_IN_WINDOW",
@@ -1073,7 +1085,10 @@
       "SKIP_PROMO_WORDS"
     ],
     "Swipe-left controls": [
-      "SWIPE_LEFT_ACTION"
+      "SWIPE_LEFT_ACTION",
+      "SWIPE_LEFT_PROFILE",
+      "SWIPE_LEFT_WHEN",
+      "COLLECTION_POPUP_CORNER"
     ],
     "Translate comments": [
       "COMMENT_BATCH_TRANSLATION",
@@ -1084,6 +1099,9 @@
       "TRANSLATE_INTO",
       "COMMENT_TRANSLATE_BUTTON",
       "SHOW_TRANSLATION_SETTINGS"
+    ],
+    "Translate one comment": [
+      "COMMENT_TRANSLATION_LANGUAGES"
     ],
     "Turn off haptics": [
       "TURN_OFF_HAPTICS"
@@ -1113,6 +1131,7 @@
     ]
   },
   "excluded": {
+    "UNREAD_COUNT_VALUES": "Unread counts belong to the account and conversation on this phone.",
     "CAPTION_REGULAR_WEIGHT": "Runtime state or legacy migration data; not a configurable feature default.",
     "LIVE_LISTEN_SOUND_IGNORED": "Runtime state or legacy migration data; not a configurable feature default.",
     "RECENT_SETTINGS_SEARCHES": "Runtime state or legacy migration data; not a configurable feature default.",

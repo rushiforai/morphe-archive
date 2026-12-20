@@ -3,6 +3,7 @@ package com.sarp.tiktokliquidglass
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.Build
 import android.util.TypedValue
@@ -37,6 +38,83 @@ object TikTokViewResolver {
     @Volatile
     private var cachedTtYouAvailable: Boolean? = null
 
+    @Volatile
+    private var cachedTtYouActivityName: String? = null
+
+    @Volatile
+    private var cachedHostVersionName: String? = null
+
+    fun getHostVersionName(context: Context): String {
+        cachedHostVersionName?.let { return it }
+        val ver = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(0L)
+                ).versionName
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName
+            }.orEmpty()
+        } catch (_: Throwable) {
+            ""
+        }
+        cachedHostVersionName = ver
+        return ver
+    }
+
+    /**
+     * Three-letter R8-obfuscated resource names (e.g. `zuf`, `onp`, `y9d`) are only safe on the
+     * exact build they were mapped from (47.4.3). On 47.9.3+ we force structural discovery so
+     * colliding R8 names never match unrelated views.
+     */
+    fun isLegacy4743ObfuscatedIds(context: Context): Boolean =
+        getHostVersionName(context).startsWith("47.4.3")
+
+    fun resolveTikTokYouSettingsClassName(context: Context): String? {
+        if (cachedTtYouAvailable == true && cachedTtYouActivityName != null) {
+            return cachedTtYouActivityName
+        }
+        if (cachedTtYouAvailable == false) {
+            return null
+        }
+        val pm = context.packageManager
+        val pkg = context.packageName
+        val direct = try {
+            val intent = Intent().setClassName(pkg, "Z.sf")
+            if (pm.resolveActivity(intent, 0) != null) "Z.sf" else null
+        } catch (_: Throwable) {
+            null
+        }
+        val resolved = direct ?: try {
+            val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(
+                    pkg,
+                    PackageManager.PackageInfoFlags.of(PackageManager.GET_ACTIVITIES.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(pkg, PackageManager.GET_ACTIVITIES)
+            }
+            pkgInfo.activities?.firstOrNull { info ->
+                val n = info.name.orEmpty()
+                val lower = n.lowercase()
+                n.startsWith("Z.") ||
+                    lower.contains("ttmod") ||
+                    lower.contains("ttyou") ||
+                    lower.contains("tiktokyou")
+            }?.name
+        } catch (_: Throwable) {
+            null
+        }
+        cachedTtYouActivityName = resolved
+        cachedTtYouAvailable = resolved != null
+        return resolved
+    }
+
+    fun isTikTokYouAvailable(context: Context): Boolean =
+        resolveTikTokYouSettingsClassName(context) != null
+
     fun dp(context: Context, value: Float): Float =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics)
 
@@ -45,18 +123,6 @@ object TikTokViewResolver {
         val fullName = cls.name
         if (fullName == "com.ss.android.ugc.aweme.setting.ui.SettingContainerActivity") return true
         return fullName.contains(".setting.") && cls.simpleName.contains("SettingContainer")
-    }
-
-    fun isTikTokYouAvailable(context: Context): Boolean {
-        cachedTtYouAvailable?.let { return it }
-        val available = try {
-            val intent = Intent().setClassName(context.packageName, "Z.sf")
-            context.packageManager.resolveActivity(intent, 0) != null
-        } catch (_: Throwable) {
-            false
-        }
-        cachedTtYouAvailable = available
-        return available
     }
 
     fun statusBarTopInset(activity: Activity, decor: View): Int {
@@ -123,8 +189,10 @@ object TikTokViewResolver {
     }
 
     fun findTabContainer(activity: Activity, host: ViewGroup): ViewGroup? {
-        val byId = findViewByIdName(activity, host, "onp") as? ViewGroup
-        if (byId != null && byId.childCount in 4..6) return byId
+        if (isLegacy4743ObfuscatedIds(activity)) {
+            val byId = findViewByIdName(activity, host, "onp") as? ViewGroup
+            if (byId != null && byId.childCount in 4..6) return byId
+        }
         return findStructuralTabContainerRecursive(host, activity, host.height)
     }
 
@@ -158,8 +226,10 @@ object TikTokViewResolver {
     }
 
     fun findBackdropSource(activity: Activity, barParent: ViewGroup, tabContainer: ViewGroup): View? {
-        val byId = findViewByIdName(activity, barParent, "y9d")
-        if (byId != null && byId !== tabContainer) return byId
+        if (isLegacy4743ObfuscatedIds(activity)) {
+            val byId = findViewByIdName(activity, barParent, "y9d")
+            if (byId != null && byId !== tabContainer) return byId
+        }
 
         val tabIdx = barParent.indexOfChild(tabContainer)
         val limit = if (tabIdx > 0) tabIdx else barParent.childCount
@@ -203,14 +273,16 @@ object TikTokViewResolver {
     }
 
     fun findBottomSpacer(activity: Activity, host: ViewGroup): View? =
-        findViewByIdName(activity, host, "cnc")
+        if (isLegacy4743ObfuscatedIds(activity)) findViewByIdName(activity, host, "cnc") else null
 
     fun findBottomChromeBg(
         activity: Activity,
         host: ViewGroup,
         tabContainer: ViewGroup? = null
     ): View? {
-        findViewByIdName(activity, host, "ch4")?.let { return it }
+        if (isLegacy4743ObfuscatedIds(activity)) {
+            findViewByIdName(activity, host, "ch4")?.let { return it }
+        }
         val tc = tabContainer ?: findTabContainer(activity, host) ?: return null
         val barParent = tc.parent as? ViewGroup ?: return null
         val slop = dp(activity, 12f).roundToInt()
@@ -229,11 +301,31 @@ object TikTokViewResolver {
         return null
     }
 
-    fun findBottomDivider(activity: Activity, host: ViewGroup): View? =
-        findViewByIdName(activity, host, "cnj")
+    fun findBottomDivider(activity: Activity, host: ViewGroup): View? {
+        if (isLegacy4743ObfuscatedIds(activity)) {
+            findViewByIdName(activity, host, "cnj")?.let { return it }
+        }
+        val tc = findTabContainer(activity, host) ?: return null
+        val barParent = tc.parent as? ViewGroup ?: return null
+        val maxH = dp(activity, 3f).roundToInt().coerceAtLeast(2)
+        val slop = dp(activity, 12f).roundToInt()
+        for (i in 0 until barParent.childCount) {
+            val child = barParent.getChildAt(i)
+            if (child !== tc &&
+                child !is LiquidGlassBarView &&
+                child.getTag(TAG_MERGEN_MANAGED_VIEW) == null &&
+                child.height in 1..maxH &&
+                child.width >= barParent.width * 0.8f &&
+                child.bottom in (tc.top - slop)..(tc.top + slop)
+            ) {
+                return child
+            }
+        }
+        return null
+    }
 
     fun findNavBarStrip(activity: Activity, decor: View): View? =
-        findViewByIdName(activity, decor, "gsf")
+        if (isLegacy4743ObfuscatedIds(activity)) findViewByIdName(activity, decor, "gsf") else null
 
     fun isFeedInteractContainer(view: View, cachedZufId: Int, hostHeight: Int): Boolean {
         if (cachedZufId != 0) {
@@ -304,22 +396,25 @@ object TikTokViewResolver {
     }
 
     fun findFeedSearchBanner(activity: Activity, widgetContainer: ViewGroup): FeedSearchBanner? {
-        val vj6 = findViewByIdName(activity, widgetContainer, "vj6") as? TextView
-        val iag = findViewByIdName(activity, widgetContainer, "iag")
-        if (vj6 != null && iag != null) {
-            val ljb = findViewByIdName(activity, widgetContainer, "ljb")
-            val exl = findViewByIdName(activity, widgetContainer, "exl")
-            val ewb = findViewByIdName(activity, widgetContainer, "ewb")
-            return FeedSearchBanner(
-                containerToHide = ljb ?: exl ?: ewb ?: iag,
-                visibilityAnchor = ewb ?: iag,
-                clickTarget = iag,
-                fallbackClickTarget = exl,
-                textView = vj6
-            )
+        val useLegacy = isLegacy4743ObfuscatedIds(activity)
+        if (useLegacy) {
+            val vj6 = findViewByIdName(activity, widgetContainer, "vj6") as? TextView
+            val iag = findViewByIdName(activity, widgetContainer, "iag")
+            if (vj6 != null && iag != null) {
+                val ljb = findViewByIdName(activity, widgetContainer, "ljb")
+                val exl = findViewByIdName(activity, widgetContainer, "exl")
+                val ewb = findViewByIdName(activity, widgetContainer, "ewb")
+                return FeedSearchBanner(
+                    containerToHide = ljb ?: exl ?: ewb ?: iag,
+                    visibilityAnchor = ewb ?: iag,
+                    clickTarget = iag,
+                    fallbackClickTarget = exl,
+                    textView = vj6
+                )
+            }
         }
 
-        val zufId = activity.resources.getIdentifier("zuf", "id", activity.packageName)
+        val zufId = if (useLegacy) activity.resources.getIdentifier("zuf", "id", activity.packageName) else 0
         val maxBannerH = dp(activity, 64f).roundToInt()
         val minTop = (widgetContainer.height * 0.75f).roundToInt()
         for (i in 0 until widgetContainer.childCount) {
@@ -380,7 +475,7 @@ object TikTokViewResolver {
             ?: findFallbackAuthorTitle(activity, widgetContainer)
             ?: return null
 
-        val exjId = res.getIdentifier("exj", "id", pkg)
+        val exjId = if (isLegacy4743ObfuscatedIds(activity)) res.getIdentifier("exj", "id", pkg) else 0
         val screenW = res.displayMetrics.widthPixels
         val baseW = if (widgetContainer.width > 0) widgetContainer.width else screenW
         val minRowW = max((baseW * 0.55f).roundToInt(), (screenW * 0.55f).roundToInt())

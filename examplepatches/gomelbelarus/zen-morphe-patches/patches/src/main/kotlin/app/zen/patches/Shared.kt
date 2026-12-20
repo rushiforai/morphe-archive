@@ -19,9 +19,10 @@ val ZEN_COMPATIBILITY = Compatibility(
     apkFileType = ApkFileType.APK,
     appIconColor = 0x000000,
     targets = listOf(
-        // 1.0.0 experimental: Morphe Manager показывает значок «Экспериментальный».
-        AppTarget(version = "26.12.0", isExperimental = true),
-        AppTarget(version = "26.11.2", isExperimental = true),
+        // Проверенные версии: Morphe Manager не показывает предупреждение «Неподдерживаемая версия».
+        AppTarget(version = "26.12.0"),
+        AppTarget(version = "26.11.2"),
+        // Остальные версии не проверялись: перед патчингом будет предупреждение.
         AppTarget(version = null, isExperimental = true),
     ),
 )

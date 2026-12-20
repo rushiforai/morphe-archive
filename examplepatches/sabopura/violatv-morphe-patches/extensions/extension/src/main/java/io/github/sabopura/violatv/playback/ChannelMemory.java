@@ -12,10 +12,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import io.github.sabopura.violatv.core.App;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.ScreenDialogs;
 import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.danmaku.DanmakuButton;
 
 /**
  * Feature P4. One broadcaster is loud and the next quiet; one channel's videos are watched at 1.5x and another's at 1x.
@@ -33,9 +35,11 @@ import io.github.sabopura.violatv.core.Settings;
  * and no speed keeps nothing. Off, a level put on the player is taken back to 100%, as Twitch has it, behind the mute
  * too. The multiview's second stream is a player of ViolaTV's own, which keeps its own volume.
  */
-final class ChannelMemory {
+public final class ChannelMemory {
     private static final int FEATURE = Features.PLAYBACK_CHANNEL_MEMORY;
     static final String FILE = "violatv_channels";
+    static final String META_GLOBAL_DANMAKU = "!global_danmaku";
+    static final int UNSET = 0, ON = 1, OFF = -1;
     static final float[] LEVELS = {1f, 0.85f, 0.7f, 0.55f, 0.4f, 0.25f};
     static final int MOST = 300;
     /** How long after a video comes on screen its speed is still Twitch's load, not the viewer's choice. */
@@ -56,6 +60,11 @@ final class ChannelMemory {
     private static float seen;
     /** Whether the viewer chose this video's speed in its first seconds, so it is no longer put back. */
     private static boolean chose;
+    /** Tracks active per-channel danmaku override so the viewer's global default comes back on other channels or when turned off. */
+    private static boolean danmakuOverridden;
+    private static boolean globalDanmaku;
+    private static boolean appliedDanmaku;
+    private static String syncedChannel;
 
     private ChannelMemory() {
     }
@@ -64,7 +73,7 @@ final class ChannelMemory {
     static void tick(Object player, Context context) {
         try {
             if (!on()) {
-                giveBack();
+                giveBack(context);
                 return;
             }
             String channel = level(player, context);
@@ -74,7 +83,7 @@ final class ChannelMemory {
         }
     }
 
-    /** The player came on screen: its channel's volume at once, not at the next tick. */
+    /** The player came on screen: its channel's volume and overrides at once, not at the next tick. */
     static void volume(Object player, Context context) {
         try {
             if (on()) level(player, context);
@@ -112,9 +121,14 @@ final class ChannelMemory {
      */
     private static String level(Object player, Context context) {
         String channel = channelOf(player);
+        if (channel == null) {
+            if (context != null) restoreGlobalDanmaku(context, store(context));
+            return null;
+        }
+        if (context != null) syncDanmaku(context, channel);
         Object wrapper = PlayerEvents.wrapperOf(player);
         Object media = OnScreen.media(player);
-        if (channel == null || wrapper == null || media == null) return null;
+        if (wrapper == null || media == null) return null;
         float chosen = kept(store(context), channel)[0];
         float now = PlayerEvents.volumeOf(media);
         boolean reset = LOADED.contains(media);
@@ -184,10 +198,12 @@ final class ChannelMemory {
     }
 
     /**
-     * Off: the player a level was put on goes back to 100%, unless Twitch or the viewer moved it since. While it is
-     * muted, its level waits behind the mute: 100% is set there, which Twitch's unmute gives back.
+     * Off: the player a level was put on goes back to 100%, unless Twitch or the viewer moved it since, and any
+     * per-channel danmaku override gives way to the viewer's global switch. While it is muted, its level waits behind
+     * the mute: 100% is set there, which Twitch's unmute gives back.
      */
-    private static void giveBack() {
+    private static void giveBack(Context context) {
+        if (context != null) restoreGlobalDanmaku(context, store(context));
         Object wrapper = leveled.get();
         leveled.clear();
         LOADED.clear();
@@ -198,6 +214,122 @@ final class ChannelMemory {
         Object player = OnScreen.presenter();
         boolean muted = now < 0.01f && player != null && PlayerEvents.wrapperOf(player) == wrapper && Boolean.TRUE.equals(TouchLock.muted());
         if (Math.abs(now - level) < 0.01f || muted) setVolume(wrapper, 1f);
+    }
+
+    /** Active channel login on screen while ChannelMemory is on, or null. */
+    static String activeChannel() {
+        if (!on()) return null;
+        Object player = OnScreen.presenter();
+        return player == null ? null : channelOf(player);
+    }
+
+    /** Stored per-channel live captions override ([ON], [OFF], or [UNSET]) for the channel currently on screen. */
+    static int captionsOverride(Context context) {
+        String channel = context == null ? null : activeChannel();
+        return channel == null ? UNSET : overrides(store(context), channel)[0];
+    }
+
+    /** Saves a per-channel live captions state when a channel is on screen and ChannelMemory is active. */
+    static boolean rememberCaptions(Context context, boolean captionsOn) {
+        String channel = context == null ? null : activeChannel();
+        if (channel == null) return false;
+        SharedPreferences s = store(context);
+        float[] k = kept(s, channel);
+        int[] ov = overrides(s, channel);
+        saveAll(s, channel, k[0], k[1], captionsOn ? ON : OFF, ov[1], ov[2]);
+        return true;
+    }
+
+    /** Stored per-channel translation override ([ON], [OFF], or [UNSET]) for the channel currently on screen. */
+    static int translationOverride(Context context) {
+        String channel = context == null ? null : activeChannel();
+        return channel == null ? UNSET : overrides(store(context), channel)[2];
+    }
+
+    /** Saves a per-channel translation state when a channel is on screen and ChannelMemory is active. */
+    static boolean rememberTranslation(Context context, boolean translateOn) {
+        String channel = context == null ? null : activeChannel();
+        if (channel == null) return false;
+        SharedPreferences s = store(context);
+        float[] k = kept(s, channel);
+        int[] ov = overrides(s, channel);
+        saveAll(s, channel, k[0], k[1], ov[0], ov[1], translateOn ? ON : OFF);
+        return true;
+    }
+
+    /** Records a viewer tap on DanmakuButton as a per-channel override while watching a channel with ChannelMemory on. */
+    public static void onDanmakuToggled(Context context, boolean previous, boolean danmakuOn) {
+        try {
+            String channel = context == null ? null : activeChannel();
+            if (channel == null || !PlayerEvents.applied(Features.DANMAKU_CHAT)) return;
+            SharedPreferences s = store(context);
+            if (!danmakuOverridden && !s.contains(META_GLOBAL_DANMAKU)) {
+                globalDanmaku = previous;
+                s.edit().putString(META_GLOBAL_DANMAKU, previous ? "1" : "0").apply();
+            }
+            danmakuOverridden = true;
+            appliedDanmaku = danmakuOn;
+            syncedChannel = channel;
+            float[] k = kept(s, channel);
+            int[] ov = overrides(s, channel);
+            saveAll(s, channel, k[0], k[1], ov[0], danmakuOn ? ON : OFF, ov[2]);
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+    }
+
+    /** The player left the stream screen: restores the viewer's global danmaku default if overridden for a channel. */
+    static void left(Context context) {
+        try {
+            Context ctx = context != null ? context : App.context();
+            if (ctx != null) restoreGlobalDanmaku(ctx, store(ctx));
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+    }
+
+    private static void syncDanmaku(Context context, String channel) {
+        if (!PlayerEvents.applied(Features.DANMAKU_CHAT)) return;
+        SharedPreferences s = store(context);
+        if (s == null) return;
+        boolean switched = Settings.switched(Features.DANMAKU_CHAT);
+        if (danmakuOverridden && channel.equals(syncedChannel) && switched != appliedDanmaku) {
+            globalDanmaku = switched;
+            danmakuOverridden = false;
+            syncedChannel = null;
+            s.edit().remove(META_GLOBAL_DANMAKU).apply();
+            float[] k = kept(s, channel);
+            int[] ov = overrides(s, channel);
+            saveAll(s, channel, k[0], k[1], ov[0], UNSET, ov[2]);
+            return;
+        }
+        int wanted = overrides(s, channel)[1];
+        if (wanted != UNSET) {
+            boolean target = wanted > 0;
+            if (!danmakuOverridden) {
+                globalDanmaku = s.contains(META_GLOBAL_DANMAKU)
+                        ? "1".equals(s.getString(META_GLOBAL_DANMAKU, "0"))
+                        : switched;
+                s.edit().putString(META_GLOBAL_DANMAKU, globalDanmaku ? "1" : "0").apply();
+                danmakuOverridden = true;
+            }
+            syncedChannel = channel;
+            appliedDanmaku = target;
+            DanmakuButton.applyChannelState(context, target);
+        } else {
+            restoreGlobalDanmaku(context, s);
+        }
+    }
+
+    private static void restoreGlobalDanmaku(Context context, SharedPreferences s) {
+        if (!PlayerEvents.applied(Features.DANMAKU_CHAT)) return;
+        boolean hasStored = s != null && s.contains(META_GLOBAL_DANMAKU);
+        if (!danmakuOverridden && !hasStored) return;
+        boolean target = hasStored ? "1".equals(s.getString(META_GLOBAL_DANMAKU, "0")) : globalDanmaku;
+        danmakuOverridden = false;
+        syncedChannel = null;
+        if (hasStored) s.edit().remove(META_GLOBAL_DANMAKU).apply();
+        DanmakuButton.applyChannelState(context, target);
     }
 
     private static Object mediaOf(Object wrapper) {
@@ -277,7 +409,8 @@ final class ChannelMemory {
 
     /** The channel's {volume, video speed (0 for none)}; 100% and none for a channel never set. */
     static float[] kept(SharedPreferences store, String channel) {
-        String[] parts = store.getString(channel, "").split(";");
+        String raw = store == null ? "" : store.getString(channel, "");
+        String[] parts = raw.split("[;,]");
         try {
             float volume = Float.parseFloat(parts[0]);
             float speed = Float.parseFloat(parts[1]);
@@ -287,22 +420,47 @@ final class ChannelMemory {
         }
     }
 
+    /** The channel's {captions, danmaku, translation} overrides ([ON], [OFF], or [UNSET]). */
+    static int[] overrides(SharedPreferences store, String channel) {
+        String raw = store == null ? "" : store.getString(channel, "");
+        String[] parts = raw.split("[;,]");
+        return new int[]{triState(parts, 3), triState(parts, 4), triState(parts, 5)};
+    }
+
+    private static int triState(String[] parts, int index) {
+        if (parts.length <= index) return UNSET;
+        String token = parts[index].trim();
+        return "1".equals(token) ? ON : "-1".equals(token) ? OFF : UNSET;
+    }
+
     /**
-     * Keeps [channel]'s volume and speed with the time, and lets the longest unchanged go past [MOST] channels; a
-     * channel at 100% with no speed keeps nothing.
+     * Keeps [channel]'s volume and speed with the time (preserving any per-channel toggle overrides), and lets the
+     * longest unchanged go past [MOST] channels; a channel back at defaults keeps nothing.
      */
     static void save(SharedPreferences store, String channel, float volume, float speed) {
+        int[] ov = overrides(store, channel);
+        saveAll(store, channel, volume, speed, ov[0], ov[1], ov[2]);
+    }
+
+    static void saveAll(SharedPreferences store, String channel, float volume, float speed,
+                        int captions, int danmaku, int translation) {
         SharedPreferences.Editor edit = store.edit();
-        if (volume >= 0.99f && speed <= 0f) {
+        if (volume >= 0.99f && speed <= 0f && captions == UNSET && danmaku == UNSET && translation == UNSET) {
             edit.remove(channel).apply();
             return;
         }
-        edit.putString(channel, String.format(Locale.ROOT, "%.2f;%.2f;%d", volume, speed, System.currentTimeMillis()));
+        edit.putString(channel, String.format(Locale.ROOT, "%.2f;%.2f;%d;%d;%d;%d",
+                volume, speed, System.currentTimeMillis(), captions, danmaku, translation));
         Map<String, ?> all = store.getAll();
-        if (!all.containsKey(channel) && all.size() >= MOST) {
+        int channelCount = 0;
+        for (String key : all.keySet()) {
+            if (!META_GLOBAL_DANMAKU.equals(key)) channelCount++;
+        }
+        if (!all.containsKey(channel) && channelCount >= MOST) {
             String oldest = null;
             long oldestAt = Long.MAX_VALUE;
             for (Map.Entry<String, ?> entry : all.entrySet()) {
+                if (META_GLOBAL_DANMAKU.equals(entry.getKey())) continue;
                 long at = usedAt(String.valueOf(entry.getValue()));
                 if (at < oldestAt) {
                     oldestAt = at;
@@ -315,7 +473,7 @@ final class ChannelMemory {
     }
 
     private static long usedAt(String value) {
-        String[] parts = value.split(";");
+        String[] parts = value.split("[;,]");
         try {
             return Long.parseLong(parts[2]);
         } catch (RuntimeException unknown) {

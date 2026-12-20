@@ -1,0 +1,44 @@
+--- a/e/e/a/VideoRows191.smali
++++ b/e/e/a/VideoRows191.smali
+@@ -27,6 +27,8 @@
+ 
+ .field private static final VIDEO_URL:Ljava/util/regex/Pattern;
+ 
++.field private static final LIST_ROW_VIDEO_ID256:Ljava/util/regex/Pattern;
++
+ 
+ # direct methods
+ .method static constructor <clinit>()V
+@@ -71,6 +73,14 @@
+     move-result-object v0
+ 
+     sput-object v0, Le/e/a/VideoRows191;->VIDEO_URL:Ljava/util/regex/Pattern;
++
++    const-string v0, "^.*?/(?:watch|shorts)/(nm|sm|so|ss|)([0-9]+).*?$"
++
++    invoke-static {v0}, Ljava/util/regex/Pattern;->compile(Ljava/lang/String;)Ljava/util/regex/Pattern;
++
++    move-result-object v0
++
++    sput-object v0, Le/e/a/VideoRows191;->LIST_ROW_VIDEO_ID256:Ljava/util/regex/Pattern;
+ 
+     return-void
+ .end method
+@@ -1519,3 +1529,17 @@
+ 
+     return p0
+ .end method
++
++.method public static listRowVideoId256(Ljava/lang/String;)Ljava/lang/String;
++    .registers 3
++
++    sget-object v0, Le/e/a/VideoRows191;->LIST_ROW_VIDEO_ID256:Ljava/util/regex/Pattern;
++    invoke-virtual {v0, p0}, Ljava/util/regex/Pattern;->matcher(Ljava/lang/CharSequence;)Ljava/util/regex/Matcher;
++    move-result-object v0
++
++    const-string v1, "$1$2"
++    invoke-virtual {v0, v1}, Ljava/util/regex/Matcher;->replaceAll(Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
++
++    return-object v0
++.end method

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.0** (`main`) · **9 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.3.0** (`main`) · **10 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -10,6 +10,7 @@
 
 | Patch | Details |
 |---|---|
+| **Add Vinted Go** | Adds the Vinted Go carrier. Its deliveries are not synchronized with the deliveries.orrs.de site, which does not know this carrier. |
 | **Estimated date field** | Adds an estimated delivery date field to the delivery form, below the category. |
 | **Fix Amazon sign in** | Fixes the sign in of Amazon accounts, which Amazon changed to a two step sign in. |
 | **Fix Amazon tracking** | Fixes the tracking of the packages of Amazon orders, whose tracking links no longer have an itemId. |

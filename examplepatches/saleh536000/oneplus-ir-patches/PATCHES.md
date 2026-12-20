@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.7.0** (`main`) · **1 patch** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.7.1** (`main`) · **1 patch** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -10,6 +10,6 @@
 
 | Patch | Details |
 |---|---|
-| **Enable non-ColorOS ROM support** | Allows OnePlus IR Remote to run on non-ColorOS/OxygenOS devices with full cloud database access. |
+| **Enable non-ColorOS ROM support** | Allows OnePlus IR Remote to run on Android 10 to 17 across non-ColorOS/OxygenOS devices with full cloud database access. |
 
 ---

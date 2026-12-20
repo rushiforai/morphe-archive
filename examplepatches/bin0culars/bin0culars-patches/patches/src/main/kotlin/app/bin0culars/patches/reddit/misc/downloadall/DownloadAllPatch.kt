@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.misc.downloadall
 
 import app.bin0culars.patches.reddit.layout.autoscroll.MainActivityResumeFingerprint
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.MEDIA_DOWNLOADS
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -38,6 +39,7 @@ val downloadAllPatch =
                     summary = "When you tap Download on a gallery post, choose between the current item and all items. Saved to Pictures/Reddit.",
                     aiHint = "Save every photo in a multi-image album at once instead of one by one",
                     default = true,
+                    group = MEDIA_DOWNLOADS,
                 ),
             )
 

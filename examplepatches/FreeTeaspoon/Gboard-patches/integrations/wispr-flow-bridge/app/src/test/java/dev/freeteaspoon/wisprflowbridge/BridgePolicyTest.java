@@ -9,9 +9,10 @@ public class BridgePolicyTest {
         assertTrue(BridgePolicy.supportsVersion("2.8.7"));
         assertTrue(BridgePolicy.supportsVersion("2.8.8"));
         assertTrue(BridgePolicy.supportsVersion("2.9.0"));
+        assertTrue(BridgePolicy.supportsVersion("2.9.1"));
         assertFalse(BridgePolicy.supportsVersion("2.8.6"));
         assertFalse(BridgePolicy.supportsVersion("2.8.9"));
-        assertFalse(BridgePolicy.supportsVersion("2.9.1"));
+        assertFalse(BridgePolicy.supportsVersion("2.9.2"));
         assertFalse(BridgePolicy.supportsVersion(null));
     }
 

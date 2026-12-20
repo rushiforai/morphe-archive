@@ -2,6 +2,7 @@ package dev.vortexnode.sbrowserx.patches.appearance
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import dev.vortexnode.sbrowserx.patches.core.sbrowserXCorePatch
@@ -54,6 +55,31 @@ val bottomBarBlurAndAmoledPatch = bytecodePatch(
             """
                 invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->isToolbarBlurAllowed(Z)Z
                 move-result p0
+            """.trimIndent(),
+        )
+
+        // 1b. BottombarColor.getIconColor(ThemeParam)I (.registers 4 -> v0/v1 free)
+        // Routes ALL monochrome bottom bar icons (tabs, home, +, X, more, settings, notifications, assist)
+        // through Material You when enabled, leaving stock colors and Golden Blur 100% untouched when disabled.
+        val bbIconColorMethod = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/toolbar/BottombarColor;",
+            methodName = "getIconColor",
+            parameterTypes = listOf("Lcom/sec/android/app/sbrowser/common/toolbar/ThemeParam;"),
+            returnType = "I",
+        )
+        bbIconColorMethod.addInstructions(
+            0,
+            """
+                invoke-virtual {p1}, Lcom/sec/android/app/sbrowser/common/toolbar/ThemeParam;->isMaliciousSite()Z
+                move-result v0
+                if-nez v0, :sbrowserx_stock_bb_icon
+                iget-object v0, p0, Lcom/sec/android/app/sbrowser/toolbar/BottombarColor;->mContext:Landroid/content/Context;
+                invoke-static {v0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->getBottomBarIconColorOverride(Landroid/content/Context;)I
+                move-result v0
+                if-eqz v0, :sbrowserx_stock_bb_icon
+                return v0
+                :sbrowserx_stock_bb_icon
+                nop
             """.trimIndent(),
         )
 
@@ -289,6 +315,28 @@ val bottomBarBlurAndAmoledPatch = bytecodePatch(
             """
                 const/4 v0, 0x0
                 return v0
+            """.trimIndent(),
+        )
+
+        // 14. SplashScreenThemeUpdater.getSplashScreenThemeId(ZZ)I
+        // Always apply SplashScreenTheme.Dark whenever appDarkMode is enabled (even if systemNightTheme is false/true),
+        // selecting p0 for static methods and p1 for instance methods to avoid checking the wrong boolean register.
+        val splashThemeMethod = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/common/device/SplashScreenThemeUpdater;",
+            methodName = "getSplashScreenThemeId",
+            parameterTypes = listOf("Z", "Z"),
+            returnType = "I",
+        )
+        val darkModeReg = if (AccessFlags.STATIC.isSet(splashThemeMethod.accessFlags)) "p0" else "p1"
+        splashThemeMethod.addInstructions(
+            0,
+            """
+                if-eqz $darkModeReg, :sbx_not_dark
+                sget $darkModeReg, Lcom/sec/android/app/sbrowser/R${'$'}style;->SplashScreenTheme_Dark:I
+                return $darkModeReg
+                :sbx_not_dark
+                const/4 $darkModeReg, 0x0
+                return $darkModeReg
             """.trimIndent(),
         )
     }

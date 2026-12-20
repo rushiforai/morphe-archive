@@ -6,46 +6,45 @@
 
 package app.morphe.extension.instagram.settings.preference.widgets;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
-import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.drawable.Drawable;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.preference.Preference;
+import android.preference.PreferenceCategory;
+import android.preference.PreferenceGroup;
 import android.text.TextUtils;
 import android.util.TypedValue;
-import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
-import android.widget.ImageView;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.List;
-
 import app.morphe.extension.instagram.constants.UI;
 import app.morphe.extension.instagram.patches.customise.font.CustomFontContext;
+import app.morphe.extension.instagram.settings.AccountRiskWarnings;
 import app.morphe.extension.instagram.settings.ActivityHook;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
@@ -53,20 +52,23 @@ import app.morphe.extension.shared.ResourceUtils;
 public final class InstagramPreferenceStyle {
     static final long NAVIGATION_DRAG_DURATION_MS = 120L;
     private static final String TAG_TITLE = "piko_instagram_pref_title";
-    private static final String TAG_SUMMARY = "piko_instagram_pref_summary";
+    public static final String TAG_RISK_ICON = "piko_instagram_pref_risk_icon";
+    public static final String TAG_SUMMARY = "piko_instagram_pref_summary";
     private static final String TAG_TEXT_COLUMN = "piko_instagram_pref_text_column";
     private static final String TAG_RESULT_CATEGORY = "piko_instagram_search_result_category";
     private static final String TAG_RESULT_CATEGORY_ROW = "piko_instagram_search_result_category_row";
     private static final String TAG_RESULT_CATEGORY_ICON = "piko_instagram_search_result_category_icon";
     private static final String TAG_SWITCH = "piko_instagram_pref_switch";
     private static final String TAG_TRAILING = "piko_instagram_pref_trailing";
-    private static final String IGDS_SWITCH_CLASS_NAME =
-            "com.instagram.igds.components.switchbutton.IgdsSwitch";
 
     public static final int TRAILING_NONE = 0;
     public static final int TRAILING_SWITCH = 1;
     public static final int TRAILING_CHEVRON = 2;
     private static final int TRAILING_CHECK = 3;
+
+    private static final int CARD_MARGIN_DP = 16;
+    private static final int CARD_PADDING_DP = 16;
+    private static final int CARD_RADIUS_DP = 26;
 
     private InstagramPreferenceStyle() {
     }
@@ -75,14 +77,6 @@ public final class InstagramPreferenceStyle {
         return layoutDirection == View.LAYOUT_DIRECTION_RTL
                 ? UI.DRAWABLE_CHEVRON_RIGHT_RTL
                 : UI.DRAWABLE_CHEVRON_RIGHT;
-    }
-
-    private static int topPaddingDp(int trailingType, boolean hasSummary) {
-        return hasSummary || trailingType == TRAILING_SWITCH ? 10 : 15;
-    }
-
-    private static int bottomPaddingDp(int trailingType, boolean hasSummary) {
-        return hasSummary || trailingType == TRAILING_SWITCH ? 20 : 15;
     }
 
     public static int dp(Context context, float value) {
@@ -102,31 +96,43 @@ public final class InstagramPreferenceStyle {
     ) {
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPadding(dp(context, 15), dp(context, 10),
-                dp(context, 15), dp(context, 8));
+        toolbar.setPadding(dp(context, 16), dp(context, 8),
+                dp(context, 16), dp(context, 8));
         toolbar.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 70)));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 60)));
 
-        back.setScaleType(ImageView.ScaleType.CENTER);
-        back.setPaddingRelative(0, 0, dp(context, 16), 0);
+        styleToolbarButton(context, back);
         LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(
                 dp(context, 44), dp(context, 44));
         backParams.gravity = Gravity.CENTER_VERTICAL;
         back.setLayoutParams(backParams);
 
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, isRootSettings ? 25 : 20);
-        title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setIncludeFontPadding(false);
+        title.setGravity(Gravity.CENTER);
+        title.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         title.setMaxLines(1);
-        if (!isRootSettings) {
-            title.setAutoSizeTextTypeUniformWithConfiguration(
-                    18, 20, 1, TypedValue.COMPLEX_UNIT_SP);
-        }
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         titleParams.gravity = Gravity.CENTER_VERTICAL;
-        titleParams.leftMargin = dp(context, 7);
         title.setLayoutParams(titleParams);
+    }
+
+    /** Circular dark toolbar button matching the iOS settings chrome. */
+    public static void styleToolbarButton(Context context, ImageView button) {
+        button.setBackground(toolbarButtonBackground(context));
+        button.setScaleType(ImageView.ScaleType.CENTER);
+        int padding = dp(context, 10);
+        button.setPadding(padding, padding, padding, padding);
+    }
+
+    public static Drawable toolbarButtonBackground(Context context) {
+        GradientDrawable background = new GradientDrawable();
+        background.setShape(GradientDrawable.OVAL);
+        background.setColor(cardBackgroundColor());
+        background.setStroke(dp(context, 1), separatorColor());
+        return background;
     }
 
     /** Matches platform preference dialogs to Instagram's resolved theme. */
@@ -137,45 +143,87 @@ public final class InstagramPreferenceStyle {
         return new CustomFontContext(context, themeRes);
     }
 
+    private static boolean dark() {
+        return UI.isDarkMode();
+    }
+
     public static int backgroundColor() {
-        return UI.getBackgroundColor();
+        return dark() ? 0xff000000 : 0xfff2f2f7;
+    }
+
+    public static int cardBackgroundColor() {
+        return dark() ? 0xff1c1c1e : 0xffffffff;
+    }
+
+    public static int sectionHeaderColor() {
+        return dark() ? 0xff8e8e93 : 0xff6c6c70;
+    }
+
+    public static int separatorColor() {
+        return dark() ? 0xff38383a : 0xffd1d1d6;
     }
 
     public static int pressedBackgroundColor() {
-        int fallback = UI.getThemedColour("igds_color_secondary_background");
-        return ResourceUtils.getColor("igds_elevated_highlight_background", fallback);
+        return dark() ? 0xff2c2c2e : 0xffe5e5ea;
     }
 
     public static int searchBackgroundColor() {
-        int themedBackground = backgroundColor();
-        int luminance = 299 * Color.red(themedBackground)
-                + 587 * Color.green(themedBackground)
-                + 114 * Color.blue(themedBackground);
-        if (luminance < 128000) {
-            return Color.rgb(43, 48, 54);
-        }
-        return Color.rgb(241, 242, 246);
+        return dark() ? 0xc2222428 : 0xdcf4f4f6;
+    }
+
+    public static int searchBorderColor() {
+        return dark() ? 0x38ffffff : 0xb8ffffff;
     }
 
     public static int primaryTextColor() {
-        return UI.getThemedColour("igds_color_primary_text");
+        return dark() ? 0xffffffff : 0xff000000;
     }
 
     public static int secondaryTextColor() {
-        return UI.getThemedColour("igds_color_secondary_text");
+        return dark() ? 0xff98989f : 0xff6c6c70;
     }
 
     public static int disabledTextColor() {
-        return UI.getThemedColour("igds_color_separator");
+        return dark() ? 0xff636366 : 0xffaeaeb2;
+    }
+
+    public static int selectionColor() {
+        return ResourceUtils.getColor("igds_primary_button", 0xff0095f6);
+    }
+
+    public static int destructiveActionColor() {
+        return dark() ? 0xffff453a : 0xffff3b30;
+    }
+
+    private static ImageView createRiskIconView(Context context) {
+        ImageView riskIcon = new ImageView(context);
+        riskIcon.setTag(TAG_RISK_ICON);
+        riskIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        riskIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        riskIcon.setVisibility(View.GONE);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                dp(context, 20),
+                dp(context, 20)
+        );
+        params.setMarginEnd(dp(context, 8));
+        riskIcon.setLayoutParams(params);
+        return riskIcon;
+    }
+
+    private static TextView createTitleTextView(Context context) {
+        TextView title = new TextView(context);
+        title.setTag(TAG_TITLE);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        title.setTextColor(primaryTextColor());
+        title.setIncludeFontPadding(false);
+        title.setSingleLine(false);
+        alignTextToLocaleStart(title);
+        return title;
     }
 
     private static void alignTextToLocaleStart(TextView textView) {
         textView.setTextDirection(View.TEXT_DIRECTION_LOCALE);
         textView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-    }
-
-    public static int selectionColor() {
-        return ResourceUtils.getColor("igds_primary_button", 0xff0095f6);
     }
 
     public static void applySystemBarStyle(Activity activity) {
@@ -194,69 +242,23 @@ public final class InstagramPreferenceStyle {
     }
 
     public static View createPreferenceView(Context context, int trailingType) {
-        return createPreferenceView(context,trailingType,null);
+        return createPreferenceView(context, trailingType, null);
     }
 
     public static View createPreferenceView(Context context, int trailingType, String iconResName) {
         PreferenceRow row = new PreferenceRow(context, trailingType);
-        row.setOrientation(trailingType == TRAILING_SWITCH ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(context, 15), dp(context, 10), dp(context, 15), dp(context, 10));
-        row.setBackgroundColor(backgroundColor());
+        int horizontalPadding = dp(context, CARD_MARGIN_DP + CARD_PADDING_DP);
+        int verticalPadding = dp(context, 12);
+        row.setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);
         row.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
-        if(iconResName!=null){
+        if (iconResName != null) {
             row.setIcon(iconResName);
-        }
-
-        if (trailingType == TRAILING_SWITCH) {
-            LinearLayout titleRow = new LinearLayout(context);
-            titleRow.setOrientation(LinearLayout.HORIZONTAL);
-            titleRow.setGravity(Gravity.CENTER_VERTICAL);
-            row.addView(titleRow, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-            ));
-            row.setHighlightView(titleRow);
-
-            TextView title = new TextView(context);
-            title.setTag(TAG_TITLE);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            title.setTextColor(primaryTextColor());
-            title.setIncludeFontPadding(true);
-            title.setSingleLine(false);
-            alignTextToLocaleStart(title);
-            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                    0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    1f
-            );
-            titleParams.setMarginEnd(dp(context, 14));
-            titleRow.addView(title, titleParams);
-
-            CompoundButton switchView = createNativeSwitch(nativeSwitchContext(context));
-            switchView.setClickable(false);
-            switchView.setFocusable(false);
-            switchView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            switchView.setTag(TAG_SWITCH);
-            titleRow.addView(switchView, new LinearLayout.LayoutParams(dp(context, 52), dp(context, 32)));
-
-            TextView summary = new TextView(context);
-            summary.setTag(TAG_SUMMARY);
-            summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            summary.setTextColor(secondaryTextColor());
-            summary.setLineSpacing(dp(context, 1), 1.0f);
-            alignTextToLocaleStart(summary);
-            summary.setPadding(0, dp(context, 10), 0, 0);
-            row.addView(summary, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-            ));
-
-            return row;
         }
 
         LinearLayout textColumn = new LinearLayout(context);
@@ -269,34 +271,47 @@ public final class InstagramPreferenceStyle {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 1f
         );
-        textParams.setMarginEnd(dp(context, 14));
+        if (trailingType != TRAILING_NONE) {
+            textParams.setMarginEnd(dp(context, 12));
+        }
         row.addView(textColumn, textParams);
 
-        TextView title = new TextView(context);
-        title.setTag(TAG_TITLE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        title.setTextColor(primaryTextColor());
-        title.setIncludeFontPadding(true);
-        title.setSingleLine(false);
-        alignTextToLocaleStart(title);
-        textColumn.addView(title, new LinearLayout.LayoutParams(
+        LinearLayout titleRow = new LinearLayout(context);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        textColumn.addView(titleRow, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
         ));
 
+        titleRow.addView(createRiskIconView(context));
+
+        TextView title = createTitleTextView(context);
+        titleRow.addView(title, new LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+        ));
+
         TextView summary = new TextView(context);
         summary.setTag(TAG_SUMMARY);
-        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         summary.setTextColor(secondaryTextColor());
-        summary.setLineSpacing(dp(context, 1), 1.0f);
+        summary.setIncludeFontPadding(false);
+        summary.setLineSpacing(dp(context, 2), 1.0f);
         alignTextToLocaleStart(summary);
-        summary.setPadding(0, dp(context, 10), 0, 0);
+        summary.setPadding(0, dp(context, 4), 0, 0);
         textColumn.addView(summary, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
         ));
 
-        if (trailingType == TRAILING_CHEVRON) {
+        if (trailingType == TRAILING_SWITCH) {
+            CompoundButton switchView = createNativeSwitch(context);
+            switchView.setTag(TAG_SWITCH);
+            row.addView(switchView, new LinearLayout.LayoutParams(
+                    dp(context, 51), dp(context, 31)));
+        } else if (trailingType == TRAILING_CHEVRON) {
             ImageView trailing = new ImageView(context);
             trailing.setTag(TAG_TRAILING);
             UI.setThemedIcon(
@@ -306,8 +321,8 @@ public final class InstagramPreferenceStyle {
                     ),
                     "igds_color_secondary_icon"
             );
-            trailing.setScaleType(ImageView.ScaleType.CENTER);
-            row.addView(trailing, new LinearLayout.LayoutParams(dp(context, 22), dp(context, 34)));
+            trailing.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            row.addView(trailing, new LinearLayout.LayoutParams(dp(context, 20), dp(context, 28)));
         }
 
         return row;
@@ -347,10 +362,10 @@ public final class InstagramPreferenceStyle {
 
             TextView category = new TextView(context);
             category.setTag(TAG_RESULT_CATEGORY);
-            category.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            category.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             category.setTextColor(secondaryTextColor());
-            category.setIncludeFontPadding(true);
-            category.setLineSpacing(dp(context, 1), 1.0f);
+            category.setIncludeFontPadding(false);
+            category.setLineSpacing(dp(context, 2), 1.0f);
             alignTextToLocaleStart(category);
             category.setMaxLines(1);
             category.setEllipsize(TextUtils.TruncateAt.END);
@@ -364,6 +379,65 @@ public final class InstagramPreferenceStyle {
         return view;
     }
 
+    static boolean isFirstInGroup(Preference preference) {
+        PreferenceGroup parent = preference.getParent();
+        if (parent == null) return true;
+        int index = indexIn(parent, preference);
+        if (index <= 0) return true;
+        return parent.getPreference(index - 1) instanceof PreferenceCategory;
+    }
+
+    static boolean isLastInGroup(Preference preference) {
+        PreferenceGroup parent = preference.getParent();
+        if (parent == null) return true;
+        int index = indexIn(parent, preference);
+        if (index < 0 || index >= parent.getPreferenceCount() - 1) return true;
+        return parent.getPreference(index + 1) instanceof PreferenceCategory;
+    }
+
+    private static int indexIn(PreferenceGroup parent, Preference preference) {
+        for (int i = 0; i < parent.getPreferenceCount(); i++) {
+            if (parent.getPreference(i) == preference) return i;
+        }
+        return -1;
+    }
+
+    private static Drawable cardBackground(Context context, boolean first, boolean last) {
+        float radius = dp(context, CARD_RADIUS_DP);
+        float[] radii = new float[8];
+        if (first) {
+            radii[0] = radii[1] = radius;
+            radii[2] = radii[3] = radius;
+        }
+        if (last) {
+            radii[4] = radii[5] = radius;
+            radii[6] = radii[7] = radius;
+        }
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(cardBackgroundColor());
+        shape.setCornerRadii(radii);
+        int inset = dp(context, CARD_MARGIN_DP);
+        return new InsetDrawable(shape, inset, 0, inset, 0) {
+            @Override
+            public boolean getPadding(Rect padding) {
+                // Keep the row's own CARD_MARGIN_DP + CARD_PADDING_DP padding intact instead of
+                // letting View.setBackground() collapse it down to the card inset (0dp inner padding).
+                return false;
+            }
+        };
+    }
+
+    /** Applies the grouped card background to any preference row view. */
+    public static void applyCardBackground(Preference preference, View view) {
+        boolean first = isFirstInGroup(preference);
+        boolean last = isLastInGroup(preference);
+        if (view instanceof PreferenceRow) {
+            ((PreferenceRow) view).applyCardGroup(first, last);
+        } else {
+            view.setBackground(cardBackground(view.getContext(), first, last));
+        }
+    }
+
     public static void bindText(Preference preference, View view) {
         Context context = view.getContext();
         boolean enabled = preference.isEnabled();
@@ -371,25 +445,72 @@ public final class InstagramPreferenceStyle {
                 && ((PreferenceRow) view).trailingType == TRAILING_CHEVRON;
         boolean useNormalColors = enabled || chevron;
 
+        if (view instanceof PreferenceRow) {
+            PreferenceRow row = (PreferenceRow) view;
+            row.actionColor = 0;
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout textColumn = view.findViewWithTag(TAG_TEXT_COLUMN);
+            if (textColumn != null) {
+                textColumn.setGravity(Gravity.CENTER_VERTICAL);
+                if (textColumn.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+                    LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) textColumn.getLayoutParams();
+                    lp.setMarginEnd(row.trailingType != TRAILING_NONE ? dp(context, 12) : 0);
+                    textColumn.setLayoutParams(lp);
+                }
+            }
+        }
+
+        applyCardBackground(preference, view);
+
         TextView title = view.findViewWithTag(TAG_TITLE);
         TextView summary = view.findViewWithTag(TAG_SUMMARY);
         View trailing = view.findViewWithTag(TAG_TRAILING);
 
-        int titleColor = useNormalColors ? primaryTextColor() : disabledTextColor();
+        int actionColor = view instanceof PreferenceRow
+                ? ((PreferenceRow) view).actionColor : 0;
+        int titleColor = actionColor != 0
+                ? actionColor
+                : useNormalColors ? primaryTextColor() : disabledTextColor();
         int summaryColor = useNormalColors ? secondaryTextColor() : disabledTextColor();
+
+        boolean risky = AccountRiskWarnings.isRisky(preference);
+        int warningColor = AccountRiskWarnings.warningColor(UI.isDarkMode(), enabled);
+
+        ImageView riskIcon = view.findViewWithTag(TAG_RISK_ICON);
+        if (riskIcon != null) {
+            if (riskIcon.getParent() instanceof LinearLayout) {
+                ((LinearLayout) riskIcon.getParent()).setGravity(Gravity.CENTER_VERTICAL);
+            }
+            if (risky) {
+                riskIcon.setImageDrawable(new AccountRiskWarnings.WarningBadgeDrawable(
+                        warningColor,
+                        dp(context, 20)
+                ));
+                riskIcon.setVisibility(View.VISIBLE);
+            } else {
+                riskIcon.setImageDrawable(null);
+                riskIcon.setVisibility(View.GONE);
+            }
+        }
 
         if (title != null) {
             title.setText(preference.getTitle());
             title.setTextColor(titleColor);
+            title.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            alignTextToLocaleStart(title);
             title.setEnabled(enabled);
         }
 
         if (summary != null) {
-            CharSequence summaryText = preference.getSummary();
+            CharSequence summaryText = AccountRiskWarnings.formatSummary(
+                    preference.getSummary(),
+                    risky,
+                    warningColor
+            );
             boolean hasSummary = !TextUtils.isEmpty(summaryText);
+            summary.setTextColor(summaryColor);
             summary.setText(hasSummary ? summaryText : "");
             summary.setVisibility(hasSummary ? View.VISIBLE : View.GONE);
-            summary.setTextColor(summaryColor);
             summary.setEnabled(enabled);
             if (view instanceof PreferenceRow) {
                 ((PreferenceRow) view).setHasSummary(hasSummary);
@@ -400,7 +521,7 @@ public final class InstagramPreferenceStyle {
             trailing.setEnabled(enabled);
             if (trailing instanceof ImageView) {
                 int trailingColor = useNormalColors
-                        ? UI.getThemedColour("igds_color_secondary_icon")
+                        ? secondaryTextColor()
                         : disabledTextColor();
                 ((ImageView) trailing).setColorFilter(new PorterDuffColorFilter(
                         trailingColor,
@@ -416,6 +537,32 @@ public final class InstagramPreferenceStyle {
         view.setEnabled(enabled);
     }
 
+    public static void styleActionRow(View view, int color) {
+        if (!(view instanceof PreferenceRow)) return;
+        PreferenceRow row = (PreferenceRow) view;
+        row.actionColor = color;
+        row.setGravity(Gravity.CENTER);
+        LinearLayout textColumn = view.findViewWithTag(TAG_TEXT_COLUMN);
+        if (textColumn != null) {
+            textColumn.setGravity(Gravity.CENTER);
+            if (textColumn.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) textColumn.getLayoutParams();
+                lp.setMarginEnd(0);
+                textColumn.setLayoutParams(lp);
+            }
+        }
+        TextView title = view.findViewWithTag(TAG_TITLE);
+        if (title != null) {
+            if (title.getParent() instanceof LinearLayout) {
+                ((LinearLayout) title.getParent()).setGravity(Gravity.CENTER);
+            }
+            title.setTextColor(color);
+            title.setGravity(Gravity.CENTER);
+            title.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            title.setTextDirection(View.TEXT_DIRECTION_LOCALE);
+        }
+    }
+
     public static void bindSearchResult(
             Preference preference,
             View view,
@@ -426,6 +573,9 @@ public final class InstagramPreferenceStyle {
 
         Context context = view.getContext();
         TextView description = view.findViewWithTag(TAG_SUMMARY);
+        if (description != null) {
+            description.setMaxLines(AccountRiskWarnings.isRisky(preference) ? 4 : 2);
+        }
         View categoryRow = view.findViewWithTag(TAG_RESULT_CATEGORY_ROW);
         ImageView categoryIcon = view.findViewWithTag(TAG_RESULT_CATEGORY_ICON);
         TextView category = view.findViewWithTag(TAG_RESULT_CATEGORY);
@@ -439,7 +589,7 @@ public final class InstagramPreferenceStyle {
             categoryRow.setVisibility(hasCategory ? View.VISIBLE : View.GONE);
             categoryRow.setPaddingRelative(
                     0,
-                    dp(context, hasDescription ? 4 : 10),
+                    dp(context, hasDescription ? 4 : 0),
                     0,
                     0
             );
@@ -461,11 +611,7 @@ public final class InstagramPreferenceStyle {
         }
 
         if (view instanceof PreferenceRow) {
-            PreferenceRow row = (PreferenceRow) view;
-            row.setHasSummary(hasDescription || hasCategory);
-            int verticalPadding = dp(context, 15);
-            row.setPadding(row.getPaddingLeft(), verticalPadding,
-                    row.getPaddingRight(), verticalPadding);
+            ((PreferenceRow) view).setHasSummary(hasDescription || hasCategory);
         }
     }
 
@@ -535,7 +681,6 @@ public final class InstagramPreferenceStyle {
         );
         titleParams.setMarginEnd(dp(context, 8));
         row.addView(titleView, titleParams);
-        row.setHighlightView(titleView);
 
         FrameLayout dragTarget = new FrameLayout(context);
         dragTarget.setTag(TAG_TRAILING);
@@ -588,6 +733,10 @@ public final class InstagramPreferenceStyle {
             boolean checked,
             boolean animate
     ) {
+        if (switchView instanceof IosSwitch) {
+            ((IosSwitch) switchView).setChecked(checked, animate);
+            return;
+        }
         if (!animate || switchView.isChecked() == checked) {
             switchView.setChecked(checked);
             return;
@@ -600,18 +749,6 @@ public final class InstagramPreferenceStyle {
         } catch (ReflectiveOperationException ignored) {
             switchView.setChecked(checked);
         }
-    }
-
-    private static Context nativeSwitchContext(Context context) {
-        Configuration overrideConfiguration = new Configuration();
-        overrideConfiguration.uiMode = UI.isDarkMode()
-                ? Configuration.UI_MODE_NIGHT_YES
-                : Configuration.UI_MODE_NIGHT_NO;
-
-        ContextThemeWrapper switchContext = new ContextThemeWrapper(context, 0);
-        switchContext.applyOverrideConfiguration(overrideConfiguration);
-        switchContext.getTheme().setTo(context.getTheme());
-        return switchContext;
     }
 
     public static boolean useMaterialSwitchStyle(View view, boolean original) {
@@ -628,135 +765,8 @@ public final class InstagramPreferenceStyle {
         return original;
     }
 
-    private static final String[] SWITCH_DRAWABLES = {
-            "material_switch_selected_track",
-            "material_switch_unselected_track",
-            "material_switch_selected_handle",
-            "material_switch_unselected_handle",
-    };
-    private static volatile int[] cachedDaySwitchColors;
-    private static volatile int[] cachedNightSwitchColors;
-
-    /**
-     * Gives the switch the day or night drawables of the settings screen. Instagram can run dark
-     * while the device is light, and the switch then loads its drawables for the device's theme
-     * whatever configuration its context asks for: its checked track is black by day and
-     * vanished on the dark screen. Each of the switch's drawables is matched to its resource by
-     * size and color, and replaced by that resource's version for the screen's theme.
-     */
-    private static void matchSwitchTheme(CompoundButton switchView, boolean dark) {
-        try {
-            Context base = switchView.getContext();
-            Resources day = themedResources(base, false);
-            Resources night = themedResources(base, true);
-            int count = SWITCH_DRAWABLES.length;
-            Drawable[] dayDrawables = new Drawable[count];
-            Drawable[] nightDrawables = new Drawable[count];
-            for (int i = 0; i < count; i++) {
-                int id = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, SWITCH_DRAWABLES[i]);
-                if (id == 0) return;
-                dayDrawables[i] = day.getDrawable(id, null);
-                nightDrawables[i] = night.getDrawable(id, null);
-            }
-            if (cachedDaySwitchColors == null) {
-                int[] dc = new int[count];
-                for (int i = 0; i < count; i++) dc[i] = centerColor(dayDrawables[i]);
-                cachedDaySwitchColors = dc;
-            }
-            if (cachedNightSwitchColors == null) {
-                int[] nc = new int[count];
-                for (int i = 0; i < count; i++) nc[i] = centerColor(nightDrawables[i]);
-                cachedNightSwitchColors = nc;
-            }
-            List<Field> fields = new ArrayList<>();
-            List<Drawable> currents = new ArrayList<>();
-            for (Class<?> type = switchView.getClass(); type != null && type != CompoundButton.class; type = type.getSuperclass()) {
-                for (Field field : type.getDeclaredFields()) {
-                    if (field.getType() != Drawable.class || Modifier.isStatic(field.getModifiers())) continue;
-                    field.setAccessible(true);
-                    Drawable current = (Drawable) field.get(switchView);
-                    if (current == null || current.getIntrinsicWidth() <= 0 || current.getIntrinsicHeight() <= 0) continue;
-                    fields.add(field);
-                    currents.add(current);
-                }
-            }
-            int[] dayMatch = new int[currents.size()];
-            int[] nightMatch = new int[currents.size()];
-            int dayCost = matchAll(currents, dayDrawables, cachedDaySwitchColors, dayMatch);
-            int nightCost = matchAll(currents, nightDrawables, cachedNightSwitchColors, nightMatch);
-            int[] matches = dayCost <= nightCost ? dayMatch : nightMatch;
-            for (int i = 0; i < fields.size(); i++) {
-                if (matches[i] < 0) continue;
-                Drawable current = currents.get(i);
-                Drawable replacement = (dark ? nightDrawables[matches[i]] : dayDrawables[matches[i]]).mutate();
-                replacement.setBounds(current.getBounds());
-                fields.get(i).set(switchView, replacement);
-            }
-            switchView.invalidate();
-        } catch (Throwable ignored) {
-            // Keep Instagram's drawables.
-        }
-    }
-
-    private static Resources themedResources(Context base, boolean night) {
-        Configuration config = new Configuration(base.getResources().getConfiguration());
-        config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
-                | (night ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
-        return base.createConfigurationContext(config).getResources();
-    }
-
-    private static int matchAll(List<Drawable> drawables, Drawable[] set, int[] colors, int[] out) {
-        int total = 0;
-        for (int d = 0; d < drawables.size(); d++) {
-            Drawable drawable = drawables.get(d);
-            int color = centerColor(drawable);
-            int best = -1;
-            int bestDistance = Integer.MAX_VALUE;
-            for (int i = 0; i < set.length; i++) {
-                if (set[i].getIntrinsicWidth() != drawable.getIntrinsicWidth()
-                        || set[i].getIntrinsicHeight() != drawable.getIntrinsicHeight()) continue;
-                int distance = colorDistance(color, colors[i]);
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    best = i;
-                }
-            }
-            out[d] = best;
-            if (best >= 0) total += bestDistance;
-        }
-        return total;
-    }
-
-    private static int centerColor(Drawable drawable) {
-        int width = drawable.getIntrinsicWidth();
-        int height = drawable.getIntrinsicHeight();
-        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        Rect bounds = new Rect(drawable.getBounds());
-        drawable.setBounds(0, 0, width, height);
-        drawable.draw(new Canvas(bitmap));
-        drawable.setBounds(bounds);
-        int color = bitmap.getPixel(width / 2, height / 2);
-        bitmap.recycle();
-        return color;
-    }
-
-    private static int colorDistance(int a, int b) {
-        return Math.abs(Color.alpha(a) - Color.alpha(b)) + Math.abs(Color.red(a) - Color.red(b))
-                + Math.abs(Color.green(a) - Color.green(b)) + Math.abs(Color.blue(a) - Color.blue(b));
-    }
-
     private static CompoundButton createNativeSwitch(Context context) {
-        try {
-            CompoundButton switchView = Class
-                    .forName(IGDS_SWITCH_CLASS_NAME, true, context.getClassLoader())
-                    .asSubclass(CompoundButton.class)
-                    .getConstructor(Context.class)
-                    .newInstance(context);
-            matchSwitchTheme(switchView, UI.isDarkMode());
-            return switchView;
-        } catch (ReflectiveOperationException | ClassCastException exception) {
-            throw new IllegalStateException("Unable to create Instagram's IgdsSwitch", exception);
-        }
+        return new IosSwitch(context);
     }
 
     public static void bindSwitchAccessibility(View view, boolean checked) {
@@ -772,11 +782,99 @@ public final class InstagramPreferenceStyle {
         return true;
     }
 
+    /** iOS-style 51x31 switch with a white 27pt thumb. */
+    private static final class IosSwitch extends CompoundButton {
+        private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float position;
+        private ValueAnimator animator;
+
+        IosSwitch(Context context) {
+            super(context);
+            setClickable(false);
+            setFocusable(false);
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            setWillNotDraw(false);
+        }
+
+        @Override
+        public void setChecked(boolean checked) {
+            setChecked(checked, false);
+        }
+
+        public void setCheckedAnimated(boolean checked) {
+            setChecked(checked, true);
+        }
+
+        void setChecked(boolean checked, boolean animate) {
+            boolean changed = isChecked() != checked;
+            if (changed) super.setChecked(checked);
+            float target = checked ? 1f : 0f;
+            if (!animate || !changed) {
+                cancelAnimator();
+                position = target;
+                invalidate();
+                return;
+            }
+            cancelAnimator();
+            animator = ValueAnimator.ofFloat(position, target);
+            animator.setDuration(180L);
+            animator.addUpdateListener(animation -> {
+                position = (float) animation.getAnimatedValue();
+                invalidate();
+            });
+            animator.start();
+        }
+
+        private void cancelAnimator() {
+            if (animator != null) {
+                animator.cancel();
+                animator = null;
+            }
+        }
+
+        @Override
+        public void onDetachedFromWindow() {
+            cancelAnimator();
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            setMeasuredDimension(
+                    resolveSize(dp(getContext(), 51), widthMeasureSpec),
+                    resolveSize(dp(getContext(), 31), heightMeasureSpec)
+            );
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            Context context = getContext();
+            float width = getWidth();
+            float height = getHeight();
+            float radius = height / 2f;
+            trackPaint.setColor(isChecked()
+                    ? selectionColor()
+                    : dark() ? 0xff5a595f : 0xffd1d1d6);
+            canvas.drawRoundRect(0f, 0f, width, height, radius, radius, trackPaint);
+
+            float thumbDiameter = dp(context, 27);
+            float inset = (height - thumbDiameter) / 2f;
+            float travel = width - thumbDiameter - 2f * inset;
+            float centerX = inset + thumbDiameter / 2f + position * travel;
+            thumbPaint.setColor(0xffffffff);
+            canvas.drawCircle(centerX, height / 2f, thumbDiameter / 2f, thumbPaint);
+        }
+    }
+
     private static class PreferenceRow extends LinearLayout {
         private final Paint pressedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint separatorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path highlightPath = new Path();
+        private final RectF highlightRect = new RectF();
         private final Rect switchHitRect = new Rect();
         private final int trailingType;
-        private View highlightView;
         private boolean pressedHighlightEnabled;
         private boolean pressedHighlightAllowed;
         private boolean switchClickAllowed = true;
@@ -785,18 +883,17 @@ public final class InstagramPreferenceStyle {
         private int dragOverlayColor;
         private boolean switchAccessibilityChecked;
         private ImageView iconView;
-
+        private boolean firstInGroup = true;
+        private boolean lastInGroup = true;
+        int actionColor;
 
         PreferenceRow(Context context, int trailingType) {
-            this(context, trailingType, null);
-        }
-
-        PreferenceRow(Context context, int trailingType, String iconResName) {
             super(context);
             this.trailingType = trailingType;
             setOrientation(LinearLayout.HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);
             setWillNotDraw(false);
+            pressedHighlightEnabled = trailingType == TRAILING_SWITCH;
             if (trailingType == TRAILING_CHECK) {
                 setOutlineProvider(ViewOutlineProvider.BOUNDS);
                 setClipToOutline(false);
@@ -809,8 +906,8 @@ public final class InstagramPreferenceStyle {
             int iconSize = dp(context, 24);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(iconSize, iconSize);
 
-            params.setMarginStart(dp(context, 16));
-            params.setMarginEnd(dp(context, 16));
+            params.setMarginStart(0);
+            params.setMarginEnd(dp(context, 14));
             iconView.setLayoutParams(params);
 
             iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -818,8 +915,6 @@ public final class InstagramPreferenceStyle {
         }
 
         void setIcon(String iconResName) {
-            int horizontalPadding = dp(getContext(), iconResName != null ? 10 : 15);
-            setPadding(horizontalPadding, getPaddingTop(), horizontalPadding, getPaddingBottom());
             if (iconResName == null) {
                 if (iconView != null) {
                     iconView.setImageDrawable(null);
@@ -832,11 +927,14 @@ public final class InstagramPreferenceStyle {
             }
             UI.setThemedIcon(iconView, iconResName);
             iconView.setVisibility(View.VISIBLE);
+            invalidate();
         }
 
-        void setHighlightView(View highlightView) {
-            this.highlightView = highlightView;
-            pressedHighlightEnabled = true;
+        void applyCardGroup(boolean first, boolean last) {
+            firstInGroup = first;
+            lastInGroup = last;
+            setBackground(cardBackground(getContext(), first, last));
+            invalidate();
         }
 
         void setPressedHighlightEnabled(boolean enabled) {
@@ -853,8 +951,8 @@ public final class InstagramPreferenceStyle {
 
         void setDragState(boolean dragging, boolean animateState) {
             drawDragHighlight = dragging;
-            dragOverlayColor = UI.isDarkMode() ? 0xff3f3f3f : 0x0d000000;
-            if (dragging && !UI.isDarkMode()) {
+            dragOverlayColor = dark() ? 0xff3f3f3f : 0x0d000000;
+            if (dragging && !dark()) {
                 TypedArray colors = getContext().obtainStyledAttributes(
                         new int[]{android.R.attr.colorBackgroundFloating}
                 );
@@ -879,10 +977,9 @@ public final class InstagramPreferenceStyle {
         }
 
         void setHasSummary(boolean hasSummary) {
-            int topPadding = dp(getContext(), topPaddingDp(trailingType, hasSummary));
-            int bottomPadding = dp(getContext(), bottomPaddingDp(trailingType, hasSummary));
-            setMinimumHeight(dp(getContext(), hasSummary ? 80 : 64));
-            setPadding(getPaddingLeft(), topPadding, getPaddingRight(), bottomPadding);
+            int verticalPadding = dp(getContext(), hasSummary ? 12 : 0);
+            setMinimumHeight(dp(getContext(), hasSummary ? 63 : 54));
+            setPadding(getPaddingLeft(), verticalPadding, getPaddingRight(), verticalPadding);
         }
 
         @Override
@@ -913,7 +1010,7 @@ public final class InstagramPreferenceStyle {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
                 pressedHighlightAllowed = shouldDrawPressedHighlight(event.getX(), event.getY());
-                switchClickAllowed = shouldHandleSwitchClick(event.getY());
+                switchClickAllowed = true;
             } else if (action == MotionEvent.ACTION_CANCEL) {
                 pressedHighlightAllowed = false;
                 setDrawPressedHighlight(false);
@@ -937,11 +1034,38 @@ public final class InstagramPreferenceStyle {
                 pressedPaint.setColor(
                         drawDragHighlight ? dragOverlayColor : pressedBackgroundColor()
                 );
-                int top = highlightTop();
-                int bottom = highlightBottom();
-                canvas.drawRect(0, top, getWidth(), bottom, pressedPaint);
+                drawHighlight(canvas);
             }
             super.dispatchDraw(canvas);
+            if (!lastInGroup && trailingType != TRAILING_CHECK) {
+                float left = getPaddingLeft()
+                        + (iconView != null && iconView.getVisibility() == View.VISIBLE
+                        ? dp(getContext(), 24 + 14) : 0);
+                float right = getWidth() - dp(getContext(), CARD_MARGIN_DP);
+                separatorPaint.setColor(separatorColor());
+                separatorPaint.setStrokeWidth(Math.max(1f, dp(getContext(), 0.5f)));
+                float y = getHeight() - 0.5f;
+                canvas.drawLine(left, y, right, y, separatorPaint);
+            }
+        }
+
+        private void drawHighlight(Canvas canvas) {
+            Context context = getContext();
+            float inset = dp(context, CARD_MARGIN_DP);
+            float radius = dp(context, CARD_RADIUS_DP);
+            float[] radii = new float[8];
+            if (firstInGroup) {
+                radii[0] = radii[1] = radius;
+                radii[2] = radii[3] = radius;
+            }
+            if (lastInGroup) {
+                radii[4] = radii[5] = radius;
+                radii[6] = radii[7] = radius;
+            }
+            highlightRect.set(inset, 0f, getWidth() - inset, getHeight());
+            highlightPath.reset();
+            highlightPath.addRoundRect(highlightRect, radii, Path.Direction.CW);
+            canvas.drawPath(highlightPath, pressedPaint);
         }
 
         private boolean shouldDrawPressedHighlight(float x, float y) {
@@ -953,11 +1077,7 @@ public final class InstagramPreferenceStyle {
                 return true;
             }
 
-            if (highlightView == null || y < highlightTop() || y > highlightBottom()) {
-                return false;
-            }
-
-            // Highlight the switch row when its text area is pressed, but never when the
+            // Highlight the row when its text area is pressed, but never when the
             // switch itself is tapped; the switch provides its own touch feedback.
             View excludedView = findViewWithTag(TAG_SWITCH);
             if (excludedView == null) {
@@ -972,28 +1092,10 @@ public final class InstagramPreferenceStyle {
             return !switchHitRect.contains(Math.round(x), Math.round(y));
         }
 
-        private boolean shouldHandleSwitchClick(float y) {
-            return trailingType != TRAILING_SWITCH || highlightView == null || (y >= highlightTop() && y <= highlightBottom());
-        }
-
         private boolean consumeSwitchClickAllowed() {
             boolean allowed = switchClickAllowed;
             switchClickAllowed = true;
             return allowed;
-        }
-
-        private int highlightTop() {
-            if (highlightView == null) {
-                return 0;
-            }
-            return Math.max(0, highlightView.getTop() - dp(getContext(), 10));
-        }
-
-        private int highlightBottom() {
-            if (highlightView == null) {
-                return getHeight();
-            }
-            return Math.min(getHeight(), highlightView.getBottom() + dp(getContext(), 10));
         }
 
         private void setDrawPressedHighlight(boolean drawPressedHighlight) {

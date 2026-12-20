@@ -47,6 +47,15 @@ public final class ByIdentity<V> {
         return null;
     }
 
+    /** Lets go of what is held for [key] itself. */
+    public synchronized void remove(Object key) {
+        if (key == null) return;
+        forget();
+        int hash = System.identityHashCode(key);
+        List<Key<V>> same = keys.get(hash);
+        if (same != null && same.removeIf(held -> held.get() == key) && same.isEmpty()) keys.remove(hash);
+    }
+
     /** Lets go of the keys collected since. */
     private void forget() {
         for (Reference<?> collected; (collected = gone.poll()) != null; ) {

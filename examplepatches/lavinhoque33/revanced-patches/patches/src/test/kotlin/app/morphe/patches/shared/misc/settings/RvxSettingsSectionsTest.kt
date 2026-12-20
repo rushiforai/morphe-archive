@@ -163,7 +163,7 @@ class RvxSettingsSectionsTest {
                 ${leaf("revanced_enable_gradient_loading_screen")}
                 ${leaf("revanced_change_start_page")}
                 $EXPERIMENTAL_TITLE
-                ${leaf("revanced_force_system_font")}
+                ${leaf("revanced_font_source")}
                 ${leaf("morphe_force_animations")}
                 ${leaf("revanced_disable_layout_updates")}
             """),
@@ -174,7 +174,7 @@ class RvxSettingsSectionsTest {
         val rows = indexedRows(root)
         assertEquals(
             listOf("theme_control", "revanced_enable_gradient_loading_screen", EXPERIMENTAL_TITLE_NAME,
-                "revanced_force_system_font", "morphe_force_animations"),
+                "revanced_font_source", "morphe_force_animations"),
             rowNames(rows.getValue("morphe_preference_screen_theme_settings")),
         )
         assertEquals(

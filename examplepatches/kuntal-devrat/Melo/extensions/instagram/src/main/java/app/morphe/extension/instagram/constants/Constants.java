@@ -58,6 +58,7 @@ public class Constants {
     public static final String PIKO_FRAGMENT_DOWNLOAD_MEDIA = "piko_frag_download_media";
     public static final String PIKO_FRAGMENT_NAV_BTNS = "piko_frag_nav_btns";
     public static final String PIKO_FRAGMENT_DEV_OPTIONS = "piko_frag_dev_options";
+    public static final String PIKO_FRAGMENT_LOCAL_PLUS = "piko_frag_local_plus";
     public static final String PIKO_FRAGMENT_ABOUT = "piko_frag_about";
     public static final String PIKO_FRAGMENT_ACTION_BAR = "piko_frag_action_bar";
     public static final String PIKO_FRAGMENT_DM = "piko_frag_dm";

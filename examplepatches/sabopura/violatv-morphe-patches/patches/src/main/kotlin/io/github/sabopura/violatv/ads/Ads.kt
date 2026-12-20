@@ -252,7 +252,7 @@ val adsPatch = bytecodePatch(name = Group.ADS.patchName, description = Group.ADS
             } ?: throw PatchException("the React Native player has no $name")
             bridge(Ext(STREAM_ADS, "playerOf"), "$RN_CUSTODY->getPlayer()$MEDIA_PLAYER")
             hook(slotMethod("routeAdCue", listOf("Ljava/lang/String;")), Hook.SkipIf(Ext(STREAM_ADS, "rnCue"), listOf(Arg.This, Arg.Param(0)), Result.Void))
-            hook(slotMethod("setStreamUrl", listOf("Ljava/lang/String;")), Hook.SkipIf(Ext(STREAM_ADS, "loading"), listOf(Arg.This), Result.Void))
+            hook(slotMethod("setStreamUrl", listOf("Ljava/lang/String;")), Hook.SkipIf(Ext(STREAM_ADS, "rnLoading"), listOf(Arg.This, Arg.Param(0)), Result.Void))
             hook(slotMethod("release", listOf()), Hook.SkipIf(Ext(STREAM_ADS, "loading"), listOf(Arg.This), Result.Void))
         }
 

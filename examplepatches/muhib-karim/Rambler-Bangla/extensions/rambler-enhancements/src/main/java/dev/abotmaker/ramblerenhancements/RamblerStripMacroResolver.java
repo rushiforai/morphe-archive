@@ -3,20 +3,11 @@
  */
 package dev.abotmaker.ramblerenhancements;
 
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Collections;
-import java.util.List;
-import java.util.Locale;
-import java.util.TimeZone;
+import java.util.*;
 
 /** Clock-injectable dynamic macro evaluator and compact chip preview formatter for Strip 2.0. */
 public final class RamblerStripMacroResolver {
-    public static final String MACRO_DATE = "/date";
-    public static final String MACRO_TIME = "/time";
-    public static final String MACRO_NOW = "/now";
-    public static final String MACRO_BDATE = "/bdate";
-
+    public static final String MACRO_DATE = "/date", MACRO_TIME = "/time", MACRO_NOW = "/now", MACRO_BDATE = "/bdate";
     private static final String[] BUILTIN_MACROS = { MACRO_DATE, MACRO_TIME, MACRO_NOW, MACRO_BDATE };
     private static final int MAX_SNIPPET_PREVIEW_VALUE_CHARS = 10;
 
@@ -52,10 +43,7 @@ public final class RamblerStripMacroResolver {
         };
     }
 
-    public static Clock fixedUtcClock(long epochMillis) {
-        return fixedClock(epochMillis, TimeZone.getTimeZone("UTC"));
-    }
-
+    public static Clock fixedUtcClock(long epochMillis) { return fixedClock(epochMillis, TimeZone.getTimeZone("UTC")); }
     static void setClockForTesting(Clock clock) { defaultClock = clock != null ? clock : SYSTEM_CLOCK; }
     static void resetClockForTesting() { defaultClock = SYSTEM_CLOCK; }
     static Clock activeClock() { return defaultClock; }
@@ -73,8 +61,7 @@ public final class RamblerStripMacroResolver {
     public static String evaluateMacro(String trigger, Clock clock) {
         if (trigger == null) return null;
         String lower = trigger.trim().toLowerCase(Locale.US);
-        if (!isBuiltInMacro(lower)) return null;
-        return evaluateMacroWithCalendar(lower, calendarFor(clock != null ? clock : defaultClock));
+        return isBuiltInMacro(lower) ? evaluateMacroWithCalendar(lower, calendarFor(clock)) : null;
     }
 
     public static List<MacroCandidate> matchMacros(String slashPrefix, int maxResults) {
@@ -82,11 +69,9 @@ public final class RamblerStripMacroResolver {
     }
 
     public static List<MacroCandidate> matchMacros(String slashPrefix, int maxResults, Clock clock) {
-        if (slashPrefix == null || !slashPrefix.startsWith("/") || maxResults <= 0) {
-            return Collections.emptyList();
-        }
+        if (slashPrefix == null || !slashPrefix.startsWith("/") || maxResults <= 0) return Collections.emptyList();
         String lowerPrefix = slashPrefix.toLowerCase(Locale.US);
-        Calendar cal = calendarFor(clock != null ? clock : defaultClock);
+        Calendar cal = calendarFor(clock);
         List<MacroCandidate> out = new ArrayList<>(Math.min(maxResults, BUILTIN_MACROS.length));
         for (String macro : BUILTIN_MACROS) {
             if (!macro.startsWith(lowerPrefix)) continue;
@@ -99,31 +84,22 @@ public final class RamblerStripMacroResolver {
         return out;
     }
 
-    public static String expandPlaceholders(String template) {
-        return expandPlaceholders(template, defaultClock);
-    }
+    public static String expandPlaceholders(String template) { return expandPlaceholders(template, defaultClock); }
 
     public static String expandPlaceholders(String template, Clock clock) {
         if (template == null || template.indexOf("{{") < 0) return template;
         Calendar cal = null;
         StringBuilder sb = new StringBuilder(template.length() + 16);
-        int len = template.length(), i = 0;
-        while (i < len) {
+        for (int len = template.length(), i = 0; i < len; ) {
             int open = template.indexOf("{{", i);
-            if (open < 0) {
-                sb.append(template, i, len);
-                break;
-            }
+            if (open < 0) { sb.append(template, i, len); break; }
             sb.append(template, i, open);
             int close = template.indexOf("}}", open + 2);
-            if (close < 0) {
-                sb.append(template, open, len);
-                break;
-            }
+            if (close < 0) { sb.append(template, open, len); break; }
             String trigger = "/" + template.substring(open + 2, close).trim().toLowerCase(Locale.US);
             String value = null;
             if (isBuiltInMacro(trigger)) {
-                if (cal == null) cal = calendarFor(clock != null ? clock : defaultClock);
+                if (cal == null) cal = calendarFor(clock);
                 value = evaluateMacroWithCalendar(trigger, cal);
             }
             if (value != null) sb.append(value);
@@ -164,9 +140,10 @@ public final class RamblerStripMacroResolver {
     }
 
     private static Calendar calendarFor(Clock clock) {
-        TimeZone tz = clock.timeZone();
+        Clock effective = clock != null ? clock : defaultClock;
+        TimeZone tz = effective.timeZone();
         Calendar cal = Calendar.getInstance(tz != null ? tz : TimeZone.getDefault(), Locale.US);
-        cal.setTimeInMillis(clock.nowMillis());
+        cal.setTimeInMillis(effective.nowMillis());
         return cal;
     }
 
@@ -181,29 +158,12 @@ public final class RamblerStripMacroResolver {
     }
 
     private static String formatIsoDate(Calendar cal) {
-        StringBuilder sb = new StringBuilder(10);
-        appendPadded(sb, cal.get(Calendar.YEAR), 4);
-        sb.append('-');
-        appendPadded(sb, cal.get(Calendar.MONTH) + 1, 2);
-        sb.append('-');
-        appendPadded(sb, cal.get(Calendar.DAY_OF_MONTH), 2);
-        return sb.toString();
+        return String.format(Locale.US, "%04d-%02d-%02d",
+                Math.abs(cal.get(Calendar.YEAR)), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
     }
 
     private static String formatTime24(Calendar cal) {
-        StringBuilder sb = new StringBuilder(5);
-        appendPadded(sb, cal.get(Calendar.HOUR_OF_DAY), 2);
-        sb.append(':');
-        appendPadded(sb, cal.get(Calendar.MINUTE), 2);
-        return sb.toString();
-    }
-
-    private static void appendPadded(StringBuilder sb, int value, int width) {
-        int v = Math.abs(value);
-        for (int div = width == 4 ? 1000 : 10; div >= 10; div /= 10) {
-            if (v < div) sb.append('0');
-        }
-        sb.append(v);
+        return String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE));
     }
 
     private static String collapseWhitespace(String raw) {
@@ -212,10 +172,7 @@ public final class RamblerStripMacroResolver {
         for (int i = 0; i < raw.length(); i++) {
             char ch = raw.charAt(i);
             if (Character.isWhitespace(ch)) {
-                if (sb.length() > 0 && !prevSpace) {
-                    sb.append(' ');
-                    prevSpace = true;
-                }
+                if (sb.length() > 0 && !prevSpace) { sb.append(' '); prevSpace = true; }
             } else {
                 sb.append(ch);
                 prevSpace = false;

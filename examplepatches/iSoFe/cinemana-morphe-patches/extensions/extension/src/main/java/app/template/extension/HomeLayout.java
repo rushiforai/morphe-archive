@@ -44,7 +44,7 @@ import java.util.WeakHashMap;
 public final class HomeLayout {
     /** Landscape, as parts of the screen height: the whole banner, and the image at its top. */
     private static final float BANNER_LANDSCAPE_HEIGHT_FRACTION = 0.74f;
-    private static final float IMAGE_LANDSCAPE_HEIGHT_FRACTION = 0.64f;
+    private static final float IMAGE_LANDSCAPE_HEIGHT_FRACTION = 0.72f;
     /** Portrait: the image is 16:9, and the banner goes this much further down, under the text. */
     private static final float IMAGE_PORTRAIT_HEIGHT_OVER_WIDTH = 9f / 16f;
     private static final float BANNER_PORTRAIT_EXTRA_DP = 90f;
@@ -476,10 +476,11 @@ public final class HomeLayout {
             int clear = page & 0x00FFFFFF;
 
             // Bottom fade: fully the page color where the image ends, so there is no visible edge.
-            paint.setShader(new LinearGradient(0f, image * 0.5f, 0f, image,
+            float fadeStart=image*(isLandscape(context)?0.67f:0.5f);
+            paint.setShader(new LinearGradient(0f, fadeStart, 0f, image,
                     new int[]{clear, clear | 0x99000000, page},
                     new float[]{0f, 0.6f, 1f}, Shader.TileMode.CLAMP));
-            canvas.drawRect(0f, image * 0.5f, width, height, paint);
+            canvas.drawRect(0f, fadeStart, width, height, paint);
 
             // Side fades.
             float edge = dp(context, BANNER_EDGE_FADE_DP);
@@ -490,7 +491,7 @@ public final class HomeLayout {
 
             // Corner shade: an oval centred on the bottom start corner.
             boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-            float radiusX = width * 0.9f;
+            float radiusX = width * (isLandscape(context)?0.74f:0.9f);
             float radiusY = height * 1.05f;
             paint.setShader(new RadialGradient(0f, 0f, 1f,
                     new int[]{clear | 0xE6000000, clear | 0xB3000000, clear},

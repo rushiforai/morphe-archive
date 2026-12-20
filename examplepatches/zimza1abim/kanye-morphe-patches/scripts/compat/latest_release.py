@@ -14,7 +14,7 @@ check job repeats the same decision. COMPAT_FORCE=true keeps every listed target
 and a target whose lookup fails stays listed so its check job reports the error.
 
 Brave's GitHub `prerelease` flag and `releases/latest` are unreliable, so the
-channel is taken from the release name ("Release v..." vs Beta/Nightly) and the
+channel is taken from the release name (every target's `releaseNamePrefix`) and the
 highest version wins, since several stable lines can update on the same day.
 """
 import datetime

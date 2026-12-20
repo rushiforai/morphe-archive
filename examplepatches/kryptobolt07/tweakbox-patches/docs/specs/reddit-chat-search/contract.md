@@ -1,7 +1,7 @@
 # Reddit — Chat Search interaction contract
 
 - **Parent:** [Chat Search](README.md)
-- **Updated:** `2026-12-18`
+- **Updated:** `2026-12-19`
 - **Verified:** `2026.50.0`
 - **Summary:** What each action on the search screens must do to the screen, its state and its timing. Written before code, walked on the phone in table order.
 
@@ -30,6 +30,8 @@ This contract follows the [interaction-contract skill](../../../.agents/skills/i
 | I17 | Leave Slide between chats off and open a global result, then Back | Match the native Chats list → chat route. Chat scales 90→100% and fades in while results enlarge 100→110%. Back shrinks and fades the chat while results return from 110%. Both pivots centred, no horizontal travel. Enable the slide option to restore I04 and I05. Preserve explicit earlier choices. | Motion only | I04 and I05 state, choice across restarts | Critical spring, stiffness 400, scale threshold 0.001 and alpha 0.01. Honour animator scale including zero and I05 capture cap. | ChatRoomMotionTest and paired phone recordings from Chats and search. Compare centre, edges and opacity on both legs |
 | I18 | Open global search before directory sync | First list includes known pins in account order. A stale launcher cannot eat the next tap. | stale owner | active session | no wait for room paging | code review only for missed taps, cold pin list on phone |
 | I19 | Search Media by filename, type or dimensions | Match metadata and captions, preserve aspect and fit even small thumbnails. | scroll | media tab, jump | same as I01 | match and miss fixtures, visual check |
+| I20 | Hold the room magnifier, release, then tap | Hold shows the scoped tooltip only. A separate tap opens the scoped editor. Check both at the same coordinates. | Tooltip on timeout | Room and draft | System hold delay | Passed on API 35 x86_64, Reddit 2026.50.0, Tweakbox 1.2.0 alone and with official 2.6.0 and 2.7.0-dev.6. Phone pending. |
+| I21 | Enter a room before its state is ready | Keep the action measured but hidden and untappable until eligible. A visible magnifier must have nonzero bounds even on the first open. | Detach | Native overflow, draft | No second visit | 2026.50.0 API 35, combined build `20261219-141442-xb2sep`. Same room went from 0×0 before to 126×126 after restart. Hold showed a tooltip and tap opened the scoped editor |
 
 ### Compatibility on upgrade
 

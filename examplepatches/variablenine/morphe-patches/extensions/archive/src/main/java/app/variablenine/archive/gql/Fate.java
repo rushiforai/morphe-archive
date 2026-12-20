@@ -24,15 +24,21 @@ public final class Fate {
     public final boolean removed;
     /** Reddit says that it is up today. */
     public final boolean live;
+    /**
+     * The same as the words, as one small sign: for the line of a post's row where the app
+     * draws its own signs of what became of a post. The words stay the ones to go by.
+     */
+    public final String mark;
 
-    private Fate(String words, boolean removed) {
-        this(words, removed, false);
+    private Fate(String words, boolean removed, What sign) {
+        this(words, removed, false, sign);
     }
 
-    private Fate(String words, boolean removed, boolean live) {
+    private Fate(String words, boolean removed, boolean live, What sign) {
         this.label = "[" + words + "] ";
         this.removed = removed;
         this.live = live;
+        this.mark = sign.mark;
     }
 
     /** What happened, as far as it can be told. */
@@ -43,34 +49,40 @@ public final class Fate {
          * community hidden, or everything for adults hidden. It can also be Reddit
          * following the settings of the person who is looking.
          */
-        NOT_LISTED("Not shown on profile", false),
-        DELETED("Deleted by author", false),
+        NOT_LISTED("Not shown on profile", false, "\uD83D\uDE48"),
+        DELETED("Deleted by author", false, "\uD83D\uDDD1\uFE0F"),
         /** A moderator of the community. A bot with a moderator's rights counts as one. */
-        MODERATOR("Removed by moderators", true),
+        MODERATOR("Removed by moderators", true, "\uD83D\uDEE1\uFE0F"),
         /** Held back by the community's AutoModerator for its moderators to look at. */
-        AUTOMOD("Filtered by AutoModerator", true),
+        AUTOMOD("Filtered by AutoModerator", true, "\uD83E\uDD16"),
         /** Reddit's own spam filters, by all that is known. Reddit explains none of its words. */
-        FILTERS("Removed by Reddit's filters", true),
+        FILTERS("Removed by Reddit's filters", true, "\uD83E\uDDF9"),
         /** Reddit's staff: safety, legal, copyright. */
-        REDDIT("Removed by Reddit", true),
+        REDDIT("Removed by Reddit", true, "\u26D4"),
         /**
          * Removed, and not by its author. For a comment, Reddit does not say whether it
          * was a moderator, AutoModerator or the spam filter.
          */
-        UNATTRIBUTED("Removed by moderators or a filter", true),
+        UNATTRIBUTED("Removed by moderators or a filter", true, "\u274C"),
         /** Removed for a reason this version of the patch does not know. */
-        REMOVED("Removed", true),
+        REMOVED("Removed", true, "\u274C"),
         /** Reddit no longer returns it, and nobody recorded why. */
-        GONE("Removed or deleted", false),
+        GONE("Removed or deleted", false, "\u2754"),
         /** Reddit did not say, and the archive saw nothing happen to it. */
-        UNCHECKED("From the archive", false);
+        UNCHECKED("From the archive", false, "\uD83D\uDCE6");
 
         final String words;
         final boolean removed;
+        /**
+         * One sign for it: see-no-evil, a bin, a shield, a robot, a broom, a no-entry sign,
+         * a cross, a question mark, a box.
+         */
+        final String mark;
 
-        What(String words, boolean removed) {
+        What(String words, boolean removed, String mark) {
             this.words = words;
             this.removed = removed;
+            this.mark = mark;
         }
     }
 
@@ -125,11 +137,11 @@ public final class Fate {
 
         switch (now) {
             case LIVE:
-                return new Fate(What.NOT_LISTED.words, false, true);
+                return new Fate(What.NOT_LISTED.words, false, true, What.NOT_LISTED);
             case DELETED:
                 // Both are known only if the archive happened to look in between.
                 if (seen.what != null && seen.what.removed) {
-                    return new Fate(seen.what.words + ", then deleted by author", true);
+                    return new Fate(seen.what.words + ", then deleted by author", true, What.DELETED);
                 }
                 return fate(What.DELETED);
             case MODERATOR:
@@ -154,24 +166,51 @@ public final class Fate {
                 return fate(What.GONE);
             default:
                 // Reddit did not say. All that follows is the archive's word alone, and says so.
-                if (legal) return new Fate(What.REDDIT.words + PER_ARCHIVE, true);
+                if (legal) return new Fate(What.REDDIT.words + PER_ARCHIVE, true, What.REDDIT);
                 if (seen.what == null) return fate(What.UNCHECKED);
                 // A thing that is deleted stays deleted, whenever it was seen.
                 if (seen.lasting || seen.what == What.DELETED) {
-                    return new Fate(seen.what.words + PER_ARCHIVE, seen.what.removed);
+                    return new Fate(seen.what.words + PER_ARCHIVE, seen.what.removed, seen.what);
                 }
                 // Seen gone at the archive's one look, when the thing was new. A removal
                 // that early can have been undone since, and nothing says whether this one was.
-                return new Fate(seen.what.words + PER_FIRST_LOOK, false);
+                return new Fate(seen.what.words + PER_FIRST_LOOK, false, seen.what);
         }
     }
 
     private static Fate fate(What what) {
-        return new Fate(what.words, what.removed);
+        return new Fate(what.words, what.removed, what);
     }
 
     private static Fate quick() {
-        return new Fate(What.MODERATOR.words + ", probably automatically", true);
+        // A program with a moderator's rights: the sign of the one that is known by name.
+        return new Fate(What.MODERATOR.words + ", probably automatically", true, What.AUTOMOD);
+    }
+
+    /**
+     * The words for a comment that Reddit does not list under its post, after Reddit was
+     * asked about it by its id.
+     *
+     * @param said what Reddit returned for it. Null: nothing, in an answer that is all there.
+     * @return null if Reddit shows the comment to whoever asks, or if what it says is not understood
+     */
+    static String unlisted(JSONObject said) {
+        switch (said == null ? Now.GONE : ofComment(said)) {
+            case DELETED:
+                return What.DELETED.words;
+            case MODERATOR:
+                return What.MODERATOR.words;
+            case REDDIT:
+                return What.REDDIT.words;
+            case UNATTRIBUTED:
+                return What.UNATTRIBUTED.words;
+            case REMOVED:
+                return What.REMOVED.words;
+            case GONE:
+                return What.GONE.words;
+            default:
+                return null;
+        }
     }
 
     private static Now ofComment(JSONObject now) {

@@ -116,7 +116,8 @@ internal val keyboardShortcutsHookPatch = bytecodePatch(
             it.isMethod("dispatchKeyEvent", "Z", DISPATCH_KEY_EVENT_PARAMETERS)
         }
         if (existingDispatch != null) {
-            existingDispatch.removeFinalFlag()
+            // The method keeps its final flag: nothing extends MainActivity, and the keyboard shortcuts patch of
+            // the Morphe YouTube patches only finds the method while it is final.
 
             // v0 must be a local register, not one of the 2 parameter registers.
             if (existingDispatch.implementation!!.registerCount < 3) {

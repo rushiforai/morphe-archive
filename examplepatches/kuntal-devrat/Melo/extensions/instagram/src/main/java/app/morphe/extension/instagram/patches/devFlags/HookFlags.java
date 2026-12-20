@@ -19,10 +19,12 @@ import app.morphe.extension.instagram.entity.DeveloperOptions;
 import app.morphe.extension.instagram.constants.Constants;
 import app.morphe.extension.instagram.entity.DeveloperOptionsItem;
 import app.morphe.extension.instagram.utils.Pref;
+import app.morphe.extension.instagram.settings.Settings;
 import app.morphe.extension.instagram.settings.SettingsStatus;
 import app.morphe.extension.instagram.settings.SettingsBackup;
 import app.morphe.extension.instagram.settings.RestartPolicy;
 import app.morphe.extension.instagram.settings.SettingsRestart;
+import app.morphe.extension.crimera.sharedPreference.SharedPref;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 
@@ -214,8 +216,15 @@ public class HookFlags {
         }
     }
 
-    public static boolean hideInboxSuggestions(String category) {
-        // The same response also carries pending follow requests.
+    /**
+     * Read by patches that force the Aura entrypoint gate. Deliberately a live read (not cached)
+     * so the switch takes effect after Instagram's own restart, like the flags.
+     */
+    public static boolean localPlusEnabled() {
+        return SharedPref.getBooleanPref(Settings.LOCAL_PLUS);
+    }
+
+    public static boolean hideInboxSuggestions(String category) {        // The same response also carries pending follow requests.
         return hideSuggestedAccounts && ("message_suggestions".equals(category)
                 || "people_who_follow_you".equals(category)
                 || "suggested_accounts_to_follow".equals(category));
@@ -247,6 +256,9 @@ public class HookFlags {
                     : java.util.Collections.emptyMap();
             if (SettingsStatus.recommendedFlags) {
                 BOOL_FLAGS.putAll(choices);
+            }
+            if (SharedPref.getBooleanPref(Settings.LOCAL_PLUS)) {
+                LocalPlus.apply(BOOL_FLAGS, LONG_FLAGS);
             }
         }
     }

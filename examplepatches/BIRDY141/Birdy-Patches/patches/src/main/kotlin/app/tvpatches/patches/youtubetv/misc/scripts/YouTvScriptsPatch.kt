@@ -62,7 +62,13 @@ private val pipResourcePatch = resourcePatch {
             val app = manifest.root.elements("application").firstOrNull() ?: return@use
             app.elements("activity").forEach { activity ->
                 val name = activity.attribute("android:name") ?: ""
+                if (name.contains("ShellActivity")) {
+                    // Stock YouTube TV sets excludeFromRecents="true" on its launcher ShellActivity,
+                    // which hides the whole task from Android TV Recent Apps / third-party launchers.
+                    activity.setAttribute("android:excludeFromRecents", "false")
+                }
                 if (name.contains("MainActivity") || name.contains("StandalonePlayerActivity")) {
+                    activity.setAttribute("android:excludeFromRecents", "false")
                     activity.setAttribute("android:supportsPictureInPicture", "true")
                     activity.setAttribute("android:resizeableActivity", "true")
                     val existing = (activity.attribute("android:configChanges") ?: "")

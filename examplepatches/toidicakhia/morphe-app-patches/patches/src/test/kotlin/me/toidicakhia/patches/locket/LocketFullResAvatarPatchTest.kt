@@ -30,21 +30,21 @@ class LocketFullResAvatarPatchTest {
 
     @Test
     fun `avatar composable fingerprint matches Locket 2_5_2 ce7_k signature`() {
-        assertEquals("Lce7;", readFingerprintProp(LocketAvatarComposableFingerprint, "getDefiningClass"))
+        assertEquals("Lne7;", readFingerprintProp(LocketAvatarComposableFingerprint, "getDefiningClass"))
         assertEquals("k", readFingerprintProp(LocketAvatarComposableFingerprint, "getName"))
         assertEquals(
             listOf(
                 "Ljava/lang/String;",
                 "F",
                 "J",
-                "Lu3a;",
+                "La5a;",
                 "F",
                 "Ljava/util/List;",
                 "F",
-                "Ld76;",
+                "Lo76;",
                 "J",
-                "Lpm6;",
-                "Lgo6;",
+                "Lbn6;",
+                "Lso6;",
                 "I",
                 "I"
             ),
@@ -55,23 +55,23 @@ class LocketFullResAvatarPatchTest {
 
     @Test
     fun `remote image composable fingerprint matches Locket 2_5_2 gv9_e signature`() {
-        assertEquals("Lgv9;", readFingerprintProp(LocketRemoteImageComposableFingerprint, "getDefiningClass"))
+        assertEquals("Ldw9;", readFingerprintProp(LocketRemoteImageComposableFingerprint, "getDefiningClass"))
         assertEquals("e", readFingerprintProp(LocketRemoteImageComposableFingerprint, "getName"))
         assertEquals(
             listOf(
                 "Ljava/lang/String;",
                 "Ljava/lang/String;",
-                "Lu3a;",
+                "La5a;",
                 "Lkotlin/jvm/functions/Function0;",
                 "Z",
-                "Lrk3;",
+                "Lhl3;",
                 "I",
                 "Z",
                 "Ljava/lang/Integer;",
                 "Lkotlin/jvm/functions/Function0;",
                 "Z",
-                "Lb18;",
-                "Lgo6;",
+                "Lv18;",
+                "Lso6;",
                 "I",
                 "I",
                 "I"

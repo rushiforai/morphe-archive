@@ -1,7 +1,6 @@
 package dev.jason.gboardpatches.extension.languagemodels;
 
-import android.content.Context;
-import android.content.SharedPreferences;
+import android.content.*;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelSettings.Observation;
 
@@ -10,45 +9,42 @@ final class GboardLanguageModelObservationControl {
     private static volatile Observation state = Observation.disabled();
     private static volatile SharedPreferences watched;
     private static final Object RELOAD_LOCK = new Object();
-    private static final SharedPreferences.OnSharedPreferenceChangeListener listener = (preferences, key) -> {
-        if (key == null || GboardLanguageModelSettings.OBSERVATION_ENABLED.equals(key)
-                || GboardLanguageModelSettings.OBSERVATION_SESSION.equals(key)) reload(preferences);
+    private static final SharedPreferences.OnSharedPreferenceChangeListener listener = (p, k) -> {
+        if (k == null || GboardLanguageModelSettings.OBSERVATION_ENABLED.equals(k)
+                || GboardLanguageModelSettings.OBSERVATION_SESSION.equals(k)) reload(p);
     };
-    private GboardLanguageModelObservationControl() { }
+
+    private GboardLanguageModelObservationControl() {}
 
     static Observation state() {
         try {
-            if (watched == null) initialize();
+            if (watched == null) initialize(GboardLanguageModelRuntime.application());
             return state;
-        } catch (Throwable unavailable) { return Observation.disabled(); }
+        } catch (Throwable ignored) { return Observation.disabled(); }
     }
 
-    private static void initialize() throws Exception {
-        initialize(GboardLanguageModelRuntime.application());
-    }
-
-    static void initialize(Context context) {
-        SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(context);
-        if (preferences == null) return;
+    static void initialize(Context ctx) {
+        SharedPreferences p = GboardPatchesSettings.preferencesOrNull(ctx);
+        if (p == null) return;
         synchronized (GboardLanguageModelObservationControl.class) {
-            if (watched == preferences) return;
+            if (watched == p) return;
             if (watched != null) watched.unregisterOnSharedPreferenceChangeListener(listener);
-            preferences.registerOnSharedPreferenceChangeListener(listener);
-            watched = preferences;
+            p.registerOnSharedPreferenceChangeListener(listener);
+            watched = p;
         }
-        reload(preferences);
+        reload(p);
     }
 
-    private static void reload(SharedPreferences preferences) {
+    private static void reload(SharedPreferences prefs) {
         try {
             boolean changed;
             synchronized (RELOAD_LOCK) {
-                Observation next = GboardLanguageModelSettings.observation(preferences);
+                Observation next = GboardLanguageModelSettings.observation(prefs);
                 changed = !next.equals(state);
                 state = next;
             }
             if (changed) GboardLanguageModelRuntime.resetObservation();
-        } catch (Throwable unavailable) {
+        } catch (Throwable ignored) {
             state = Observation.disabled();
             GboardLanguageModelRuntime.resetObservation();
         }

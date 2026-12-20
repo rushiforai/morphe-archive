@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.0** (`main`) · **8 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.3.0** (`main`) · **8 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
 ## Reddit (com.reddit.frontpage)
 
-**Supported versions:** `experimental 2026.50.0` `experimental 2026.49.0`
+**Supported versions:** `2026.50.0` `2026.49.0`
 
 | Patch | Details |
 |---|---|

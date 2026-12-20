@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics.ui;
@@ -1066,11 +1067,27 @@ public final class WordAnimationUtils {
         int start = it.first();
         for (int end = it.next(); end != BreakIterator.DONE; start = end, end = it.next()) {
             // A grapheme holding a newline is always only "\n" or "\r\n".
-            if (text.charAt(end - 1) != '\n') {
-                ranges.add(new int[]{start, end});
+            if (text.charAt(end - 1) == '\n') {
+                continue;
             }
+            if (!ranges.isEmpty() && startsWithCombiningMark(text, start)) {
+                int[] previous = ranges.get(ranges.size() - 1);
+                if (previous[1] == start) {
+                    // Older break rules (the JDK before 20) split a mark that follows a vowel sign.
+                    previous[1] = end;
+                    continue;
+                }
+            }
+            ranges.add(new int[]{start, end});
         }
         return ranges;
+    }
+
+    private static boolean startsWithCombiningMark(String text, int index) {
+        int type = Character.getType(text.codePointAt(index));
+        return type == Character.NON_SPACING_MARK
+                || type == Character.COMBINING_SPACING_MARK
+                || type == Character.ENCLOSING_MARK;
     }
 
     /** Measures a single cluster/word run using a pre-configured {@link TextPaint}. */

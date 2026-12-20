@@ -1,3 +1,25 @@
+## [1.3.0](https://github.com/hanabi-flex/laftel-patches/compare/v1.2.0...v1.3.0) (2026-12-19)
+
+### ✨ New Features
+
+* **Laftel - Clone app:** 원본 앱과 함께 설치할 수 있는 클론 앱 패치 추가 ([892d917](https://github.com/hanabi-flex/laftel-patches/commit/892d917fd9d5c06404dea15eef5b1f9c00881b53))
+
+### 🐛 Bug Fixes
+
+* **Laftel - Playback bookmarks:** 같이보기 플레이어에서 북마크 버튼 숨김 ([66233fc](https://github.com/hanabi-flex/laftel-patches/commit/66233fcfb538e44da70e0c631263b3445007a8d4))
+
+## [1.3.0-dev.2](https://github.com/hanabi-flex/laftel-patches/compare/v1.3.0-dev.1...v1.3.0-dev.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **Laftel - Playback bookmarks:** 같이보기 플레이어에서 북마크 버튼 숨김 ([66233fc](https://github.com/hanabi-flex/laftel-patches/commit/66233fcfb538e44da70e0c631263b3445007a8d4))
+
+## [1.3.0-dev.1](https://github.com/hanabi-flex/laftel-patches/compare/v1.2.0...v1.3.0-dev.1) (2026-12-19)
+
+### ✨ New Features
+
+* **Laftel - Clone app:** 원본 앱과 함께 설치할 수 있는 클론 앱 패치 추가 ([892d917](https://github.com/hanabi-flex/laftel-patches/commit/892d917fd9d5c06404dea15eef5b1f9c00881b53))
+
 ## [1.2.0](https://github.com/hanabi-flex/laftel-patches/compare/v1.1.0...v1.2.0) (2026-12-17)
 
 ### ✨ New Features

@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import dev.vortexnode.sbrowserx.extension.SBrowserXCrxInstaller;
 import dev.vortexnode.sbrowserx.extension.SBrowserXHooks;
 import dev.vortexnode.sbrowserx.extension.SBrowserXPrefs;
 import dev.vortexnode.sbrowserx.extension.SBrowserXStrings;
@@ -41,6 +42,7 @@ public final class SBrowserXExtensionsActivity extends Activity {
     private static final int ONEUI_BLUE = 0xFF387AFF;
     private static final int DANGER_RED = 0xFFFF4D4F;
     private static final String BUILTIN_TRANS_ID = "khmmfcceknncifmkiimjnnjldibgajpl";
+    private static final int REQ_PICK_EXTENSION = 4102;
 
     private LinearLayout listContainer;
     private boolean night;
@@ -79,13 +81,39 @@ public final class SBrowserXExtensionsActivity extends Activity {
 
         TextView cwsBtn = new TextView(this);
         cwsBtn.setText("+ Chrome Web Store");
-        cwsBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        cwsBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         cwsBtn.setTypeface(Typeface.DEFAULT_BOLD);
         cwsBtn.setTextColor(ONEUI_BLUE);
-        cwsBtn.setPadding(dp(10), dp(6), dp(6), dp(6));
+        cwsBtn.setPadding(dp(12), dp(8), dp(8), dp(8));
         cwsBtn.setOnClickListener(v -> openUrl("https://chromewebstore.google.com/category/extensions"));
         header.addView(cwsBtn);
         root.addView(header);
+
+        // SBrowserX Extensions tools card (Recommended pack + Install from .crx/.zip)
+        LinearLayout toolsCard = card();
+        toolsCard.addView(buildToolRow(
+                SBrowserXStrings.get(SBrowserXStrings.EXT_PACK_TITLE),
+                SBrowserXStrings.get(SBrowserXStrings.EXT_PACK_SUMMARY),
+                v -> SBrowserXSettingsActivity.showRecommendedPackDialogStatic(this, dialogTheme, this::reloadExtensions)));
+        View tDiv = new View(this);
+        tDiv.setBackgroundColor(night ? 0xFF2C2C34 : 0xFFE5E7EB);
+        LinearLayout.LayoutParams tdl = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
+        tdl.leftMargin = dp(18);
+        tdl.rightMargin = dp(18);
+        toolsCard.addView(tDiv, tdl);
+        toolsCard.addView(buildToolRow(
+                SBrowserXStrings.get(SBrowserXStrings.EXT_INSTALL_FILE),
+                SBrowserXStrings.get(SBrowserXStrings.EXT_INSTALL_FILE_SUMMARY),
+                v -> launchExtensionFilePicker()));
+        LinearLayout.LayoutParams toolsLp = (LinearLayout.LayoutParams) toolsCard.getLayoutParams();
+        if (toolsLp == null) {
+            toolsLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        }
+        toolsLp.bottomMargin = dp(14);
+        toolsCard.setLayoutParams(toolsLp);
+        root.addView(toolsCard);
 
         listContainer = new LinearLayout(this);
         listContainer.setOrientation(LinearLayout.VERTICAL);
@@ -482,5 +510,66 @@ public final class SBrowserXExtensionsActivity extends Activity {
         boolean enabled;
         boolean canSecretMode;
         boolean secretModeEnabled;
+    }
+
+    private View buildToolRow(String title, String summary, View.OnClickListener onClick) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(18), dp(14), dp(18), dp(14));
+        TypedValue out = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, out, true);
+        if (out.resourceId != 0) row.setBackgroundResource(out.resourceId);
+
+        TextView tvT = new TextView(this);
+        tvT.setText(title);
+        tvT.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        tvT.setTextColor(textPrimary);
+        row.addView(tvT);
+
+        if (summary != null && !summary.isEmpty()) {
+            TextView tvS = new TextView(this);
+            tvS.setText(summary);
+            tvS.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            tvS.setTextColor(SBrowserXHooks.getUiAccentColor(this));
+            tvS.setPadding(0, dp(2), 0, 0);
+            row.addView(tvS);
+        }
+        row.setOnClickListener(onClick);
+        return row;
+    }
+
+    private void launchExtensionFilePicker() {
+        SBrowserXPrefs.markFeatureViewed(this, SBrowserXPrefs.FEATURE_EXT_INSTALLER);
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            startActivityForResult(intent, REQ_PICK_EXTENSION);
+        } catch (Throwable t) {
+            Toast.makeText(this, SBrowserXStrings.get(SBrowserXStrings.EXT_INSTALL_FAIL) + t.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_EXTENSION && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Toast.makeText(this, SBrowserXStrings.get(SBrowserXStrings.EXT_INSTALLING), Toast.LENGTH_SHORT).show();
+            SBrowserXCrxInstaller.installFromUri(this, data.getData(), (ok, msg) -> {
+                if (!ok && "MV2_UNSUPPORTED".equals(msg)) {
+                    new AlertDialog.Builder(this, dialogTheme)
+                            .setTitle(SBrowserXStrings.get(SBrowserXStrings.EXT_MV2_BLOCKED_TITLE))
+                            .setMessage(SBrowserXStrings.get(SBrowserXStrings.EXT_MV2_BLOCKED_MSG))
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                    return;
+                }
+                String toast = ok
+                        ? SBrowserXStrings.get(SBrowserXStrings.EXT_INSTALL_OK) + " (" + msg + ")"
+                        : SBrowserXStrings.get(SBrowserXStrings.EXT_INSTALL_FAIL) + msg;
+                Toast.makeText(this, toast, Toast.LENGTH_LONG).show();
+                if (ok) reloadExtensions();
+            });
+        }
     }
 }

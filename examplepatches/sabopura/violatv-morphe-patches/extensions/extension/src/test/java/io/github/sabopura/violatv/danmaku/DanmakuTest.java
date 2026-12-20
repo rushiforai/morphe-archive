@@ -939,14 +939,16 @@ public class DanmakuTest {
 
         io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_FILTER, CommentFilter.ALL);
         io.github.sabopura.violatv.core.Switches.set(Features.DANMAKU_TRANSLATE, true);
-        DanmakuTranslate.worker = Runnable::run;
+        DanmakuTranslate.detectWorker = Runnable::run;
+        DanmakuTranslate.translateWorker = Runnable::run;
         DanmakuTranslate.main = Runnable::run;
         DanmakuTranslate.online = ctx -> true;
         DanmakuTranslate.detector = (ctx, text) -> new String[] {"en", "classifier"};
         DanmakuTranslate.phoneLang = () -> "ja";
         DanmakuTranslate.backend = (ctx, text, from, target, service, key) ->
                 new io.github.sabopura.violatv.chat.Translators.Answer(io.github.sabopura.violatv.chat.Translators.DONE, "ナイス", "en");
-        DanmakuTranslate.CACHE.clear();
+        DanmakuTranslate.reset();
+        io.github.sabopura.violatv.chat.Translators.clearSharedCache();
         synchronized (DanmakuTranslate.PACE_LOCK) {
             DanmakuTranslate.nextRequestAt = 0;
             DanmakuTranslate.retryAfter = 0;
@@ -954,11 +956,13 @@ public class DanmakuTest {
         deliver(new Message("a", "TextToken(text=nice play)"));
         assertEquals(1, flights(current()).size());
         assertEquals("ナイス", flights(current()).get(0).texts[0]);
-        DanmakuTranslate.worker = DanmakuTranslate.OWN;
+        DanmakuTranslate.detectWorker = DanmakuTranslate.OWN_DETECT;
+        DanmakuTranslate.translateWorker = DanmakuTranslate.OWN_TRANSLATE;
         DanmakuTranslate.detector = io.github.sabopura.violatv.chat.Translators::detect;
         DanmakuTranslate.phoneLang = io.github.sabopura.violatv.chat.Translators::phoneLanguage;
         DanmakuTranslate.backend = DanmakuTranslate::callProvider;
         DanmakuTranslate.main = work -> new android.os.Handler(android.os.Looper.getMainLooper()).post(work);
-        DanmakuTranslate.CACHE.clear();
+        DanmakuTranslate.reset();
+        io.github.sabopura.violatv.chat.Translators.clearSharedCache();
     }
 }

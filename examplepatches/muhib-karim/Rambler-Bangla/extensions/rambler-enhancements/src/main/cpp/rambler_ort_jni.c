@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "include/onnxruntime_c_api.h"
+#include "include/rambler_ort_abi.h"
 
 #ifndef RTLD_NOLOAD
 #define RTLD_NOLOAD 0
@@ -25,6 +25,11 @@
 #define MAX_TENSORS 32
 #define MAX_TENSOR_RANK 16
 
+_Static_assert(sizeof(jlong) == sizeof(int64_t), "jlong must match int64_t");
+_Static_assert(sizeof(jint) == sizeof(int32_t), "jint must match int32_t");
+_Static_assert(sizeof(jfloat) == sizeof(float), "jfloat must match float");
+_Static_assert(sizeof(jboolean) == sizeof(uint8_t), "jboolean must match uint8_t");
+
 typedef const OrtApiBase* (*OrtGetApiBaseFn)(void);
 
 typedef struct RamblerOrtSession {
@@ -32,14 +37,33 @@ typedef struct RamblerOrtSession {
 } RamblerOrtSession;
 
 typedef struct InputPin {
-    int type_id;
+    int type_idx;
     jarray j_arr;
     void* c_ptr;
     const char* name;
-    int64_t* shape;
+    int64_t shape[MAX_TENSOR_RANK];
     jsize shape_len;
     OrtValue* tensor;
 } InputPin;
+
+enum {
+    TIDX_FLOAT = 0,
+    TIDX_INT64 = 1,
+    TIDX_INT32 = 2,
+    TIDX_BOOL = 3,
+    TIDX_COUNT = 4
+};
+
+static const ONNXTensorElementDataType kOrtTypes[TIDX_COUNT] = {
+    ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT,
+    ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64,
+    ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32,
+    ONNX_TENSOR_ELEMENT_DATA_TYPE_BOOL
+};
+static const size_t kElemSizes[TIDX_COUNT] = {
+    sizeof(float), sizeof(int64_t), sizeof(int32_t), sizeof(uint8_t)
+};
+static const char* const kArrSigs[TIDX_COUNT] = {"[F", "[J", "[I", "[Z"};
 
 static pthread_mutex_t g_init_mutex = PTHREAD_MUTEX_INITIALIZER;
 static char g_ort_lib_path[512] = {0};
@@ -49,62 +73,103 @@ static OrtEnv* g_env = NULL;
 static OrtMemoryInfo* g_cpu_mem = NULL;
 static OrtAllocator* g_alloc = NULL;
 
+static jclass g_cls_runtime = NULL;
+static jclass g_cls_object = NULL;
+static jclass g_cls_arr[TIDX_COUNT] = {NULL, NULL, NULL, NULL};
+
+static int cache_global_cls(JNIEnv* env, const char* name, jclass* out) {
+    jclass local = (*env)->FindClass(env, name);
+    if (local == NULL || (*env)->ExceptionCheck(env)) {
+        if (local != NULL) (*env)->DeleteLocalRef(env, local);
+        return -1;
+    }
+    jclass global = (jclass)(*env)->NewGlobalRef(env, local);
+    (*env)->DeleteLocalRef(env, local);
+    if (global == NULL) return -1;
+    *out = global;
+    return 0;
+}
+
+static void release_cached_classes(JNIEnv* env) {
+    if (env == NULL) return;
+    if (g_cls_runtime != NULL) { (*env)->DeleteGlobalRef(env, g_cls_runtime); g_cls_runtime = NULL; }
+    if (g_cls_object != NULL) { (*env)->DeleteGlobalRef(env, g_cls_object); g_cls_object = NULL; }
+    for (int i = 0; i < TIDX_COUNT; i++) {
+        if (g_cls_arr[i] != NULL) { (*env)->DeleteGlobalRef(env, g_cls_arr[i]); g_cls_arr[i] = NULL; }
+    }
+}
+
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* reserved) {
+    (void)reserved;
+    JNIEnv* env = NULL;
+    if (vm == NULL || (*vm)->GetEnv(vm, (void**)&env, JNI_VERSION_1_6) != JNI_OK || env == NULL) {
+        return JNI_ERR;
+    }
+    if (cache_global_cls(env, "java/lang/RuntimeException", &g_cls_runtime) != 0
+            || cache_global_cls(env, "java/lang/Object", &g_cls_object) != 0) {
+        release_cached_classes(env);
+        return JNI_ERR;
+    }
+    for (int i = 0; i < TIDX_COUNT; i++) {
+        if (cache_global_cls(env, kArrSigs[i], &g_cls_arr[i]) != 0) {
+            release_cached_classes(env);
+            return JNI_ERR;
+        }
+    }
+    return JNI_VERSION_1_6;
+}
+
+JNIEXPORT void JNICALL JNI_OnUnload(JavaVM* vm, void* reserved) {
+    (void)reserved;
+    JNIEnv* env = NULL;
+    if (vm != NULL && (*vm)->GetEnv(vm, (void**)&env, JNI_VERSION_1_6) == JNI_OK && env != NULL) {
+        release_cached_classes(env);
+    }
+}
+
 static void throw_runtime(JNIEnv* env, const char* msg) {
-    if (env == NULL || (*env)->ExceptionCheck(env)) {
+    if (env == NULL || (*env)->ExceptionCheck(env)) return;
+    const char* text = msg != NULL ? msg : "ONNX Runtime error";
+    if (g_cls_runtime != NULL) {
+        (*env)->ThrowNew(env, g_cls_runtime, text);
         return;
     }
     jclass cls = (*env)->FindClass(env, "java/lang/RuntimeException");
     if (cls != NULL) {
-        (*env)->ThrowNew(env, cls, msg != NULL ? msg : "ONNX Runtime error");
+        (*env)->ThrowNew(env, cls, text);
         (*env)->DeleteLocalRef(env, cls);
     }
 }
 
-static int check_ort_status(JNIEnv* env, const OrtApi* api, OrtStatus* status, const char* context) {
-    if (status == NULL) {
-        return 0;
-    }
+static int check_ort_status(JNIEnv* env, const OrtApi* api, OrtStatus* status, const char* ctx) {
+    if (status == NULL) return 0;
     const char* ort_msg = (api != NULL && api->GetErrorMessage != NULL)
-            ? api->GetErrorMessage(status)
-            : "unknown ORT status";
+            ? api->GetErrorMessage(status) : "unknown ORT status";
     char buf[512];
-    snprintf(buf, sizeof(buf), "%s: %s", context != NULL ? context : "ORT", ort_msg != NULL ? ort_msg : "");
-    if (api != NULL && api->ReleaseStatus != NULL) {
-        api->ReleaseStatus(status);
-    }
+    snprintf(buf, sizeof(buf), "%s: %s", ctx != NULL ? ctx : "ORT", ort_msg != NULL ? ort_msg : "");
+    if (api != NULL && api->ReleaseStatus != NULL) api->ReleaseStatus(status);
     throw_runtime(env, buf);
     return -1;
 }
 
 static void* lookup_ort_symbol(const char* path) {
-    if (path == NULL || path[0] == '\0') {
-        return NULL;
-    }
+    if (path == NULL || path[0] == '\0') return NULL;
     void* handle = dlopen(path, RTLD_NOW | RTLD_NOLOAD);
-    if (handle == NULL) {
-        handle = dlopen(path, RTLD_NOW | RTLD_LOCAL);
-    }
+    if (handle == NULL) handle = dlopen(path, RTLD_NOW | RTLD_LOCAL);
     return handle != NULL ? dlsym(handle, "OrtGetApiBase") : NULL;
 }
 
 static int ensure_ort_initialized(JNIEnv* env) {
-    if (env == NULL) {
-        return -1;
-    }
+    if (env == NULL) return -1;
     pthread_mutex_lock(&g_init_mutex);
     if (g_api_base != NULL && g_api != NULL && g_env != NULL && g_cpu_mem != NULL && g_alloc != NULL) {
         pthread_mutex_unlock(&g_init_mutex);
         return 0;
     }
-
     if (g_api_base == NULL) {
         void* sym = lookup_ort_symbol(g_ort_lib_path);
-        if (sym == NULL) {
-            sym = lookup_ort_symbol("libonnxruntime.so");
-        }
-        if (sym == NULL) {
-            sym = dlsym(RTLD_DEFAULT, "OrtGetApiBase");
-        }
+        if (sym == NULL) sym = lookup_ort_symbol("libonnxruntime.so");
+        if (sym == NULL) sym = dlsym(RTLD_DEFAULT, "OrtGetApiBase");
         if (sym == NULL) {
             pthread_mutex_unlock(&g_init_mutex);
             throw_runtime(env, "OrtGetApiBase symbol unavailable; load libonnxruntime.so first");
@@ -118,14 +183,11 @@ static int ensure_ort_initialized(JNIEnv* env) {
             return -1;
         }
     }
-
     if (g_api == NULL) {
         static const uint32_t versions[] = {ORT_API_VERSION, 24u, 23u, 22u, 21u, 17u};
         for (size_t i = 0; i < sizeof(versions) / sizeof(versions[0]); i++) {
             g_api = g_api_base->GetApi(versions[i]);
-            if (g_api != NULL) {
-                break;
-            }
+            if (g_api != NULL) break;
         }
         if (g_api == NULL) {
             pthread_mutex_unlock(&g_init_mutex);
@@ -133,73 +195,119 @@ static int ensure_ort_initialized(JNIEnv* env) {
             return -1;
         }
     }
-
-    if (g_env == NULL) {
-        OrtStatus* st = g_api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "RamblerOrt", &g_env);
-        if (check_ort_status(env, g_api, st, "CreateEnv") != 0) {
-            pthread_mutex_unlock(&g_init_mutex);
-            return -1;
-        }
+    if (g_env == NULL && check_ort_status(env, g_api,
+            g_api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "RamblerOrt", &g_env), "CreateEnv") != 0) {
+        pthread_mutex_unlock(&g_init_mutex);
+        return -1;
     }
-
-    if (g_cpu_mem == NULL) {
-        OrtStatus* st = g_api->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &g_cpu_mem);
-        if (check_ort_status(env, g_api, st, "CreateCpuMemoryInfo") != 0) {
-            pthread_mutex_unlock(&g_init_mutex);
-            return -1;
-        }
+    if (g_cpu_mem == NULL && check_ort_status(env, g_api,
+            g_api->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &g_cpu_mem),
+            "CreateCpuMemoryInfo") != 0) {
+        pthread_mutex_unlock(&g_init_mutex);
+        return -1;
     }
-
-    if (g_alloc == NULL) {
-        OrtStatus* st = g_api->GetAllocatorWithDefaultOptions(&g_alloc);
-        if (check_ort_status(env, g_api, st, "GetAllocatorWithDefaultOptions") != 0) {
-            pthread_mutex_unlock(&g_init_mutex);
-            return -1;
-        }
+    if (g_alloc == NULL && check_ort_status(env, g_api,
+            g_api->GetAllocatorWithDefaultOptions(&g_alloc),
+            "GetAllocatorWithDefaultOptions") != 0) {
+        pthread_mutex_unlock(&g_init_mutex);
+        return -1;
     }
-
     pthread_mutex_unlock(&g_init_mutex);
     return 0;
 }
 
-static int check_jarray_type(JNIEnv* env, jobject arr, const char* class_name) {
-    if (env == NULL || arr == NULL || class_name == NULL) {
+static int type_idx_for_ort(int ort_type) {
+    switch (ort_type) {
+        case ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT: return TIDX_FLOAT;
+        case ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64: return TIDX_INT64;
+        case ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32: return TIDX_INT32;
+        case ONNX_TENSOR_ELEMENT_DATA_TYPE_BOOL:  return TIDX_BOOL;
+        default: return -1;
+    }
+}
+
+static int check_jarray_type(JNIEnv* env, jobject arr, int tidx) {
+    if (env == NULL || arr == NULL || tidx < 0 || tidx >= TIDX_COUNT) return 0;
+    jclass cached = g_cls_arr[tidx];
+    if (cached != NULL) {
+        jboolean ok = (*env)->IsInstanceOf(env, arr, cached);
+        return (ok == JNI_TRUE && !(*env)->ExceptionCheck(env)) ? 1 : 0;
+    }
+    jclass local = (*env)->FindClass(env, kArrSigs[tidx]);
+    if (local == NULL || (*env)->ExceptionCheck(env)) {
+        if (local != NULL) (*env)->DeleteLocalRef(env, local);
         return 0;
     }
-    jclass cls = (*env)->FindClass(env, class_name);
-    if (cls == NULL || (*env)->ExceptionCheck(env)) {
-        if (cls != NULL) {
-            (*env)->DeleteLocalRef(env, cls);
-        }
-        return 0;
-    }
-    jboolean ok = (*env)->IsInstanceOf(env, arr, cls);
-    (*env)->DeleteLocalRef(env, cls);
+    jboolean ok = (*env)->IsInstanceOf(env, arr, local);
+    (*env)->DeleteLocalRef(env, local);
     return (ok == JNI_TRUE && !(*env)->ExceptionCheck(env)) ? 1 : 0;
 }
 
-static int compute_elem_count(const int64_t* dims, jsize rank, size_t* out_count) {
-    if (out_count == NULL) {
-        return -1;
+static void* pin_input_array(JNIEnv* env, int tidx, jarray jbuf) {
+    switch (tidx) {
+        case TIDX_FLOAT: return (*env)->GetFloatArrayElements(env, (jfloatArray)jbuf, NULL);
+        case TIDX_INT64: return (*env)->GetLongArrayElements(env, (jlongArray)jbuf, NULL);
+        case TIDX_INT32: return (*env)->GetIntArrayElements(env, (jintArray)jbuf, NULL);
+        case TIDX_BOOL:  return (*env)->GetBooleanArrayElements(env, (jbooleanArray)jbuf, NULL);
+        default: return NULL;
     }
+}
+
+static void unpin_input_array(JNIEnv* env, int tidx, jarray jbuf, void* c_ptr) {
+    switch (tidx) {
+        case TIDX_FLOAT: (*env)->ReleaseFloatArrayElements(env, (jfloatArray)jbuf, (jfloat*)c_ptr, JNI_ABORT); break;
+        case TIDX_INT64: (*env)->ReleaseLongArrayElements(env, (jlongArray)jbuf, (jlong*)c_ptr, JNI_ABORT); break;
+        case TIDX_INT32: (*env)->ReleaseIntArrayElements(env, (jintArray)jbuf, (jint*)c_ptr, JNI_ABORT); break;
+        case TIDX_BOOL:  (*env)->ReleaseBooleanArrayElements(env, (jbooleanArray)jbuf, (jboolean*)c_ptr, JNI_ABORT); break;
+        default: break;
+    }
+}
+
+static jarray make_output_array(JNIEnv* env, ONNXTensorElementDataType out_type, const void* raw, jsize n) {
+    int tidx = type_idx_for_ort((int)out_type);
+    if (tidx < 0) {
+        __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "Unhandled output type=%d", (int)out_type);
+        return NULL;
+    }
+    jarray arr = NULL;
+    switch (tidx) {
+        case TIDX_FLOAT: arr = (*env)->NewFloatArray(env, n); break;
+        case TIDX_INT64: arr = (*env)->NewLongArray(env, n); break;
+        case TIDX_INT32: arr = (*env)->NewIntArray(env, n); break;
+        case TIDX_BOOL:  arr = (*env)->NewBooleanArray(env, n); break;
+        default: return NULL;
+    }
+    if (arr == NULL || (*env)->ExceptionCheck(env)) {
+        if (arr != NULL) (*env)->DeleteLocalRef(env, arr);
+        return NULL;
+    }
+    if (n > 0) {
+        switch (tidx) {
+            case TIDX_FLOAT: (*env)->SetFloatArrayRegion(env, (jfloatArray)arr, 0, n, (const jfloat*)raw); break;
+            case TIDX_INT64: (*env)->SetLongArrayRegion(env, (jlongArray)arr, 0, n, (const jlong*)raw); break;
+            case TIDX_INT32: (*env)->SetIntArrayRegion(env, (jintArray)arr, 0, n, (const jint*)raw); break;
+            case TIDX_BOOL:  (*env)->SetBooleanArrayRegion(env, (jbooleanArray)arr, 0, n, (const jboolean*)raw); break;
+            default: break;
+        }
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->DeleteLocalRef(env, arr);
+            return NULL;
+        }
+    }
+    return arr;
+}
+
+static int compute_elem_count(const int64_t* dims, jsize rank, size_t* out_count) {
+    if (out_count == NULL) return -1;
     size_t count = 1u;
     for (jsize i = 0; i < rank; i++) {
-        if (dims[i] < 0) {
-            return -1;
-        }
+        if (dims[i] < 0) return -1;
         size_t d = (size_t)dims[i];
-        if (d == 0u) {
-            count = 0u;
-            continue;
-        }
-        if (count > SIZE_MAX / d) {
-            return -1;
-        }
+        if (d == 0u) { count = 0u; continue; }
+        if (count > SIZE_MAX / d) return -1;
         count *= d;
     }
-    if (count > (size_t)INT32_MAX) {
-        return -1;
-    }
+    if (count > (size_t)INT32_MAX) return -1;
     *out_count = count;
     return 0;
 }
@@ -207,14 +315,11 @@ static int compute_elem_count(const int64_t* dims, jsize rank, size_t* out_count
 JNIEXPORT void JNICALL
 Java_dev_abotmaker_ramblerenhancements_RamblerOrtBridge_nativeSetOrtLibraryPath(
         JNIEnv* env, jclass clazz, jstring j_path) {
-    if (env == NULL || j_path == NULL) {
-        return;
-    }
+    (void)clazz;
+    if (env == NULL || j_path == NULL) return;
     const char* utf = (*env)->GetStringUTFChars(env, j_path, NULL);
     if (utf == NULL || (*env)->ExceptionCheck(env)) {
-        if (utf != NULL) {
-            (*env)->ReleaseStringUTFChars(env, j_path, utf);
-        }
+        if (utf != NULL) (*env)->ReleaseStringUTFChars(env, j_path, utf);
         return;
     }
     pthread_mutex_lock(&g_init_mutex);
@@ -226,72 +331,50 @@ Java_dev_abotmaker_ramblerenhancements_RamblerOrtBridge_nativeSetOrtLibraryPath(
 JNIEXPORT jstring JNICALL
 Java_dev_abotmaker_ramblerenhancements_RamblerOrtBridge_nativeGetOrtVersion(
         JNIEnv* env, jclass clazz) {
-    if (ensure_ort_initialized(env) != 0) {
-        return NULL;
-    }
+    (void)clazz;
+    if (ensure_ort_initialized(env) != 0) return NULL;
     const char* ver = (g_api_base != NULL && g_api_base->GetVersionString != NULL)
-            ? g_api_base->GetVersionString()
-            : "unknown";
+            ? g_api_base->GetVersionString() : "unknown";
     return (*env)->NewStringUTF(env, ver != NULL ? ver : "unknown");
 }
 
 JNIEXPORT jlong JNICALL
 Java_dev_abotmaker_ramblerenhancements_RamblerOrtBridge_nativeCreateSession(
         JNIEnv* env, jclass clazz, jstring j_path, jint threads) {
+    (void)clazz;
     if (env == NULL || j_path == NULL) {
         throw_runtime(env, "Model path is null");
         return 0;
     }
-    if (ensure_ort_initialized(env) != 0) {
-        return 0;
-    }
-
+    if (ensure_ort_initialized(env) != 0) return 0;
     const char* model_path = (*env)->GetStringUTFChars(env, j_path, NULL);
     if (model_path == NULL || (*env)->ExceptionCheck(env)) {
-        if (model_path != NULL) {
-            (*env)->ReleaseStringUTFChars(env, j_path, model_path);
-        }
+        if (model_path != NULL) (*env)->ReleaseStringUTFChars(env, j_path, model_path);
         throw_runtime(env, "OutOfMemory reading model path");
         return 0;
     }
 
     OrtSessionOptions* opts = NULL;
     OrtSession* sess = NULL;
-    OrtStatus* st = g_api->CreateSessionOptions(&opts);
-    if (check_ort_status(env, g_api, st, "CreateSessionOptions") != 0 || opts == NULL) {
+    int t = (int)threads < 1 ? 1 : ((int)threads > 4 ? 4 : (int)threads);
+    if (check_ort_status(env, g_api, g_api->CreateSessionOptions(&opts), "CreateSessionOptions") != 0
+            || opts == NULL) {
         (*env)->ReleaseStringUTFChars(env, j_path, model_path);
         return 0;
     }
-
-    int t = (int)threads;
-    if (t < 1) t = 1;
-    if (t > 4) t = 4;
-
-    st = g_api->SetIntraOpNumThreads(opts, t);
-    if (check_ort_status(env, g_api, st, "SetIntraOpNumThreads") != 0) {
+    if (check_ort_status(env, g_api, g_api->SetIntraOpNumThreads(opts, t), "SetIntraOpNumThreads") != 0
+            || check_ort_status(env, g_api, g_api->SetInterOpNumThreads(opts, 1), "SetInterOpNumThreads") != 0
+            || check_ort_status(env, g_api,
+                g_api->SetSessionGraphOptimizationLevel(opts, ORT_ENABLE_ALL),
+                "SetSessionGraphOptimizationLevel") != 0) {
         g_api->ReleaseSessionOptions(opts);
         (*env)->ReleaseStringUTFChars(env, j_path, model_path);
         return 0;
     }
-    st = g_api->SetInterOpNumThreads(opts, 1);
-    if (check_ort_status(env, g_api, st, "SetInterOpNumThreads") != 0) {
-        g_api->ReleaseSessionOptions(opts);
-        (*env)->ReleaseStringUTFChars(env, j_path, model_path);
-        return 0;
-    }
-    st = g_api->SetSessionGraphOptimizationLevel(opts, ORT_ENABLE_ALL);
-    if (check_ort_status(env, g_api, st, "SetSessionGraphOptimizationLevel") != 0) {
-        g_api->ReleaseSessionOptions(opts);
-        (*env)->ReleaseStringUTFChars(env, j_path, model_path);
-        return 0;
-    }
-
-    st = g_api->CreateSession(g_env, model_path, opts, &sess);
+    OrtStatus* st = g_api->CreateSession(g_env, model_path, opts, &sess);
     g_api->ReleaseSessionOptions(opts);
     (*env)->ReleaseStringUTFChars(env, j_path, model_path);
-    if (check_ort_status(env, g_api, st, "CreateSession") != 0 || sess == NULL) {
-        return 0;
-    }
+    if (check_ort_status(env, g_api, st, "CreateSession") != 0 || sess == NULL) return 0;
 
     RamblerOrtSession* wrapper = (RamblerOrtSession*)calloc(1, sizeof(RamblerOrtSession));
     if (wrapper == NULL) {
@@ -306,9 +389,9 @@ Java_dev_abotmaker_ramblerenhancements_RamblerOrtBridge_nativeCreateSession(
 JNIEXPORT void JNICALL
 Java_dev_abotmaker_ramblerenhancements_RamblerOrtBridge_nativeReleaseSession(
         JNIEnv* env, jclass clazz, jlong ptr) {
-    if (ptr == 0) {
-        return;
-    }
+    (void)env;
+    (void)clazz;
+    if (ptr == 0) return;
     RamblerOrtSession* wrapper = (RamblerOrtSession*)(uintptr_t)ptr;
     if (wrapper->session != NULL && g_api != NULL) {
         g_api->ReleaseSession(wrapper->session);
@@ -319,33 +402,18 @@ Java_dev_abotmaker_ramblerenhancements_RamblerOrtBridge_nativeReleaseSession(
 
 JNIEXPORT jobjectArray JNICALL
 Java_dev_abotmaker_ramblerenhancements_RamblerOrtBridge_nativeRun(
-        JNIEnv* env,
-        jclass clazz,
-        jlong ptr,
-        jobjectArray in_names,
-        jintArray in_types,
-        jobjectArray in_buffers,
-        jobjectArray in_shapes,
-        jobjectArray out_names,
-        jintArray out_types_out,
-        jobjectArray out_shapes_out) {
-    if (ptr == 0) {
-        throw_runtime(env, "ORT session already released");
-        return NULL;
-    }
-    if (ensure_ort_initialized(env) != 0) {
-        return NULL;
-    }
+        JNIEnv* env, jclass clazz, jlong ptr,
+        jobjectArray in_names, jintArray in_types, jobjectArray in_buffers, jobjectArray in_shapes,
+        jobjectArray out_names, jintArray out_types_out, jobjectArray out_shapes_out) {
+    (void)clazz;
+    if (ptr == 0) { throw_runtime(env, "ORT session already released"); return NULL; }
+    if (ensure_ort_initialized(env) != 0) return NULL;
     if (in_names == NULL || in_types == NULL || in_buffers == NULL || in_shapes == NULL || out_names == NULL) {
         throw_runtime(env, "Null tensor arguments passed to RamblerOrtBridge.nativeRun");
         return NULL;
     }
-
     RamblerOrtSession* wrapper = (RamblerOrtSession*)(uintptr_t)ptr;
-    if (wrapper->session == NULL) {
-        throw_runtime(env, "ORT session handle is null");
-        return NULL;
-    }
+    if (wrapper->session == NULL) { throw_runtime(env, "ORT session handle is null"); return NULL; }
 
     jsize n_in = (*env)->GetArrayLength(env, in_names);
     jsize n_out = (*env)->GetArrayLength(env, out_names);
@@ -360,29 +428,22 @@ Java_dev_abotmaker_ramblerenhancements_RamblerOrtBridge_nativeRun(
         return NULL;
     }
 
-    InputPin pins[MAX_TENSORS];
-    memset(pins, 0, sizeof(pins));
-    jstring j_in_name_refs[MAX_TENSORS];
-    const char* c_in_names[MAX_TENSORS];
-    const OrtValue* c_in_vals[MAX_TENSORS];
-    jstring j_out_name_refs[MAX_TENSORS];
-    const char* c_out_names[MAX_TENSORS];
-    OrtValue* c_out_vals[MAX_TENSORS];
-    memset(j_in_name_refs, 0, sizeof(j_in_name_refs));
-    memset(c_in_names, 0, sizeof(c_in_names));
-    memset(c_in_vals, 0, sizeof(c_in_vals));
-    memset(j_out_name_refs, 0, sizeof(j_out_name_refs));
-    memset(c_out_names, 0, sizeof(c_out_names));
-    memset(c_out_vals, 0, sizeof(c_out_vals));
-
-    jint* raw_in_types = (*env)->GetIntArrayElements(env, in_types, NULL);
-    if (raw_in_types == NULL || (*env)->ExceptionCheck(env)) {
-        if (raw_in_types != NULL) {
-            (*env)->ReleaseIntArrayElements(env, in_types, raw_in_types, JNI_ABORT);
+    jint raw_in_types[MAX_TENSORS];
+    if (n_in > 0) {
+        (*env)->GetIntArrayRegion(env, in_types, 0, n_in, raw_in_types);
+        if ((*env)->ExceptionCheck(env)) {
+            throw_runtime(env, "OutOfMemory reading input types");
+            return NULL;
         }
-        throw_runtime(env, "OutOfMemory reading input types");
-        return NULL;
     }
+
+    InputPin pins[MAX_TENSORS] = {{0}};
+    jstring j_in_refs[MAX_TENSORS] = {NULL};
+    const char* c_in_names[MAX_TENSORS] = {NULL};
+    const OrtValue* c_in_vals[MAX_TENSORS] = {NULL};
+    jstring j_out_refs[MAX_TENSORS] = {NULL};
+    const char* c_out_names[MAX_TENSORS] = {NULL};
+    OrtValue* c_out_vals[MAX_TENSORS] = {NULL};
 
     jobjectArray result = NULL;
     jsize out_types_len = out_types_out != NULL ? (*env)->GetArrayLength(env, out_types_out) : 0;
@@ -390,151 +451,88 @@ Java_dev_abotmaker_ramblerenhancements_RamblerOrtBridge_nativeRun(
 
     for (jsize i = 0; i < n_in; i++) {
         jobject jname_obj = (*env)->GetObjectArrayElement(env, in_names, i);
-        if ((*env)->ExceptionCheck(env)) {
-            goto cleanup;
-        }
-        jobject jbuf_obj = (*env)->GetObjectArrayElement(env, in_buffers, i);
-        if ((*env)->ExceptionCheck(env)) {
-            if (jname_obj != NULL) (*env)->DeleteLocalRef(env, jname_obj);
-            goto cleanup;
-        }
-        jobject jshape_obj = (*env)->GetObjectArrayElement(env, in_shapes, i);
-        if ((*env)->ExceptionCheck(env)) {
-            if (jname_obj != NULL) (*env)->DeleteLocalRef(env, jname_obj);
-            if (jbuf_obj != NULL) (*env)->DeleteLocalRef(env, jbuf_obj);
-            goto cleanup;
-        }
-
-        if (jname_obj == NULL || jbuf_obj == NULL || jshape_obj == NULL) {
+        jobject jbuf_obj = (*env)->ExceptionCheck(env) ? NULL : (*env)->GetObjectArrayElement(env, in_buffers, i);
+        jobject jshape_obj = (*env)->ExceptionCheck(env) ? NULL : (*env)->GetObjectArrayElement(env, in_shapes, i);
+        if ((*env)->ExceptionCheck(env) || jname_obj == NULL || jbuf_obj == NULL || jshape_obj == NULL) {
             if (jname_obj != NULL) (*env)->DeleteLocalRef(env, jname_obj);
             if (jbuf_obj != NULL) (*env)->DeleteLocalRef(env, jbuf_obj);
             if (jshape_obj != NULL) (*env)->DeleteLocalRef(env, jshape_obj);
-            throw_runtime(env, "Null input tensor name, buffer, or shape");
+            if (!(*env)->ExceptionCheck(env)) throw_runtime(env, "Null input tensor name, buffer, or shape");
             goto cleanup;
         }
 
-        jstring jname = (jstring)jname_obj;
-        jarray jbuf = (jarray)jbuf_obj;
-        jlongArray jshape = (jlongArray)jshape_obj;
-
-        j_in_name_refs[i] = jname;
-        pins[i].name = (*env)->GetStringUTFChars(env, jname, NULL);
+        j_in_refs[i] = (jstring)jname_obj;
+        pins[i].name = (*env)->GetStringUTFChars(env, j_in_refs[i], NULL);
         if (pins[i].name == NULL || (*env)->ExceptionCheck(env)) {
-            (*env)->DeleteLocalRef(env, jshape);
-            (*env)->DeleteLocalRef(env, jbuf);
+            (*env)->DeleteLocalRef(env, jshape_obj);
+            (*env)->DeleteLocalRef(env, jbuf_obj);
             throw_runtime(env, "OutOfMemory reading input tensor name");
             goto cleanup;
         }
         c_in_names[i] = pins[i].name;
 
+        jlongArray jshape = (jlongArray)jshape_obj;
         pins[i].shape_len = (*env)->GetArrayLength(env, jshape);
         if (pins[i].shape_len < 0 || pins[i].shape_len > MAX_TENSOR_RANK) {
             (*env)->DeleteLocalRef(env, jshape);
-            (*env)->DeleteLocalRef(env, jbuf);
+            (*env)->DeleteLocalRef(env, jbuf_obj);
             throw_runtime(env, "Input tensor rank out of bounds");
             goto cleanup;
         }
         if (pins[i].shape_len > 0) {
-            pins[i].shape = (int64_t*)malloc((size_t)pins[i].shape_len * sizeof(int64_t));
-            if (pins[i].shape == NULL) {
+            (*env)->GetLongArrayRegion(env, jshape, 0, pins[i].shape_len, (jlong*)pins[i].shape);
+            if ((*env)->ExceptionCheck(env)) {
                 (*env)->DeleteLocalRef(env, jshape);
-                (*env)->DeleteLocalRef(env, jbuf);
-                throw_runtime(env, "OutOfMemory copying shape");
+                (*env)->DeleteLocalRef(env, jbuf_obj);
+                throw_runtime(env, "Failed reading input shape");
                 goto cleanup;
             }
-            jlong* s_elems = (*env)->GetLongArrayElements(env, jshape, NULL);
-            if (s_elems == NULL || (*env)->ExceptionCheck(env)) {
-                if (s_elems != NULL) {
-                    (*env)->ReleaseLongArrayElements(env, jshape, s_elems, JNI_ABORT);
-                }
-                (*env)->DeleteLocalRef(env, jshape);
-                (*env)->DeleteLocalRef(env, jbuf);
-                throw_runtime(env, "OutOfMemory pinning shape");
-                goto cleanup;
-            }
-            for (jsize d = 0; d < pins[i].shape_len; d++) {
-                pins[i].shape[d] = (int64_t)s_elems[d];
-            }
-            (*env)->ReleaseLongArrayElements(env, jshape, s_elems, JNI_ABORT);
         }
         (*env)->DeleteLocalRef(env, jshape);
 
         size_t expected_elems = 0u;
         if (compute_elem_count(pins[i].shape, pins[i].shape_len, &expected_elems) != 0) {
-            (*env)->DeleteLocalRef(env, jbuf);
+            (*env)->DeleteLocalRef(env, jbuf_obj);
             throw_runtime(env, "Invalid negative or overflowing input tensor shape");
             goto cleanup;
         }
 
-        pins[i].type_id = (int)raw_in_types[i];
-        const char* expected_arr_sig = NULL;
-        size_t elem_size = 0u;
-        ONNXTensorElementDataType ort_type = ONNX_TENSOR_ELEMENT_DATA_TYPE_UNDEFINED;
-        if (pins[i].type_id == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
-            expected_arr_sig = "[F";
-            elem_size = sizeof(float);
-            ort_type = ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT;
-        } else if (pins[i].type_id == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64) {
-            expected_arr_sig = "[J";
-            elem_size = sizeof(int64_t);
-            ort_type = ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64;
-        } else if (pins[i].type_id == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32) {
-            expected_arr_sig = "[I";
-            elem_size = sizeof(int32_t);
-            ort_type = ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32;
-        } else if (pins[i].type_id == ONNX_TENSOR_ELEMENT_DATA_TYPE_BOOL) {
-            expected_arr_sig = "[Z";
-            elem_size = sizeof(uint8_t);
-            ort_type = ONNX_TENSOR_ELEMENT_DATA_TYPE_BOOL;
-        } else {
-            (*env)->DeleteLocalRef(env, jbuf);
+        int tidx = type_idx_for_ort((int)raw_in_types[i]);
+        if (tidx < 0) {
+            (*env)->DeleteLocalRef(env, jbuf_obj);
             throw_runtime(env, "Unsupported input tensor element type");
             goto cleanup;
         }
+        pins[i].type_idx = tidx;
 
-        if (!check_jarray_type(env, jbuf, expected_arr_sig)) {
+        jarray jbuf = (jarray)jbuf_obj;
+        if (!check_jarray_type(env, jbuf, tidx)) {
             (*env)->DeleteLocalRef(env, jbuf);
             throw_runtime(env, "Input buffer array type does not match declared tensor type");
             goto cleanup;
         }
-
         jsize actual_elems = (*env)->GetArrayLength(env, jbuf);
         if (actual_elems < 0 || (size_t)actual_elems < expected_elems) {
             (*env)->DeleteLocalRef(env, jbuf);
             throw_runtime(env, "Input buffer shorter than declared tensor shape");
             goto cleanup;
         }
+        size_t elem_size = kElemSizes[tidx];
         if (elem_size > 0u && expected_elems > SIZE_MAX / elem_size) {
             (*env)->DeleteLocalRef(env, jbuf);
             throw_runtime(env, "Input tensor byte size overflow");
             goto cleanup;
         }
-        size_t byte_len = expected_elems * elem_size;
         pins[i].j_arr = jbuf;
-
-        if (pins[i].type_id == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
-            pins[i].c_ptr = (*env)->GetFloatArrayElements(env, (jfloatArray)jbuf, NULL);
-        } else if (pins[i].type_id == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64) {
-            pins[i].c_ptr = (*env)->GetLongArrayElements(env, (jlongArray)jbuf, NULL);
-        } else if (pins[i].type_id == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32) {
-            pins[i].c_ptr = (*env)->GetIntArrayElements(env, (jintArray)jbuf, NULL);
-        } else if (pins[i].type_id == ONNX_TENSOR_ELEMENT_DATA_TYPE_BOOL) {
-            pins[i].c_ptr = (*env)->GetBooleanArrayElements(env, (jbooleanArray)jbuf, NULL);
-        }
-
+        pins[i].c_ptr = pin_input_array(env, tidx, jbuf);
         if ((*env)->ExceptionCheck(env) || (pins[i].c_ptr == NULL && expected_elems > 0u)) {
             throw_runtime(env, "Failed to pin input array elements");
             goto cleanup;
         }
 
         OrtStatus* st = g_api->CreateTensorWithDataAsOrtValue(
-                g_cpu_mem,
-                pins[i].c_ptr,
-                byte_len,
-                pins[i].shape,
-                (size_t)pins[i].shape_len,
-                ort_type,
-                &pins[i].tensor);
+                g_cpu_mem, pins[i].c_ptr, expected_elems * elem_size,
+                pins[i].shape, (size_t)pins[i].shape_len, kOrtTypes[tidx], &pins[i].tensor);
         if (check_ort_status(env, g_api, st, "CreateTensorWithDataAsOrtValue") != 0 || pins[i].tensor == NULL) {
             goto cleanup;
         }
@@ -542,47 +540,28 @@ Java_dev_abotmaker_ramblerenhancements_RamblerOrtBridge_nativeRun(
     }
 
     for (jsize o = 0; o < n_out; o++) {
-        jobject jon_obj = (*env)->GetObjectArrayElement(env, out_names, o);
-        if ((*env)->ExceptionCheck(env)) {
-            goto cleanup;
-        }
-        if (jon_obj == NULL) {
-            throw_runtime(env, "Null output tensor name");
-            goto cleanup;
-        }
-        jstring jon = (jstring)jon_obj;
-        j_out_name_refs[o] = jon;
-        c_out_names[o] = (*env)->GetStringUTFChars(env, jon, NULL);
+        jobject jon = (*env)->GetObjectArrayElement(env, out_names, o);
+        if ((*env)->ExceptionCheck(env)) goto cleanup;
+        if (jon == NULL) { throw_runtime(env, "Null output tensor name"); goto cleanup; }
+        j_out_refs[o] = (jstring)jon;
+        c_out_names[o] = (*env)->GetStringUTFChars(env, j_out_refs[o], NULL);
         if (c_out_names[o] == NULL || (*env)->ExceptionCheck(env)) {
             throw_runtime(env, "OutOfMemory reading output tensor name");
             goto cleanup;
         }
     }
 
-    OrtStatus* run_st = g_api->Run(
-            wrapper->session,
-            NULL,
-            c_in_names,
-            c_in_vals,
-            (size_t)n_in,
-            c_out_names,
-            (size_t)n_out,
-            c_out_vals);
-    if (check_ort_status(env, g_api, run_st, "OrtRun") != 0) {
+    if (check_ort_status(env, g_api, g_api->Run(
+            wrapper->session, NULL, c_in_names, c_in_vals, (size_t)n_in,
+            c_out_names, (size_t)n_out, c_out_vals), "OrtRun") != 0) {
         goto cleanup;
     }
 
-    jclass obj_cls = (*env)->FindClass(env, "java/lang/Object");
-    if (obj_cls == NULL || (*env)->ExceptionCheck(env)) {
-        if (obj_cls != NULL) (*env)->DeleteLocalRef(env, obj_cls);
-        goto cleanup;
-    }
+    jclass obj_cls = g_cls_object != NULL ? g_cls_object : (*env)->FindClass(env, "java/lang/Object");
+    if (obj_cls == NULL || (*env)->ExceptionCheck(env)) goto cleanup;
     result = (*env)->NewObjectArray(env, n_out, obj_cls, NULL);
-    (*env)->DeleteLocalRef(env, obj_cls);
-    if (result == NULL || (*env)->ExceptionCheck(env)) {
-        result = NULL;
-        goto cleanup;
-    }
+    if (g_cls_object == NULL) (*env)->DeleteLocalRef(env, obj_cls);
+    if (result == NULL || (*env)->ExceptionCheck(env)) { result = NULL; goto cleanup; }
 
     for (jsize o = 0; o < n_out; o++) {
         if (c_out_vals[o] == NULL) {
@@ -591,226 +570,75 @@ Java_dev_abotmaker_ramblerenhancements_RamblerOrtBridge_nativeRun(
             goto cleanup;
         }
         OrtTensorTypeAndShapeInfo* info = NULL;
-        OrtStatus* st = g_api->GetTensorTypeAndShape(c_out_vals[o], &info);
-        if (check_ort_status(env, g_api, st, "GetTensorTypeAndShape") != 0 || info == NULL) {
+        if (check_ort_status(env, g_api, g_api->GetTensorTypeAndShape(c_out_vals[o], &info),
+                "GetTensorTypeAndShape") != 0 || info == NULL) {
             result = NULL;
             goto cleanup;
         }
         ONNXTensorElementDataType out_type = ONNX_TENSOR_ELEMENT_DATA_TYPE_UNDEFINED;
-        size_t ndims = 0u;
-        size_t elem_count = 0u;
-        st = g_api->GetTensorElementType(info, &out_type);
-        if (check_ort_status(env, g_api, st, "GetTensorElementType") != 0) {
-            g_api->ReleaseTensorTypeAndShapeInfo(info);
-            result = NULL;
-            goto cleanup;
-        }
-        st = g_api->GetDimensionsCount(info, &ndims);
-        if (check_ort_status(env, g_api, st, "GetDimensionsCount") != 0) {
-            g_api->ReleaseTensorTypeAndShapeInfo(info);
-            result = NULL;
-            goto cleanup;
-        }
-        st = g_api->GetTensorShapeElementCount(info, &elem_count);
-        if (check_ort_status(env, g_api, st, "GetTensorShapeElementCount") != 0) {
-            g_api->ReleaseTensorTypeAndShapeInfo(info);
-            result = NULL;
-            goto cleanup;
-        }
-        if (elem_count > (size_t)INT32_MAX) {
-            g_api->ReleaseTensorTypeAndShapeInfo(info);
-            result = NULL;
+        size_t ndims = 0u, elem_count = 0u;
+        int64_t dims[MAX_TENSOR_RANK];
+        int meta_err = check_ort_status(env, g_api, g_api->GetTensorElementType(info, &out_type), "GetTensorElementType")
+                || check_ort_status(env, g_api, g_api->GetDimensionsCount(info, &ndims), "GetDimensionsCount")
+                || check_ort_status(env, g_api, g_api->GetTensorShapeElementCount(info, &elem_count), "GetTensorShapeElementCount");
+        if (!meta_err && elem_count > (size_t)INT32_MAX) {
             throw_runtime(env, "Output tensor exceeds max JNI array length");
-            goto cleanup;
+            meta_err = -1;
         }
+        if (!meta_err && ndims > 0u && ndims <= MAX_TENSOR_RANK && out_shapes_out != NULL && out_shapes_len > o) {
+            meta_err = check_ort_status(env, g_api, g_api->GetDimensions(info, dims, ndims), "GetDimensions");
+        }
+        g_api->ReleaseTensorTypeAndShapeInfo(info);
+        if (meta_err) { result = NULL; goto cleanup; }
 
         if (out_types_out != NULL && out_types_len > o) {
             jint t_val = (jint)out_type;
             (*env)->SetIntArrayRegion(env, out_types_out, o, 1, &t_val);
-            if ((*env)->ExceptionCheck(env)) {
-                g_api->ReleaseTensorTypeAndShapeInfo(info);
-                result = NULL;
-                goto cleanup;
-            }
+            if ((*env)->ExceptionCheck(env)) { result = NULL; goto cleanup; }
         }
-
         if (ndims > 0u && ndims <= MAX_TENSOR_RANK && out_shapes_out != NULL && out_shapes_len > o) {
-            int64_t dims[MAX_TENSOR_RANK];
-            st = g_api->GetDimensions(info, dims, ndims);
-            if (check_ort_status(env, g_api, st, "GetDimensions") != 0) {
-                g_api->ReleaseTensorTypeAndShapeInfo(info);
-                result = NULL;
-                goto cleanup;
-            }
             jlongArray jdims = (*env)->NewLongArray(env, (jsize)ndims);
             if (jdims == NULL || (*env)->ExceptionCheck(env)) {
                 if (jdims != NULL) (*env)->DeleteLocalRef(env, jdims);
-                g_api->ReleaseTensorTypeAndShapeInfo(info);
-                result = NULL;
-                goto cleanup;
+                result = NULL; goto cleanup;
             }
-            jlong jtmp[MAX_TENSOR_RANK];
-            for (size_t d = 0u; d < ndims; d++) {
-                jtmp[d] = (jlong)dims[d];
-            }
-            (*env)->SetLongArrayRegion(env, jdims, 0, (jsize)ndims, jtmp);
-            if ((*env)->ExceptionCheck(env)) {
-                (*env)->DeleteLocalRef(env, jdims);
-                g_api->ReleaseTensorTypeAndShapeInfo(info);
-                result = NULL;
-                goto cleanup;
-            }
-            (*env)->SetObjectArrayElement(env, out_shapes_out, o, jdims);
+            (*env)->SetLongArrayRegion(env, jdims, 0, (jsize)ndims, (const jlong*)dims);
+            if (!(*env)->ExceptionCheck(env)) (*env)->SetObjectArrayElement(env, out_shapes_out, o, jdims);
             (*env)->DeleteLocalRef(env, jdims);
-            if ((*env)->ExceptionCheck(env)) {
-                g_api->ReleaseTensorTypeAndShapeInfo(info);
-                result = NULL;
-                goto cleanup;
-            }
+            if ((*env)->ExceptionCheck(env)) { result = NULL; goto cleanup; }
         }
-        g_api->ReleaseTensorTypeAndShapeInfo(info);
 
         void* raw_out = NULL;
-        st = g_api->GetTensorMutableData(c_out_vals[o], &raw_out);
-        if (check_ort_status(env, g_api, st, "GetTensorMutableData") != 0) {
-            result = NULL;
-            goto cleanup;
+        if (check_ort_status(env, g_api, g_api->GetTensorMutableData(c_out_vals[o], &raw_out),
+                "GetTensorMutableData") != 0) {
+            result = NULL; goto cleanup;
         }
         if (elem_count > 0u && raw_out == NULL) {
             result = NULL;
             throw_runtime(env, "ORT returned null output data buffer");
             goto cleanup;
         }
-
-        if (out_type == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
-            jfloatArray arr = (*env)->NewFloatArray(env, (jsize)elem_count);
-            if (arr == NULL || (*env)->ExceptionCheck(env)) {
-                if (arr != NULL) (*env)->DeleteLocalRef(env, arr);
-                result = NULL;
-                goto cleanup;
-            }
-            if (elem_count > 0u) {
-                (*env)->SetFloatArrayRegion(env, arr, 0, (jsize)elem_count, (const jfloat*)raw_out);
-                if ((*env)->ExceptionCheck(env)) {
-                    (*env)->DeleteLocalRef(env, arr);
-                    result = NULL;
-                    goto cleanup;
-                }
-            }
+        jarray arr = make_output_array(env, out_type, raw_out, (jsize)elem_count);
+        if (arr == NULL && (*env)->ExceptionCheck(env)) { result = NULL; goto cleanup; }
+        if (arr != NULL) {
             (*env)->SetObjectArrayElement(env, result, o, arr);
             (*env)->DeleteLocalRef(env, arr);
-            if ((*env)->ExceptionCheck(env)) {
-                result = NULL;
-                goto cleanup;
-            }
-        } else if (out_type == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64) {
-            jlongArray arr = (*env)->NewLongArray(env, (jsize)elem_count);
-            if (arr == NULL || (*env)->ExceptionCheck(env)) {
-                if (arr != NULL) (*env)->DeleteLocalRef(env, arr);
-                result = NULL;
-                goto cleanup;
-            }
-            if (elem_count > 0u) {
-                (*env)->SetLongArrayRegion(env, arr, 0, (jsize)elem_count, (const jlong*)raw_out);
-                if ((*env)->ExceptionCheck(env)) {
-                    (*env)->DeleteLocalRef(env, arr);
-                    result = NULL;
-                    goto cleanup;
-                }
-            }
-            (*env)->SetObjectArrayElement(env, result, o, arr);
-            (*env)->DeleteLocalRef(env, arr);
-            if ((*env)->ExceptionCheck(env)) {
-                result = NULL;
-                goto cleanup;
-            }
-        } else if (out_type == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32) {
-            jintArray arr = (*env)->NewIntArray(env, (jsize)elem_count);
-            if (arr == NULL || (*env)->ExceptionCheck(env)) {
-                if (arr != NULL) (*env)->DeleteLocalRef(env, arr);
-                result = NULL;
-                goto cleanup;
-            }
-            if (elem_count > 0u) {
-                (*env)->SetIntArrayRegion(env, arr, 0, (jsize)elem_count, (const jint*)raw_out);
-                if ((*env)->ExceptionCheck(env)) {
-                    (*env)->DeleteLocalRef(env, arr);
-                    result = NULL;
-                    goto cleanup;
-                }
-            }
-            (*env)->SetObjectArrayElement(env, result, o, arr);
-            (*env)->DeleteLocalRef(env, arr);
-            if ((*env)->ExceptionCheck(env)) {
-                result = NULL;
-                goto cleanup;
-            }
-        } else if (out_type == ONNX_TENSOR_ELEMENT_DATA_TYPE_BOOL) {
-            jbooleanArray arr = (*env)->NewBooleanArray(env, (jsize)elem_count);
-            if (arr == NULL || (*env)->ExceptionCheck(env)) {
-                if (arr != NULL) (*env)->DeleteLocalRef(env, arr);
-                result = NULL;
-                goto cleanup;
-            }
-            if (elem_count > 0u) {
-                (*env)->SetBooleanArrayRegion(env, arr, 0, (jsize)elem_count, (const jboolean*)raw_out);
-                if ((*env)->ExceptionCheck(env)) {
-                    (*env)->DeleteLocalRef(env, arr);
-                    result = NULL;
-                    goto cleanup;
-                }
-            }
-            (*env)->SetObjectArrayElement(env, result, o, arr);
-            (*env)->DeleteLocalRef(env, arr);
-            if ((*env)->ExceptionCheck(env)) {
-                result = NULL;
-                goto cleanup;
-            }
-        } else {
-            __android_log_print(ANDROID_LOG_WARN, LOG_TAG, "Unhandled output type=%d", (int)out_type);
+            if ((*env)->ExceptionCheck(env)) { result = NULL; goto cleanup; }
         }
     }
 
 cleanup:
     for (jsize o = 0; o < n_out; o++) {
-        if (c_out_vals[o] != NULL && g_api != NULL) {
-            g_api->ReleaseValue(c_out_vals[o]);
-        }
-        if (j_out_name_refs[o] != NULL && c_out_names[o] != NULL) {
-            (*env)->ReleaseStringUTFChars(env, j_out_name_refs[o], c_out_names[o]);
-        }
-        if (j_out_name_refs[o] != NULL) {
-            (*env)->DeleteLocalRef(env, j_out_name_refs[o]);
-        }
+        if (c_out_vals[o] != NULL && g_api != NULL) g_api->ReleaseValue(c_out_vals[o]);
+        if (j_out_refs[o] != NULL && c_out_names[o] != NULL) (*env)->ReleaseStringUTFChars(env, j_out_refs[o], c_out_names[o]);
+        if (j_out_refs[o] != NULL) (*env)->DeleteLocalRef(env, j_out_refs[o]);
     }
     for (jsize i = 0; i < n_in; i++) {
-        if (pins[i].tensor != NULL && g_api != NULL) {
-            g_api->ReleaseValue(pins[i].tensor);
-        }
-        if (pins[i].c_ptr != NULL && pins[i].j_arr != NULL) {
-            if (pins[i].type_id == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
-                (*env)->ReleaseFloatArrayElements(env, (jfloatArray)pins[i].j_arr, (jfloat*)pins[i].c_ptr, JNI_ABORT);
-            } else if (pins[i].type_id == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64) {
-                (*env)->ReleaseLongArrayElements(env, (jlongArray)pins[i].j_arr, (jlong*)pins[i].c_ptr, JNI_ABORT);
-            } else if (pins[i].type_id == ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32) {
-                (*env)->ReleaseIntArrayElements(env, (jintArray)pins[i].j_arr, (jint*)pins[i].c_ptr, JNI_ABORT);
-            } else if (pins[i].type_id == ONNX_TENSOR_ELEMENT_DATA_TYPE_BOOL) {
-                (*env)->ReleaseBooleanArrayElements(env, (jbooleanArray)pins[i].j_arr, (jboolean*)pins[i].c_ptr, JNI_ABORT);
-            }
-        }
-        if (pins[i].j_arr != NULL) {
-            (*env)->DeleteLocalRef(env, pins[i].j_arr);
-        }
-        if (pins[i].shape != NULL) {
-            free(pins[i].shape);
-        }
-        if (j_in_name_refs[i] != NULL && pins[i].name != NULL) {
-            (*env)->ReleaseStringUTFChars(env, j_in_name_refs[i], pins[i].name);
-        }
-        if (j_in_name_refs[i] != NULL) {
-            (*env)->DeleteLocalRef(env, j_in_name_refs[i]);
-        }
+        if (pins[i].tensor != NULL && g_api != NULL) g_api->ReleaseValue(pins[i].tensor);
+        if (pins[i].c_ptr != NULL && pins[i].j_arr != NULL) unpin_input_array(env, pins[i].type_idx, pins[i].j_arr, pins[i].c_ptr);
+        if (pins[i].j_arr != NULL) (*env)->DeleteLocalRef(env, pins[i].j_arr);
+        if (j_in_refs[i] != NULL && pins[i].name != NULL) (*env)->ReleaseStringUTFChars(env, j_in_refs[i], pins[i].name);
+        if (j_in_refs[i] != NULL) (*env)->DeleteLocalRef(env, j_in_refs[i]);
     }
-    (*env)->ReleaseIntArrayElements(env, in_types, raw_in_types, JNI_ABORT);
     return result;
 }

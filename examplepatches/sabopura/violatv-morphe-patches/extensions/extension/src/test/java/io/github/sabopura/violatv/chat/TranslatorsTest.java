@@ -49,6 +49,9 @@ import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
+import io.github.sabopura.violatv.core.Features;
+import io.github.sabopura.violatv.core.Switches;
+
 /** chat.translate's ways: telling a language, the phone's translation, MyMemory and DeepL, and reading their answers. */
 public class TranslatorsTest {
     private final Context context = mock(Context.class);
@@ -59,6 +62,8 @@ public class TranslatorsTest {
         Translators.waitMs = 200;
         Translators.Device.known = null;
         Translators.Device.TRANSLATORS.clear();
+        Translators.clearSharedCache();
+        Translators.IN_FLIGHT.clear();
     }
 
     @After
@@ -67,6 +72,8 @@ public class TranslatorsTest {
         Translators.waitMs = Translators.WAIT_MS;
         Translators.Device.known = null;
         Translators.Device.TRANSLATORS.clear();
+        Translators.clearSharedCache();
+        Translators.IN_FLIGHT.clear();
     }
 
     /** Runs [action] with the phone's main language [locale]. */
@@ -244,8 +251,11 @@ public class TranslatorsTest {
         assertEquals("es", answer.from);
         Translators.onPhone(context, "otra", "es", "ja");
         verify(manager, times(1)).createOnDeviceTranslator(any(), any(), any());
+        // Repeat identical call hits shared cache without invoking native translator again.
+        assertEquals("いいプレイ", Translators.onPhone(context, "buena jugada", "es", "ja").text);
+        verify(translator, times(2)).translate(any(), any(), any(), any());
         when(translator.isDestroyed()).thenReturn(true);
-        Translators.onPhone(context, "otra", "es", "ja");
+        Translators.onPhone(context, "otra vez", "es", "ja");
         verify(manager, times(2)).createOnDeviceTranslator(any(), any(), any());
         assertEquals(Translators.UNAVAILABLE, Translators.onPhone(context, "hello", "en", "ja").state);
         assertEquals(Translators.UNAVAILABLE, Translators.onPhone(context, "hello", null, "ja").state);
@@ -468,5 +478,334 @@ public class TranslatorsTest {
         String cutEmoji = Translators.cut(emoji.append("😀😀").toString());
         assertEquals(Translators.LONGEST - 1, cutEmoji.length());
         assertSame("plain", Translators.unescape("plain"));
+    }
+
+    @Test
+    public void activeTranslatorsCloseOnlyAfterInFlightCallsComplete() throws Exception {
+        TranslationManager manager = manager(
+                capability("es", "ja", TranslationCapability.STATE_ON_DEVICE),
+                capability("fr", "ja", TranslationCapability.STATE_ON_DEVICE),
+                capability("de", "ja", TranslationCapability.STATE_ON_DEVICE),
+                capability("it", "ja", TranslationCapability.STATE_ON_DEVICE),
+                capability("pt", "ja", TranslationCapability.STATE_ON_DEVICE));
+        Translator esTranslator = mock(Translator.class);
+        Translator otherTranslator = mock(Translator.class);
+        java.util.concurrent.atomic.AtomicInteger created = new java.util.concurrent.atomic.AtomicInteger();
+        doAnswer(call -> {
+            Consumer<Translator> made = call.getArgument(2);
+            made.accept(created.getAndIncrement() == 0 ? esTranslator : otherTranslator);
+            return null;
+        }).when(manager).createOnDeviceTranslator(any(), any(), any());
+
+        java.util.concurrent.CountDownLatch esStarted = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch allowEsFinish = new java.util.concurrent.CountDownLatch(1);
+        TranslationResponse okResp = response(TranslationResponse.TRANSLATION_STATUS_SUCCESS, "訳文");
+        doAnswer(call -> {
+            esStarted.countDown();
+            allowEsFinish.await(2, java.util.concurrent.TimeUnit.SECONDS);
+            ((Consumer<TranslationResponse>) call.getArgument(3)).accept(okResp);
+            return null;
+        }).when(esTranslator).translate(any(), any(), any(), any());
+        doAnswer(call -> {
+            ((Consumer<TranslationResponse>) call.getArgument(3)).accept(okResp);
+            return null;
+        }).when(otherTranslator).translate(any(), any(), any(), any());
+
+        Translators.waitMs = 2000;
+        java.util.concurrent.atomic.AtomicReference<Translators.Answer> esResult = new java.util.concurrent.atomic.AtomicReference<>();
+        Thread worker = new Thread(() -> esResult.set(Translators.onPhone(context, "slow text", "es", "ja")));
+        worker.start();
+        assertTrue(esStarted.await(2, java.util.concurrent.TimeUnit.SECONDS));
+
+        // Evict "es>ja" by inserting 4 other pairs while esTranslator is actively translating!
+        for (String from : new String[] {"fr", "de", "it", "pt"}) {
+            assertEquals(Translators.DONE, Translators.onPhone(context, "fast " + from, from, "ja").state);
+        }
+        verify(esTranslator, org.mockito.Mockito.never()).destroy();
+
+        // Once the in-flight translate completes, release() closes the evicted translator immediately.
+        allowEsFinish.countDown();
+        worker.join(2000);
+        assertEquals(Translators.DONE, esResult.get().state);
+        verify(esTranslator, times(1)).destroy();
+
+        // Also test forget() while a translator is actively in-flight, and DeadObjectException from destroy() outside lock.
+        Translators.clearSharedCache();
+        Translators.Device.TRANSLATORS.clear();
+        created.set(0);
+        Translator activeForget = mock(Translator.class);
+        org.mockito.Mockito.doThrow(new RuntimeException("DeadObjectException")).when(activeForget).destroy();
+        doAnswer(call -> {
+            ((Consumer<Translator>) call.getArgument(2)).accept(activeForget);
+            return null;
+        }).when(manager).createOnDeviceTranslator(any(), any(), any());
+        java.util.concurrent.CountDownLatch fStarted = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch fFinish = new java.util.concurrent.CountDownLatch(1);
+        doAnswer(call -> {
+            fStarted.countDown();
+            fFinish.await(2, java.util.concurrent.TimeUnit.SECONDS);
+            ((Consumer<TranslationResponse>) call.getArgument(3)).accept(okResp);
+            return null;
+        }).when(activeForget).translate(any(), any(), any(), any());
+
+        Thread worker2 = new Thread(() -> Translators.onPhone(context, "forget mid flight", "es", "ja"));
+        worker2.start();
+        assertTrue(fStarted.await(2, java.util.concurrent.TimeUnit.SECONDS));
+        Translators.Device.forget();
+        verify(activeForget, org.mockito.Mockito.never()).destroy();
+        fFinish.countDown();
+        worker2.join(2000);
+        verify(activeForget, times(1)).destroy();
+
+        // createOnDeviceTranslator runs outside Device.class lock (so forget()/capabilities() never block on 8s Binder stall),
+        // late callback after timeout destroys the late Translator immediately, and concurrent pair creation deduplicates!
+        Translators.clearSharedCache();
+        Translators.Device.TRANSLATORS.clear();
+        java.util.concurrent.atomic.AtomicReference<Consumer<Translator>> pendingCreate = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.CountDownLatch inCreate = new java.util.concurrent.CountDownLatch(1);
+        doAnswer(call -> {
+            pendingCreate.set(call.getArgument(2));
+            inCreate.countDown();
+            return null;
+        }).when(manager).createOnDeviceTranslator(any(), any(), any());
+        Translators.waitMs = 30;
+        Thread slowCreate = new Thread(() -> Translators.onPhone(context, "stall", "es", "ja"));
+        slowCreate.start();
+        assertTrue(inCreate.await(2, java.util.concurrent.TimeUnit.SECONDS));
+        // While slowCreate is waiting in await(done), Device.forget() runs immediately without blocking on Device.class!
+        Translators.Device.forget();
+        slowCreate.join(2000);
+        Translator lateDelivered = mock(Translator.class);
+        pendingCreate.get().accept(lateDelivered);
+        verify(lateDelivered, times(1)).destroy();
+
+        // Interrupted thread after callback synchronously delivered a Translator destroys it immediately and returns UNAVAILABLE.
+        Translators.waitMs = 200;
+        Translator syncOnInterrupt = mock(Translator.class);
+        doAnswer(call -> {
+            ((Consumer<Translator>) call.getArgument(2)).accept(syncOnInterrupt);
+            Thread.currentThread().interrupt();
+            return null;
+        }).when(manager).createOnDeviceTranslator(any(), any(), any());
+        assertEquals(Translators.UNAVAILABLE, Translators.onPhone(context, "interrupted create", "es", "ja").state);
+        assertTrue("await(done) restores thread interrupt flag", Thread.interrupted());
+        verify(syncOnInterrupt, times(1)).destroy();
+
+        // Concurrent acquire() of the same pair for two different texts reuses the winning Holder and destroys the losing duplicate.
+        Translators.clearSharedCache();
+        Translators.Device.TRANSLATORS.clear();
+        java.util.concurrent.CountDownLatch bothCreating = new java.util.concurrent.CountDownLatch(2);
+        java.util.concurrent.CountDownLatch releaseCreate = new java.util.concurrent.CountDownLatch(1);
+        Translator dup1 = mock(Translator.class);
+        Translator dup2 = mock(Translator.class);
+        java.util.concurrent.atomic.AtomicInteger dupIdx = new java.util.concurrent.atomic.AtomicInteger();
+        doAnswer(call -> {
+            Translator t = dupIdx.getAndIncrement() == 0 ? dup1 : dup2;
+            bothCreating.countDown();
+            releaseCreate.await(2, java.util.concurrent.TimeUnit.SECONDS);
+            ((Consumer<Translator>) call.getArgument(2)).accept(t);
+            return null;
+        }).when(manager).createOnDeviceTranslator(any(), any(), any());
+        doAnswer(call -> {
+            ((Consumer<TranslationResponse>) call.getArgument(3)).accept(okResp);
+            return null;
+        }).when(dup1).translate(any(), any(), any(), any());
+        doAnswer(call -> {
+            ((Consumer<TranslationResponse>) call.getArgument(3)).accept(okResp);
+            return null;
+        }).when(dup2).translate(any(), any(), any(), any());
+        Thread c1 = new Thread(() -> Translators.onPhone(context, "msg one", "es", "ja"));
+        Thread c2 = new Thread(() -> Translators.onPhone(context, "msg two", "es", "ja"));
+        c1.start();
+        c2.start();
+        assertTrue(bothCreating.await(2, java.util.concurrent.TimeUnit.SECONDS));
+        releaseCreate.countDown();
+        c1.join(2000);
+        c2.join(2000);
+        assertEquals(1, Translators.Device.TRANSLATORS.size());
+    }
+
+    @Test
+    public void sharedCacheAndSingleflightDeduplicateConcurrentAndCrossCallerRequests() throws Exception {
+        assertNull(Translators.cached(null, "ja", "hi"));
+        assertNull(Translators.cached("google", null, "hi"));
+        assertNull(Translators.cached("google", "ja", null));
+        assertEquals("auto", Translators.canonicalSource(null));
+        assertEquals("auto", Translators.canonicalSource("  "));
+        assertEquals("es", Translators.canonicalSource("ES-MX"));
+        assertEquals("zh-hant", Translators.canonicalTarget("zh_TW"));
+        assertEquals("zh-hant", Translators.canonicalTarget("zh-Hant"));
+        assertEquals("zh-hans", Translators.canonicalTarget("zh-CN"));
+        assertEquals("zh-hans", Translators.canonicalTarget("zh-Hans"));
+
+        // Explicit source languages ("en" vs "fr") never collide with each other or with "auto" in SHARED_CACHE.
+        Translators.remember("mymemory", "en", "ja", "Pain", new Translators.Answer(Translators.DONE, "痛み", "en"));
+        Translators.remember("mymemory", "fr", "ja", "Pain", new Translators.Answer(Translators.DONE, "パン", "fr"));
+        assertNull(Translators.cached("mymemory", "ja", "Pain"));
+        assertEquals("痛み", Translators.cached("mymemory", "en-US", "ja", "Pain").text);
+        assertEquals("パン", Translators.cached("mymemory", "fr-FR", "ja", "Pain").text);
+
+        // Concurrent DeepL flights with different API keys do not poison each other when one key is invalid (403 BAD_KEY).
+        Translators.waitMs = 2000;
+        java.util.concurrent.CountDownLatch badKeyStarted = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch finishBadKey = new java.util.concurrent.CountDownLatch(1);
+        HttpURLConnection goodConn = answering(200, "{\"translations\":[{\"detected_source_language\":\"EN\",\"text\":\"成功\"}]}");
+        java.util.concurrent.atomic.AtomicReference<Translators.Answer> badAns = new java.util.concurrent.atomic.AtomicReference<>();
+        Thread badThread = new Thread(() -> {
+            String badTag = Integer.toHexString("bad-key:fx".hashCode());
+            Translators.Flight f = Translators.runShared("deepl", "ja", "hello key", null, badTag, () -> {
+                badKeyStarted.countDown();
+                try {
+                    finishBadKey.await(2, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                }
+                return new Translators.Answer(Translators.BAD_KEY, null, null);
+            });
+            badAns.set(f.answer);
+        });
+        badThread.start();
+        assertTrue(badKeyStarted.await(2, java.util.concurrent.TimeUnit.SECONDS));
+        try {
+            phoneIn(Locale.JAPAN, () -> {
+                try (MockedStatic<Translators> tr = mockStatic(Translators.class, CALLS_REAL_METHODS)) {
+                    tr.when(() -> Translators.open(Translators.DEEPL_PRO)).thenReturn(goodConn);
+                    Translators.Answer goodAns = Translators.deepL("hello key", "ja", "good-pro-key");
+                    assertEquals(Translators.DONE, goodAns.state);
+                    assertEquals("成功", goodAns.text);
+                } catch (IOException unexpected) {
+                    throw new AssertionError(unexpected);
+                }
+            });
+        } finally {
+            finishBadKey.countDown();
+            badThread.join(2000);
+        }
+        assertEquals(Translators.BAD_KEY, badAns.get().state);
+
+        // 8 concurrent callers for the exact same (service, target, text) issue only 1 underlying call.
+        Translators.waitMs = 2000;
+        java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch gate = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger backendHits = new java.util.concurrent.atomic.AtomicInteger();
+        int callers = 8;
+        java.util.List<Thread> threads = new java.util.ArrayList<>();
+        java.util.List<Translators.Answer> results = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        for (int i = 0; i < callers; i++) {
+            final String target = (i % 2 == 0) ? "ja" : "JA-JP";
+            Thread t = new Thread(() -> {
+                Translators.Flight f = Translators.runShared("google", target, "LETS GO", null, () -> {
+                    backendHits.incrementAndGet();
+                    entered.countDown();
+                    try {
+                        gate.await(2, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return new Translators.Answer(Translators.DONE, "行こう", "en");
+                });
+                results.add(f.answer);
+            });
+            threads.add(t);
+            t.start();
+        }
+        assertTrue(entered.await(2, java.util.concurrent.TimeUnit.SECONDS));
+        Thread.sleep(30);
+        gate.countDown();
+        for (Thread t : threads) t.join(2000);
+
+        assertEquals(1, backendHits.get());
+        assertEquals(callers, results.size());
+        for (Translators.Answer ans : results) {
+            assertEquals("行こう", ans.text);
+        }
+        assertEquals("行こう", Translators.cached("google", "ja", "LETS GO").text);
+
+        // Follower timeout returns FAILED without hanging.
+        Translators.waitMs = 15;
+        java.util.concurrent.CountDownLatch leaderIn = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch leaderOut = new java.util.concurrent.CountDownLatch(1);
+        Thread slowLeader = new Thread(() -> Translators.runShared("google", "ja", "slow_key", null, () -> {
+            leaderIn.countDown();
+            try {
+                leaderOut.await(2, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+            return null;
+        }));
+        slowLeader.start();
+        assertTrue(leaderIn.await(2, java.util.concurrent.TimeUnit.SECONDS));
+        Translators.Flight followerTimedOut = Translators.runShared("google", "ja", "slow_key", null, () -> null);
+        assertEquals(Translators.FAILED, followerTimedOut.answer.state);
+        leaderOut.countDown();
+        slowLeader.join(2000);
+
+        // Null answer fallback on onPhone / sharedIo and IOException propagation.
+        Translators.waitMs = 200;
+        try (MockedStatic<Translators.Device> dev = mockStatic(Translators.Device.class)) {
+            dev.when(() -> Translators.Device.translate(any(), anyString(), anyString(), anyString())).thenReturn(null);
+            assertEquals(Translators.FAILED, Translators.onPhone(context, "null_ans", "en", "ja").state);
+        }
+        try (MockedStatic<Translators> tr = mockStatic(Translators.class, CALLS_REAL_METHODS)) {
+            tr.when(() -> Translators.open(anyString())).thenThrow(new IOException("boom io"));
+            try {
+                Translators.google("io_err", "ja");
+                fail("expected IOException");
+            } catch (IOException expected) {
+                assertEquals("boom io", expected.getMessage());
+            }
+            tr.when(() -> Translators.readGoogle(anyString(), anyString())).thenReturn(null);
+            HttpURLConnection okNull = answering(200, "[]");
+            tr.when(() -> Translators.open(anyString())).thenReturn(okNull);
+            assertEquals(Translators.FAILED, Translators.google("null_google", "ja").state);
+        }
+
+        // Bounded LRU eviction at SHARED_KEPT (512).
+        Translators.clearSharedCache();
+        for (int i = 0; i <= Translators.SHARED_KEPT; i++) {
+            final int idx = i;
+            Translators.runShared("google", "ja", "msg-" + idx, null,
+                    () -> new Translators.Answer(Translators.SAME, null, "ja"));
+        }
+        assertEquals(Translators.SHARED_KEPT, Translators.SHARED_CACHE.size());
+        assertNull(Translators.cached("google", "ja", "msg-0"));
+        assertEquals(Translators.SAME, Translators.cached("google", "ja", "msg-" + Translators.SHARED_KEPT).state);
+    }
+
+    @Test
+    public void sharedDeepLKeyResolvesOwnKeyFirstThenDeterministicFallback() {
+        Switches.reset();
+        try {
+            assertNull(Translators.sharedDeepLKey(Features.LIST_CHAT_TRANSLATE_DEEPL_KEY));
+            assertNull(Translators.sharedDeepLKey(Features.LIST_DANMAKU_TRANSLATE_DEEPL_KEY));
+            assertNull(Translators.sharedDeepLKey(Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPL_KEY));
+
+            // Blank or null entries are ignored
+            Switches.list(Features.LIST_CHAT_TRANSLATE_DEEPL_KEY, (String) null, "   ");
+            assertNull(Translators.sharedDeepLKey(Features.LIST_CHAT_TRANSLATE_DEEPL_KEY));
+
+            // Key entered only in Live Captions works everywhere
+            Switches.list(Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPL_KEY, "  cap-key:fx  ");
+            assertEquals("cap-key:fx", Translators.sharedDeepLKey(Features.LIST_CHAT_TRANSLATE_DEEPL_KEY));
+            assertEquals("cap-key:fx", Translators.sharedDeepLKey(Features.LIST_DANMAKU_TRANSLATE_DEEPL_KEY));
+            assertEquals("cap-key:fx", Translators.sharedDeepLKey(Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPL_KEY));
+
+            // Danmaku key precedes Live Captions when Chat looks for a fallback (CHAT -> DANMAKU -> LIVE_CAPTIONS)
+            Switches.list(Features.LIST_DANMAKU_TRANSLATE_DEEPL_KEY, "dm-key:fx");
+            assertEquals("dm-key:fx", Translators.sharedDeepLKey(Features.LIST_CHAT_TRANSLATE_DEEPL_KEY));
+            assertEquals("dm-key:fx", Translators.sharedDeepLKey(Features.LIST_DANMAKU_TRANSLATE_DEEPL_KEY));
+            assertEquals("cap-key:fx", Translators.sharedDeepLKey(Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPL_KEY));
+
+            // Chat key precedes Danmaku when Live Captions looks for a fallback, while each feature's own key wins
+            Switches.list(Features.LIST_CHAT_TRANSLATE_DEEPL_KEY, "chat-key:fx");
+            assertEquals("chat-key:fx", Translators.sharedDeepLKey(Features.LIST_CHAT_TRANSLATE_DEEPL_KEY));
+            assertEquals("dm-key:fx", Translators.sharedDeepLKey(Features.LIST_DANMAKU_TRANSLATE_DEEPL_KEY));
+            assertEquals("cap-key:fx", Translators.sharedDeepLKey(Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPL_KEY));
+
+            Switches.list(Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPL_KEY);
+            assertEquals("chat-key:fx", Translators.sharedDeepLKey(Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPL_KEY));
+        } finally {
+            Switches.reset();
+        }
     }
 }

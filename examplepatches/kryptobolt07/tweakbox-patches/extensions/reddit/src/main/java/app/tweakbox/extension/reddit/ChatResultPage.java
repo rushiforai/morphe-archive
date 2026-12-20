@@ -132,6 +132,7 @@ final class ChatResultPage extends LinearLayout {
         keepSearching.setPaddingRelative(dp(ctx, 8), dp(ctx, 4), dp(ctx, 8), dp(ctx, 4));
         keepSearching.setForeground(ctx.getDrawable(attribute(ctx, android.R.attr.selectableItemBackground)));
         keepSearching.setVisibility(GONE);
+        if (Diagnostics.RECORDING) Diagnostics.watch(keepSearching, "results.continue");
         keepSearching.setOnClickListener(v -> onKeepSearching.run());
         footer.addView(keepSearching, new LayoutParams(-2, -2));
 

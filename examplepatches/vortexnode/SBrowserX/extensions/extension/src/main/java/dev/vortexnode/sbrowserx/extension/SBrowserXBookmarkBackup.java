@@ -29,6 +29,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -184,22 +188,30 @@ public final class SBrowserXBookmarkBackup {
             Uri uri = getBookmarkUri(ctx);
             long rootId = getRootFolderId(ctx, uri);
             int accountType = getRootAccountType(ctx, uri, rootId);
-            if (rootId == FALLBACK_MY_DEVICE_ROOT_ID) return 0;
+            long[] legacyRoots = (rootId == FALLBACK_MY_DEVICE_ROOT_ID)
+                    ? new long[] { 0L }
+                    : (rootId == 0L ? new long[] { FALLBACK_MY_DEVICE_ROOT_ID } : new long[] { FALLBACK_MY_DEVICE_ROOT_ID, 0L });
             ContentValues cv = new ContentValues();
             cv.put("PARENT", rootId);
             cv.put("IS_COMMITED", 0);
             cv.put("bookmark_type", accountType);
             cv.put("SYNC3", "");
-            int updated = cr.update(
-                    uri,
-                    cv,
-                    "PARENT = ? AND TAGS = ? AND DELETED = 0",
-                    new String[] { String.valueOf(FALLBACK_MY_DEVICE_ROOT_ID), "NP" });
-            if (updated > 0) {
-                try { cr.notifyChange(uri, null); } catch (Throwable ignored) {}
-                Log.i(TAG, "Repaired " + updated + " previously imported bookmarks to rootId=" + rootId);
+            int totalUpdated = 0;
+            for (long oldRootId : legacyRoots) {
+                int updated = cr.update(
+                        uri,
+                        cv,
+                        "PARENT = ? AND TAGS = ? AND DELETED = 0",
+                        new String[] { String.valueOf(oldRootId), "NP" });
+                if (updated > 0) {
+                    totalUpdated += updated;
+                }
             }
-            return updated;
+            if (totalUpdated > 0) {
+                try { cr.notifyChange(uri, null); } catch (Throwable ignored) {}
+                Log.i(TAG, "Repaired " + totalUpdated + " previously imported bookmarks to rootId=" + rootId);
+            }
+            return totalUpdated;
         } catch (Throwable t) {
             Log.w(TAG, "repairOrphanedImportedBookmarks failed", t);
             return 0;
@@ -352,6 +364,12 @@ public final class SBrowserXBookmarkBackup {
 
     private static String unescapeHtml(String s) {
         if (s == null || s.isEmpty()) return "";
+        return SBrowserXBookmarkEnhancer.cleanBookmarkTitle(s);
+    }
+
+    @SuppressWarnings("unused")
+    private static String unescapeHtmlLegacy(String s) {
+        if (s == null || s.isEmpty()) return "";
         String r = s.replace("&quot;", "\"")
                 .replace("&#34;", "\"")
                 .replace("&#39;", "'")
@@ -410,11 +428,13 @@ public final class SBrowserXBookmarkBackup {
         int accountType = getRootAccountType(ctx, uri, rootId);
 
         int[] stats = new int[3]; // [0]=addedBookmarks, [1]=addedFolders, [2]=skippedDuplicates
-        insertNodesRecursive(cr, uri, rootId, accountType, rootItems, stats, 0);
+        Map<Long, Set<String>> existingUrlsByParent = new HashMap<>();
+        insertNodesRecursive(cr, uri, rootId, accountType, rootItems, stats, 0, existingUrlsByParent);
 
         try {
             cr.notifyChange(uri, null);
         } catch (Throwable ignored) {}
+        SBrowserXBookmarkEnhancer.invalidateFolderCountsCache();
 
         fetchMissingBookmarkIconsAsync(ctx);
         return new ImportResult(stats[0], stats[1], stats[2]);
@@ -506,7 +526,14 @@ public final class SBrowserXBookmarkBackup {
                 if (child == null) continue;
                 JSONArray children = child.optJSONArray("children");
                 if (children != null && children.length() > 0) {
-                    parseJsonArray(children, out, 0);
+                    String defaultName = "bookmark_bar".equals(k) ? "Bookmarks bar"
+                            : ("other".equals(k) ? "Other bookmarks"
+                            : ("synced".equals(k) ? "Mobile bookmarks" : k));
+                    String folderName = child.optString("name", "").trim();
+                    if (folderName.isEmpty()) folderName = defaultName;
+                    ParsedNode rootFolder = ParsedNode.folder(folderName, System.currentTimeMillis());
+                    parseJsonArray(children, rootFolder.children, 1);
+                    out.add(rootFolder);
                 }
             }
             return out;
@@ -542,9 +569,7 @@ public final class SBrowserXBookmarkBackup {
                 } else {
                     ParsedNode folder = ParsedNode.folder(title.isEmpty() ? "Folder" : title, System.currentTimeMillis());
                     parseJsonArray(kids, folder.children, depth + 1);
-                    if (!folder.children.isEmpty()) {
-                        out.add(folder);
-                    }
+                    out.add(folder);
                 }
             } else if (!url.isEmpty() && !url.toLowerCase(Locale.US).startsWith("place:")) {
                 out.add(ParsedNode.bookmark(title.isEmpty() ? url : title, url, System.currentTimeMillis()));
@@ -572,7 +597,7 @@ public final class SBrowserXBookmarkBackup {
                     while (url.length() > 8 && (url.endsWith(",") || url.endsWith(")") || url.endsWith("]"))) {
                         url = url.substring(0, url.length() - 1);
                     }
-                    if (seen.add(url)) {
+                    if (seen.add(normalizeBookmarkUrl(url))) {
                         String before = line.substring(0, m.start()).trim();
                         before = before.replaceAll("[\\s\\-:|—–]+$", "").trim();
                         String title;
@@ -625,14 +650,16 @@ public final class SBrowserXBookmarkBackup {
             int accountType,
             List<ParsedNode> nodes,
             int[] stats,
-            int depth) {
+            int depth,
+            Map<Long, Set<String>> existingUrlsByParent) {
         if (nodes == null || depth > 24) return;
         long now = System.currentTimeMillis();
         int nextPos = getNextPosition(cr, uri, parentId);
 
         for (ParsedNode n : nodes) {
             if (n.isFolder) {
-                String folderName = (n.title != null && !n.title.isEmpty()) ? n.title : "Imported";
+                String cleanedFolder = SBrowserXBookmarkEnhancer.cleanBookmarkTitle(n.title);
+                String folderName = !cleanedFolder.isEmpty() ? cleanedFolder : "Imported";
                 long existingFolderId = findExistingFolder(cr, uri, parentId, folderName);
                 long targetFolderId;
                 if (existingFolderId > 0L) {
@@ -660,15 +687,18 @@ public final class SBrowserXBookmarkBackup {
                         targetFolderId = parentId;
                     }
                 }
-                insertNodesRecursive(cr, uri, targetFolderId, accountType, n.children, stats, depth + 1);
+                insertNodesRecursive(cr, uri, targetFolderId, accountType, n.children, stats, depth + 1, existingUrlsByParent);
             } else {
                 if (n.url == null || n.url.isEmpty()) continue;
-                if (bookmarkExists(cr, uri, parentId, n.url)) {
+                String normUrl = normalizeBookmarkUrl(n.url);
+                Set<String> existingInParent = getOrLoadNormalizedUrls(cr, uri, parentId, existingUrlsByParent);
+                if (existingInParent.contains(normUrl)) {
                     stats[2]++;
                     continue;
                 }
                 ContentValues cv = new ContentValues();
-                cv.put("TITLE", (n.title != null && !n.title.isEmpty()) ? n.title : n.url);
+                String cleanTitle = SBrowserXBookmarkEnhancer.cleanBookmarkTitle(n.title);
+                cv.put("TITLE", !cleanTitle.isEmpty() ? cleanTitle : n.url);
                 cv.put("URL", n.url);
                 cv.put("SURL", n.url);
                 cv.put("FOLDER", 0);
@@ -685,6 +715,7 @@ public final class SBrowserXBookmarkBackup {
                 cv.put("TAGS", "NP");
                 Uri inserted = cr.insert(uri, cv);
                 if (inserted != null) {
+                    existingInParent.add(normUrl);
                     stats[0]++;
                 }
             }
@@ -710,21 +741,90 @@ public final class SBrowserXBookmarkBackup {
         return -1L;
     }
 
-    private static boolean bookmarkExists(ContentResolver cr, Uri uri, long parentId, String url) {
+    private static String normalizeBookmarkUrl(String raw) {
+        if (raw == null) return "";
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return "";
+        try {
+            Uri parsed = Uri.parse(trimmed);
+            String scheme = parsed.getScheme();
+            String host = parsed.getHost();
+            if (scheme == null || host == null || host.isEmpty()) {
+                return stripTrailingSlash(trimmed);
+            }
+            String lowScheme = scheme.toLowerCase(Locale.US);
+            String lowHost = host.toLowerCase(Locale.US);
+            int port = parsed.getPort();
+            StringBuilder sb = new StringBuilder(trimmed.length());
+            sb.append(lowScheme).append("://").append(lowHost);
+            if (port > 0
+                    && !(("http".equals(lowScheme) && port == 80)
+                    || ("https".equals(lowScheme) && port == 443))) {
+                sb.append(':').append(port);
+            }
+            String path = parsed.getEncodedPath();
+            if (path != null && !path.isEmpty() && !"/".equals(path)) {
+                sb.append(stripTrailingSlash(path));
+            }
+            String query = parsed.getEncodedQuery();
+            if (query != null && !query.isEmpty()) {
+                sb.append('?').append(query);
+            }
+            String fragment = parsed.getEncodedFragment();
+            if (fragment != null && !fragment.isEmpty()) {
+                sb.append('#').append(fragment);
+            }
+            return sb.toString();
+        } catch (Throwable ignored) {
+            return stripTrailingSlash(trimmed);
+        }
+    }
+
+    private static String stripTrailingSlash(String s) {
+        if (s == null || s.isEmpty()) return "";
+        int end = s.length();
+        while (end > 1 && s.charAt(end - 1) == '/') {
+            end--;
+        }
+        return end == s.length() ? s : s.substring(0, end);
+    }
+
+    private static Set<String> getOrLoadNormalizedUrls(
+            ContentResolver cr,
+            Uri uri,
+            long parentId,
+            Map<Long, Set<String>> cache) {
+        Set<String> existing = cache.get(parentId);
+        if (existing != null) return existing;
+        existing = new HashSet<>();
         Cursor c = null;
         try {
             c = cr.query(
                     uri,
-                    new String[] { "_ID" },
-                    "PARENT = ? AND URL = ? AND FOLDER = 0 AND DELETED = 0 AND IS_COMMITED = 0",
-                    new String[] { String.valueOf(parentId), url },
+                    new String[] { "URL" },
+                    "PARENT = ? AND FOLDER = 0 AND DELETED = 0 AND IS_COMMITED = 0",
+                    new String[] { String.valueOf(parentId) },
                     null);
-            return c != null && c.moveToFirst();
+            if (c != null) {
+                while (c.moveToNext()) {
+                    String u = c.getString(0);
+                    if (u != null && !u.isEmpty()) {
+                        existing.add(normalizeBookmarkUrl(u));
+                    }
+                }
+            }
         } catch (Throwable ignored) {
-            return false;
         } finally {
             if (c != null) try { c.close(); } catch (Throwable ignored) {}
         }
+        cache.put(parentId, existing);
+        return existing;
+    }
+
+    private static boolean bookmarkExists(ContentResolver cr, Uri uri, long parentId, String url) {
+        if (url == null || url.trim().isEmpty()) return false;
+        Map<Long, Set<String>> tmp = new HashMap<>();
+        return getOrLoadNormalizedUrls(cr, uri, parentId, tmp).contains(normalizeBookmarkUrl(url));
     }
 
     // --- SAF / Tree I/O helpers ---
@@ -816,26 +916,45 @@ public final class SBrowserXBookmarkBackup {
                 }
 
                 if (idsByHost.isEmpty()) return;
-                int updatedHosts = 0;
-                for (Map.Entry<String, List<Long>> entry : idsByHost.entrySet()) {
-                    byte[] png = downloadFaviconBytes(appCtx, entry.getKey());
-                    if (png == null || png.length < 32) continue;
-                    for (Long id : entry.getValue()) {
-                        try {
-                            ContentValues cv = new ContentValues();
-                            cv.put("TOUCH_ICON", png);
-                            cv.put("FAVICON", png);
-                            cr.update(uri, cv, "_ID = ?", new String[] { String.valueOf(id) });
-                        } catch (Throwable ignored) {}
+                final int threadCount = Math.min(4, idsByHost.size());
+                final AtomicInteger updatedHosts = new AtomicInteger(0);
+                final AtomicInteger workerIdx = new AtomicInteger(0);
+                ExecutorService pool = Executors.newFixedThreadPool(threadCount, r -> {
+                    Thread worker = new Thread(r, "SBrowserX-Fav-" + workerIdx.incrementAndGet());
+                    worker.setPriority(Thread.MIN_PRIORITY);
+                    worker.setDaemon(true);
+                    return worker;
+                });
+                try {
+                    for (final Map.Entry<String, List<Long>> entry : idsByHost.entrySet()) {
+                        pool.submit(() -> {
+                            byte[] img = downloadFaviconBytes(appCtx, entry.getKey());
+                            if (!isValidImageBytes(img)) return;
+                            for (Long id : entry.getValue()) {
+                                try {
+                                    ContentValues cv = new ContentValues();
+                                    cv.put("TOUCH_ICON", img);
+                                    cv.put("FAVICON", img);
+                                    cr.update(uri, cv, "_ID = ?", new String[] { String.valueOf(id) });
+                                } catch (Throwable ignored) {}
+                            }
+                            int count = updatedHosts.incrementAndGet();
+                            if (count % 12 == 0) {
+                                try { cr.notifyChange(uri, null); } catch (Throwable ignored) {}
+                            }
+                        });
                     }
-                    updatedHosts++;
-                    if (updatedHosts % 12 == 0) {
-                        try { cr.notifyChange(uri, null); } catch (Throwable ignored) {}
+                    pool.shutdown();
+                    pool.awaitTermination(90L, TimeUnit.SECONDS);
+                } finally {
+                    if (!pool.isTerminated()) {
+                        pool.shutdownNow();
                     }
                 }
-                if (updatedHosts > 0) {
+                int finalCount = updatedHosts.get();
+                if (finalCount > 0) {
                     try { cr.notifyChange(uri, null); } catch (Throwable ignored) {}
-                    Log.i(TAG, "Fetched favicons for " + updatedHosts + " bookmark domains");
+                    Log.i(TAG, "Fetched favicons for " + finalCount + " bookmark domains");
                 }
             } catch (Throwable tErr) {
                 Log.w(TAG, "fetchMissingBookmarkIconsAsync failed", tErr);
@@ -848,11 +967,172 @@ public final class SBrowserXBookmarkBackup {
         t.start();
     }
 
+    private static boolean isValidImageBytes(byte[] data) {
+        if (data == null || data.length < 32) return false;
+        int b0 = data[0] & 0xFF;
+        int b1 = data[1] & 0xFF;
+        int b2 = data[2] & 0xFF;
+        int b3 = data[3] & 0xFF;
+        // PNG
+        if (b0 == 0x89 && b1 == 0x50 && b2 == 0x4E && b3 == 0x47) return true;
+        // JPEG
+        if (b0 == 0xFF && b1 == 0xD8 && b2 == 0xFF) return true;
+        // GIF
+        if (b0 == 0x47 && b1 == 0x49 && b2 == 0x46 && b3 == 0x38) return true;
+        // WebP (RIFF....WEBP)
+        if (b0 == 0x52 && b1 == 0x49 && b2 == 0x46 && b3 == 0x46
+                && data.length >= 12
+                && (data[8] & 0xFF) == 0x57 && (data[9] & 0xFF) == 0x45
+                && (data[10] & 0xFF) == 0x42 && (data[11] & 0xFF) == 0x50) return true;
+        // ICO
+        if (b0 == 0x00 && b1 == 0x00 && b2 == 0x01 && b3 == 0x00) return true;
+        return false;
+    }
+
     private static byte[] downloadFaviconBytes(Context ctx, String host) {
         try {
             return SBrowserXStartPageServer.loadOrFetchFavicon(ctx, host);
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    // --- DUPLICATE SCAN & CLEANUP ---
+
+    public static final class DuplicateReport {
+        public final List<Long> duplicateIds;
+        public final int uniqueDuplicateUrls;
+
+        public DuplicateReport(List<Long> duplicateIds, int uniqueDuplicateUrls) {
+            this.duplicateIds = duplicateIds;
+            this.uniqueDuplicateUrls = uniqueDuplicateUrls;
+        }
+    }
+
+    public static DuplicateReport findDuplicateBookmarks(Context ctx) {
+        List<Long> dupIds = new ArrayList<>();
+        Set<String> repeatedUrls = new HashSet<>();
+        if (ctx == null) return new DuplicateReport(dupIds, 0);
+
+        ContentResolver cr = ctx.getApplicationContext().getContentResolver();
+        Uri uri = getBookmarkUri(ctx);
+        Set<String> seen = new HashSet<>();
+        Cursor c = null;
+        try {
+            c = cr.query(
+                    uri,
+                    new String[] { "_ID", "URL", "TAGS" },
+                    "FOLDER = 0 AND DELETED = 0 AND IS_COMMITED = 0",
+                    null,
+                    "_ID ASC");
+            if (c != null) {
+                while (c.moveToNext()) {
+                    long id = c.getLong(0);
+                    if (id <= 0L) continue;
+                    String tags = c.getString(2);
+                    if ("P".equalsIgnoreCase(tags)) continue; // never touch Secret Mode bookmarks
+                    String url = c.getString(1);
+                    if (url == null || url.trim().isEmpty()) continue;
+                    String norm = normalizeBookmarkUrl(url);
+                    if (norm.isEmpty()) continue;
+                    if (!seen.add(norm)) {
+                        dupIds.add(id);
+                        repeatedUrls.add(norm);
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "findDuplicateBookmarks failed", t);
+        } finally {
+            if (c != null) try { c.close(); } catch (Throwable ignored) {}
+        }
+        return new DuplicateReport(dupIds, repeatedUrls.size());
+    }
+
+    public static int deleteDuplicateBookmarks(Context ctx, List<Long> ids) {
+        if (ctx == null || ids == null || ids.isEmpty()) return 0;
+        ContentResolver cr = ctx.getApplicationContext().getContentResolver();
+        Uri uri = getBookmarkUri(ctx);
+        long now = System.currentTimeMillis();
+        int deleted = 0;
+        ContentValues cv = new ContentValues();
+        cv.put("DELETED", 1);
+        cv.put("IS_COMMITED", 0);
+        cv.put("MODIFIED", now);
+        for (Long id : ids) {
+            if (id == null || id <= 0L) continue;
+            try {
+                int updated = cr.update(uri, cv, "_ID = ? AND FOLDER = 0", new String[] { String.valueOf(id) });
+                if (updated > 0) deleted += updated;
+            } catch (Throwable ignored) {}
+        }
+        if (deleted > 0) {
+            try { cr.notifyChange(uri, null); } catch (Throwable ignored) {}
+            Log.i(TAG, "Soft-deleted " + deleted + " duplicate bookmarks");
+        }
+        return deleted;
+    }
+
+    // --- FOLDER COUNTS & BULK OPEN HELPERS ---
+
+    public static Map<Long, Integer> queryFolderChildCounts(Context ctx) {
+        Map<Long, Integer> counts = new HashMap<>();
+        if (ctx == null) return counts;
+        ContentResolver cr = ctx.getApplicationContext().getContentResolver();
+        Uri uri = getBookmarkUri(ctx);
+        Cursor c = null;
+        try {
+            c = cr.query(
+                    uri,
+                    new String[] { "PARENT", "TAGS" },
+                    "DELETED = 0 AND IS_COMMITED = 0",
+                    null,
+                    null);
+            if (c != null) {
+                while (c.moveToNext()) {
+                    String tags = c.getString(1);
+                    if ("P".equalsIgnoreCase(tags)) continue; // skip Secret Mode items
+                    long parentId = c.getLong(0);
+                    Integer cur = counts.get(parentId);
+                    counts.put(parentId, cur == null ? 1 : cur + 1);
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "queryFolderChildCounts failed", t);
+        } finally {
+            if (c != null) try { c.close(); } catch (Throwable ignored) {}
+        }
+        return counts;
+    }
+
+    public static List<String> getBookmarkUrlsInFolder(Context ctx, long folderId) {
+        List<String> urls = new ArrayList<>();
+        if (ctx == null) return urls;
+        ContentResolver cr = ctx.getApplicationContext().getContentResolver();
+        Uri uri = getBookmarkUri(ctx);
+        Cursor c = null;
+        try {
+            c = cr.query(
+                    uri,
+                    new String[] { "URL", "TAGS" },
+                    "PARENT = ? AND FOLDER = 0 AND DELETED = 0 AND IS_COMMITED = 0",
+                    new String[] { String.valueOf(folderId) },
+                    "POSITION ASC, _ID ASC");
+            if (c != null) {
+                while (c.moveToNext()) {
+                    String tags = c.getString(1);
+                    if ("P".equalsIgnoreCase(tags)) continue;
+                    String url = c.getString(0);
+                    if (url != null && !url.trim().isEmpty()) {
+                        urls.add(url.trim());
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "getBookmarkUrlsInFolder failed", t);
+        } finally {
+            if (c != null) try { c.close(); } catch (Throwable ignored) {}
+        }
+        return urls;
     }
 }

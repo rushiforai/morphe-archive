@@ -4,116 +4,176 @@ import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /**
- * BannerPlayer.a(Activity, ViewGroup) creates the AdView and attaches it to the
- * editor's ad strip. Every banner slot (editor bottom bar, file list, dialogs)
- * goes through this one method, so returning before the AdView is built removes
- * the banners without leaving an empty strip behind.
+ * BannerPlayer.f(Activity, ViewGroup) creates the mobile-sdk AdView and
+ * attaches it to the ad strip. Every banner slot (editor bottom bar, file
+ * list, dialogs) goes through this method, so returning before the AdView is
+ * built removes the banners without leaving an empty strip behind.
  */
 val QuickEditBannerPlayerFingerprint = Fingerprint(
-    definingClass = "Lff;",
-    name = "a",
+    definingClass = "LqG;",
+    name = "f",
     parameters = listOf("Landroid/app/Activity;", "Landroid/view/ViewGroup;"),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC),
-    strings = listOf("useBidding"),
+    strings = listOf("ca-app-pub-3310607650977424/3849459878"),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
+                reference.definingClass == "Lcom/google/android/libraries/ads/mobile/sdk/banner/AdView;" &&
+                    reference.name == "<init>"
+            } == true
+        } == true
+    },
 )
 
 /**
- * NativePlayer.B(Context, boolean) builds the AdLoader request for the Google
- * native ad and feeds the result into the native ad views.
+ * VQ.d(Context, boolean) requests the native ad (unit 9901515299).
  */
 val QuickEditNativeAdLoadFingerprint = Fingerprint(
-    definingClass = "Lej1;",
-    name = "B",
+    definingClass = "LVQ;",
+    name = "d",
     parameters = listOf("Landroid/content/Context;", "Z"),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { instruction ->
-            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
-                reference.definingClass == "Leq0;" && reference.name == "d"
-            } == true
-        } == true
-    },
+    strings = listOf("ca-app-pub-3310607650977424/9901515299"),
 )
 
 /**
- * NativePlayer.C(Context, boolean) builds the anchor/rect AdView used by the
- * file list and the save dialog.
+ * VQ.e(Context, boolean) builds the anchor/rect mobile-sdk AdView (unit
+ * 3636745455).
  */
 val QuickEditRectAdLoadFingerprint = Fingerprint(
-    definingClass = "Lej1;",
-    name = "C",
+    definingClass = "LVQ;",
+    name = "e",
     parameters = listOf("Landroid/content/Context;", "Z"),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    strings = listOf("useBidding"),
+    strings = listOf("ca-app-pub-3310607650977424/3636745455"),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
+                reference.definingClass == "Lcom/google/android/libraries/ads/mobile/sdk/banner/AdView;" &&
+                    reference.name == "<init>"
+            } == true
+        } == true
+    },
 )
 
 /**
- * NativePlayer.a(Context) shows the ad dialog (ed0) that wraps a native ad.
+ * VQ.b(MainActivity) shows the exit-confirm ad dialog (DialogC0744Xu).
  */
 val QuickEditNativeAdDialogFingerprint = Fingerprint(
-    definingClass = "Lej1;",
-    name = "a",
-    parameters = listOf("Landroid/content/Context;"),
+    definingClass = "LVQ;",
+    name = "b",
+    parameters = listOf("Lcom/rhmsoft/edit/activity/MainActivity;"),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC),
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     custom = { method, _ ->
         method.implementation?.instructions?.any { instruction ->
-            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
-                reference.definingClass == "Led0;" && reference.name == "<init>"
-            } == true
+            ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type == "LXu;"
         } == true
     },
 )
 
 /**
- * NativePlayer.c() reports whether an ad is currently loaded; the editor uses
- * it to reserve screen space for the ad strip.
+ * VQ.c(MainActivity) picks native versus rect ads using nativeRatioV2 and
+ * starts the request when cooldown allows.
  */
-val QuickEditHasAdFingerprint = Fingerprint(
-    definingClass = "Lej1;",
+val QuickEditNativeAdSelectorFingerprint = Fingerprint(
+    definingClass = "LVQ;",
     name = "c",
-    parameters = emptyList(),
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("Lcom/rhmsoft/edit/activity/MainActivity;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    strings = listOf("nativeRatioV2"),
 )
 
 /**
- * MainApplication.c.h(Context) preloads the AppOpenAd through y9.c(...). The
- * open ad would otherwise cover the editor every time the app returns to the
- * foreground.
+ * C4126kM.a() preloads the AppOpenAd (unit 8554052958).
  */
 val QuickEditAppOpenAdPreloadFingerprint = Fingerprint(
-    definingClass = "Lcom/rhmsoft/edit/activity/MainApplication\$c;",
-    name = "h",
-    parameters = listOf("Landroid/content/Context;"),
+    definingClass = "LkM;",
+    name = "a",
+    parameters = emptyList(),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC),
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    strings = listOf("ca-app-pub-3310607650977424/8554052958"),
+)
+
+/**
+ * C4126kM.b(Activity) shows the loaded AppOpenAd, or triggers the preload when
+ * no ad is ready.
+ */
+val QuickEditAppOpenAdShowFingerprint = Fingerprint(
+    definingClass = "LkM;",
+    name = "b",
+    parameters = listOf("Landroid/app/Activity;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     custom = { method, _ ->
         method.implementation?.instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
-                reference.definingClass == "Ly9;" && reference.name == "c"
+                reference.definingClass == "LkM;" && reference.name == "a"
             } == true
         } == true
     },
 )
 
 /**
- * AdConsentManager.a(Activity, ConsentManager.a) asks Google's UMP SDK for the
- * consent status and shows the consent form when one is required. With no ad
- * requests left there is nothing to consent to, and the form is the only
- * remaining Google dialog on first launch.
+ * MF.a(Context) preloads the interstitial ad (unit 4669296538) shown after a
+ * save or when leaving the editor.
  */
-val QuickEditConsentPromptFingerprint = Fingerprint(
-    definingClass = "Lw3;",
+val QuickEditInterstitialAdLoadFingerprint = Fingerprint(
+    definingClass = "LMF;",
     name = "a",
-    parameters = listOf("Landroid/app/Activity;", "Lvq\$a;"),
+    parameters = listOf("Landroid/content/Context;"),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC),
-    strings = listOf("D4B8AFCB5FB97B1ECFCFE3C3C32EDE48"),
+    strings = listOf("ca-app-pub-3310607650977424/4669296538"),
+)
+
+/**
+ * MF.b(Activity) shows the loaded interstitial ad or preloads it again.
+ */
+val QuickEditInterstitialAdShowFingerprint = Fingerprint(
+    definingClass = "LMF;",
+    name = "b",
+    parameters = listOf("Landroid/app/Activity;"),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
+                reference.definingClass == "LMF;" && reference.name == "a"
+            } == true
+        } == true
+    },
+)
+
+/**
+ * zzj.d(MainActivity, ...) requests the built-in UMP consent info update and
+ * shows the consent form when required.
+ */
+val QuickEditConsentPromptFingerprint = Fingerprint(
+    definingClass = "Lcom/google/android/gms/internal/consent_sdk/zzj;",
+    name = "d",
+    parameters = listOf(
+        "Lcom/rhmsoft/edit/activity/MainActivity;",
+        "Lnj;",
+        "Ltj0;",
+        "Ldn0;",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
+                reference.definingClass == "Lcom/google/android/gms/internal/consent_sdk/zzw;" &&
+                    reference.name == "c"
+            } == true
+        } == true
+    },
 )

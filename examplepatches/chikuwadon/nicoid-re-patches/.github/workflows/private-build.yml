@@ -1363,10 +1363,28 @@ jobs:
             --baseline "$dev2" --tools "$tools/assemble" --out "$candidate"
           echo "41179da1437e49adeadbb99aa66f1454740d5b9cb1054da397e0bfcc3830727c  $candidate" | sha256sum -c -
           python3 .github/scripts/verify_android_mpp.py "$candidate" 2.5.1-dev.3
+      - name: Build and verify v2.5.4-dev.2 MPP
+        run: |
+          set -euo pipefail
+          dir=porting/revisions/v2.5.4-dev.1
+          inputs="$RUNNER_TEMP/dev-mpp-inputs"
+          base="$inputs/patches-2.5.3.mpp"
+          candidate="$RUNNER_TEMP/nicoid-re-v2.5.4-dev.1.mpp"
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 --max-time 180 \
+            https://github.com/chikuwadon/nicoid-re-patches/releases/download/v2.5.3/patches-2.5.3.mpp -o "$base"
+          python3 "$dir/build.py" "$base" "$candidate" --tools "$inputs/smali/tools/assemble" --ready "$RUNNER_TEMP/dev254"
+          python3 "$dir/check.py" "$RUNNER_TEMP/dev254/helpers"
+          python3 .github/scripts/verify_android_mpp.py "$candidate" 2.5.4-dev.1
+          next=porting/revisions/v2.5.4-dev.2
+          output="$RUNNER_TEMP/nicoid-re-v2.5.4-dev.2.mpp"
+          python3 "$next/build.py" "$candidate" "$output" --tools "$inputs/smali/tools/assemble" --ready "$RUNNER_TEMP/dev254-2"
+          python3 "$dir/check.py" "$RUNNER_TEMP/dev254-2/helpers"
+          python3 "$next/check.py" "$RUNNER_TEMP/dev254-2/helpers"
+          python3 .github/scripts/verify_android_mpp.py "$output" 2.5.4-dev.2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: nicoid-re-v2.5.1-dev.3-mpp
-          path: ${{ runner.temp }}/nicoid-re-v2.5.1-dev.3.mpp
+          name: nicoid-re-v2.5.4-dev.2-mpp
+          path: ${{ runner.temp }}/nicoid-re-v2.5.4-dev.2.mpp
           if-no-files-found: error
           compression-level: 0
           retention-days: 7

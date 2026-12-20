@@ -48,6 +48,10 @@ internal enum class PatchList(
         "Custom branding for YouTube Music",
         "Adds in-app app-name, launcher-icon, header, splash, and settings-icon selection."
     ),
+    CUSTOM_FONT(
+        "Custom font",
+        "Adds an option to show the app with a custom TTF or OTF font file instead of YouTube Sans."
+    ),
     // modified by lavinhoque33, 2026-10-16: force portrait orientation ported from Morphe.
     FORCE_PORTRAIT_ORIENTATION(
         "Force portrait orientation",

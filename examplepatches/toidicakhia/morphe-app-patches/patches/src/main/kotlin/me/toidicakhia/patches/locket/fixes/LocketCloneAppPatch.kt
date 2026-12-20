@@ -22,6 +22,14 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private val packagePattern = Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+")
+private val JAVA_RESERVED_KEYWORDS = setOf(
+    "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class",
+    "const", "continue", "default", "do", "double", "else", "enum", "extends", "false",
+    "final", "finally", "float", "for", "goto", "if", "implements", "import", "instanceof",
+    "int", "interface", "long", "native", "new", "null", "package", "private", "protected",
+    "public", "return", "short", "static", "strictfp", "super", "switch", "synchronized",
+    "this", "throw", "throws", "transient", "true", "try", "void", "volatile", "while",
+)
 private const val RECEIVER_PERMISSION_SUFFIX = ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 private const val ANDROID_PACKAGE_HEADER = "X-Android-Package"
 private const val FIREBASE_AUTH_API_PREFIX = "Lcom/google/android/gms/internal/firebase-auth-api/"
@@ -220,23 +228,26 @@ private val locketSpoofFirebasePackagePatch = bytecodePatch(
         }
         validatorMethod.addInstruction(0, "const-string p1, \"$LOCKET_PACKAGE_NAME\"")
 
-        if (hasConfigFetchClient) {
-            var patchedBodySites = 0
-            val configFetchClass = mutableClassDefBy(CONFIG_FETCH_HTTP_CLIENT_TYPE)
-            for (method in configFetchClass.methods) {
-                val instructions = method.implementation?.instructions?.toList() ?: continue
-                val sites = findRemoteConfigBodyPackageNameSites(instructions)
-                if (sites.isEmpty()) continue
-                for ((invokeIndex, valReg) in sites.sortedByDescending { it.first }) {
-                    method.addInstruction(invokeIndex, "const-string v$valReg, \"$LOCKET_PACKAGE_NAME\"")
-                    patchedBodySites++
-                }
+        if (!hasConfigFetchClient) {
+            throw PatchException(
+                "Expected $CONFIG_FETCH_HTTP_CLIENT_TYPE in DEX for Remote Config packageName spoofing."
+            )
+        }
+        var patchedBodySites = 0
+        val configFetchClass = mutableClassDefBy(CONFIG_FETCH_HTTP_CLIENT_TYPE)
+        for (method in configFetchClass.methods) {
+            val instructions = method.implementation?.instructions?.toList() ?: continue
+            val sites = findRemoteConfigBodyPackageNameSites(instructions)
+            if (sites.isEmpty()) continue
+            for ((invokeIndex, valReg) in sites.sortedByDescending { it.first }) {
+                method.addInstruction(invokeIndex, "const-string v$valReg, \"$LOCKET_PACKAGE_NAME\"")
+                patchedBodySites++
             }
-            if (patchedBodySites == 0) {
-                throw PatchException(
-                    "Expected Remote Config JSON body packageName site in $CONFIG_FETCH_HTTP_CLIENT_TYPE."
-                )
-            }
+        }
+        if (patchedBodySites == 0) {
+            throw PatchException(
+                "Expected Remote Config JSON body packageName site in $CONFIG_FETCH_HTTP_CLIENT_TYPE."
+            )
         }
     }
 }
@@ -304,7 +315,13 @@ val locketCloneAppPatch = resourcePatch(
         description = "Use a unique Android package name. Keep it unchanged to update an existing clone.",
         default = "$LOCKET_PACKAGE_NAME.morphe",
         required = true,
-        validator = { it != null && it != LOCKET_PACKAGE_NAME && it.length <= 223 && packagePattern.matches(it) },
+        validator = {
+            it != null &&
+                it != LOCKET_PACKAGE_NAME &&
+                it.length <= 223 &&
+                packagePattern.matches(it) &&
+                it.split('.').none { segment -> segment in JAVA_RESERVED_KEYWORDS }
+        },
     )
     val appName by stringOption(
         key = "appName",

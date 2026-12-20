@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.5",
+  "version": "1.10.6",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
@@ -3739,7 +3739,7 @@
     },
     {
       "name": "Unlock Voidcaller Premium",
-      "description": "Forces PremiumManager checks true, blocks revocation, and short-circuits billing emitters.",
+      "description": "Forces AppPreferences premium status true with lifetime tier and blocks premium revocation.",
       "default": true,
       "category": null,
       "dependencies": [

@@ -20,6 +20,13 @@ internal object PatchedServerUrlFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
+internal object FallbackRelayStubFingerprint : Fingerprint(
+    definingClass = TWITCH_SETTINGS,
+    name = "fallbackRelayPatched",
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
 internal object LivePlaylistUrlFingerprint : Fingerprint(
     returnType = "Landroid/net/Uri;",
     parameters = listOf("Ljava/lang/String;", "Ltv/twitch/android/models/AccessTokenResponse;", "L", "Z"),

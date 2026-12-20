@@ -130,6 +130,40 @@ val backgroundAudioSetting = Target(
     Fingerprint(parameters = listOf(), filters = listOf(string("background_audio_setting"), string("headphones_speaker"))),
 )
 
+internal const val MEDIA_CHANNEL_MODEL = "Ltv/twitch/android/models/channel/ChannelModel;"
+
+/**
+ * TwitchPlaybackService's selection of the artwork URL for the media notification: it asks the channel for its
+ * profile banner first and falls back to its square logo when there is none.
+ */
+val mediaNotificationBanner = Target(
+    "playback.media_notification_banner",
+    Fingerprint(
+        definingClass = "Ltv/twitch/android/shared/background/audio/service/TwitchPlaybackService;",
+        filters = listOf(
+            methodCall(definingClass = MEDIA_CHANNEL_MODEL, name = "getProfileBanner"),
+            methodCall(definingClass = MEDIA_CHANNEL_MODEL, name = "getLogo"),
+        ),
+    ),
+)
+
+/**
+ * Where Twitch fills the Android media session metadata (title, "PLAYING <GAME>" artist, display icon and album art)
+ * for a background stream notification.
+ */
+val mediaNotificationCard = Target(
+    "playback.media_notification_card",
+    Fingerprint(
+        filters = listOf(
+            string("android.media.metadata.DISPLAY_ICON"),
+            string("android.media.metadata.ALBUM_ART"),
+        ),
+        custom = { method, _ ->
+            MEDIA_CHANNEL_MODEL in method.parameterTypes.map(CharSequence::toString)
+        },
+    ),
+)
+
 /**
  * React Native's fetch, past its entry: it hands the request's URL to OkHttp's request builder
  * (the only call in it that takes a String and returns nothing).
@@ -1744,4 +1778,4 @@ val allTargets: List<Target> = listOf(applicationCreate, firebaseInstallationsCo
     savedQuality, savedQualityState, qualityByName, playerMetadata,
     streamStats, streamButtons, chatHeaderButtons, turboStartRoute, turboSignupOffer, streamSponsored, videoSponsored, turboRow, webPageSslError, destinationRoute, mainScreenForm, chatList, liveChatMessage, chatRow, chatUser,
     loggedInUser, chatActiveUser, liveChatView, chatSend, chatInputHide, chatInputRow, replayComment, replayMessage, replayCommenter, replayRowHolder, dropsNotice, replayChannel, chatHeaderView, clientAdCheck, playerCues, adBar, adPlaying, adRequestInfo, adNotice, compactCount, matureWarningSeen, contentLabel, matureContentState, streamDestination, chatLineBuilder, composeTheme, chatImageSize, emoteToken, addHighlight, hypeTrainKind, chatHeaderEligibility, replyHeader, privateCallout, privateCalloutReceived, delayedCelebration, celebrationReceived, userDataConsent, consentOptions, bannerCountdown, deletedLine, chatModeration, chatSpanGroup, badgeModel, badgeKey, chatJoin, chatMessagesEvent, chatConnectionMessage, chatServerLine, chatChannelProperties, chatChannelInfo, chatMessageInfo, chatHistory, chatHistoryAndLive, videoDebugPanel, playerPresenter, playerSettingsSheet, videoLongPress, playerDisplayType, playerVideoView, fullScreenInsets, videoSeekTouch, mediaSessionSeek, vodPresenter, clipFeedMenu, signedInHomeTabs, signedOutHomeTabs, homeOpeningPage, homeStoriesFlag, followingResumeWatching, followingRecommended, followingOffline, feedRecap, homeRecapsShelf, channelRecapsShelf, reactNativeResponse, feedPreload, feedPreloadAwait, autoplaySetting, disableAutoplay, clipAutoAdvance, clipOptions, nativeClipAutoAdvance, channelTabNames, theatreShrink, playerShrink, theatrePictureInPicture, pickerCell, pickerSet, pickerNamedHeader, pickerUnlocked, emoteInput, ownedEmote, emoteTapped, pickerView, emoteSuggestions, suggestionRow, expoHapticsPlay, expoHapticsNotices, reactNativeVibrate, reactNativeVibratePattern,
-    reactNativeBackgroundColor, reactNativeBorderColor, reactNativeTextSpans) + shareableLinks + comscoreForegroundCalls
+    reactNativeBackgroundColor, reactNativeBorderColor, reactNativeTextSpans, mediaNotificationBanner, mediaNotificationCard) + shareableLinks + comscoreForegroundCalls

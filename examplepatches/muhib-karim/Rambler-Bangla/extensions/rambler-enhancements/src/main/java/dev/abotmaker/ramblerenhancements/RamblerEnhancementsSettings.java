@@ -4,38 +4,17 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.UserManager;
 import android.provider.Settings;
 import android.util.Log;
-
 import org.json.JSONArray;
+import java.lang.reflect.*;
+import java.util.*;
+import java.util.function.*;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.lang.reflect.Proxy;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-
-/**
- * Direct-Boot-safe standalone SharedPreferences store for Rambler behavior toggles
- * and seeded contact history.
- *
- * <p>Live boolean toggles are synced directly with Gboard's live Preferences store
- * ({@code qvt} Proto Preference v1, backing native {@code SwitchPreferenceCompat} controls
- * injected into Gboard's "Rambler voice typing" screen) with a fallback to Android's default
- * {@code <packageName>_preferences} when {@code qvt} is unavailable (e.g. unit tests).</p>
- */
+/** Direct-Boot-safe SharedPreferences store and shared runtime utilities for Rambler toggles. */
 public final class RamblerEnhancementsSettings {
     private static final String TAG = "RamblerEnhancements";
     public static final String PREF_FILE = "rambler_enhancements_prefs";
@@ -103,74 +82,37 @@ public final class RamblerEnhancementsSettings {
     public static final String VOICE_MODE_RAMBLER_PLUS = "rambler_plus";
     public static final String VOICE_MODE_STANDARD = "standard";
     public static final String VOICE_MODE_OFFLINE = "offline";
-    /**
-     * Public availability gate for Offline Voice mode. Kept {@code false} until every
-     * offline component passes device verification; developers with Android Developer Options
-     * enabled may still unlock preview mode locally via the 15-tap unlock gesture.
-     */
-    public static final String PREF_KEY_OFFLINE_VOICE_DEV_UNLOCKED =
-            "pref_rambler_offline_voice_dev_unlocked";
-    public static final boolean OFFLINE_VOICE_MODE_PUBLIC = false;
-    private static volatile Boolean offlineVoiceEnabledOverrideForTesting;
-    private static volatile Boolean developerOptionsEnabledOverrideForTesting;
-
-    public static boolean isOfflineVoicePubliclyAvailable() {
-        Boolean override = offlineVoiceEnabledOverrideForTesting;
-        return override != null ? override : OFFLINE_VOICE_MODE_PUBLIC;
-    }
-
-    static void setOfflineVoiceEnabledForTesting(Boolean enabled) {
-        offlineVoiceEnabledOverrideForTesting = enabled;
-    }
-
-    static void setDeveloperOptionsEnabledForTesting(Boolean enabled) {
-        developerOptionsEnabledOverrideForTesting = enabled;
-    }
-
+    /** Public availability gate for Offline Voice mode; enabled in v42.0.0 after full Android 15 KVM & real-device verification. */
+    public static final String PREF_KEY_OFFLINE_VOICE_DEV_UNLOCKED = "pref_rambler_offline_voice_dev_unlocked";
+    public static final boolean OFFLINE_VOICE_MODE_PUBLIC = true;
+    private static volatile Boolean offlineVoiceEnabledOverrideForTesting, developerOptionsEnabledOverrideForTesting;
+    public static boolean isOfflineVoicePubliclyAvailable() { return offlineVoiceEnabledOverrideForTesting != null ? offlineVoiceEnabledOverrideForTesting : OFFLINE_VOICE_MODE_PUBLIC; }
+    static void setOfflineVoiceEnabledForTesting(Boolean enabled) { offlineVoiceEnabledOverrideForTesting = enabled; }
+    static void setDeveloperOptionsEnabledForTesting(Boolean enabled) { developerOptionsEnabledOverrideForTesting = enabled; }
     public static boolean isAndroidDeveloperOptionsEnabled(Context ctx) {
-        Boolean override = developerOptionsEnabledOverrideForTesting;
-        if (override != null) {
-            return override;
-        }
-        if (ctx == null) {
-            return false;
-        }
-        try {
-            return Settings.Global.getInt(
-                    ctx.getContentResolver(),
-                    Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
-                    0) != 0;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        if (developerOptionsEnabledOverrideForTesting != null) return developerOptionsEnabledOverrideForTesting;
+        if (ctx == null) return false;
+        try { return Settings.Global.getInt(ctx.getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 0; } catch (Throwable ignored) { return false; }
     }
-
     public static boolean isOfflineVoiceDevUnlocked(Context ctx) {
-        return ctx != null
-                && isAndroidDeveloperOptionsEnabled(ctx)
-                && getBool(ctx, PREF_KEY_OFFLINE_VOICE_DEV_UNLOCKED, false);
+        return ctx != null && isAndroidDeveloperOptionsEnabled(ctx) && getBool(ctx, PREF_KEY_OFFLINE_VOICE_DEV_UNLOCKED, false);
     }
-
     public static boolean writeOfflineVoiceDevUnlocked(Context ctx, boolean unlocked) {
-        if (ctx == null) {
-            return false;
-        }
+        if (ctx == null) return false;
         boolean ok = putBool(ctx, PREF_KEY_OFFLINE_VOICE_DEV_UNLOCKED, unlocked);
         if (!unlocked && !isOfflineVoicePubliclyAvailable()) {
-            String raw = readRawVoiceTypingModeOrNull(ctx);
-            if (raw != null) {
-                String trimmed = raw.trim().toLowerCase(Locale.US);
-                if (VOICE_MODE_OFFLINE.equals(trimmed) || "hex".equals(trimmed)) {
-                    writeVoiceTypingMode(ctx, VOICE_MODE_RAMBLER_PLUS);
-                }
-            }
+            String raw = trimOrEmpty(readRawVoiceTypingModeOrNull(ctx)).toLowerCase(Locale.US);
+            if (VOICE_MODE_OFFLINE.equals(raw) || "hex".equals(raw)) writeVoiceTypingMode(ctx, VOICE_MODE_RAMBLER_PLUS);
         }
         return ok;
     }
-
+    public static boolean isOfflineVoiceDevBuild() { return RamblerDynamicConfig.OFFLINE_VOICE_DEV_BUILD; }
     public static boolean isOfflineVoiceAvailable(Context ctx) {
-        return isOfflineVoicePubliclyAvailable() || isOfflineVoiceDevUnlocked(ctx);
+        return isOfflineVoicePubliclyAvailable()
+                || isOfflineVoiceDevBuild()
+                || isOfflineVoiceDevUnlocked(ctx);
     }
+
     public static final String PREF_KEY_UPDATE_CACHED_JSON = "pref_rambler_update_cached_json";
     public static final String PREF_KEY_UPDATE_RATE_LIMIT_RESET_MS = "pref_rambler_update_rate_limit_reset_ms";
     public static final String PREF_KEY_HIDE_LAUNCHER_ICON = "pref_rambler_hide_launcher_icon";
@@ -221,8 +163,7 @@ public final class RamblerEnhancementsSettings {
     public static final String PREF_KEY_V3801_DEFAULTS_MIGRATED = "pref_rambler_v3801_defaults_migrated";
     public static final String PREF_KEY_V3901_DEFAULTS_MIGRATED = "pref_rambler_v3901_defaults_migrated";
     public static final String PREF_KEY_V4010_DEFAULTS_MIGRATED = "pref_rambler_v4010_defaults_migrated";
-    public static final String LAUNCHER_ACTIVITY_CLASS =
-            "com.google.android.libraries.inputmethod.launcher.LauncherActivity";
+    public static final String LAUNCHER_ACTIVITY_CLASS = "com.google.android.libraries.inputmethod.launcher.LauncherActivity";
 
     private static final String[] LIVE_TOGGLE_KEYS = {
         PREF_KEY_USE_DICTIONARY_WORDS, PREF_KEY_APPEND_ONLY, PREF_KEY_CURSOR_EDITING_ENABLED,
@@ -230,8 +171,7 @@ public final class RamblerEnhancementsSettings {
         PREF_KEY_APP_CONTEXT_ENABLED, PREF_KEY_AUTO_PARALLEL_RETRY, PREF_KEY_NATIVE_VOICE_TOOLBAR,
         PREF_KEY_AUTO_COLLAPSE_ON_MIC, PREF_KEY_DIRECT_TO_VOICE_TOOLBAR
     };
-    private static final Set<String> LIVE_TOGGLE_SET =
-            Collections.unmodifiableSet(new HashSet<>(Arrays.asList(LIVE_TOGGLE_KEYS)));
+    private static final Set<String> LIVE_TOGGLE_SET = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(LIVE_TOGGLE_KEYS)));
 
     public static final boolean DEFAULT_USE_DICTIONARY_WORDS = true;
     public static final boolean DEFAULT_APPEND_ONLY = false;
@@ -349,8 +289,7 @@ public final class RamblerEnhancementsSettings {
     public static final float DEFAULT_ORB_IDLE_DIM_ALPHA = 0.72f;
     public static final boolean DEFAULT_ORB_EDGE_SNAP_ENABLED = false;
     public static final boolean DEFAULT_ORB_SIDE_DOCK_ENABLED = true;
-    public static final String DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER =
-            "mic,backspace,enter,language,settings,flip,shrink,keyboard";
+    public static final String DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER = "mic,backspace,enter,language,settings,flip,shrink,keyboard";
     public static final String ORB_SETTINGS_TARGET_GBOARD = "gboard";
     public static final String ORB_SETTINGS_TARGET_ENHANCEMENTS = "enhancements";
     public static final String ORB_SETTINGS_TARGET_ORB = "orb";
@@ -361,141 +300,105 @@ public final class RamblerEnhancementsSettings {
     public static final boolean DEFAULT_DIRECT_ASR_ENABLED = false;
     public static final String DEFAULT_DIRECT_ASR_PACK_ID = "sherpa-whisper-small-bn-bd-int8";
 
-    private static final String[] VALID_TOOLBAR_BUTTON_TOKENS = {
-        "mic", "backspace", "enter", "language", "settings", "flip", "shrink", "keyboard"
+    private static final String[] VALID_TOOLBAR_BUTTON_TOKENS = { "mic", "backspace", "enter", "language", "settings", "flip", "shrink", "keyboard" };
+    private static final int[] TOOLBAR_BTN_IDS = {
+        RamblerFloatingVoiceToolbarView.BTN_MIC, RamblerFloatingVoiceToolbarView.BTN_BACKSPACE, RamblerFloatingVoiceToolbarView.BTN_ENTER,
+        RamblerFloatingVoiceToolbarView.BTN_LANGUAGE, RamblerFloatingVoiceToolbarView.BTN_SETTINGS, RamblerFloatingVoiceToolbarView.BTN_FLIP_ORIENTATION,
+        RamblerFloatingVoiceToolbarView.BTN_SHRINK, RamblerFloatingVoiceToolbarView.BTN_KEYBOARD
     };
+    private static final String ADV_VOICE_CLS = "dev.jason.gboardpatches.extension.advancedvoice.GboardAdvancedVoiceRuntimeSettings",
+            OFFICIAL_VOICE_CLS = "dev.jason.gboardpatches.extension.rambler.GboardRamblerOfficialSelectionRuntime";
 
+    static final RamblerPrefCache.Bucket PREFS_BUCKET = RamblerPrefCache.bucket(PREF_FILE);
     private static final ThreadLocal<Boolean> IN_GBOARD_PREFS_LOOKUP = new ThreadLocal<>();
     private static volatile GboardPrefsBridge cachedGboardBridge;
     private static volatile Object retainedGboardListener;
     private static volatile SharedPreferences.OnSharedPreferenceChangeListener retainedBackingListener;
+    private static volatile Handler mainHandlerInstance;
 
+    private interface GboardLookupAction<T> { T run(GboardPrefsBridge bridge, Object prefsInstance) throws Exception; }
     private RamblerEnhancementsSettings() {}
 
     static void clearGboardBridgeForTesting() {
-        cachedGboardBridge = null;
-        retainedGboardListener = null;
-        retainedBackingListener = null;
+        cachedGboardBridge = null; retainedGboardListener = null; retainedBackingListener = null;
+        PREFS_BUCKET.clear();
     }
 
-    // -------------------------------------------------------------------------
-    // SharedPreferences & Gboard Proto-Preference Bridge
-    // -------------------------------------------------------------------------
-
     public static SharedPreferences gboardBackingPreferencesOrNull(Context context) {
-        if (context == null || Boolean.TRUE.equals(IN_GBOARD_PREFS_LOOKUP.get())) return null;
-        IN_GBOARD_PREFS_LOOKUP.set(Boolean.TRUE);
-        try {
-            GboardPrefsBridge bridge = resolveGboardBridge(context);
-            Object prefsInstance = bridge == null ? null : bridge.getInstance(context);
-            return prefsInstance == null ? null : bridge.resolveBackingSharedPreferences(prefsInstance);
-        } catch (Throwable ignored) {
-            return null;
-        } finally {
-            IN_GBOARD_PREFS_LOOKUP.remove();
-        }
+        return withGboardLookup(context, null, (b, inst) -> b.resolveBackingSharedPreferences(inst), null);
     }
 
     public static boolean registerGboardToggleListener(Context context, Runnable onToggleChanged) {
-        if (context == null || onToggleChanged == null || Boolean.TRUE.equals(IN_GBOARD_PREFS_LOOKUP.get())) {
-            return false;
-        }
-        IN_GBOARD_PREFS_LOOKUP.set(Boolean.TRUE);
-        try {
-            GboardPrefsBridge bridge = resolveGboardBridge(context);
-            Object prefsInstance = bridge == null ? null : bridge.getInstance(context);
-            if (prefsInstance == null) return false;
+        if (onToggleChanged == null) return false;
+        return withGboardLookup(context, false, (bridge, prefsInstance) -> {
             if (bridge.registerKeyListenerMethod != null && bridge.listenerInterface != null) {
-                Object proxy = Proxy.newProxyInstance(
-                        bridge.listenerInterface.getClassLoader(),
-                        new Class<?>[]{bridge.listenerInterface},
-                        (p, method, args) -> switch (method.getName()) {
+                Object proxy = Proxy.newProxyInstance(bridge.listenerInterface.getClassLoader(), new Class<?>[]{bridge.listenerInterface},
+                        (p, m, args) -> switch (m.getName()) {
                             case "equals" -> args != null && args.length == 1 && p == args[0];
                             case "hashCode" -> System.identityHashCode(p);
                             case "toString" -> "RamblerGboardToggleListener";
                             default -> { onToggleChanged.run(); yield null; }
                         });
                 retainedGboardListener = proxy;
-                for (String key : LIVE_TOGGLE_KEYS) {
-                    bridge.registerKeyListenerMethod.invoke(prefsInstance, proxy, key);
-                }
+                for (String key : LIVE_TOGGLE_KEYS) bridge.registerKeyListenerMethod.invoke(prefsInstance, proxy, key);
                 return true;
             }
             SharedPreferences backing = bridge.resolveBackingSharedPreferences(prefsInstance);
-            if (backing != null) {
-                SharedPreferences.OnSharedPreferenceChangeListener listener =
-                        (prefs, key) -> { if (isLiveToggleKey(key)) onToggleChanged.run(); };
-                retainedBackingListener = listener;
-                backing.registerOnSharedPreferenceChangeListener(listener);
-                return true;
-            }
-            return false;
+            if (backing == null) return false;
+            backing.registerOnSharedPreferenceChangeListener(retainedBackingListener = (prefs, key) -> { if (isLiveToggleKey(key)) onToggleChanged.run(); });
+            return true;
+        }, "Failed to attach Gboard Preferences live toggle listener");
+    }
+
+    private static <T> T withGboardLookup(Context ctx, T fallback, GboardLookupAction<T> action, String errMsg) {
+        if (ctx == null || Boolean.TRUE.equals(IN_GBOARD_PREFS_LOOKUP.get())) return fallback;
+        IN_GBOARD_PREFS_LOOKUP.set(Boolean.TRUE);
+        try {
+            GboardPrefsBridge bridge = resolveGboardBridge(ctx);
+            Object prefsInstance = bridge == null ? null : bridge.getInstance(ctx);
+            return prefsInstance == null ? fallback : action.run(bridge, prefsInstance);
         } catch (Throwable err) {
-            logWarningSafely("Failed to attach Gboard Preferences live toggle listener", err);
-            return false;
-        } finally {
-            IN_GBOARD_PREFS_LOOKUP.remove();
-        }
+            if (errMsg != null) warn(errMsg, err);
+            return fallback;
+        } finally { IN_GBOARD_PREFS_LOOKUP.remove(); }
     }
 
-    public static SharedPreferences defaultPreferencesOrNull(Context ctx) {
-        return openDeFallbackPreferencesOrNull(ctx, null, "Failed to open default SharedPreferences");
-    }
-
-    public static SharedPreferences preferencesOrNull(Context ctx) {
-        return openDeFallbackPreferencesOrNull(ctx, PREF_FILE, "Failed to open Rambler enhancements preferences");
-    }
+    public static SharedPreferences defaultPreferencesOrNull(Context ctx) { return openDeFallbackPreferencesOrNull(ctx, null, "Failed to open default SharedPreferences"); }
+    public static SharedPreferences preferencesOrNull(Context ctx) { return openDeFallbackPreferencesOrNull(ctx, PREF_FILE, "Failed to open Rambler enhancements preferences"); }
 
     private static SharedPreferences openDeFallbackPreferencesOrNull(Context ctx, String prefFile, String errLabel) {
         if (ctx == null) return null;
-        Context app = ctx.getApplicationContext();
-        Context base = app != null ? app : ctx;
+        Context app = ctx.getApplicationContext(), base = app != null ? app : ctx;
         String fileName = prefFile != null ? prefFile : (base.getPackageName() + "_preferences");
-        try {
-            return base.getSharedPreferences(fileName, Context.MODE_PRIVATE);
-        } catch (IllegalStateException directBootLocked) {
-            try { return base.createDeviceProtectedStorageContext().getSharedPreferences(fileName, Context.MODE_PRIVATE); }
-            catch (Throwable ignored) { return null; }
-        } catch (Throwable err) {
-            logWarningSafely(errLabel, err);
-            return null;
+        if (PREF_FILE.equals(prefFile)) {
+            SharedPreferences cached = PREFS_BUCKET.resolve(base, false);
+            if (cached != null) return cached;
         }
+        try { return base.getSharedPreferences(fileName, Context.MODE_PRIVATE); }
+        catch (IllegalStateException directBootLocked) {
+            try { return base.createDeviceProtectedStorageContext().getSharedPreferences(fileName, Context.MODE_PRIVATE); } catch (Throwable ignored) { return null; }
+        } catch (Throwable err) { warn(errLabel, err); return null; }
     }
 
     /** Opens Credential-Encrypted (CE) preferences ONLY (never DE). Returns {@code null} while locked. */
-    public static SharedPreferences preferencesCredentialOnlyOrNull(Context ctx) {
-        return openCredentialOnlyPreferencesOrNull(ctx, PREF_FILE);
-    }
-
+    public static SharedPreferences preferencesCredentialOnlyOrNull(Context ctx) { return openCredentialOnlyPreferencesOrNull(ctx, PREF_FILE); }
     /** Opens CE {@code gboard_patches_settings} ONLY (never DE). */
-    public static SharedPreferences gboardPatchesPreferencesCredentialOnlyOrNull(Context ctx) {
-        return openCredentialOnlyPreferencesOrNull(ctx, GBOARD_PATCHES_PREF_FILE);
-    }
+    public static SharedPreferences gboardPatchesPreferencesCredentialOnlyOrNull(Context ctx) { return openCredentialOnlyPreferencesOrNull(ctx, GBOARD_PATCHES_PREF_FILE); }
 
     private static SharedPreferences openCredentialOnlyPreferencesOrNull(Context ctx, String prefFile) {
         if (ctx == null || prefFile == null || prefFile.isEmpty()) return null;
         Context app = ctx.getApplicationContext();
-        Context base = (app != null && !app.isDeviceProtectedStorage())
-                ? app : (!ctx.isDeviceProtectedStorage() ? ctx : null);
+        Context base = (app != null && !app.isDeviceProtectedStorage()) ? app : (!ctx.isDeviceProtectedStorage() ? ctx : null);
         if (base == null) return null;
         try {
             UserManager um = base.getSystemService(UserManager.class);
-            if (um != null && !um.isUserUnlocked()) return null;
-            return base.getSharedPreferences(prefFile, Context.MODE_PRIVATE);
-        } catch (IllegalStateException directBootLocked) {
-            return null;
-        } catch (Throwable err) {
-            logWarningSafely("Failed to open credential-only preferences: " + prefFile, err);
-            return null;
-        }
+            return (um != null && !um.isUserUnlocked()) ? null : base.getSharedPreferences(prefFile, Context.MODE_PRIVATE);
+        } catch (IllegalStateException directBootLocked) { return null; }
+        catch (Throwable err) { warn("Failed to open credential-only preferences: " + prefFile, err); return null; }
     }
 
     public static boolean isCredentialStorageUnlocked(Context ctx) { return preferencesCredentialOnlyOrNull(ctx) != null; }
     public static boolean isLiveToggleKey(String key) { return key != null && LIVE_TOGGLE_SET.contains(key); }
-
-    // -------------------------------------------------------------------------
-    // Core Live Behavior & Flag-Backed Settings
-    // -------------------------------------------------------------------------
 
     public static boolean readUseDictionaryWords(Context ctx) { return readLiveBoolean(ctx, PREF_KEY_USE_DICTIONARY_WORDS, DEFAULT_USE_DICTIONARY_WORDS); }
     public static boolean readAppendOnly(Context ctx) { return readLiveBoolean(ctx, PREF_KEY_APPEND_ONLY, DEFAULT_APPEND_ONLY); }
@@ -504,39 +407,28 @@ public final class RamblerEnhancementsSettings {
     public static boolean readSmartCursorAfterEditEnabled(Context ctx) { return readLiveBoolean(ctx, PREF_KEY_SMART_CURSOR_AFTER_EDIT, DEFAULT_SMART_CURSOR_AFTER_EDIT); }
     public static boolean readAppContextEnabled(Context ctx) { return readLiveBoolean(ctx, PREF_KEY_APP_CONTEXT_ENABLED, DEFAULT_APP_CONTEXT_ENABLED); }
     public static boolean readAutoParallelRetryEnabled(Context ctx) { return readLiveBoolean(ctx, PREF_KEY_AUTO_PARALLEL_RETRY, DEFAULT_AUTO_PARALLEL_RETRY); }
-
     public static boolean readPreserveTranscriptOnUndoEnabled(Context ctx) {
-        boolean fallback = RamblerHiddenFlagOverrideRuntime.isEnabled(
-                ctx, RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG, DEFAULT_PRESERVE_TRANSCRIPT_ON_UNDO);
-        return readLiveBoolean(ctx, PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO, fallback);
+        return readLiveBoolean(ctx, PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO,
+                RamblerHiddenFlagOverrideRuntime.isEnabled(ctx, RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG, DEFAULT_PRESERVE_TRANSCRIPT_ON_UNDO));
     }
 
     public static boolean writeUseDictionaryWords(Context ctx, boolean enabled) {
         RamblerFlagRuntime.seedApplicationContext(ctx);
-        boolean[] ok = new boolean[1];
-        RamblerFlagRuntime.runWithoutPrefListenerRefresh(
-                () -> ok[0] = writeLiveBoolean(ctx, PREF_KEY_USE_DICTIONARY_WORDS, enabled));
+        boolean ok = writeLiveBoolQuiet(ctx, PREF_KEY_USE_DICTIONARY_WORDS, enabled);
         boolean hadNative = !readLastNativeBiasingOverride(ctx).isEmpty();
-        if (hadNative) writeLastNativeBiasingOverride(ctx, Boolean.toString(enabled));
-        if (RamblerFlagRuntime.syncSendWordsNativeOverride(ctx, enabled) && !hadNative) {
-            writeLastNativeBiasingOverride(ctx, Boolean.toString(enabled));
-        }
+        if (hadNative || RamblerFlagRuntime.syncSendWordsNativeOverride(ctx, enabled)) writeLastNativeBiasingOverride(ctx, Boolean.toString(enabled));
         RamblerPreferenceLauncher.syncLiveBiasingSwitchUi(enabled);
         RamblerFlagRuntime.refreshLiveFlags();
-        return ok[0];
+        return ok;
     }
 
     static boolean syncUseDictionaryWordsFromNativeOverride(Context ctx, boolean enabled) {
         writeLastNativeBiasingOverride(ctx, Boolean.toString(enabled));
-        boolean[] ok = new boolean[1];
-        RamblerFlagRuntime.runWithoutPrefListenerRefresh(
-                () -> ok[0] = writeLiveBoolean(ctx, PREF_KEY_USE_DICTIONARY_WORDS, enabled));
-        return ok[0];
+        return writeLiveBoolQuiet(ctx, PREF_KEY_USE_DICTIONARY_WORDS, enabled);
     }
 
     static String readLastNativeBiasingOverride(Context ctx) { return trimOrEmpty(getStr(ctx, PREF_KEY_LAST_NATIVE_BIASING_OVERRIDE, "")); }
     static boolean writeLastNativeBiasingOverride(Context ctx, String v) { return putStr(ctx, PREF_KEY_LAST_NATIVE_BIASING_OVERRIDE, trimOrEmpty(v)); }
-
     public static boolean writeAppendOnly(Context ctx, boolean v) { return writeLiveFlag(ctx, PREF_KEY_APPEND_ONLY, v); }
     public static boolean writeCursorEditingEnabled(Context ctx, boolean v) { return writeLiveFlag(ctx, PREF_KEY_CURSOR_EDITING_ENABLED, v); }
     public static boolean writeReselectAfterEditEnabled(Context ctx, boolean v) { return writeLiveFlag(ctx, PREF_KEY_RESELECT_AFTER_EDIT, v); }
@@ -546,39 +438,22 @@ public final class RamblerEnhancementsSettings {
 
     public static boolean writePreserveTranscriptOnUndoEnabled(Context ctx, boolean enabled) {
         RamblerFlagRuntime.seedApplicationContext(ctx);
-        boolean[] ok = new boolean[1];
-        RamblerFlagRuntime.runWithoutPrefListenerRefresh(
-                () -> ok[0] = writeLiveBoolean(ctx, PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO, enabled));
+        boolean ok = writeLiveBoolQuiet(ctx, PREF_KEY_PRESERVE_TRANSCRIPT_ON_UNDO, enabled);
         RamblerHiddenFlagOverrideRuntime.setEnabled(ctx, RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG, enabled);
-        RamblerFlagRuntime.refreshLiveFlags();
-        return ok[0];
-    }
-
-    // -------------------------------------------------------------------------
-    // Session Duration & Auto-Stop
-    // -------------------------------------------------------------------------
-
-    public static int normalizeMaxSessionSeconds(int seconds) {
-        return seconds <= 0 ? 0 : Math.max(MIN_CUSTOM_SESSION_SECONDS, Math.min(seconds, MAX_CUSTOM_SESSION_SECONDS));
-    }
-
-    public static int readMaxSessionSeconds(Context ctx) {
-        return normalizeMaxSessionSeconds(getInt(ctx, PREF_KEY_MAX_SESSION_SECONDS, DEFAULT_MAX_SESSION_SECONDS));
-    }
-
-    public static boolean writeMaxSessionSeconds(Context ctx, int seconds) {
-        RamblerFlagRuntime.seedApplicationContext(ctx);
-        SharedPreferences prefs = preferencesOrNull(ctx);
-        if (prefs == null) return false;
-        boolean ok = prefs.edit().putInt(PREF_KEY_MAX_SESSION_SECONDS, normalizeMaxSessionSeconds(seconds)).commit();
         RamblerFlagRuntime.refreshLiveFlags();
         return ok;
     }
 
-    public static boolean isValidRamblerAutoStopSeconds(int seconds) {
-        return seconds == RAMBLER_AUTO_STOP_OFF
-                || (seconds >= MIN_RAMBLER_AUTO_STOP_SECONDS && seconds <= MAX_RAMBLER_AUTO_STOP_SECONDS);
+    public static int normalizeMaxSessionSeconds(int seconds) { return seconds <= 0 ? 0 : Math.max(MIN_CUSTOM_SESSION_SECONDS, Math.min(seconds, MAX_CUSTOM_SESSION_SECONDS)); }
+    public static int readMaxSessionSeconds(Context ctx) { return normalizeMaxSessionSeconds(getInt(ctx, PREF_KEY_MAX_SESSION_SECONDS, DEFAULT_MAX_SESSION_SECONDS)); }
+    public static boolean writeMaxSessionSeconds(Context ctx, int seconds) {
+        RamblerFlagRuntime.seedApplicationContext(ctx);
+        boolean ok = putInt(ctx, PREF_KEY_MAX_SESSION_SECONDS, normalizeMaxSessionSeconds(seconds), null);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
     }
+
+    public static boolean isValidRamblerAutoStopSeconds(int s) { return s == RAMBLER_AUTO_STOP_OFF || (s >= MIN_RAMBLER_AUTO_STOP_SECONDS && s <= MAX_RAMBLER_AUTO_STOP_SECONDS); }
 
     /** Reads Rambler silence auto-stop timeout (0 = Off, 1..59s) from {@code gboard_patches_settings}. */
     public static int readRamblerAutoStopSeconds(Context ctx) {
@@ -587,37 +462,21 @@ public final class RamblerEnhancementsSettings {
         try {
             if (!prefs.contains(PREF_KEY_RAMBLER_AUTO_STOP_SECONDS)) return RAMBLER_AUTO_STOP_OFF;
             int seconds;
-            try {
-                seconds = prefs.getInt(PREF_KEY_RAMBLER_AUTO_STOP_SECONDS, RAMBLER_AUTO_STOP_OFF);
-            } catch (ClassCastException wrongType) {
+            try { seconds = prefs.getInt(PREF_KEY_RAMBLER_AUTO_STOP_SECONDS, RAMBLER_AUTO_STOP_OFF); }
+            catch (ClassCastException wrongType) {
                 Object raw = prefs.getAll().get(PREF_KEY_RAMBLER_AUTO_STOP_SECONDS);
-                if (raw instanceof Number number) {
-                    long value = number.longValue();
-                    if (value != number.doubleValue() || value < RAMBLER_AUTO_STOP_OFF || value > MAX_RAMBLER_AUTO_STOP_SECONDS) {
-                        return RAMBLER_AUTO_STOP_OFF;
-                    }
-                    seconds = (int) value;
-                } else if (raw instanceof String text) {
-                    seconds = Integer.parseInt(text.trim());
-                } else {
-                    return RAMBLER_AUTO_STOP_OFF;
-                }
+                if (raw instanceof Number n && n.longValue() == n.doubleValue() && n.longValue() >= RAMBLER_AUTO_STOP_OFF && n.longValue() <= MAX_RAMBLER_AUTO_STOP_SECONDS) seconds = n.intValue();
+                else if (raw instanceof String s) seconds = Integer.parseInt(s.trim());
+                else return RAMBLER_AUTO_STOP_OFF;
             }
             return isValidRamblerAutoStopSeconds(seconds) ? seconds : RAMBLER_AUTO_STOP_OFF;
-        } catch (Throwable ignored) {
-            return RAMBLER_AUTO_STOP_OFF;
-        }
+        } catch (Throwable ignored) { return RAMBLER_AUTO_STOP_OFF; }
     }
 
     public static boolean writeRamblerAutoStopSeconds(Context ctx, int seconds) {
         return isValidRamblerAutoStopSeconds(seconds)
-                && commitEdit(gboardPatchesPreferencesCredentialOnlyOrNull(ctx),
-                        ed -> ed.putInt(PREF_KEY_RAMBLER_AUTO_STOP_SECONDS, seconds), null);
+                && commitEdit(gboardPatchesPreferencesCredentialOnlyOrNull(ctx), ed -> ed.putInt(PREF_KEY_RAMBLER_AUTO_STOP_SECONDS, seconds), null);
     }
-
-    // -------------------------------------------------------------------------
-    // Voice Actions, History, Stats, Punctuation, Sounds & Extras
-    // -------------------------------------------------------------------------
 
     public static boolean readStripTrailingPeriod(Context ctx) { return getBool(ctx, PREF_KEY_STRIP_TRAILING_PERIOD, DEFAULT_STRIP_TRAILING_PERIOD); }
     public static boolean writeStripTrailingPeriod(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_STRIP_TRAILING_PERIOD, v); }
@@ -636,28 +495,23 @@ public final class RamblerEnhancementsSettings {
 
     public static Set<String> readAutoSearchApps(Context ctx) {
         String raw = getStr(ctx, PREF_KEY_AUTO_SEARCH_APPS, "");
-        if (raw == null || raw.trim().isEmpty()) return Collections.emptySet();
+        if (isBlank(raw)) return Collections.emptySet();
         try {
             JSONArray array = new JSONArray(raw);
             LinkedHashSet<String> out = new LinkedHashSet<>();
             for (int i = 0; i < array.length(); i++) {
-                String pkg = array.optString(i, "").trim();
+                String pkg = trimOrEmpty(array.optString(i, ""));
                 if (!pkg.isEmpty()) out.add(pkg);
             }
             return Collections.unmodifiableSet(out);
-        } catch (Throwable err) {
-            logWarningSafely("Failed to parse auto-search app list", err);
-            return Collections.emptySet();
-        }
+        } catch (Throwable err) { warn("Failed to parse auto-search app list", err); return Collections.emptySet(); }
     }
 
     public static boolean writeAutoSearchApps(Context ctx, Collection<String> packages) {
-        LinkedHashSet<String> cleaned = new LinkedHashSet<>();
-        if (packages != null) {
-            for (String pkg : packages) if (pkg != null && !pkg.trim().isEmpty()) cleaned.add(pkg.trim());
-        }
         JSONArray array = new JSONArray();
-        for (String pkg : cleaned) array.put(pkg);
+        LinkedHashSet<String> cleaned = new LinkedHashSet<>();
+        if (packages != null) for (String p : packages) if (!isBlank(p)) cleaned.add(p.trim());
+        for (String p : cleaned) array.put(p);
         return putStr(ctx, PREF_KEY_AUTO_SEARCH_APPS, array.toString());
     }
 
@@ -675,14 +529,12 @@ public final class RamblerEnhancementsSettings {
     public static boolean writeTypingBaselineWpm(Context ctx, int wpm) { return putInt(ctx, PREF_KEY_TYPING_BASELINE_WPM, clampTypingBaselineWpm(wpm), "Failed to persist typing baseline WPM"); }
     public static boolean readToolbarButtonEnabled(Context ctx) { return getBool(ctx, PREF_KEY_TOOLBAR_BUTTON_ENABLED, DEFAULT_TOOLBAR_BUTTON_ENABLED); }
     public static boolean writeToolbarButtonEnabled(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_TOOLBAR_BUTTON_ENABLED, v); }
-
     public static boolean readAutoLearnFixesEnabled(Context ctx) { return getBool(ctx, PREF_KEY_AUTO_LEARN_FIXES, DEFAULT_AUTO_LEARN_FIXES); }
     public static boolean writeAutoLearnFixesEnabled(Context ctx, boolean enabled) {
         boolean ok = putBool(ctx, PREF_KEY_AUTO_LEARN_FIXES, enabled);
         if (!enabled) RamblerLearnedFixesTracker.finishTracking();
         return ok;
     }
-
     public static boolean readAutoLearnToastEnabled(Context ctx) { return getBool(ctx, PREF_KEY_AUTO_LEARN_TOAST, DEFAULT_AUTO_LEARN_TOAST); }
     public static boolean writeAutoLearnToastEnabled(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_AUTO_LEARN_TOAST, v); }
     public static boolean readAutoPunctuationEnabled(Context ctx) { return getBool(ctx, PREF_KEY_AUTO_PUNCTUATION_ENABLED, DEFAULT_AUTO_PUNCTUATION_ENABLED); }
@@ -718,7 +570,6 @@ public final class RamblerEnhancementsSettings {
     public static boolean writeDictationSoundsVolume(Context ctx, String v) { return putStr(ctx, PREF_KEY_DICTATION_SOUNDS_VOLUME, normalizeDictationSoundsVolume(v)); }
     public static boolean readDictationSoundsHeadphonesOnly(Context ctx) { return getBool(ctx, PREF_KEY_DICTATION_SOUNDS_HEADPHONES_ONLY, DEFAULT_DICTATION_SOUNDS_HEADPHONES_ONLY); }
     public static boolean writeDictationSoundsHeadphonesOnly(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_DICTATION_SOUNDS_HEADPHONES_ONLY, v); }
-
     public static boolean readStrictBiasingGuardEnabled(Context ctx) { return getBool(ctx, PREF_KEY_STRICT_BIASING_GUARD, DEFAULT_STRICT_BIASING_GUARD); }
     public static boolean writeStrictBiasingGuardEnabled(Context ctx, boolean v) { return writeDedicatedFlag(ctx, PREF_KEY_STRICT_BIASING_GUARD, v, false, true); }
     public static boolean readDualStreamArbitrationEnabled(Context ctx) { return getBool(ctx, PREF_KEY_DUAL_STREAM_ARBITRATION, DEFAULT_DUAL_STREAM_ARBITRATION); }
@@ -738,10 +589,6 @@ public final class RamblerEnhancementsSettings {
     public static boolean readGoogleSansFlexEnabled(Context ctx) { return getBool(ctx, PREF_KEY_GOOGLE_SANS_FLEX_ENABLED, DEFAULT_GOOGLE_SANS_FLEX_ENABLED); }
     public static boolean writeGoogleSansFlexEnabled(Context ctx, boolean v) { return writeDedicatedFlag(ctx, PREF_KEY_GOOGLE_SANS_FLEX_ENABLED, v, true, true); }
 
-    // -------------------------------------------------------------------------
-    // Native & Floating Voice Toolbar / Rambler+ Orb
-    // -------------------------------------------------------------------------
-
     public static boolean readNativeVoiceToolbarEnabled(Context ctx) { return getCeBool(ctx, PREF_KEY_NATIVE_VOICE_TOOLBAR, DEFAULT_NATIVE_VOICE_TOOLBAR); }
     public static void writeNativeVoiceToolbarEnabled(Context ctx, boolean v) { writeCeFlag(ctx, PREF_KEY_NATIVE_VOICE_TOOLBAR, v); }
     public static boolean readAutoCollapseOnMic(Context ctx) { return getCeBool(ctx, PREF_KEY_AUTO_COLLAPSE_ON_MIC, DEFAULT_AUTO_COLLAPSE_ON_MIC); }
@@ -757,25 +604,18 @@ public final class RamblerEnhancementsSettings {
     public static boolean writeFloatingToolbarShrunk(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_FLOATING_TOOLBAR_SHRUNK, v); }
     public static boolean readFloatingToolbarAutoStart(Context ctx) { return getBool(ctx, PREF_KEY_FLOATING_TOOLBAR_AUTO_START, DEFAULT_FLOATING_TOOLBAR_AUTO_START); }
     public static boolean writeFloatingToolbarAutoStart(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_FLOATING_TOOLBAR_AUTO_START, v); }
-
     public static float readFloatingToolbarXFrac(Context ctx) { return clampUnitFraction(getFloat(ctx, PREF_KEY_FLOATING_TOOLBAR_X_FRAC, DEFAULT_FLOATING_TOOLBAR_X_FRAC), DEFAULT_FLOATING_TOOLBAR_X_FRAC); }
     public static float readFloatingToolbarYFrac(Context ctx) { return clampUnitFraction(getFloat(ctx, PREF_KEY_FLOATING_TOOLBAR_Y_FRAC, DEFAULT_FLOATING_TOOLBAR_Y_FRAC), DEFAULT_FLOATING_TOOLBAR_Y_FRAC); }
     public static boolean writeFloatingToolbarPosition(Context ctx, float xFrac, float yFrac) {
-        return commitEdit(preferencesOrNull(ctx), ed -> ed
-                .putFloat(PREF_KEY_FLOATING_TOOLBAR_X_FRAC, clampUnitFraction(xFrac, DEFAULT_FLOATING_TOOLBAR_X_FRAC))
-                .putFloat(PREF_KEY_FLOATING_TOOLBAR_Y_FRAC, clampUnitFraction(yFrac, DEFAULT_FLOATING_TOOLBAR_Y_FRAC)),
-                "Failed to persist floating toolbar position");
+        return commitEdit(preferencesOrNull(ctx), ed -> ed.putFloat(PREF_KEY_FLOATING_TOOLBAR_X_FRAC, clampUnitFraction(xFrac, DEFAULT_FLOATING_TOOLBAR_X_FRAC))
+                .putFloat(PREF_KEY_FLOATING_TOOLBAR_Y_FRAC, clampUnitFraction(yFrac, DEFAULT_FLOATING_TOOLBAR_Y_FRAC)), "Failed to persist floating toolbar position");
     }
-
     public static float readFloatingOrbXFrac(Context ctx) { return clampOrbCoord(getFloat(ctx, PREF_KEY_FLOATING_ORB_X_FRAC, DEFAULT_FLOATING_ORB_X_FRAC), DEFAULT_FLOATING_ORB_X_FRAC); }
     public static float readFloatingOrbYFrac(Context ctx) { return clampOrbCoord(getFloat(ctx, PREF_KEY_FLOATING_ORB_Y_FRAC, DEFAULT_FLOATING_ORB_Y_FRAC), DEFAULT_FLOATING_ORB_Y_FRAC); }
     public static boolean writeFloatingOrbPosition(Context ctx, float xFrac, float yFrac) {
-        return commitEdit(preferencesOrNull(ctx), ed -> ed
-                .putFloat(PREF_KEY_FLOATING_ORB_X_FRAC, clampUnitFraction(xFrac, 0.5f))
-                .putFloat(PREF_KEY_FLOATING_ORB_Y_FRAC, clampUnitFraction(yFrac, 0.5f)),
-                "Failed to persist floating orb position");
+        return commitEdit(preferencesOrNull(ctx), ed -> ed.putFloat(PREF_KEY_FLOATING_ORB_X_FRAC, clampUnitFraction(xFrac, 0.5f))
+                .putFloat(PREF_KEY_FLOATING_ORB_Y_FRAC, clampUnitFraction(yFrac, 0.5f)), "Failed to persist floating orb position");
     }
-
     public static boolean readFloatingOrbHintShown(Context ctx) { return getBool(ctx, PREF_KEY_FLOATING_ORB_HINT_SHOWN, DEFAULT_FLOATING_ORB_HINT_SHOWN); }
     public static boolean writeFloatingOrbHintShown(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_FLOATING_ORB_HINT_SHOWN, v); }
     public static String normalizeOrbBackspaceChipMode(String m) { return normalizeOneOf(m, DEFAULT_ORB_BACKSPACE_CHIP_MODE, true, ORB_BACKSPACE_CHIP_SMART, ORB_BACKSPACE_CHIP_AUTO, ORB_BACKSPACE_CHIP_ALWAYS, ORB_BACKSPACE_CHIP_OFF); }
@@ -786,8 +626,7 @@ public final class RamblerEnhancementsSettings {
     public static boolean readOrbIdleDimEnabled(Context ctx) { return getBool(ctx, PREF_KEY_ORB_IDLE_DIM_ENABLED, DEFAULT_ORB_IDLE_DIM_ENABLED); }
     public static boolean writeOrbIdleDimEnabled(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_ORB_IDLE_DIM_ENABLED, v); }
     public static float clampOrbIdleDimAlpha(float alpha) {
-        return (Float.isNaN(alpha) || Float.isInfinite(alpha))
-                ? DEFAULT_ORB_IDLE_DIM_ALPHA : Math.max(MIN_ORB_IDLE_DIM_ALPHA, Math.min(MAX_ORB_IDLE_DIM_ALPHA, alpha));
+        return (Float.isNaN(alpha) || Float.isInfinite(alpha)) ? DEFAULT_ORB_IDLE_DIM_ALPHA : Math.max(MIN_ORB_IDLE_DIM_ALPHA, Math.min(MAX_ORB_IDLE_DIM_ALPHA, alpha));
     }
     public static float readOrbIdleDimAlpha(Context ctx) { return clampOrbIdleDimAlpha(getFloat(ctx, PREF_KEY_ORB_IDLE_DIM_ALPHA, DEFAULT_ORB_IDLE_DIM_ALPHA)); }
     public static boolean writeOrbIdleDimAlpha(Context ctx, float alpha) {
@@ -796,19 +635,15 @@ public final class RamblerEnhancementsSettings {
 
     public static String normalizeFloatingToolbarButtonOrder(String raw) {
         LinkedHashSet<String> seen = new LinkedHashSet<>(8);
-        if (raw != null && !raw.trim().isEmpty()) {
+        if (!isBlank(raw)) {
             for (String part : raw.split(",")) {
-                if (part == null) continue;
-                String token = part.trim().toLowerCase(Locale.US);
-                for (String valid : VALID_TOOLBAR_BUTTON_TOKENS) {
-                    if (valid.equals(token)) { seen.add(valid); break; }
-                }
+                String tok = trimOrEmpty(part).toLowerCase(Locale.US);
+                for (String valid : VALID_TOOLBAR_BUTTON_TOKENS) if (valid.equals(tok)) { seen.add(valid); break; }
             }
         }
         Collections.addAll(seen, VALID_TOOLBAR_BUTTON_TOKENS);
         return String.join(",", seen);
     }
-
     public static String readFloatingToolbarButtonOrder(Context ctx) { return normalizeFloatingToolbarButtonOrder(getStr(ctx, PREF_KEY_FLOATING_TOOLBAR_BUTTON_ORDER, DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER)); }
     public static boolean writeFloatingToolbarButtonOrder(Context ctx, String orderCsv) { return putStr(ctx, PREF_KEY_FLOATING_TOOLBAR_BUTTON_ORDER, normalizeFloatingToolbarButtonOrder(orderCsv)); }
     public static boolean resetFloatingToolbarButtonOrder(Context ctx) { return writeFloatingToolbarButtonOrder(ctx, DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER); }
@@ -816,7 +651,10 @@ public final class RamblerEnhancementsSettings {
     public static int[] parseToolbarButtonOrderIds(String orderCsv) {
         String[] parts = normalizeFloatingToolbarButtonOrder(orderCsv).split(",");
         int[] ids = new int[parts.length];
-        for (int i = 0; i < parts.length; i++) ids[i] = toolbarTokenToButtonId(parts[i]);
+        for (int i = 0; i < parts.length; i++) {
+            ids[i] = RamblerFloatingVoiceToolbarView.BTN_KEYBOARD;
+            for (int j = 0; j < VALID_TOOLBAR_BUTTON_TOKENS.length; j++) if (VALID_TOOLBAR_BUTTON_TOKENS[j].equals(parts[i])) { ids[i] = TOOLBAR_BTN_IDS[j]; break; }
+        }
         return ids;
     }
 
@@ -824,40 +662,11 @@ public final class RamblerEnhancementsSettings {
         if (ids == null || ids.length == 0) return DEFAULT_FLOATING_TOOLBAR_BUTTON_ORDER;
         StringBuilder sb = new StringBuilder(64);
         for (int id : ids) {
-            String tok = toolbarButtonIdToToken(id);
-            if (tok != null) {
-                if (sb.length() > 0) sb.append(',');
-                sb.append(tok);
+            for (int j = 0; j < TOOLBAR_BTN_IDS.length; j++) {
+                if (TOOLBAR_BTN_IDS[j] == id) { if (sb.length() > 0) sb.append(','); sb.append(VALID_TOOLBAR_BUTTON_TOKENS[j]); break; }
             }
         }
         return normalizeFloatingToolbarButtonOrder(sb.toString());
-    }
-
-    private static int toolbarTokenToButtonId(String token) {
-        return switch (token) {
-            case "mic" -> RamblerFloatingVoiceToolbarView.BTN_MIC;
-            case "backspace" -> RamblerFloatingVoiceToolbarView.BTN_BACKSPACE;
-            case "enter" -> RamblerFloatingVoiceToolbarView.BTN_ENTER;
-            case "language" -> RamblerFloatingVoiceToolbarView.BTN_LANGUAGE;
-            case "settings" -> RamblerFloatingVoiceToolbarView.BTN_SETTINGS;
-            case "flip" -> RamblerFloatingVoiceToolbarView.BTN_FLIP_ORIENTATION;
-            case "shrink" -> RamblerFloatingVoiceToolbarView.BTN_SHRINK;
-            default -> RamblerFloatingVoiceToolbarView.BTN_KEYBOARD;
-        };
-    }
-
-    private static String toolbarButtonIdToToken(int id) {
-        return switch (id) {
-            case RamblerFloatingVoiceToolbarView.BTN_MIC -> "mic";
-            case RamblerFloatingVoiceToolbarView.BTN_BACKSPACE -> "backspace";
-            case RamblerFloatingVoiceToolbarView.BTN_ENTER -> "enter";
-            case RamblerFloatingVoiceToolbarView.BTN_LANGUAGE -> "language";
-            case RamblerFloatingVoiceToolbarView.BTN_SETTINGS -> "settings";
-            case RamblerFloatingVoiceToolbarView.BTN_FLIP_ORIENTATION -> "flip";
-            case RamblerFloatingVoiceToolbarView.BTN_SHRINK -> "shrink";
-            case RamblerFloatingVoiceToolbarView.BTN_KEYBOARD -> "keyboard";
-            default -> null;
-        };
     }
 
     public static boolean readOrbEdgeSnapEnabled(Context ctx) { return getBool(ctx, PREF_KEY_ORB_EDGE_SNAP_ENABLED, DEFAULT_ORB_EDGE_SNAP_ENABLED); }
@@ -871,17 +680,10 @@ public final class RamblerEnhancementsSettings {
     public static boolean writeRadialWheelQuickActionsEnabled(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_RADIAL_WHEEL_QUICK_ACTIONS, v); }
     public static boolean readVoiceControlCommandsEnabled(Context ctx) { return getBool(ctx, PREF_KEY_VOICE_CONTROL_COMMANDS, DEFAULT_VOICE_CONTROL_COMMANDS); }
     public static boolean writeVoiceControlCommandsEnabled(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_VOICE_CONTROL_COMMANDS, v); }
-
     public static boolean resetFloatingToolbarPositions(Context ctx) {
-        return commitEdit(preferencesOrNull(ctx), ed -> ed
-                .remove(PREF_KEY_FLOATING_TOOLBAR_X_FRAC).remove(PREF_KEY_FLOATING_TOOLBAR_Y_FRAC)
-                .remove(PREF_KEY_FLOATING_ORB_X_FRAC).remove(PREF_KEY_FLOATING_ORB_Y_FRAC),
-                "Failed to reset floating toolbar positions");
+        return commitEdit(preferencesOrNull(ctx), ed -> ed.remove(PREF_KEY_FLOATING_TOOLBAR_X_FRAC).remove(PREF_KEY_FLOATING_TOOLBAR_Y_FRAC)
+                .remove(PREF_KEY_FLOATING_ORB_X_FRAC).remove(PREF_KEY_FLOATING_ORB_Y_FRAC), "Failed to reset floating toolbar positions");
     }
-
-    // -------------------------------------------------------------------------
-    // Keyboard UI, Gestures, Bluetooth, Autocorrect & Updater Cache
-    // -------------------------------------------------------------------------
 
     private static boolean invalidateRowSwipe(boolean saved) { RamblerRowSwipeRuntime.invalidateSettingsCache(); return saved; }
     private static boolean invalidateAutocorrect(boolean saved) { RamblerPerAppAutocorrectRuntime.invalidateCache(); return saved; }
@@ -917,12 +719,10 @@ public final class RamblerEnhancementsSettings {
     }
 
     public static int clampBluetoothScoKeepWarmSec(int seconds) {
-        return seconds <= 0 ? DEFAULT_BLUETOOTH_SCO_KEEP_WARM_SEC
-                : Math.max(MIN_BLUETOOTH_SCO_KEEP_WARM_SEC, Math.min(MAX_BLUETOOTH_SCO_KEEP_WARM_SEC, seconds));
+        return seconds <= 0 ? DEFAULT_BLUETOOTH_SCO_KEEP_WARM_SEC : Math.max(MIN_BLUETOOTH_SCO_KEEP_WARM_SEC, Math.min(MAX_BLUETOOTH_SCO_KEEP_WARM_SEC, seconds));
     }
     public static int readBluetoothScoKeepWarmSec(Context ctx) { return clampBluetoothScoKeepWarmSec(getInt(ctx, PREF_KEY_BLUETOOTH_SCO_KEEP_WARM_SEC, DEFAULT_BLUETOOTH_SCO_KEEP_WARM_SEC)); }
     public static boolean writeBluetoothScoKeepWarmSec(Context ctx, int sec) { return putInt(ctx, PREF_KEY_BLUETOOTH_SCO_KEEP_WARM_SEC, clampBluetoothScoKeepWarmSec(sec), "Failed to save Bluetooth SCO keep-warm seconds"); }
-
     public static String readCustomInstructionFallback(Context ctx) { return trimOrEmpty(getCeStr(ctx, PREF_KEY_CUSTOM_INSTRUCTION_FALLBACK, "")); }
     public static boolean writeCustomInstructionFallback(Context ctx, String v) { return putCeStr(ctx, PREF_KEY_CUSTOM_INSTRUCTION_FALLBACK, trimOrEmpty(v)); }
 
@@ -933,9 +733,8 @@ public final class RamblerEnhancementsSettings {
     public static boolean writePerAppAutocorrectMode(Context ctx, String m) { return invalidateAutocorrect(putStr(ctx, PREF_KEY_PER_APP_AUTOCORRECT_MODE, normalizePerAppAutocorrectMode(m))); }
     public static String readPerAppAutocorrectPackages(Context ctx) { return getStr(ctx, PREF_KEY_PER_APP_AUTOCORRECT_PACKAGES, ""); }
     public static boolean writePerAppAutocorrectPackages(Context ctx, String serialized) {
-        String normalized = RamblerPerAppAutocorrectRuntime.serializePackageSet(
-                RamblerPerAppAutocorrectRuntime.parsePackageSet(serialized));
-        return invalidateAutocorrect(putStr(ctx, PREF_KEY_PER_APP_AUTOCORRECT_PACKAGES, normalized));
+        return invalidateAutocorrect(putStr(ctx, PREF_KEY_PER_APP_AUTOCORRECT_PACKAGES,
+                RamblerPerAppAutocorrectRuntime.serializePackageSet(RamblerPerAppAutocorrectRuntime.parsePackageSet(serialized))));
     }
     public static boolean readPerAppAutocorrectIntentsEnabled(Context ctx) { return getBool(ctx, PREF_KEY_PER_APP_AUTOCORRECT_INTENTS_ENABLED, DEFAULT_PER_APP_AUTOCORRECT_INTENTS_ENABLED); }
     public static boolean writePerAppAutocorrectIntentsEnabled(Context ctx, boolean v) {
@@ -947,46 +746,31 @@ public final class RamblerEnhancementsSettings {
     public static String readUpdateApiEtag(Context ctx) { return getStr(ctx, PREF_KEY_UPDATE_API_ETAG, ""); }
     public static String readUpdateCachedJson(Context ctx) { return getStr(ctx, PREF_KEY_UPDATE_CACHED_JSON, ""); }
     public static boolean writeUpdateApiCache(Context ctx, String etag, String json) {
-        return commitEdit(preferencesOrNull(ctx), ed -> ed
-                .putString(PREF_KEY_UPDATE_API_ETAG, trimOrEmpty(etag))
-                .putString(PREF_KEY_UPDATE_CACHED_JSON, json == null ? "" : json)
-                .putLong(PREF_KEY_UPDATE_RATE_LIMIT_RESET_MS, 0L),
-                "Failed to persist update ETag cache");
+        return commitEdit(preferencesOrNull(ctx), ed -> ed.putString(PREF_KEY_UPDATE_API_ETAG, trimOrEmpty(etag))
+                .putString(PREF_KEY_UPDATE_CACHED_JSON, json == null ? "" : json).putLong(PREF_KEY_UPDATE_RATE_LIMIT_RESET_MS, 0L), "Failed to persist update ETag cache");
     }
     public static long readUpdateRateLimitResetMs(Context ctx) { return getLong(ctx, PREF_KEY_UPDATE_RATE_LIMIT_RESET_MS, 0L); }
-    public static boolean writeUpdateRateLimitResetMs(Context ctx, long resetEpochMs) {
-        return putLong(ctx, PREF_KEY_UPDATE_RATE_LIMIT_RESET_MS, Math.max(0L, resetEpochMs), "Failed to persist update rate-limit reset time");
-    }
+    public static boolean writeUpdateRateLimitResetMs(Context ctx, long resetEpochMs) { return putLong(ctx, PREF_KEY_UPDATE_RATE_LIMIT_RESET_MS, Math.max(0L, resetEpochMs), "Failed to persist update rate-limit reset time"); }
 
     public static boolean readHideLauncherIcon(Context ctx) {
-        if (ctx != null) {
-            try {
-                PackageManager pm = ctx.getPackageManager();
-                if (pm != null) {
-                    int state = pm.getComponentEnabledSetting(new ComponentName(ctx.getPackageName(), LAUNCHER_ACTIVITY_CLASS));
-                    if (state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) return true;
-                    if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return false;
-                }
-            } catch (Throwable ignored) {}
-        }
+        try {
+            PackageManager pm = ctx == null ? null : ctx.getPackageManager();
+            int state = pm == null ? 0 : pm.getComponentEnabledSetting(new ComponentName(ctx.getPackageName(), LAUNCHER_ACTIVITY_CLASS));
+            if (state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) return true;
+            if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return false;
+        } catch (Throwable ignored) {}
         return getBool(ctx, PREF_KEY_HIDE_LAUNCHER_ICON, DEFAULT_HIDE_LAUNCHER_ICON);
     }
 
     public static boolean setLauncherIconHidden(Context ctx, boolean hide) {
-        if (ctx == null) return false;
         try {
-            PackageManager pm = ctx.getPackageManager();
+            PackageManager pm = ctx == null ? null : ctx.getPackageManager();
             if (pm == null) return false;
-            pm.setComponentEnabledSetting(
-                    new ComponentName(ctx.getPackageName(), LAUNCHER_ACTIVITY_CLASS),
-                    hide ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED : PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP);
+            pm.setComponentEnabledSetting(new ComponentName(ctx.getPackageName(), LAUNCHER_ACTIVITY_CLASS),
+                    hide ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED : PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
             putBool(ctx, PREF_KEY_HIDE_LAUNCHER_ICON, hide);
             return true;
-        } catch (Throwable err) {
-            logWarningSafely("Failed to update launcher icon visibility", err);
-            return false;
-        }
+        } catch (Throwable err) { warn("Failed to update launcher icon visibility", err); return false; }
     }
 
     public static boolean readAutoCheckUpdates(Context ctx) { return getBool(ctx, PREF_KEY_AUTO_CHECK_UPDATES, DEFAULT_AUTO_CHECK_UPDATES); }
@@ -994,15 +778,9 @@ public final class RamblerEnhancementsSettings {
     public static long readLastUpdateCheckMs(Context ctx) { return getLong(ctx, PREF_KEY_LAST_UPDATE_CHECK_MS, 0L); }
     public static String readLatestSeenTag(Context ctx) { return getStr(ctx, PREF_KEY_LATEST_SEEN_TAG, ""); }
     public static boolean writeLastUpdateCheck(Context ctx, long timestampMs, String latestTag) {
-        return commitEdit(preferencesOrNull(ctx), ed -> ed
-                .putLong(PREF_KEY_LAST_UPDATE_CHECK_MS, timestampMs)
-                .putString(PREF_KEY_LATEST_SEEN_TAG, latestTag == null ? "" : latestTag),
-                "Failed to save update check metadata");
+        return commitEdit(preferencesOrNull(ctx), ed -> ed.putLong(PREF_KEY_LAST_UPDATE_CHECK_MS, timestampMs)
+                .putString(PREF_KEY_LATEST_SEEN_TAG, latestTag == null ? "" : latestTag), "Failed to save update check metadata");
     }
-
-    // -------------------------------------------------------------------------
-    // Tier 3B (BYOK Cleanup) & Tier 4 (Direct ASR) — API keys CE-only
-    // -------------------------------------------------------------------------
 
     public static boolean readByokCleanupEnabled(Context ctx) { return getBool(ctx, PREF_KEY_BYOK_CLEANUP_ENABLED, DEFAULT_BYOK_CLEANUP_ENABLED); }
     public static boolean writeByokCleanupEnabled(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_BYOK_CLEANUP_ENABLED, v); }
@@ -1023,9 +801,8 @@ public final class RamblerEnhancementsSettings {
 
     public static RamblerByokCleanupEngine.Config buildByokCleanupConfig(Context ctx) {
         String provider = readByokProvider(ctx);
-        String endpoint = RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(provider) ? readByokEndpoint(ctx) : "";
-        return new RamblerByokCleanupEngine.Config(
-                readByokCleanupEnabled(ctx), provider, readByokApiKey(ctx), readByokModel(ctx), endpoint, readByokTimeoutMs(ctx));
+        return new RamblerByokCleanupEngine.Config(readByokCleanupEnabled(ctx), provider, readByokApiKey(ctx),
+                readByokModel(ctx), RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(provider) ? readByokEndpoint(ctx) : "", readByokTimeoutMs(ctx));
     }
 
     public static boolean readDirectAsrEnabled(Context ctx) { return getBool(ctx, PREF_KEY_DIRECT_ASR_ENABLED, DEFAULT_DIRECT_ASR_ENABLED); }
@@ -1041,19 +818,12 @@ public final class RamblerEnhancementsSettings {
     public static boolean writeDirectAsrModel(Context ctx, String model) { return putStr(ctx, PREF_KEY_DIRECT_ASR_MODEL, trimOrEmpty(model)); }
     public static String readDirectAsrEndpoint(Context ctx) { return getStr(ctx, PREF_KEY_DIRECT_ASR_ENDPOINT, ""); }
     public static boolean writeDirectAsrEndpoint(Context ctx, String endpoint) { return putStr(ctx, PREF_KEY_DIRECT_ASR_ENDPOINT, trimOrEmpty(endpoint)); }
-    public static String readDirectAsrPackId(Context ctx) {
-        String stored = trimOrEmpty(getStr(ctx, PREF_KEY_DIRECT_ASR_PACK_ID, DEFAULT_DIRECT_ASR_PACK_ID));
-        return stored.isEmpty() ? DEFAULT_DIRECT_ASR_PACK_ID : stored;
-    }
+    public static String readDirectAsrPackId(Context ctx) { String s = trimOrEmpty(getStr(ctx, PREF_KEY_DIRECT_ASR_PACK_ID, DEFAULT_DIRECT_ASR_PACK_ID)); return s.isEmpty() ? DEFAULT_DIRECT_ASR_PACK_ID : s; }
     public static boolean writeDirectAsrPackId(Context ctx, String packId) { return putStr(ctx, PREF_KEY_DIRECT_ASR_PACK_ID, trimOrEmpty(packId)); }
-
     public static String readDirectAsrApiKey(Context ctx) {
         String key = getCeStr(ctx, PREF_KEY_DIRECT_ASR_API_KEY, "");
-        if ((key == null || key.isEmpty())
-                && RamblerDirectAsrEngine.MODE_GEMINI_AUDIO.equals(readDirectAsrMode(ctx))
-                && RamblerByokCleanupEngine.PROVIDER_GEMINI.equals(readByokProvider(ctx))) {
-            return readByokApiKey(ctx);
-        }
+        if ((key == null || key.isEmpty()) && RamblerDirectAsrEngine.MODE_GEMINI_AUDIO.equals(readDirectAsrMode(ctx))
+                && RamblerByokCleanupEngine.PROVIDER_GEMINI.equals(readByokProvider(ctx))) return readByokApiKey(ctx);
         return key == null ? "" : key;
     }
     public static boolean writeDirectAsrApiKey(Context ctx, String apiKey) { return putCeStr(ctx, PREF_KEY_DIRECT_ASR_API_KEY, trimOrEmpty(apiKey)); }
@@ -1061,29 +831,23 @@ public final class RamblerEnhancementsSettings {
     public static boolean hasUsableByokConfig(Context ctx) {
         if (ctx == null) return false;
         String key = readByokApiKey(ctx);
-        return (key != null && !key.isEmpty())
-                || (RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(readByokProvider(ctx))
-                        && isLoopbackUrl(readByokEndpoint(ctx)));
+        return (key != null && !key.isEmpty()) || (RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(readByokProvider(ctx)) && isLoopbackUrl(readByokEndpoint(ctx)));
     }
 
     public static boolean hasUsableDirectAsrConfig(Context ctx) {
         if (ctx == null) return false;
         String mode = readDirectAsrMode(ctx);
         if (RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(mode)) {
-            if (!RamblerDirectAsrModelManager.hasNativeRuntimeSupport(ctx)) return false;
-            RamblerDirectAsrModelManager.ModelPackDescriptor pack =
-                    RamblerDirectAsrModelManager.findPackById(readDirectAsrPackId(ctx));
+            RamblerDirectAsrModelManager.ModelPackDescriptor pack = RamblerDirectAsrModelManager.hasNativeRuntimeSupport(ctx) ? RamblerDirectAsrModelManager.findPackById(readDirectAsrPackId(ctx)) : null;
             return pack != null && RamblerDirectAsrModelManager.isPackInstalled(ctx, pack);
         }
         String key = readDirectAsrApiKey(ctx);
-        return (key != null && !key.isEmpty())
-                || (RamblerDirectAsrEngine.MODE_WHISPER_API.equals(mode) && isLoopbackUrl(readDirectAsrEndpoint(ctx)));
+        return (key != null && !key.isEmpty()) || (RamblerDirectAsrEngine.MODE_WHISPER_API.equals(mode) && isLoopbackUrl(readDirectAsrEndpoint(ctx)));
     }
 
     private static boolean isLoopbackUrl(String rawUrl) {
         String trimmed = trimOrEmpty(rawUrl);
-        return !trimmed.isEmpty() && trimmed.toLowerCase(Locale.US).startsWith("http://")
-                && RamblerByokCleanupEngine.isAllowedEndpoint(trimmed);
+        return !trimmed.isEmpty() && trimmed.toLowerCase(Locale.US).startsWith("http://") && RamblerByokCleanupEngine.isAllowedEndpoint(trimmed);
     }
 
     public static RamblerDirectAsrController.Config buildDirectAsrControllerConfig(Context ctx) {
@@ -1091,40 +855,25 @@ public final class RamblerEnhancementsSettings {
         RamblerDirectAsrEngine.AsrConfig asrCfg = RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(mode)
                 ? RamblerDirectAsrEngine.AsrConfig.forOnDeviceSherpa(readDirectAsrPackId(ctx))
                 : (RamblerDirectAsrEngine.MODE_WHISPER_API.equals(mode)
-                        ? RamblerDirectAsrEngine.AsrConfig.forWhisperApi(
-                                readDirectAsrEndpoint(ctx), readDirectAsrApiKey(ctx), readDirectAsrModel(ctx),
-                                RamblerDirectAsrEngine.DEFAULT_WHISPER_LANGUAGE, 15000)
+                        ? RamblerDirectAsrEngine.AsrConfig.forWhisperApi(readDirectAsrEndpoint(ctx), readDirectAsrApiKey(ctx), readDirectAsrModel(ctx), RamblerDirectAsrEngine.DEFAULT_WHISPER_LANGUAGE, 15000)
                         : RamblerDirectAsrEngine.AsrConfig.forGeminiAudio(readDirectAsrApiKey(ctx), readDirectAsrModel(ctx), 15000));
         return new RamblerDirectAsrController.Config(asrCfg, 60, true, readByokCleanupEnabled(ctx) ? buildByokCleanupConfig(ctx) : null);
     }
 
-    // -------------------------------------------------------------------------
-    // One-Time Upgrade Migrations & Seeded Contacts (CE-only)
-    // -------------------------------------------------------------------------
-
     public static boolean migrateV3801DefaultsIfNeeded(Context ctx) {
         return runOnceMigration(ctx, PREF_KEY_V3801_DEFAULTS_MIGRATED, () -> {
-            boolean ok = putCeBool(ctx, PREF_KEY_NATIVE_VOICE_TOOLBAR, false)
-                    & putCeBool(ctx, PREF_KEY_AUTO_COLLAPSE_ON_MIC, false)
-                    & putCeBool(ctx, PREF_KEY_DIRECT_TO_VOICE_TOOLBAR, false);
+            boolean ok = putCeBool(ctx, PREF_KEY_NATIVE_VOICE_TOOLBAR, false) & putCeBool(ctx, PREF_KEY_AUTO_COLLAPSE_ON_MIC, false) & putCeBool(ctx, PREF_KEY_DIRECT_TO_VOICE_TOOLBAR, false);
             if (readByokCleanupEnabled(ctx) && !hasUsableByokConfig(ctx)) ok &= writeByokCleanupEnabled(ctx, false);
             if (readDirectAsrEnabled(ctx) && !hasUsableDirectAsrConfig(ctx)) ok &= writeDirectAsrEnabled(ctx, false);
             return ok;
         });
     }
-
     public static boolean migrateV3901DefaultsIfNeeded(Context ctx) {
-        return runOnceMigration(ctx, PREF_KEY_V3901_DEFAULTS_MIGRATED, () ->
-                putCeBool(ctx, PREF_KEY_NATIVE_VOICE_TOOLBAR, true) & putCeBool(ctx, PREF_KEY_DIRECT_TO_VOICE_TOOLBAR, true));
+        return runOnceMigration(ctx, PREF_KEY_V3901_DEFAULTS_MIGRATED, () -> putCeBool(ctx, PREF_KEY_NATIVE_VOICE_TOOLBAR, true) & putCeBool(ctx, PREF_KEY_DIRECT_TO_VOICE_TOOLBAR, true));
     }
-
     public static boolean migrateV4010DefaultsIfNeeded(Context ctx) {
-        return runOnceMigration(ctx, PREF_KEY_V4010_DEFAULTS_MIGRATED, () ->
-                putCeBool(ctx, PREF_KEY_NATIVE_VOICE_TOOLBAR, false)
-                        & putCeBool(ctx, PREF_KEY_AUTO_COLLAPSE_ON_MIC, false)
-                        & putCeBool(ctx, PREF_KEY_DIRECT_TO_VOICE_TOOLBAR, false));
+        return runOnceMigration(ctx, PREF_KEY_V4010_DEFAULTS_MIGRATED, () -> putCeBool(ctx, PREF_KEY_NATIVE_VOICE_TOOLBAR, false) & putCeBool(ctx, PREF_KEY_AUTO_COLLAPSE_ON_MIC, false) & putCeBool(ctx, PREF_KEY_DIRECT_TO_VOICE_TOOLBAR, false));
     }
-
     private static boolean runOnceMigration(Context ctx, String markerKey, BooleanSupplier body) {
         if (ctx == null || !isCredentialStorageUnlocked(ctx) || getCeBool(ctx, markerKey, false)) return false;
         boolean ok = body.getAsBoolean();
@@ -1139,35 +888,22 @@ public final class RamblerEnhancementsSettings {
             SharedPreferences prefs = preferencesCredentialOnlyOrNull(ctx);
             Set<String> stored = prefs == null ? null : prefs.getStringSet(PREF_KEY_SEEDED_CONTACTS, null);
             return stored == null ? Collections.emptySet() : new HashSet<>(stored);
-        } catch (Throwable err) {
-            logWarningSafely("Failed to read seeded contact names", err);
-            return Collections.emptySet();
-        }
+        } catch (Throwable err) { warn("Failed to read seeded contact names", err); return Collections.emptySet(); }
     }
-
     public static boolean writeSeededContacts(Context ctx, Set<String> seeded) {
-        return commitEdit(preferencesCredentialOnlyOrNull(ctx),
-                ed -> ed.putStringSet(PREF_KEY_SEEDED_CONTACTS, seeded == null ? Collections.emptySet() : new HashSet<>(seeded)),
-                "Failed to persist seeded contact names");
+        return commitEdit(preferencesCredentialOnlyOrNull(ctx), ed -> ed.putStringSet(PREF_KEY_SEEDED_CONTACTS, seeded == null ? Collections.emptySet() : new HashSet<>(seeded)), "Failed to persist seeded contact names");
     }
-
-    public static String normalizeVoiceTypingMode(String raw) {
-        return normalizeVoiceTypingMode(null, raw);
-    }
-
+    public static String normalizeVoiceTypingMode(String raw) { return normalizeVoiceTypingMode(null, raw); }
     public static String normalizeVoiceTypingMode(Context ctx, String raw) {
         if (raw == null) return VOICE_MODE_RAMBLER_PLUS;
         return switch (raw.trim().toLowerCase(Locale.US)) {
             case VOICE_MODE_STANDARD, "traditional", "basic" -> VOICE_MODE_STANDARD;
-            case VOICE_MODE_OFFLINE, "hex" ->
-                    isOfflineVoiceAvailable(ctx) ? VOICE_MODE_OFFLINE : VOICE_MODE_RAMBLER_PLUS;
+            case VOICE_MODE_OFFLINE, "hex" -> isOfflineVoiceAvailable(ctx) ? VOICE_MODE_OFFLINE : VOICE_MODE_RAMBLER_PLUS;
             default -> VOICE_MODE_RAMBLER_PLUS;
         };
     }
-
     static String readRawVoiceTypingModeOrNull(Context ctx) {
-        if (ctx == null) return null;
-        SharedPreferences prefs = preferencesOrNull(ctx);
+        SharedPreferences prefs = ctx == null ? null : preferencesOrNull(ctx);
         return prefs == null ? null : prefs.getString(PREF_KEY_VOICE_TYPING_MODE, null);
     }
 
@@ -1175,250 +911,172 @@ public final class RamblerEnhancementsSettings {
         if (ctx == null) return VOICE_MODE_RAMBLER_PLUS;
         SharedPreferences prefs = preferencesOrNull(ctx);
         if (prefs != null && prefs.contains(PREF_KEY_VOICE_TYPING_MODE)) {
-            String raw = prefs.getString(PREF_KEY_VOICE_TYPING_MODE, VOICE_MODE_RAMBLER_PLUS);
-            String norm = normalizeVoiceTypingMode(ctx, raw);
-            if (raw != null) {
-                String trimmed = raw.trim().toLowerCase(Locale.US);
-                if ((VOICE_MODE_OFFLINE.equals(trimmed) || "hex".equals(trimmed))
-                        && !isOfflineVoiceAvailable(ctx)) {
-                    writeVoiceTypingMode(ctx, VOICE_MODE_RAMBLER_PLUS);
-                }
+            String raw = prefs.getString(PREF_KEY_VOICE_TYPING_MODE, VOICE_MODE_RAMBLER_PLUS), norm = normalizeVoiceTypingMode(ctx, raw);
+            if (raw != null && (VOICE_MODE_OFFLINE.equals(raw.trim().toLowerCase(Locale.US)) || "hex".equals(raw.trim().toLowerCase(Locale.US))) && !isOfflineVoiceAvailable(ctx)) {
+                writeVoiceTypingMode(ctx, VOICE_MODE_RAMBLER_PLUS);
             }
             return norm;
         }
         try {
             SharedPreferences gb = ctx.getSharedPreferences(GBOARD_PATCHES_PREF_FILE, Context.MODE_PRIVATE);
             if (gb != null) {
-                if (gb.contains("pref_advanced_voice_typing_enabled")) {
-                    if (!gb.getBoolean("pref_advanced_voice_typing_enabled", true)) {
-                        return VOICE_MODE_STANDARD;
-                    }
-                } else if (gb.contains("gbpatches_advanced_voice_enabled")) {
-                    if (!gb.getBoolean("gbpatches_advanced_voice_enabled", true)) {
-                        return VOICE_MODE_STANDARD;
-                    }
-                }
+                if (gb.contains("pref_advanced_voice_typing_enabled")) { if (!gb.getBoolean("pref_advanced_voice_typing_enabled", true)) return VOICE_MODE_STANDARD; }
+                else if (gb.contains("gbpatches_advanced_voice_enabled") && !gb.getBoolean("gbpatches_advanced_voice_enabled", true)) return VOICE_MODE_STANDARD;
             }
         } catch (Throwable ignored) {}
         return VOICE_MODE_RAMBLER_PLUS;
     }
 
     public static boolean hasExplicitVoiceTypingMode(Context ctx) {
-        if (ctx == null) return false;
-        SharedPreferences prefs = preferencesOrNull(ctx);
+        SharedPreferences prefs = ctx == null ? null : preferencesOrNull(ctx);
         return prefs != null && prefs.contains(PREF_KEY_VOICE_TYPING_MODE);
     }
 
     public static boolean writeVoiceTypingMode(Context ctx, String mode) {
         String norm = normalizeVoiceTypingMode(ctx, mode);
-        boolean ok = putStr(ctx, PREF_KEY_VOICE_TYPING_MODE, norm);
-        boolean isStandard = VOICE_MODE_STANDARD.equals(norm);
+        boolean ok = putStr(ctx, PREF_KEY_VOICE_TYPING_MODE, norm), isStandard = VOICE_MODE_STANDARD.equals(norm);
         try {
-            SharedPreferences gb = ctx == null ? null
-                    : ctx.getSharedPreferences(GBOARD_PATCHES_PREF_FILE, Context.MODE_PRIVATE);
+            SharedPreferences gb = ctx == null ? null : ctx.getSharedPreferences(GBOARD_PATCHES_PREF_FILE, Context.MODE_PRIVATE);
             if (gb != null) {
-                SharedPreferences.Editor ed = gb.edit();
                 String backend = isStandard ? "advanced" : "rambler";
-                ed.putBoolean("pref_advanced_voice_typing_enabled", !isStandard);
-                ed.putString("pref_advanced_voice_backend", backend);
-                ed.putBoolean("gbpatches_advanced_voice_enabled", !isStandard);
-                ed.putString("gbpatches_advanced_voice_backend", backend);
-                ed.commit();
+                gb.edit().putBoolean("pref_advanced_voice_typing_enabled", !isStandard).putString("pref_advanced_voice_backend", backend)
+                        .putBoolean("gbpatches_advanced_voice_enabled", !isStandard).putString("gbpatches_advanced_voice_backend", backend).commit();
             }
         } catch (Throwable ignored) {}
-        try {
-            Class<?> advRuntime = Class.forName(
-                    "dev.jason.gboardpatches.extension.advancedvoice.GboardAdvancedVoiceRuntimeSettings");
-            advRuntime.getMethod("invalidateCachedSnapshot").invoke(null);
-        } catch (Throwable ignored) {}
-        try {
-            Class<?> offRuntime = Class.forName(
-                    "dev.jason.gboardpatches.extension.rambler.GboardRamblerOfficialSelectionRuntime");
-            offRuntime.getMethod("updateOfficialSelection", boolean.class).invoke(null, !isStandard);
-        } catch (Throwable ignored) {}
-        if (ctx != null) {
-            writeGboardBoolean(ctx, "enable_jetson", !isStandard);
-        }
-        try {
-            RamblerOfflineVoiceSelectorRuntime.refreshVoiceMicIcon();
-        } catch (Throwable ignored) {}
+        ClassLoader cl = ctx != null ? ctx.getClassLoader() : RamblerEnhancementsSettings.class.getClassLoader();
+        RamblerReflect.invokeStatic(RamblerReflect.classOrNull(ADV_VOICE_CLS, cl), "invalidateCachedSnapshot", null);
+        RamblerReflect.invokeStatic(RamblerReflect.classOrNull(OFFICIAL_VOICE_CLS, cl), "updateOfficialSelection", new Class<?>[]{boolean.class}, Boolean.valueOf(!isStandard));
+        if (ctx != null) writeGboardBoolean(ctx, "enable_jetson", !isStandard);
+        try { RamblerOfflineVoiceSelectorRuntime.refreshVoiceMicIcon(); } catch (Throwable ignored) {}
         return ok;
     }
 
-    public static boolean isOfflineVoiceMode(Context ctx) {
-        return isOfflineVoiceAvailable(ctx) && VOICE_MODE_OFFLINE.equals(readVoiceTypingMode(ctx));
+    public static boolean isOfflineVoiceMode(Context ctx) { return isOfflineVoiceAvailable(ctx) && VOICE_MODE_OFFLINE.equals(readVoiceTypingMode(ctx)); }
+    public static boolean isStandardVoiceMode(Context ctx) { return VOICE_MODE_STANDARD.equals(readVoiceTypingMode(ctx)); }
+    public static boolean isRamblerPlusVoiceMode(Context ctx) { return VOICE_MODE_RAMBLER_PLUS.equals(readVoiceTypingMode(ctx)); }
+    public static boolean clearSeededContacts(Context ctx) { return commitEdit(preferencesCredentialOnlyOrNull(ctx), ed -> ed.remove(PREF_KEY_SEEDED_CONTACTS), "Failed to clear seeded contact history"); }
+
+    static Handler mainHandler() {
+        Handler h = mainHandlerInstance;
+        if (h != null) return h;
+        synchronized (RamblerEnhancementsSettings.class) {
+            if (mainHandlerInstance == null) mainHandlerInstance = new Handler(Looper.getMainLooper());
+            return mainHandlerInstance;
+        }
     }
-
-    public static boolean isStandardVoiceMode(Context ctx) {
-        return VOICE_MODE_STANDARD.equals(readVoiceTypingMode(ctx));
+    static void runOnMainOrDirect(Runnable r) {
+        if (r == null) return;
+        try { Looper m = Looper.getMainLooper(); if (m == null || Looper.myLooper() == m) r.run(); else mainHandler().post(r); }
+        catch (Throwable ignored) { r.run(); }
     }
+    static void postMain(Runnable r) { if (r != null) mainHandler().post(r); }
+    static void postMainDelayed(Runnable r, long delayMs) { if (r != null) mainHandler().postDelayed(r, delayMs); }
+    static Thread startDaemon(String name, Runnable task) { Thread t = new Thread(task, name); t.setDaemon(true); t.start(); return t; }
+    static void warn(String msg, Throwable err) { try { Log.w(TAG, msg, err); } catch (Throwable ignored) {} }
+    static void logWarningSafely(String msg, Throwable err) { warn(msg, err); }
+    static String trimOrEmpty(String value) { return value == null ? "" : value.trim(); }
+    static boolean isBlank(String value) { return value == null || value.trim().isEmpty(); }
 
-    public static boolean isRamblerPlusVoiceMode(Context ctx) {
-        return VOICE_MODE_RAMBLER_PLUS.equals(readVoiceTypingMode(ctx));
-    }
-
-    public static boolean clearSeededContacts(Context ctx) {
-        return commitEdit(preferencesCredentialOnlyOrNull(ctx),
-                ed -> ed.remove(PREF_KEY_SEEDED_CONTACTS), "Failed to clear seeded contact history");
-    }
-
-    // -------------------------------------------------------------------------
-    // Typed Generic Preference Helpers
-    // -------------------------------------------------------------------------
-
-    private static boolean commitEdit(SharedPreferences prefs, Consumer<SharedPreferences.Editor> op, String errMsg) {
+    static boolean commitEdit(SharedPreferences prefs, Consumer<SharedPreferences.Editor> op, String errMsg) { return commitEditKey(prefs, null, op, errMsg); }
+    private static boolean commitEditKey(SharedPreferences prefs, String key, Consumer<SharedPreferences.Editor> op, String errMsg) {
         if (prefs == null) return false;
         try {
             SharedPreferences.Editor ed = prefs.edit();
             op.accept(ed);
-            return ed.commit();
-        } catch (Throwable err) {
-            if (errMsg != null) logWarningSafely(errMsg, err);
-            return false;
-        }
+            boolean ok = ed.commit();
+            if (ok) PREFS_BUCKET.invalidateKey(key);
+            return ok;
+        } catch (Throwable err) { if (errMsg != null) warn(errMsg, err); return false; }
+    }
+    private static boolean putPref(Context ctx, boolean ceOnly, String key, Consumer<SharedPreferences.Editor> op, String errMsg) {
+        return commitEditKey(ceOnly ? preferencesCredentialOnlyOrNull(ctx) : preferencesOrNull(ctx), key, op, errMsg);
     }
 
-    private static boolean getBool(Context ctx, String key, boolean def) { return readPrefBoolean(preferencesOrNull(ctx), key, def); }
-    private static boolean putBool(Context ctx, String key, boolean v) { return commitEdit(preferencesOrNull(ctx), ed -> ed.putBoolean(key, v), "Failed to persist setting " + key); }
-    private static boolean getCeBool(Context ctx, String key, boolean def) { return readPrefBoolean(preferencesCredentialOnlyOrNull(ctx), key, def); }
-    private static boolean putCeBool(Context ctx, String key, boolean v) { return commitEdit(preferencesCredentialOnlyOrNull(ctx), ed -> ed.putBoolean(key, v), "Failed to persist setting " + key); }
-    private static String getStr(Context ctx, String key, String def) { return readPrefString(preferencesOrNull(ctx), key, def); }
-    private static boolean putStr(Context ctx, String key, String v) { return commitEdit(preferencesOrNull(ctx), ed -> ed.putString(key, v == null ? "" : v), "Failed to persist setting " + key); }
-    private static String getCeStr(Context ctx, String key, String def) { return readPrefString(preferencesCredentialOnlyOrNull(ctx), key, def); }
-    private static boolean putCeStr(Context ctx, String key, String v) { return commitEdit(preferencesCredentialOnlyOrNull(ctx), ed -> ed.putString(key, v == null ? "" : v), "Failed to persist credential setting " + key); }
+    static boolean getBool(Context ctx, String key, boolean def) { return readBoolOr(preferencesOrNull(ctx), key, def); }
+    static boolean putBool(Context ctx, String key, boolean v) { return putPref(ctx, false, key, ed -> ed.putBoolean(key, v), "Failed to persist setting " + key); }
+    static boolean getCeBool(Context ctx, String key, boolean def) { return readBoolOr(preferencesCredentialOnlyOrNull(ctx), key, def); }
+    static boolean putCeBool(Context ctx, String key, boolean v) { return putPref(ctx, true, key, ed -> ed.putBoolean(key, v), "Failed to persist setting " + key); }
+    static String getStr(Context ctx, String key, String def) { return readStrOr(preferencesOrNull(ctx), key, def); }
+    static boolean putStr(Context ctx, String key, String v) { return putPref(ctx, false, key, ed -> ed.putString(key, v == null ? "" : v), "Failed to persist setting " + key); }
+    static String getCeStr(Context ctx, String key, String def) { return readStrOr(preferencesCredentialOnlyOrNull(ctx), key, def); }
+    static boolean putCeStr(Context ctx, String key, String v) { return putPref(ctx, true, key, ed -> ed.putString(key, v == null ? "" : v), "Failed to persist credential setting " + key); }
+    static int getInt(Context ctx, String key, int def) { try { SharedPreferences p = preferencesOrNull(ctx); return p != null ? p.getInt(key, def) : def; } catch (Throwable ignored) { return def; } }
+    static boolean putInt(Context ctx, String key, int v, String errMsg) { return putPref(ctx, false, key, ed -> ed.putInt(key, v), errMsg); }
+    static long getLong(Context ctx, String key, long def) { try { SharedPreferences p = preferencesOrNull(ctx); return p != null ? p.getLong(key, def) : def; } catch (Throwable ignored) { return def; } }
+    static boolean putLong(Context ctx, String key, long v, String errMsg) { return putPref(ctx, false, key, ed -> ed.putLong(key, v), errMsg); }
+    static float getFloat(Context ctx, String key, float def) { try { SharedPreferences p = preferencesOrNull(ctx); return (p != null && p.contains(key)) ? p.getFloat(key, def) : def; } catch (Throwable ignored) { return def; } }
 
-    private static int getInt(Context ctx, String key, int def) {
-        SharedPreferences prefs = preferencesOrNull(ctx);
-        if (prefs == null) return def;
-        try { return prefs.getInt(key, def); } catch (Throwable ignored) { return def; }
-    }
-
-    private static boolean putInt(Context ctx, String key, int v, String errMsg) {
-        return commitEdit(preferencesOrNull(ctx), ed -> ed.putInt(key, v), errMsg);
-    }
-
-    private static long getLong(Context ctx, String key, long def) {
-        SharedPreferences prefs = preferencesOrNull(ctx);
-        if (prefs == null) return def;
-        try { return prefs.getLong(key, def); } catch (Throwable ignored) { return def; }
-    }
-
-    private static boolean putLong(Context ctx, String key, long v, String errMsg) {
-        return commitEdit(preferencesOrNull(ctx), ed -> ed.putLong(key, v), errMsg);
-    }
-
-    private static float getFloat(Context ctx, String key, float def) {
-        SharedPreferences prefs = preferencesOrNull(ctx);
-        if (prefs == null) return def;
-        try { return prefs.contains(key) ? prefs.getFloat(key, def) : def; } catch (Throwable ignored) { return def; }
-    }
-
-    private static boolean readPrefBoolean(SharedPreferences prefs, String key, boolean fallback) {
-        Boolean val = readBooleanOrNull(prefs, key);
-        return val != null ? val : fallback;
-    }
-
-    private static String readPrefString(SharedPreferences prefs, String key, String fallback) {
-        if (prefs == null) return fallback;
+    private static boolean readBoolOr(SharedPreferences prefs, String key, boolean fallback) { Boolean v = readBooleanOrNull(prefs, key); return v != null ? v : fallback; }
+    private static String readStrOr(SharedPreferences prefs, String key, String fallback) {
         try {
-            if (!prefs.contains(key)) return fallback;
-            String value = prefs.getString(key, fallback);
-            return value == null ? fallback : value;
-        } catch (Throwable ignored) {
-            return fallback;
-        }
+            if (prefs == null || !prefs.contains(key)) return fallback;
+            String v = prefs.getString(key, fallback);
+            return v == null ? fallback : v;
+        } catch (Throwable ignored) { return fallback; }
     }
 
+    private static boolean writeLiveBoolQuiet(Context ctx, String key, boolean enabled) {
+        boolean[] ok = new boolean[1];
+        RamblerFlagRuntime.runWithoutPrefListenerRefresh(() -> ok[0] = writeLiveBoolean(ctx, key, enabled));
+        return ok[0];
+    }
     private static boolean writeLiveFlag(Context ctx, String key, boolean enabled) {
         RamblerFlagRuntime.seedApplicationContext(ctx);
         boolean ok = writeLiveBoolean(ctx, key, enabled);
         RamblerFlagRuntime.refreshLiveFlags();
         return ok;
     }
-
-    private static boolean writeDedicatedFlag(
-            Context ctx, String key, boolean enabled, boolean invalidateCache, boolean refreshLive) {
+    private static boolean writeDedicatedFlag(Context ctx, String key, boolean enabled, boolean invalidateCache, boolean refreshLive) {
         RamblerFlagRuntime.seedApplicationContext(ctx);
         boolean ok = putBool(ctx, key, enabled);
         if (invalidateCache) RamblerFlagRuntime.invalidateToggleCache();
         if (refreshLive) RamblerFlagRuntime.refreshLiveFlags();
         return ok;
     }
-
     private static void writeCeFlag(Context ctx, String key, boolean enabled) {
-        if (putCeBool(ctx, key, enabled)) {
-            RamblerFlagRuntime.seedApplicationContext(ctx);
-            RamblerFlagRuntime.refreshLiveFlags();
-        }
+        if (putCeBool(ctx, key, enabled)) { RamblerFlagRuntime.seedApplicationContext(ctx); RamblerFlagRuntime.refreshLiveFlags(); }
     }
 
-    private static String normalizeOneOf(String raw, String fallback, boolean trimIgnoreCase, String... allowed) {
+    static String normalizeOneOf(String raw, String fallback, boolean trimIgnoreCase, String... allowed) {
         if (raw == null) return fallback;
         String candidate = trimIgnoreCase ? raw.trim() : raw;
-        for (String opt : allowed) {
-            if (trimIgnoreCase ? opt.equalsIgnoreCase(candidate) : opt.equals(candidate)) return opt;
-        }
+        for (String opt : allowed) if (trimIgnoreCase ? opt.equalsIgnoreCase(candidate) : opt.equals(candidate)) return opt;
         return fallback;
     }
-
-    private static String trimOrEmpty(String value) { return value == null ? "" : value.trim(); }
     private static float clampUnitFraction(float v, float def) { return (Float.isNaN(v) || Float.isInfinite(v)) ? def : Math.max(0f, Math.min(1f, v)); }
     private static float clampOrbCoord(float v, float def) { return (Float.isNaN(v) || Float.isInfinite(v) || v < 0f) ? def : Math.min(1f, v); }
 
-    // -------------------------------------------------------------------------
-    // Live Gboard Preference Sync
-    // -------------------------------------------------------------------------
-
     private static boolean readLiveBoolean(Context ctx, String key, boolean fallback) {
         Boolean v = readBooleanOrNull(gboardBackingPreferencesOrNull(ctx), key);
-        if (v != null) return v;
-        v = readBooleanOrNull(defaultPreferencesOrNull(ctx), key);
-        if (v != null) return v;
-        v = readBooleanOrNull(preferencesOrNull(ctx), key);
+        if (v == null) v = readBooleanOrNull(defaultPreferencesOrNull(ctx), key);
+        if (v == null) v = readBooleanOrNull(preferencesOrNull(ctx), key);
         return v != null ? v : fallback;
     }
 
     private static boolean writeLiveBoolean(Context ctx, String key, boolean enabled) {
         try {
             boolean wroteGboard = writeGboardBoolean(ctx, key, enabled);
-            SharedPreferences defaultPrefs = defaultPreferencesOrNull(ctx);
+            SharedPreferences defaultPrefs = defaultPreferencesOrNull(ctx), dedicated = preferencesOrNull(ctx);
             boolean wroteDefault = defaultPrefs != null && defaultPrefs.edit().putBoolean(key, enabled).commit();
-            SharedPreferences dedicated = preferencesOrNull(ctx);
-            if (dedicated != null) dedicated.edit().putBoolean(key, enabled).apply();
+            if (dedicated != null) { dedicated.edit().putBoolean(key, enabled).apply(); PREFS_BUCKET.invalidateKey(key); }
             return wroteGboard || wroteDefault;
-        } catch (Throwable err) {
-            logWarningSafely("Failed to persist Rambler toggle " + key, err);
-            return false;
-        }
+        } catch (Throwable err) { warn("Failed to persist Rambler toggle " + key, err); return false; }
     }
 
     private static boolean writeGboardBoolean(Context ctx, String key, boolean enabled) {
-        if (ctx == null || Boolean.TRUE.equals(IN_GBOARD_PREFS_LOOKUP.get())) return false;
-        IN_GBOARD_PREFS_LOOKUP.set(Boolean.TRUE);
-        try {
-            GboardPrefsBridge bridge = resolveGboardBridge(ctx);
-            Object prefsInstance = bridge == null ? null : bridge.getInstance(ctx);
-            if (prefsInstance == null) return false;
-            if (bridge.writeBoolMethod != null) {
-                bridge.writeBoolMethod.invoke(prefsInstance, key, Boolean.valueOf(enabled));
-                return true;
-            }
+        return withGboardLookup(ctx, false, (bridge, prefsInstance) -> {
+            if (bridge.writeBoolMethod != null) { bridge.writeBoolMethod.invoke(prefsInstance, key, Boolean.valueOf(enabled)); return true; }
             SharedPreferences backing = bridge.resolveBackingSharedPreferences(prefsInstance);
             return backing != null && backing.edit().putBoolean(key, enabled).commit();
-        } catch (Throwable ignored) {
-            return false;
-        } finally {
-            IN_GBOARD_PREFS_LOOKUP.remove();
-        }
+        }, null);
     }
 
     static Boolean readBooleanOrNull(SharedPreferences prefs, String key) {
         if (prefs == null || key == null) return null;
         try {
             if (!prefs.contains(key)) return null;
-            try {
-                return prefs.getBoolean(key, false);
-            } catch (ClassCastException ignored) {
+            try { return prefs.getBoolean(key, false); }
+            catch (ClassCastException ignored) {
                 Object raw = prefs.getAll().get(key);
                 if (raw instanceof Boolean b) return b;
                 if (raw instanceof String s) {
@@ -1428,27 +1086,22 @@ public final class RamblerEnhancementsSettings {
                 }
                 return null;
             }
-        } catch (Throwable ignored) {
-            return null;
-        }
+        } catch (Throwable ignored) { return null; }
     }
 
     private static GboardPrefsBridge resolveGboardBridge(Context ctx) {
         String className = RamblerDynamicConfig.PREFS_CLASS;
-        if (className == null || className.isEmpty()) return null;
+        if (isBlank(className)) return null;
         GboardPrefsBridge existing = cachedGboardBridge;
         if (existing != null && className.equals(existing.className)) return existing;
-        ClassLoader loader = ctx.getClassLoader();
-        if (loader == null) loader = RamblerEnhancementsSettings.class.getClassLoader();
+        ClassLoader loader = ctx.getClassLoader() != null ? ctx.getClassLoader() : RamblerEnhancementsSettings.class.getClassLoader();
         try {
-            return cachedGboardBridge = GboardPrefsBridge.load(className, loader);
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static void logWarningSafely(String message, Throwable throwable) {
-        try { Log.w(TAG, message, throwable); } catch (Throwable ignored) {}
+            Class<?> cls = RamblerReflect.classOrNull(className, loader);
+            Method gi = cls == null ? null : RamblerReflect.findMethod(cls, RamblerDynamicConfig.PREFS_GET_INSTANCE_METHOD, Context.class);
+            if (gi == null) return null;
+            GboardPrefsBridge loaded = new GboardPrefsBridge(className, cls, gi);
+            return cachedGboardBridge = loaded;
+        } catch (Throwable ignored) { return null; }
     }
 
     private static final class GboardPrefsBridge {
@@ -1458,119 +1111,73 @@ public final class RamblerEnhancementsSettings {
         final Field singletonField;
         final Class<?> listenerInterface;
         volatile Field providerField;
-        volatile Method providerGetMethod;
 
-        private GboardPrefsBridge(
-                String className, Class<?> prefsClass, Method getInstanceMethod, Field singletonField,
-                Method writeBoolMethod, Method registerKeyListenerMethod, Class<?> listenerInterface) {
-            this.className = className;
-            this.prefsClass = prefsClass;
-            this.getInstanceMethod = getInstanceMethod;
-            this.singletonField = singletonField;
-            this.writeBoolMethod = writeBoolMethod;
-            this.registerKeyListenerMethod = registerKeyListenerMethod;
-            this.listenerInterface = listenerInterface;
-        }
-
-        static GboardPrefsBridge load(String className, ClassLoader loader) throws Exception {
-            Class<?> prefsClass = Class.forName(className, false, loader);
-            Method getInstance = prefsClass.getMethod(RamblerDynamicConfig.PREFS_GET_INSTANCE_METHOD, Context.class);
-
+        GboardPrefsBridge(String className, Class<?> prefsClass, Method getInstanceMethod) {
+            this.className = className; this.prefsClass = prefsClass; this.getInstanceMethod = getInstanceMethod;
             Field singleton = null;
             for (Field f : prefsClass.getDeclaredFields()) {
-                if (Modifier.isStatic(f.getModifiers()) && f.getType() == prefsClass) {
-                    f.setAccessible(true);
-                    singleton = f;
-                    break;
-                }
+                if (Modifier.isStatic(f.getModifiers()) && f.getType() == prefsClass) { f.setAccessible(true); singleton = f; break; }
             }
-
+            singletonField = singleton;
             Method[] allMethods = prefsClass.getMethods();
             Arrays.sort(allMethods, Comparator.comparing(Method::getName));
-            Method writeBool = null;
-            List<Method> listenerCandidates = new ArrayList<>();
+            Method writeBool = null, explicitReg = null, soleReg = null;
+            int eligibleReg = 0;
             for (Method m : allMethods) {
                 if (Modifier.isStatic(m.getModifiers()) || m.getReturnType() != void.class) continue;
-                Class<?>[] params = m.getParameterTypes();
-                if (params.length == 2 && params[0] == String.class && params[1] == boolean.class) {
-                    String lower = m.getName().toLowerCase(Locale.US);
-                    if ((writeBool == null || lower.contains("put") || lower.contains("write") || lower.contains("set"))
-                            && (writeBool == null || !writeBool.getName().toLowerCase(Locale.US).contains("put"))) {
-                        writeBool = m;
-                    }
-                } else if (params.length == 2 && params[0].isInterface() && params[1] == String.class
-                        && isGboardPrefListenerInterface(params[0], prefsClass)) {
-                    listenerCandidates.add(m);
+                Class<?>[] p = m.getParameterTypes();
+                if (p.length == 2 && p[0] == String.class && p[1] == boolean.class) {
+                    String lo = m.getName().toLowerCase(Locale.US);
+                    if ((writeBool == null || lo.contains("put") || lo.contains("write") || lo.contains("set"))
+                            && (writeBool == null || !writeBool.getName().toLowerCase(Locale.US).contains("put"))) writeBool = m;
+                } else if (p.length == 2 && p[0].isInterface() && p[1] == String.class && isListenerInterface(p[0], prefsClass)) {
+                    String lo = m.getName().toLowerCase(Locale.US);
+                    if (lo.contains("unregister") || lo.contains("remove")) continue;
+                    eligibleReg++; soleReg = m;
+                    if (explicitReg == null && (lo.contains("register") || lo.startsWith("add"))) explicitReg = m;
                 }
             }
-
-            Method reg = selectRegisterListenerMethod(listenerCandidates);
-            return new GboardPrefsBridge(className, prefsClass, getInstance, singleton, writeBool,
-                    reg, reg == null ? null : reg.getParameterTypes()[0]);
+            writeBoolMethod = writeBool;
+            registerKeyListenerMethod = explicitReg != null ? explicitReg : (eligibleReg == 1 ? soleReg : null);
+            listenerInterface = registerKeyListenerMethod == null ? null : registerKeyListenerMethod.getParameterTypes()[0];
         }
 
-        private static Method selectRegisterListenerMethod(List<Method> candidates) {
-            List<Method> eligible = new ArrayList<>(candidates.size());
-            Method explicit = null;
-            for (Method m : candidates) {
-                String lower = m.getName().toLowerCase(Locale.US);
-                if (lower.contains("unregister") || lower.contains("remove")) continue;
-                eligible.add(m);
-                if (explicit == null && (lower.contains("register") || lower.startsWith("add"))) explicit = m;
-            }
-            return explicit != null ? explicit : (eligible.size() == 1 ? eligible.get(0) : null);
-        }
-
-        private static boolean isGboardPrefListenerInterface(Class<?> candidate, Class<?> prefsClass) {
+        private static boolean isListenerInterface(Class<?> candidate, Class<?> prefsClass) {
             int abstractCount = 0;
             boolean matches = false;
             for (Method m : candidate.getMethods()) {
-                if (Modifier.isAbstract(m.getModifiers())) {
-                    abstractCount++;
-                    Class<?>[] params = m.getParameterTypes();
-                    if (m.getReturnType() == void.class && params.length == 2
-                            && params[0] == prefsClass && params[1] == String.class) {
-                        matches = true;
-                    }
-                }
+                if (!Modifier.isAbstract(m.getModifiers())) continue;
+                abstractCount++;
+                Class<?>[] p = m.getParameterTypes();
+                if (m.getReturnType() == void.class && p.length == 2 && p[0] == prefsClass && p[1] == String.class) matches = true;
             }
             return abstractCount == 1 && matches;
         }
 
         Object getInstance(Context context) throws Exception {
-            if (singletonField != null) {
-                Object existing = singletonField.get(null);
-                if (existing != null) return existing;
-            }
-            return getInstanceMethod.invoke(null, context);
+            Object existing = singletonField == null ? null : singletonField.get(null);
+            return existing != null ? existing : getInstanceMethod.invoke(null, context);
         }
 
         SharedPreferences resolveBackingSharedPreferences(Object prefsInstance) {
-            Field cachedField = providerField;
-            Method cachedGet = providerGetMethod;
-            if (cachedField != null && cachedGet != null) {
-                try {
-                    Object provider = cachedField.get(prefsInstance);
-                    if (provider != null && cachedGet.invoke(provider) instanceof SharedPreferences sp) return sp;
-                } catch (Throwable ignored) {}
+            if (providerField != null) {
+                try { SharedPreferences sp = extractPrefs(providerField.get(prefsInstance)); if (sp != null) return sp; } catch (Throwable ignored) {}
             }
             for (Field f : prefsClass.getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers())) continue;
                 try {
                     f.setAccessible(true);
-                    Object provider = f.get(prefsInstance);
-                    if (provider == null) continue;
-                    if (provider instanceof SharedPreferences sp) return sp;
-                    Method getMethod = provider.getClass().getMethod("get");
-                    getMethod.setAccessible(true);
-                    if (getMethod.invoke(provider) instanceof SharedPreferences sp) {
-                        providerField = f;
-                        providerGetMethod = getMethod;
-                        return sp;
-                    }
+                    SharedPreferences sp = extractPrefs(f.get(prefsInstance));
+                    if (sp != null) { providerField = f; return sp; }
                 } catch (Throwable ignored) {}
             }
             return null;
+        }
+
+        private static SharedPreferences extractPrefs(Object provider) {
+            if (provider instanceof SharedPreferences sp) return sp;
+            Object got = provider == null ? null : RamblerReflect.invoke(provider, "get");
+            return got instanceof SharedPreferences sp ? sp : null;
         }
     }
 }

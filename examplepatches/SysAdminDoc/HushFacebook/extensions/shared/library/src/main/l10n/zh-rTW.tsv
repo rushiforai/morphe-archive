@@ -411,7 +411,7 @@ With %1$s on, Facebook will open on %2$s.	啟用 %1$s 時，Facebook 將開啟 %
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	在首頁顯示追蹤中的動態
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	首頁顯示朋友、社團與已追蹤粉絲專頁的最新貼文，如同「動態消息」分頁的「全部」，或使用你在下方選擇的篩選條件。「動態消息」分頁的篩選條件不受影響。
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	首頁顯示朋友、社團與已追蹤粉絲專頁的最新貼文，如同「動態消息」分頁的「全部」，或使用你在下方選擇的篩選條件。「動態消息」分頁的篩選條件不受影響。 Facebook 可能不會在此動態消息中顯示 Reels 列。
 Jump to a section	跳至設定區段
 Go straight to one group of settings. Back returns to where you were.	直接前往一組設定。返回時會回到原本的位置。
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept
@@ -1281,6 +1281,8 @@ Tap Resume, then restart Facebook.	點按「繼續」，再重新啟動 Facebook
 Turn off haptics	停用觸覺回饋
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	停止 Facebook 在點按或滑動時產生的輕微震動。鍵盤與手機本身的震動不受影響。
 Turn off screen transitions	停用畫面轉場動畫
+Black background for photos	相片使用黑色背景
+Show plain black around full-screen photos instead of a blurred copy of the photo.	全螢幕檢視相片時，相片周圍顯示純黑色背景，不再顯示模糊的相片副本。
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	分頁、選單、相片與疊加在 Facebook 上的畫面會立即顯示，不再滑入或縮放。仍可滑動切換分頁。
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	子母畫面
@@ -1392,6 +1394,8 @@ With Save any photo on, a post with photos gets Save photo in its three-dot menu
 Search photo	以圖搜尋
 Search photo with	以圖搜尋方式
 Search photo in post menus	在貼文選單中以圖搜尋
+Copy text with Google Lens	使用 Google 智慧鏡頭複製文字
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	從三點選單中選取應用程式，讀取一張相片或目前影片畫面中的文字。請先關閉「允許螢幕截圖」。
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	開啟「儲存任何相片」後，只有一張相片的貼文會在三點選單中顯示「以圖搜尋」。相片會交給你選擇的應用程式（例如 Google 智慧鏡頭），用來查詢圖中內容或複製其中的文字。
 No app on this phone can search with a photo	這支手機上沒有可以用相片搜尋的應用程式
 Couldn't get this photo. Try again in a moment.	無法取得這張相片。請稍後再試。
@@ -2119,6 +2123,8 @@ Replay feed videos in place	在動態消息中原地重播影片
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	動態消息中的影片結束時點按「再看一次」，會在原處重新播放，而不是在 Reels 中開啟。
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	在影片播放器中開啟珍藏的影片
+Sort saved collections A to Z	按字母順序排列已儲存的珍藏集
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	儲存貼文或 Reels 連續短片時，按字母順序顯示珍藏集。Facebook 仍可在頂端推薦一個珍藏集。
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	在「我的珍藏」中點按的影片會在影片播放器中播放，而不是在 Reels 中開啟，因為 Reels 中下一次滑動是推薦的影片。
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels
@@ -2841,6 +2847,9 @@ Like "%1$s". A change shows from the next reel.	例如「%1$s」。從下一則 
 Reel post dates will show how long ago they were posted.	Reels 的發佈日期將顯示為多久以前發佈。
 Reel post dates will show the day they were posted.	Reels 的發佈日期將顯示具體發佈日期。
 Hide pictures on the Blocked list	隱藏封鎖名單中的大頭貼照
+Count blocked accounts	計算已封鎖的帳號數
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	封鎖頁面載入名單時會計算人數。捲動到底部即可查看總數。
+Blocked accounts	已封鎖的帳號
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	你封鎖的人在 Facebook 設定的封鎖頁面上不會顯示大頭貼照。如果該頁面已開啟，請重新開啟。
 Hide Up next on videos	隱藏影片上的「接下來播放」
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	移除從動態消息開啟的影片底部顯示下一部影片的「接下來播放」列，以及為它保留的空白，讓進度列留在底部。變更會從你開啟的下一部影片起生效。
@@ -2965,6 +2974,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	圓角分頁列保留其高度的百分之 %1$s.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	玻璃分頁列
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	沿著分頁列滑動
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	手指沿著分頁列橫向滑動即可切換分頁。手指滑到哪個分頁就開啟哪個，放開手指時停留在指下的分頁。點按照常使用。
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	開啟圓角分頁列後，分頁列會有明亮的玻璃邊緣和柔和的陰影，目前分頁後面的醒目標示會滑到你選的分頁上.
 # context: title of a row under About that picks how long a dot marks settings an update added
@@ -3517,6 +3530,8 @@ About your account	關於你的帳號
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook 不允許使用修改過的應用程式版本。到目前為止，我們還沒看到有 Facebook 帳號因使用這些修補程式而遭停權的回報。帶有紅色 ! 的開關會改變應用程式告訴 Meta 的內容，所以開啟時 Meta 看得到。如果你想保持隱私，就讓它們維持關閉。
 # context: button that closes the notice under the settings header for good
 Got it	知道了
+Show About your account	顯示「關於你的帳號」
+Puts the card about what Meta can see back at the top of this page.	把說明 Meta 能看到什麼的卡片放回本頁頂端。
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta 看得到這項操作。
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
@@ -3811,5 +3826,27 @@ Saving the %1$d photos Facebook sent with the post.	正在儲存隨貼文傳來�
 Saving %1$d photos...	正在儲存 %1$d 張相片…
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	已儲存相片：%1$d 張。
+Photos saved: %1$d of %2$d.	已儲存相片：%1$d/%2$d 張。
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	圖片：%1$s，%2$s，然後 %3$s
+Story priorities	限時動態優先順序
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	在限時動態列中選擇用戶或粉絲專頁。下次載入時，數字越小越靠前。
+Open Home to load some stories, then come back here.	請先開啟首頁載入限時動態，再回到這裡。
+No priority	無優先順序
+If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	如果有人傳給你已修改的 APK，請在登入前用 Morphe Manager 自行為 Facebook 套用修補程式。
+Fewest views	最少觀看次數
+Fewest comments	最少留言數
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	在 Reels 分頁中隱藏低於此數值的短片。輸入 1 到 %1$s 之間的數字，留空即可關閉篩選。沒有相關資料的短片仍會顯示。
+Minimum view count of %1$s.	至少觀看 %1$s 次。
+Minimum comment count of %1$s.	至少 %1$s 則留言。
+Reel buttons in a row	短片按鈕橫向排列
+Reel buttons in the accent color	短片按鈕使用強調色
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	將短片側邊的按鈕移到說明上方排成一列。空間不足時仍顯示在側邊。
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	短片按鈕和計數使用強調色，橫排或側邊排列皆適用。
+Review sent requests	查看已送出的邀請
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	在「已送出的邀請」中選擇要取消的交友邀請。每 3 秒向 Facebook 提交一次取消操作，每天最多 50 次。
+Cancel selected	取消所選邀請
+Daily cancellation limit reached.	已達每日取消次數上限。
+The list changed. Review sent requests again.	名單已變更。請再次查看已送出的邀請。
+Keep story order	保持限時動態順序
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	新限時動態會排在最後，直到你下拉重新整理首頁或重新啟動 Facebook。你設定的優先順序仍然有效。

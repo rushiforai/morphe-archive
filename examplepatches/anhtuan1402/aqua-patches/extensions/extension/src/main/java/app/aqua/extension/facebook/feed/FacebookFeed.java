@@ -53,7 +53,7 @@ public final class FacebookFeed {
             String category = extractCategory(feedUnitEdge);
             if (category != null) {
                 String upper = category.toUpperCase(Locale.US);
-                if (hideAds && (upper.contains("SPONSORED") || upper.equals("AD") || upper.contains("MULTI_ADS"))) {
+                if (hideAds && isAdCategory(upper)) {
                     return true;
                 }
                 if (hideSuggestions && (upper.contains("PROMOTION") || upper.contains("PYMK")
@@ -79,8 +79,7 @@ public final class FacebookFeed {
                 String unitName = extractUnitName(unit);
                 if (unitName != null) {
                     String lower = unitName.toLowerCase(Locale.US);
-                    if (hideAds && (lower.contains("multiads") || lower.contains("sponsored")
-                        || lower.contains("adfeedunit") || lower.contains("commercialbreak"))) {
+                    if (hideAds && isAdUnitName(lower)) {
                         return true;
                     }
                     if (hideSuggestions && (lower.contains("pagesyoumaylike") || lower.contains("pyml")
@@ -167,6 +166,50 @@ public final class FacebookFeed {
      */
     public static boolean shouldBlockWarmStartRefresh() {
         return FacebookPrefs.bool(FacebookPrefs.DISABLE_AUTO_REFRESH, FacebookPrefs.DEFAULT_DISABLE_AUTO_REFRESH);
+    }
+
+    private static boolean isAdCategory(String upper) {
+        return upper.equals("AD")
+            || upper.equals("ADS")
+            || upper.contains("SPONSORED")
+            || upper.contains("MULTI_ADS")
+            || upper.contains("INSTREAM")
+            || upper.contains("IN_STREAM")
+            || upper.contains("AD_BREAK")
+            || upper.contains("COMMERCIAL_BREAK")
+            || upper.contains("VIDEO_AD")
+            || upper.contains("REELS_AD")
+            || upper.contains("REEL_AD")
+            || upper.contains("STORY_AD")
+            || upper.contains("MID_ROLL")
+            || upper.contains("PRE_ROLL")
+            || upper.contains("POST_ROLL")
+            || upper.contains("PROMOTED")
+            || upper.contains("AD_UNIT")
+            || upper.contains("ADVERTISEMENT");
+    }
+
+    private static boolean isAdUnitName(String lower) {
+        return lower.contains("multiads")
+            || lower.contains("sponsored")
+            || lower.contains("adfeedunit")
+            || lower.contains("commercialbreak")
+            || lower.contains("adbreak")
+            || lower.contains("instream")
+            || lower.contains("in_stream")
+            || lower.contains("videoad")
+            || lower.contains("video_ad")
+            || lower.contains("reelsad")
+            || lower.contains("reelad")
+            || lower.contains("reels_ad")
+            || lower.contains("storyad")
+            || lower.contains("midroll")
+            || lower.contains("preroll")
+            || lower.contains("postroll")
+            || lower.contains("promoted")
+            || lower.contains("leadgen")
+            || lower.contains("adunit")
+            || lower.contains("advertisement");
     }
 
     private static String extractCategory(Object edge) {

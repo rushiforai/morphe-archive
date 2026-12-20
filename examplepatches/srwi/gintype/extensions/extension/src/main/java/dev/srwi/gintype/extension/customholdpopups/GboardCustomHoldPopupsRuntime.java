@@ -1,6 +1,8 @@
 package dev.srwi.gintype.extension.customholdpopups;
 
 import android.animation.ValueAnimator;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -23,11 +25,14 @@ import android.os.VibratorManager;
 import android.util.Log;
 import android.graphics.Rect;
 import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewGroupOverlay;
 import android.view.animation.LinearInterpolator;
+import android.view.inputmethod.ExtractedText;
+import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import dev.srwi.gintype.extension.settings.GboardPatchesFeatureAvailability;
 import dev.srwi.gintype.extension.settings.GboardPatchesSettingsActivity;
@@ -74,6 +79,7 @@ public final class GboardCustomHoldPopupsRuntime {
     private static final String TAG = "GboardCustomHoldPopups";
 
     public static final int PENCIL_SENTINEL_KEY_CODE = -777777;
+    public static final int ACTION_SENTINEL_KEY_CODE = -777778;
     private static final int PLAIN_TEXT_KEY_CODE = -10009;
     public static final int DEFAULT_POPUP_LAYOUT_THEME_ATTR = 0x7f040280;
     private static final String EDIT_ICON_DRAWABLE_NAME = "gboard_custom_hold_popups_edit";
@@ -91,6 +97,7 @@ public final class GboardCustomHoldPopupsRuntime {
         final boolean userAdded;
         final int addedIndex;
         final boolean pencilAddOption;
+        final GboardCustomHoldPopupsAction action;
 
         PopupItemMeta(
                 String baseKey,
@@ -98,13 +105,15 @@ public final class GboardCustomHoldPopupsRuntime {
                 String originalDefaultSymbol,
                 boolean userAdded,
                 int addedIndex,
-                boolean pencilAddOption) {
+                boolean pencilAddOption,
+                GboardCustomHoldPopupsAction action) {
             this.baseKey = baseKey;
             this.currentSymbol = currentSymbol;
             this.originalDefaultSymbol = originalDefaultSymbol;
             this.userAdded = userAdded;
             this.addedIndex = addedIndex;
             this.pencilAddOption = pencilAddOption;
+            this.action = action;
         }
     }
 
@@ -571,7 +580,21 @@ public final class GboardCustomHoldPopupsRuntime {
                 return true;
             }
 
-            // 2. Multi-character snippets and emojis are created with PLAIN_TEXT (-10009) + COMMIT
+            // 2. Released on a built-in Action -> suppress text commit and execute the action!
+            GboardCustomHoldPopupsAction action = meta != null ? meta.action : null;
+            if (action == null && keyCode == ACTION_SENTINEL_KEY_CODE && keyDataDataField != null) {
+                Object data = keyDataDataField.get(keyDataObj);
+                if (data instanceof String) {
+                    action = GboardCustomHoldPopupsAction.fromToken((String) data);
+                }
+            }
+            if (action != null) {
+                Context ctx = resolveContext(basicHandlerObj, touchActionBundleObj);
+                executeHoldPopupAction(action, basicHandlerObj, touchActionBundleObj, ctx);
+                return true;
+            }
+
+            // 3. Multi-character snippets and emojis are created with PLAIN_TEXT (-10009) + COMMIT
             // intention in buildAugmentedSoftKeyDef so Gboard dispatches them natively through its
             // own decoder/shift pipeline (and triggers ThiccTopBarRuntime.onKeyDataDispatched).
         } catch (Throwable t) {
@@ -924,17 +947,28 @@ public final class GboardCustomHoldPopupsRuntime {
             int code = keyDataCodeField != null ? keyDataCodeField.getInt(keyDataObj) : 0;
             if (code == PENCIL_SENTINEL_KEY_CODE) {
                 return new PopupItemMeta(
-                        baseKey, GboardCustomHoldPopupsSettings.PENCIL_SYMBOL, "", false, -1, true);
+                        baseKey,
+                        GboardCustomHoldPopupsSettings.PENCIL_SYMBOL,
+                        "",
+                        false,
+                        -1,
+                        true,
+                        null);
             }
             Object dataObj = keyDataDataField != null ? keyDataDataField.get(keyDataObj) : null;
             if (dataObj instanceof CharSequence) {
                 String symbol = dataObj.toString();
                 if (GboardCustomHoldPopupsSettings.PENCIL_SYMBOL.equals(symbol)) {
-                    return new PopupItemMeta(baseKey, symbol, "", false, -1, true);
+                    return new PopupItemMeta(baseKey, symbol, "", false, -1, true, null);
+                }
+                GboardCustomHoldPopupsAction parsedAction =
+                        GboardCustomHoldPopupsAction.fromToken(symbol);
+                if (parsedAction != null) {
+                    return new PopupItemMeta(baseKey, symbol, "", true, -1, false, parsedAction);
                 }
                 if (!symbol.isEmpty()) {
                     String orig = GboardCustomHoldPopupsSettings.normalizeDefaultKey(symbol);
-                    return new PopupItemMeta(baseKey, symbol, orig, false, -1, false);
+                    return new PopupItemMeta(baseKey, symbol, orig, false, -1, false, null);
                 }
             }
         } catch (Throwable ignored) {
@@ -1294,9 +1328,8 @@ public final class GboardCustomHoldPopupsRuntime {
             if (longPressActionDef != null) {
                 int[] popupIcons = (int[]) actionDefPopupIconsField.get(longPressActionDef);
                 if (popupIcons != null) {
-                    int editIconId = cachedEditIconResId;
                     for (int iconId : popupIcons) {
-                        if (iconId != 0 && iconId != editIconId) {
+                        if (iconId != 0 && !isKnownCustomPopupIconId(iconId)) {
                             return null;
                         }
                     }
@@ -1425,8 +1458,15 @@ public final class GboardCustomHoldPopupsRuntime {
                 ? keyRules.addedSymbols
                 : Collections.emptyList();
 
-        List<Object> newKeyDatas = new ArrayList<Object>();
-        List<String> newPopupLabels = new ArrayList<String>();
+        // Gboard's SilkRectangularPopupView indexes popupLabels by position BEFORE checking
+        // popupIcons, and crashes with scaleX=Float.NaN if popupLabels contains an empty string "".
+        // Therefore, all text/symbol items MUST come first (with matching popupLabels entries and
+        // popupIcons[i] == 0), followed by all icon items (actions + edit pencil) with NO entries
+        // in popupLabels and popupIcons[i] == drawableResId.
+        List<Object> textKeyDatas = new ArrayList<Object>();
+        List<String> textPopupLabels = new ArrayList<String>();
+        List<Object> iconKeyDatas = new ArrayList<Object>();
+        List<Integer> iconResIds = new ArrayList<Integer>();
 
         // 1. Existing default LONG_PRESS symbols (with any user modifications applied)
         if (existingLongPressDef != null) {
@@ -1436,7 +1476,10 @@ public final class GboardCustomHoldPopupsRuntime {
                 Object origKd = origKeyDatas.get(i);
                 if (origKd == null) continue;
                 int origCode = keyDataCodeField.getInt(origKd);
-                if (origCode == PENCIL_SENTINEL_KEY_CODE) continue;
+                if (origCode == PENCIL_SENTINEL_KEY_CODE
+                        || origCode == ACTION_SENTINEL_KEY_CODE) {
+                    continue;
+                }
                 Object origData = keyDataDataField.get(origKd);
                 if (!(origData instanceof String)) continue;
                 String origSymbol = (String) origData;
@@ -1453,18 +1496,37 @@ public final class GboardCustomHoldPopupsRuntime {
                 String customReplacement = modifiedDefaults.get(normalizedOrig);
 
                 Object finalKd;
-                String finalLabel;
+                String finalLabel = null;
+                int finalIconResId = 0;
+                GboardCustomHoldPopupsAction finalAction = null;
                 if (customReplacement != null && !customReplacement.isEmpty()) {
-                    String displayReplacement =
-                            GboardCustomHoldPopupsSettings.applyShiftCaseIfSingleLetter(
-                                    customReplacement, shifted);
-                    boolean singleLetter = isSingleLetterSymbol(displayReplacement);
-                    Object intention = singleLetter
-                            ? keyDataIntentionField.get(origKd)
-                            : commitIntention;
-                    int code = singleLetter ? origCode : PLAIN_TEXT_KEY_CODE;
-                    finalKd = createKeyData(code, intention, displayReplacement);
-                    finalLabel = displayReplacement;
+                    GboardCustomHoldPopupsAction replacementAction =
+                            GboardCustomHoldPopupsAction.fromToken(customReplacement);
+                    if (replacementAction != null) {
+                        finalAction = replacementAction;
+                        finalKd = createKeyData(
+                                ACTION_SENTINEL_KEY_CODE,
+                                commitIntention,
+                                replacementAction.toToken());
+                        int actionIconResId =
+                                resolveActionIconResId(cachedContext, replacementAction);
+                        if (actionIconResId != 0) {
+                            finalIconResId = actionIconResId;
+                        } else {
+                            finalLabel = replacementAction.fallbackLabel;
+                        }
+                    } else {
+                        String displayReplacement =
+                                GboardCustomHoldPopupsSettings.applyShiftCaseIfSingleLetter(
+                                        customReplacement, shifted);
+                        boolean singleLetter = isSingleLetterSymbol(displayReplacement);
+                        Object intention = singleLetter
+                                ? keyDataIntentionField.get(origKd)
+                                : commitIntention;
+                        int code = singleLetter ? origCode : PLAIN_TEXT_KEY_CODE;
+                        finalKd = createKeyData(code, intention, displayReplacement);
+                        finalLabel = displayReplacement;
+                    }
                 } else {
                     finalKd = createKeyData(
                             origCode,
@@ -1483,22 +1545,47 @@ public final class GboardCustomHoldPopupsRuntime {
                                 normalizedOrig,
                                 false,
                                 -1,
-                                false));
-                newKeyDatas.add(finalKd);
-                newPopupLabels.add(finalLabel);
+                                false,
+                                finalAction));
+                if (finalIconResId != 0) {
+                    iconKeyDatas.add(finalKd);
+                    iconResIds.add(finalIconResId);
+                } else {
+                    textKeyDatas.add(finalKd);
+                    textPopupLabels.add(finalLabel);
+                }
             }
         }
 
-        // 2. User-added custom symbols for this base key (applied globally across all languages)
+        // 2. User-added custom symbols and actions for this base key (applied globally across all languages)
         for (int i = 0; i < addedSymbols.size(); i++) {
             String rawAdded = addedSymbols.get(i);
             if (rawAdded == null || rawAdded.isEmpty()) continue;
-            String displayAdded = GboardCustomHoldPopupsSettings.applyShiftCaseIfSingleLetter(
-                    rawAdded, shifted);
-            boolean singleLetter = isSingleLetterSymbol(displayAdded);
-            Object intention = singleLetter ? baseIntention : commitIntention;
-            int code = singleLetter ? baseKeyCode : PLAIN_TEXT_KEY_CODE;
-            Object addedKd = createKeyData(code, intention, displayAdded);
+            GboardCustomHoldPopupsAction addedAction =
+                    GboardCustomHoldPopupsAction.fromToken(rawAdded);
+            Object addedKd;
+            String addedLabel = null;
+            int addedIconResId = 0;
+            if (addedAction != null) {
+                addedKd = createKeyData(
+                        ACTION_SENTINEL_KEY_CODE,
+                        commitIntention,
+                        addedAction.toToken());
+                int actionIconResId = resolveActionIconResId(cachedContext, addedAction);
+                if (actionIconResId != 0) {
+                    addedIconResId = actionIconResId;
+                } else {
+                    addedLabel = addedAction.fallbackLabel;
+                }
+            } else {
+                String displayAdded = GboardCustomHoldPopupsSettings.applyShiftCaseIfSingleLetter(
+                        rawAdded, shifted);
+                boolean singleLetter = isSingleLetterSymbol(displayAdded);
+                Object intention = singleLetter ? baseIntention : commitIntention;
+                int code = singleLetter ? baseKeyCode : PLAIN_TEXT_KEY_CODE;
+                addedKd = createKeyData(code, intention, displayAdded);
+                addedLabel = displayAdded;
+            }
             KEY_DATA_META.put(
                     addedKd,
                     new PopupItemMeta(
@@ -1507,9 +1594,15 @@ public final class GboardCustomHoldPopupsRuntime {
                             "",
                             true,
                             i,
-                            false));
-            newKeyDatas.add(addedKd);
-            newPopupLabels.add(displayAdded);
+                            false,
+                            addedAction));
+            if (addedIconResId != 0) {
+                iconKeyDatas.add(addedKd);
+                iconResIds.add(addedIconResId);
+            } else {
+                textKeyDatas.add(addedKd);
+                textPopupLabels.add(addedLabel);
+            }
         }
 
         // 3. Trailing Edit/Add option to add a new symbol (unless keys are locked)
@@ -1527,26 +1620,35 @@ public final class GboardCustomHoldPopupsRuntime {
                             "",
                             false,
                             -1,
-                            true));
-            newKeyDatas.add(pencilKd);
+                            true,
+                            null));
+            int editIconResId = resolveEditIconResId(cachedContext);
+            if (editIconResId != 0) {
+                iconKeyDatas.add(pencilKd);
+                iconResIds.add(editIconResId);
+            } else {
+                textKeyDatas.add(pencilKd);
+                textPopupLabels.add(GboardCustomHoldPopupsSettings.PENCIL_SYMBOL);
+            }
         }
 
-        if (newKeyDatas.isEmpty()) {
+        int textCount = textKeyDatas.size();
+        int iconCount = iconKeyDatas.size();
+        int itemCount = textCount + iconCount;
+        if (itemCount == 0) {
             return originalSoftKeyDef;
         }
 
-        int itemCount = newKeyDatas.size();
+        List<Object> newKeyDatas = new ArrayList<Object>(itemCount);
+        newKeyDatas.addAll(textKeyDatas);
+        newKeyDatas.addAll(iconKeyDatas);
+
         int[] newPopupIcons = new int[itemCount];
-        if (includeEditIcon) {
-            int editIconResId = resolveEditIconResId(cachedContext);
-            if (editIconResId != 0) {
-                newPopupIcons[itemCount - 1] = editIconResId;
-            } else {
-                newPopupLabels.add(GboardCustomHoldPopupsSettings.PENCIL_SYMBOL);
-            }
+        for (int i = 0; i < iconCount; i++) {
+            newPopupIcons[textCount + i] = iconResIds.get(i);
         }
         Object keyDatasImmutable = toImmutableList(newKeyDatas.toArray(new Object[0]));
-        Object popupLabelsImmutable = toImmutableList(newPopupLabels.toArray(new Object[0]));
+        Object popupLabelsImmutable = toImmutableList(textPopupLabels.toArray(new Object[0]));
 
         boolean actionOnDown = existingLongPressDef != null
                 && actionDefActionOnDownField.getBoolean(existingLongPressDef);
@@ -1626,6 +1728,44 @@ public final class GboardCustomHoldPopupsRuntime {
     private static Object createKeyData(int keyCode, Object intention, Object data)
             throws Exception {
         return keyDataCtor.newInstance(keyCode, intention, data, Integer.MAX_VALUE);
+    }
+
+    private static final Map<String, Integer> ACTION_ICON_RES_CACHE =
+            Collections.synchronizedMap(new HashMap<String, Integer>());
+
+    private static boolean isKnownCustomPopupIconId(int iconId) {
+        if (iconId == 0) return false;
+        if (iconId == cachedEditIconResId) return true;
+        synchronized (ACTION_ICON_RES_CACHE) {
+            for (Integer id : ACTION_ICON_RES_CACHE.values()) {
+                if (id != null && id == iconId) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    static int resolveActionIconResId(Context context, GboardCustomHoldPopupsAction action) {
+        if (action == null) {
+            return 0;
+        }
+        Integer cached = ACTION_ICON_RES_CACHE.get(action.id);
+        if (cached != null) {
+            return cached;
+        }
+        Context ctx = context != null ? context : cachedContext;
+        if (ctx == null) {
+            return 0;
+        }
+        try {
+            int resId = ctx.getResources().getIdentifier(
+                    action.drawableName, "drawable", ctx.getPackageName());
+            ACTION_ICON_RES_CACHE.put(action.id, resId);
+            return resId;
+        } catch (Throwable ignored) {
+            return 0;
+        }
     }
 
     private static int resolveEditIconResId(Context context) {
@@ -1724,6 +1864,155 @@ public final class GboardCustomHoldPopupsRuntime {
         });
     }
 
+    private static void executeHoldPopupAction(
+            GboardCustomHoldPopupsAction action,
+            Object basicHandlerObj,
+            Object touchActionBundleObj,
+            Context context) {
+        if (action == null) {
+            return;
+        }
+        try {
+            InputConnection ic = resolveActiveInputConnection(
+                    basicHandlerObj, touchActionBundleObj, context);
+            if (ic == null) {
+                Log.w(TAG, "executeHoldPopupAction: InputConnection is null for " + action.id);
+                return;
+            }
+            Context effectiveCtx = context != null ? context : cachedContext;
+            switch (action) {
+                case COPY:
+                    ic.performContextMenuAction(android.R.id.copy);
+                    break;
+                case PASTE:
+                    if (!ic.performContextMenuAction(android.R.id.paste)) {
+                        executePastePlainText(ic, effectiveCtx);
+                    }
+                    break;
+                case PASTE_PLAIN:
+                    executePastePlainText(ic, effectiveCtx);
+                    break;
+                case CUT:
+                    ic.performContextMenuAction(android.R.id.cut);
+                    break;
+                case SELECT_ALL:
+                    ic.performContextMenuAction(android.R.id.selectAll);
+                    break;
+                case COPY_ALL:
+                    ic.finishComposingText();
+                    ic.performContextMenuAction(android.R.id.selectAll);
+                    ic.performContextMenuAction(android.R.id.copy);
+                    break;
+                case UNDO:
+                    ic.finishComposingText();
+                    if (!ic.performContextMenuAction(android.R.id.undo)) {
+                        sendModifiedKey(ic, KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON);
+                    }
+                    break;
+                case REDO:
+                    ic.finishComposingText();
+                    if (!ic.performContextMenuAction(android.R.id.redo)) {
+                        sendModifiedKey(ic, KeyEvent.KEYCODE_Y, KeyEvent.META_CTRL_ON);
+                    }
+                    break;
+                case DELETE_WORD:
+                    executeDeleteWord(ic);
+                    break;
+                case CLEAR_ALL:
+                    ic.finishComposingText();
+                    ic.performContextMenuAction(android.R.id.selectAll);
+                    sendModifiedKey(ic, KeyEvent.KEYCODE_DEL, 0);
+                    break;
+                case CURSOR_START:
+                    ic.finishComposingText();
+                    if (!ic.setSelection(0, 0)) {
+                        sendModifiedKey(ic, KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.META_CTRL_ON);
+                    }
+                    break;
+                case CURSOR_END:
+                    ic.finishComposingText();
+                    ExtractedText extracted = ic.getExtractedText(new ExtractedTextRequest(), 0);
+                    if (extracted != null && extracted.text != null) {
+                        int end = extracted.text.length();
+                        ic.setSelection(end, end);
+                    } else {
+                        sendModifiedKey(ic, KeyEvent.KEYCODE_MOVE_END, KeyEvent.META_CTRL_ON);
+                    }
+                    break;
+                case WORD_LEFT:
+                    ic.finishComposingText();
+                    sendModifiedKey(ic, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.META_CTRL_ON);
+                    break;
+                case WORD_RIGHT:
+                    ic.finishComposingText();
+                    sendModifiedKey(ic, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.META_CTRL_ON);
+                    break;
+                case NEWLINE:
+                    ic.finishComposingText();
+                    ic.commitText("\n", 1);
+                    break;
+                case TAB:
+                    ic.finishComposingText();
+                    ic.commitText("\t", 1);
+                    break;
+                default:
+                    break;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "executeHoldPopupAction failed for " + action.id, t);
+        }
+    }
+
+    private static void executePastePlainText(InputConnection ic, Context context) {
+        if (context != null) {
+            try {
+                ClipboardManager cm =
+                        (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null && cm.hasPrimaryClip()) {
+                    ClipData clip = cm.getPrimaryClip();
+                    if (clip != null && clip.getItemCount() > 0) {
+                        CharSequence text = clip.getItemAt(0).coerceToText(context);
+                        if (text != null && text.length() > 0) {
+                            ic.finishComposingText();
+                            ic.commitText(text.toString(), 1);
+                            return;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            ic.performContextMenuAction(android.R.id.pasteAsPlainText);
+        } else {
+            ic.performContextMenuAction(android.R.id.paste);
+        }
+    }
+
+    private static void executeDeleteWord(InputConnection ic) {
+        ic.finishComposingText();
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) {
+            ic.commitText("", 1);
+            return;
+        }
+        CharSequence before = ic.getTextBeforeCursor(128, 0);
+        int deleteLen = GboardCustomHoldPopupsAction.computeDeleteWordLength(before);
+        if (deleteLen > 0) {
+            ic.deleteSurroundingText(deleteLen, 0);
+        } else {
+            sendModifiedKey(ic, KeyEvent.KEYCODE_DEL, KeyEvent.META_CTRL_ON);
+        }
+    }
+
+    private static void sendModifiedKey(InputConnection ic, int keyCode, int metaState) {
+        long now = SystemClock.uptimeMillis();
+        ic.sendKeyEvent(new KeyEvent(
+                now, now, KeyEvent.ACTION_DOWN, keyCode, 0, metaState));
+        ic.sendKeyEvent(new KeyEvent(
+                now, now, KeyEvent.ACTION_UP, keyCode, 0, metaState));
+    }
+
     private static boolean commitTextDirectlyToInputConnection(
             Object basicHandlerObj,
             Context context,
@@ -1742,40 +2031,109 @@ public final class GboardCustomHoldPopupsRuntime {
         return false;
     }
 
+    private static volatile java.lang.ref.WeakReference<InputMethodService> cachedImsRef;
+
     private static InputConnection resolveActiveInputConnection(
             Object basicHandlerObj,
             Context context) {
-        Context ctx = context != null ? context : cachedContext;
+        return resolveActiveInputConnection(basicHandlerObj, null, context);
+    }
+
+    private static InputConnection resolveActiveInputConnection(
+            Object basicHandlerObj,
+            Object touchActionBundleObj,
+            Context context) {
+        InputMethodService cachedIms = cachedImsRef != null ? cachedImsRef.get() : null;
+        if (cachedIms != null) {
+            try {
+                InputConnection ic = cachedIms.getCurrentInputConnection();
+                if (ic != null) return ic;
+            } catch (Throwable ignored) {
+            }
+        }
+        InputConnection ic = resolveInputConnectionFromContext(
+                context != null ? context : cachedContext);
+        if (ic != null) return ic;
+
+        ic = resolveInputConnectionFromObject(touchActionBundleObj);
+        if (ic != null) return ic;
+
+        ic = resolveInputConnectionFromObject(basicHandlerObj);
+        if (ic != null) return ic;
+
+        // Last resort: walk up any active SoftKeyView's ancestor hierarchy to find InputView /
+        // KeyboardViewHolder / InputMethodService.
+        try {
+            List<Object> views;
+            synchronized (ACTIVE_SOFT_KEY_VIEWS) {
+                views = new ArrayList<Object>(ACTIVE_SOFT_KEY_VIEWS.keySet());
+            }
+            for (Object obj : views) {
+                if (obj instanceof View v && v.isAttachedToWindow()) {
+                    ic = resolveInputConnectionFromViewTree(v);
+                    if (ic != null) return ic;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static InputConnection resolveInputConnectionFromContext(Context ctx) {
         try {
             Context cur = ctx;
             while (cur instanceof ContextWrapper && !(cur instanceof InputMethodService)) {
                 cur = ((ContextWrapper) cur).getBaseContext();
             }
-            if (cur instanceof InputMethodService) {
-                InputConnection ic = ((InputMethodService) cur).getCurrentInputConnection();
-                if (ic != null) return ic;
+            if (cur instanceof InputMethodService ims) {
+                cachedImsRef = new java.lang.ref.WeakReference<InputMethodService>(ims);
+                return ims.getCurrentInputConnection();
             }
         } catch (Throwable ignored) {
         }
-        if (basicHandlerObj != null) {
-            try {
-                for (Class<?> c = basicHandlerObj.getClass();
-                        c != null && c != Object.class;
-                        c = c.getSuperclass()) {
-                    for (Field f : c.getDeclaredFields()) {
-                        if (View.class.isAssignableFrom(f.getType())) {
-                            f.setAccessible(true);
-                            Object v = f.get(basicHandlerObj);
-                            if (v instanceof View) {
-                                InputConnection ic = ThiccTopBarGboardReflector
-                                        .resolveInputConnectionViaHierarchy((View) v);
-                                if (ic != null) return ic;
-                            }
+        return null;
+    }
+
+    private static InputConnection resolveInputConnectionFromObject(Object obj) {
+        if (obj == null) return null;
+        try {
+            for (Class<?> c = obj.getClass();
+                    c != null && c != Object.class;
+                    c = c.getSuperclass()) {
+                for (Field f : c.getDeclaredFields()) {
+                    Class<?> ft = f.getType();
+                    if (Context.class.isAssignableFrom(ft)) {
+                        f.setAccessible(true);
+                        Object v = f.get(obj);
+                        if (v instanceof Context ctx) {
+                            InputConnection ic = resolveInputConnectionFromContext(ctx);
+                            if (ic != null) return ic;
+                        }
+                    } else if (View.class.isAssignableFrom(ft)) {
+                        f.setAccessible(true);
+                        Object v = f.get(obj);
+                        if (v instanceof View view) {
+                            InputConnection ic = resolveInputConnectionFromViewTree(view);
+                            if (ic != null) return ic;
                         }
                     }
                 }
-            } catch (Throwable ignored) {
             }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static InputConnection resolveInputConnectionFromViewTree(View startView) {
+        View cur = startView;
+        int depth = 0;
+        while (cur != null && depth++ < 16) {
+            InputConnection ic = resolveInputConnectionFromContext(cur.getContext());
+            if (ic != null) return ic;
+            ic = ThiccTopBarGboardReflector.resolveInputConnectionViaHierarchy(cur);
+            if (ic != null) return ic;
+            Object parent = cur.getParent();
+            cur = parent instanceof View ? (View) parent : null;
         }
         return null;
     }

@@ -1,4 +1,2 @@
 package com.google.android.libraries.inputmethod.metadata;
-
-public final class SoftKeyDef {
-}
+public final class SoftKeyDef { }

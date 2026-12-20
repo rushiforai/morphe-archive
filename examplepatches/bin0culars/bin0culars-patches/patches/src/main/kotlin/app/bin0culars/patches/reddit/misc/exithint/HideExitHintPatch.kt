@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.misc.exithint
 
-import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.FEED
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.APPEARANCE_POPUPS
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.APPEARANCE
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
@@ -23,7 +24,7 @@ val hideExitHintPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
-        category(PatchCategory.FEED)
+        category(PatchCategory.APPEARANCE)
         dependsOn(binocularsModsSettingsPatch)
         extendWith("extensions/extension.mpe")
 
@@ -31,11 +32,12 @@ val hideExitHintPatch =
             addBinocularsModsSetting(
                 BinocularsModsSetting(
                     key = "hide_exit_hint",
-                    section = FEED,
+                    section = APPEARANCE,
                     title = "Hide exit hint",
                     summary = "Pressing back on Home no longer shows \"If you're trying to exit the app, swipe again\". Press back twice to leave Reddit as before.",
                     aiHint = "Remove the popup asking you to swipe or press back again to close",
                     default = false,
+                    group = APPEARANCE_POPUPS,
                 ),
             )
 

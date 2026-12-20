@@ -25,6 +25,7 @@ import app.morphe.extension.shared.patches.BaseAppRefreshRatePatch.AppRefreshTyp
 import app.morphe.extension.shared.patches.BaseAppRefreshRatePatch.RefreshRateType;
 import app.morphe.extension.shared.patches.CustomBrandingPatch;
 import app.morphe.extension.shared.patches.CustomBrandingSplashSelection;
+import app.morphe.extension.shared.patches.font.CustomFontPatch.FontSource;
 
 /**
  * Settings shared by YouTube and YouTube Music.
@@ -115,6 +116,9 @@ public class SharedYouTubeSettings extends BaseSettings {
     public static final BooleanSetting LIVESTREAM_DVR = new BooleanSetting("morphe_livestream_dvr", FALSE, true);
     public static final BooleanSetting EXPAND_LIVESTREAM_DVR_DURATION = new BooleanSetting("morphe_expand_livestream_dvr_duration", FALSE, true);
 
+    // GmsCore.
+    public static final BooleanSetting GMS_CORE_REMOTE_AUTH = new BooleanSetting("morphe_gms_core_remote_auth", TRUE, true);
+
     public static final BooleanSetting SPOOF_VIDEO_STREAMS = new BooleanSetting(
             "morphe_spoof_video_streams",
             PatchStatus.GmsCoreSupport(),
@@ -166,8 +170,18 @@ public class SharedYouTubeSettings extends BaseSettings {
             "morphe_glass_menus_video_rate", GlassVideoRate.SMOOTH, false,
             parentsAll(parent(GLASS_MENUS), GLASS_MENUS_AVAILABILITY));
 
+    // Font. Both settings apply when the app starts.
+    public static final EnumSetting<FontSource> FONT_SOURCE = new EnumSetting<>(
+            "revanced_font_source", FontSource.DEFAULT, true);
+    /** Name of the picked font file. The font itself is a copy in the app files. */
+    public static final StringSetting CUSTOM_FONT_FILE = new StringSetting(
+            "revanced_custom_font_file", "", true);
+
     // Renamed settings
     private static final BooleanSetting DEPRECATED_REVANCED_SANITIZE_SHARING_LINKS = BaseSettings.SANITIZE_SHARING_LINKS;
+    /** The Force system font switch is now the device font choice of {@link #FONT_SOURCE}. */
+    private static final BooleanSetting DEPRECATED_FORCE_SYSTEM_FONT =
+            new BooleanSetting("revanced_force_system_font", FALSE, false, false);
     private static final BooleanSetting DEPRECATED_SANITIZE_URL_QUERY = new BooleanSetting("morphe_sanitize_url_query", TRUE);
 
     static {
@@ -187,5 +201,15 @@ public class SharedYouTubeSettings extends BaseSettings {
         // TODO: Eventually remove these migrations
         migrateOldSettingToNew(DEPRECATED_REVANCED_SANITIZE_SHARING_LINKS, SANITIZE_SHARING_LINKS);
         migrateOldSettingToNew(DEPRECATED_SANITIZE_URL_QUERY, SANITIZE_SHARING_LINKS);
+        migrateForceSystemFont();
+    }
+
+    private static void migrateForceSystemFont() {
+        if (DEPRECATED_FORCE_SYSTEM_FONT.get()) {
+            if (FONT_SOURCE.isSetToDefault()) {
+                FONT_SOURCE.save(FontSource.SYSTEM);
+            }
+            DEPRECATED_FORCE_SYSTEM_FONT.resetToDefault();
+        }
     }
 }

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Astra: project wiki"
+  short_description: "Keep docs/wiki so each new chat starts with what the last one learned"
+policy:
+  allow_implicit_invocation: false

@@ -235,4 +235,62 @@ public class LiquidGlassControllerTest {
         bar.removeCallbacks(null);
         controller.destroy();
     }
+
+    @Test
+    public void floatingAboveBarPreservesBaseMarginAcrossDetachAndRebuild() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        activity.getResources().getDisplayMetrics().density = 2f;
+
+        FrameLayout root = new FrameLayout(activity);
+        FrameLayout page = new FrameLayout(activity);
+        LinearLayout instantsWrapper = new LinearLayout(activity);
+        View instants = new View(activity);
+        int instantsId = View.generateViewId();
+        instants.setId(instantsId);
+        instantsWrapper.addView(instants, new LinearLayout.LayoutParams(100, 100));
+        FrameLayout.LayoutParams wrapperLp = new FrameLayout.LayoutParams(100, 100, Gravity.BOTTOM | Gravity.END);
+        wrapperLp.bottomMargin = 20;
+        page.addView(instantsWrapper, wrapperLp);
+        root.addView(page, new FrameLayout.LayoutParams(400, 1000));
+
+        activity.setContentView(root);
+        controller.visible();
+
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        FloatingAboveBar floating = new FloatingAboveBar(root, instantsId);
+        floating.lookSoon();
+        int[] pageLocation = new int[2];
+        page.getLocationInWindow(pageLocation);
+        int originalBottom = instantsWrapper.getBottom();
+        int limitY = pageLocation[1] + originalBottom - 84;
+        assertTrue(floating.enforce(limitY));
+        assertEquals(104, ((FrameLayout.LayoutParams) instantsWrapper.getLayoutParams()).bottomMargin);
+
+        // Relayout with the lifted margin.
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        // A new FloatingAboveBar (e.g. after theme/bar rebuild) must still know original baseMargin is 20.
+        FloatingAboveBar rebuilt = new FloatingAboveBar(root, instantsId);
+        rebuilt.lookSoon();
+        // While parent has a pending layout pass, stale positions must be skipped.
+        page.requestLayout();
+        assertFalse(rebuilt.enforce(limitY - 40));
+        assertEquals(104, ((FrameLayout.LayoutParams) instantsWrapper.getLayoutParams()).bottomMargin);
+
+        decor.layout(0, 0, 400, 1000);
+        // When the bar hides, bottomMargin must return to the true original 20, not stay stuck at 104.
+        assertTrue(rebuilt.enforce(FloatingAboveBar.NO_LIMIT));
+        assertEquals(20, ((FrameLayout.LayoutParams) instantsWrapper.getLayoutParams()).bottomMargin);
+
+        controller.destroy();
+    }
 }

@@ -9,4 +9,8 @@ public final class HomeFeedTabsPatch {
     public static boolean isEnabled() {
         return BinocularsMods.isEnabled("home_feed_tabs");
     }
+
+    public static boolean isSwipeEnabled() {
+        return BinocularsMods.isEnabled("home_feed_tabs_swipe");
+    }
 }

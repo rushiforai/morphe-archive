@@ -4,9 +4,10 @@ import app.ayufa.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
 import app.ayufa.patches.twitch.shared.TWITCH_EXTENSION
 import app.ayufa.patches.twitch.shared.TWITCH_I18N
 import app.ayufa.patches.twitch.shared.TWITCH_SETTINGS
+import app.ayufa.patches.twitch.shared.addCheckedInstructions
+import app.ayufa.patches.twitch.shared.registerName
+import app.ayufa.patches.twitch.shared.thisParam
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.resource.ResourceType
@@ -46,20 +47,21 @@ internal object SettingsAboutSectionFingerprint : Fingerprint(
 @Suppress("unused")
 val twitchSettingsPatch = bytecodePatch(
     name = "Ayufa Twitch settings",
-    description = "Adds a custom-designed Ayufa Settings screen to Twitch Settings with automatic multi-language support (10 languages), live Turbo playlist proxy health checks, server URL configuration, and runtime toggles for all Twitch features.",
+    description = "Adds a custom-designed Ayufa Settings screen to Twitch Settings with automatic multi-language support (10 languages), live Turbo playlist proxy status/health display, server URL configuration, and runtime toggles for all Twitch features.",
     default = true,
 ) {
+    category("Twitch")
     compatibleWith(COMPATIBILITY_TWITCH)
 
     extendWith(TWITCH_EXTENSION)
 
     execute {
         // Initialize Ayufa Twitch settings & activity lifecycle tracker on app startup.
-        TwitchApplicationOnCreateFingerprint.method.addInstructions(
+        val appOnCreate = TwitchApplicationOnCreateFingerprint.method
+        val appThis = appOnCreate.thisParam()
+        appOnCreate.addCheckedInstructions(
             0,
-            """
-                invoke-static/range { p0 .. p0 }, $TWITCH_SETTINGS->init(Landroid/content/Context;)V
-            """,
+            "invoke-static/range { $appThis .. $appThis }, $TWITCH_SETTINGS->init(Landroid/content/Context;)V",
         )
 
         // Inject the localized "Ayufa Settings" row into Twitch's Compose Settings screen (MainSettingsFragmentV2).
@@ -93,7 +95,7 @@ val twitchSettingsPatch = bytecodePatch(
                 null,
                 MutableMethodImplementation(9),
             ).toMutable().apply {
-                addInstructions(
+                addCheckedInstructions(
                     0,
                     """
                         invoke-static {}, $TWITCH_I18N->menuTitle()Ljava/lang/String;
@@ -116,9 +118,10 @@ val twitchSettingsPatch = bytecodePatch(
         )
 
         val composerRegister = (instructions[rowIndex] as RegisterRangeInstruction).startRegister + 5
-        section.addInstruction(
+        val composerRegName = section.registerName(composerRegister)
+        section.addCheckedInstructions(
             rowIndex + 1,
-            "invoke-static/range { v$composerRegister .. v$composerRegister }, " +
+            "invoke-static/range { $composerRegName .. $composerRegName }, " +
                 "${section.definingClass}->$helperName($composer)V",
         )
     }

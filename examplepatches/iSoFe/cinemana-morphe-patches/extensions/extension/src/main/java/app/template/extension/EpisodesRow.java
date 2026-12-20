@@ -50,10 +50,38 @@ public final class EpisodesRow {
             rv.setTag(key, Boolean.TRUE);
             toast(ctx, "EpisodesRow: hook reached");
             setup(ctx, (ViewGroup) rv);
+            rv.post(()->styleViewAll(ctx,rv));
             disableSeasonSwipe(ctx, rv);
         } catch (Throwable t) {
             toast(null, "EpisodesRow error");
         }
+    }
+
+    // Original MaterialButton keeps its visibility, constraints and listener.
+    private static void styleViewAll(Context ctx,View rv){
+        try{
+            if(!(rv.getParent() instanceof View))return;
+            View v=((View)rv.getParent()).findViewById(idOf(ctx,"internal_seasons_show_all"));
+            if(!(v instanceof TextView))return;
+            TextView t=(TextView)v;
+            t.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Appearance85.color(0xff152630,Appearance85.PANEL)));
+            t.setTextColor(Appearance85.color(0xffffffff,Appearance85.INK));
+            t.setMinHeight(dp(ctx,38));
+            t.setMinimumHeight(dp(ctx,38));
+            t.setGravity(Gravity.CENTER);
+            try{
+                v.getClass().getMethod("setCornerRadius",int.class).invoke(v,dp(ctx,Math.round(Appearance85.radius(10))));
+                v.getClass().getMethod("setStrokeWidth",int.class).invoke(v,dp(ctx,1));
+                v.getClass().getMethod("setStrokeColor",android.content.res.ColorStateList.class).invoke(v,
+                    android.content.res.ColorStateList.valueOf(Appearance85.color(0xff30434b,Appearance85.LINE)));
+            }catch(Throwable unsupported){
+                // Resource-shrunk MaterialButton: a plain themed ripple still preserves native behavior.
+                android.graphics.drawable.GradientDrawable bg=ContinueShelf97.card(ctx);
+                v.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(0x30ffffff),bg,null));
+                v.setBackgroundTintList(null);
+            }
+        }catch(Throwable ignored){}
     }
 
     /** The seasons sit in a ViewPager2 that steals horizontal swipes from the episodes row: its own swipe is turned off. */
@@ -195,7 +223,7 @@ public final class EpisodesRow {
         int imgH = grid ? Math.round((cardW-dp(ctx,6))*9f/16f)+dp(ctx,6) : dp(ctx, Appearance85.scale(CARD_H_DP,Preferences84.Option.EPISODE));
 
         // Stage 32: an outer box holds the white selection frame (OUTSIDE the picture) and the rounded picture card.
-        final int ring = dp(ctx, 3);
+        final int ring = dp(ctx, grid?3:2);
         FrameLayout frame = new FrameLayout(ctx);
         FrameLayout card = new FrameLayout(ctx);
         final float radius = dp(ctx, Math.round(Appearance85.radius(10)));
@@ -213,7 +241,7 @@ public final class EpisodesRow {
             // the picture and is bigger than it by the ring width, so the frame surrounds the picture, corners included.
             detach(border);
             android.graphics.drawable.GradientDrawable ringShape = new android.graphics.drawable.GradientDrawable();
-            ringShape.setColor(Appearance85.color(0xFFFFFFFF,Appearance85.INK));
+            ringShape.setColor(grid?Appearance85.color(0xFFFFFFFF,Appearance85.INK):Appearance85.accent(0xff82c8f2));
             ringShape.setCornerRadius(radius + ring);
             border.setBackground(ringShape);
             border.setElevation(0f);
@@ -269,7 +297,11 @@ public final class EpisodesRow {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         clp.setMargins(ring, ring, ring, ring);
         frame.addView(card, clp);
-        col.addView(frame, new LinearLayout.LayoutParams(cardW, imgH));
+        if(!grid){
+            col.setBackground(ContinueShelf97.card(ctx));
+            col.setPadding(dp(ctx,3),dp(ctx,3),dp(ctx,3),dp(ctx,3));
+        }
+        col.addView(frame, new LinearLayout.LayoutParams(grid?cardW:-1, grid?imgH:Math.max(1,imgH-dp(ctx,6))));
 
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -320,13 +352,22 @@ public final class EpisodesRow {
         if (!grid) row.addView(new View(ctx), new LinearLayout.LayoutParams(0, 1, 1f)); // pushes the download button to the end
         if (download != null) {
             detach(download);
-            row.addView(download, new LinearLayout.LayoutParams(dp(ctx, 26), dp(ctx, 26)));
+            if(grid) row.addView(download,new LinearLayout.LayoutParams(dp(ctx,26),dp(ctx,26)));
+            else {
+                FrameLayout circle=new FrameLayout(ctx);
+                circle.setBackground(ContinueShelf97.shape(ctx,Appearance85.color(0xff263640,Appearance85.CHIP),18,false));
+                circle.addView(download,new FrameLayout.LayoutParams(dp(ctx,26),dp(ctx,26),Gravity.CENTER));
+                row.addView(circle,new LinearLayout.LayoutParams(dp(ctx,32),dp(ctx,32)));
+            }
         }
         LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
         if (grid) {
             rowLp = new LinearLayout.LayoutParams(0, -2, 1f);
             rowLp.setMarginStart(dp(ctx, 12));
-        } else rowLp.topMargin = dp(ctx, 8);
+        } else {
+            rowLp.width=-1; rowLp.topMargin=dp(ctx,5);
+            row.setPadding(dp(ctx,3),0,dp(ctx,3),dp(ctx,2));
+        }
         col.addView(row, rowLp);
 
         item.addView(col, new ViewGroup.LayoutParams(grid ? -1 : cardW, ViewGroup.LayoutParams.WRAP_CONTENT));

@@ -10,6 +10,8 @@ import app.morphe.patches.google.common.VersionHookRegistry
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -20,7 +22,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 val geminiTaskHistoryPatch = bytecodePatch(
     name = "Restore Task conversations in Gemini history",
-    description = "Includes Task conversations from your Gemini account in the history drawer.",
+    description = "Restores recent chats and includes Task conversations in the history drawer.",
     default = true
 ) {
     compatibleWith(*VersionHookRegistry.compatibility("com.google.android.googlequicksearchbox", hook = HookId.GEMINI_TASK_HISTORY))
@@ -34,6 +36,28 @@ val geminiTaskHistoryPatch = bytecodePatch(
         check(history.instructions.any {
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string?.startsWith(spec.anchorStrings.single()) == true
         })
+        // The combined page can return pinned rows only. Use the native two-request
+        // path in both the filter builder and the page reader, preserving pagination.
+        val combined = "${owner.type}->${spec.value("combinedHistoryField")}:Z"
+        val reads = owner.methods.flatMap { method ->
+            val instructions = method.instructions.toList()
+            instructions.mapIndexedNotNull { index, instruction ->
+                if (instruction.opcode != Opcode.IGET_BOOLEAN ||
+                    (instruction as ReferenceInstruction).reference.toString() != combined
+                ) return@mapIndexedNotNull null
+                val register = (instruction as TwoRegisterInstruction).registerA
+                val branch = instructions[index + 1]
+                check(branch.opcode in setOf(Opcode.IF_EQZ, Opcode.IF_NEZ) &&
+                    (branch as OneRegisterInstruction).registerA == register) { "History branch changed" }
+                Triple(method, index, register)
+            }
+        }
+        check(reads.size == 2 && reads.count { it.first == history } == 1 &&
+            reads.single { it.first == history }.let { history.instructions.toList()[it.second + 1].opcode == Opcode.IF_EQZ }
+        ) { "Expected the history request builder and pinned-page branch" }
+        for ((method, index, register) in reads) {
+            method.replaceInstruction(index, "const/4 v$register, 0x0")
+        }
         val caller = owner.methods.single { it.toString() == spec.methodSignatures.single() }
         val sites = caller.instructions.withIndex().filter { (_, instruction) ->
             val target = (instruction as? ReferenceInstruction)?.reference as? MethodReference
@@ -43,7 +67,7 @@ val geminiTaskHistoryPatch = bytecodePatch(
         check(sites.size == spec.expectedMatches)
         val types = history.parameterTypes.map(CharSequence::toString)
         check(types.size in setOf(3, 5) && types.all { it.startsWith("L") } && history.returnType == "Ljava/lang/Object;")
-        val values = spec.values.filterKeys { !it.startsWith("older") }.mapValues { (_, value) ->
+        val values = spec.values.filterKeys { it != "combinedHistoryField" && !it.startsWith("older") }.mapValues { (_, value) ->
             if (value.startsWith("L") && value.endsWith(';')) {
                 classDefBy(value)
                 value.removePrefix("L").removeSuffix(";").replace('/', '.')
@@ -62,7 +86,13 @@ val geminiTaskHistoryPatch = bytecodePatch(
             val nativeCall = (dispatch as ReferenceInstruction).reference as MethodReference
             val continuation = types.last()
             val continuationIndex = nativeCall.parameterTypes.indexOf(continuation)
-            check(continuationIndex >= 0 && native.parameterTypes.size == 6)
+            val singlePage = spec.values["singleGoalsPage"] == "true"
+            check(continuationIndex >= 0 && native.parameterTypes.size == (if (singlePage) 2 else 6))
+            if (singlePage) {
+                check(native.parameterTypes.first().toString() == "I" && spec.value("serviceClass") == adapterOwner)
+                val service = owner.fields.single { it.name == spec.value("serviceField") }.type
+                check(service == adapterOwner || service in adapterClass.interfaces)
+            }
             val continuationRegister = dispatch.startRegister + continuationIndex
             val copies = nativeCode.instructions.filterIsInstance<com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction>()
                 .count {

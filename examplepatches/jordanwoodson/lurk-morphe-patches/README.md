@@ -18,9 +18,11 @@ Lurk adds privacy, chat and playback controls to Twitch, Kick and Rumble on Andr
 
    | App | Tested variant |
    | --- | --- |
-   | [Twitch 32.4.0](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-4-0-release/) | Android 8.0+, arm64-v8a / x86_64 / x86 |
-   | [Kick 40.35.9](https://www.apkmirror.com/apk/kick-live-streaming/kick-live-streaming/kick-live-streaming-40-35-9-release/) | Android 7.0+, all four architectures, 160–640 dpi |
-   | [Rumble 3.25.0](https://www.apkmirror.com/apk/rumble-inc/rumble/) | Google Play, arm64-v8a (awaiting APKMirror APKM) |
+   | [Twitch 32.5.0](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-5-0-release/) | Android 9+, arm64-v8a / armeabi-v7a or Android 12L+, all four architectures |
+   | [Kick 40.35.11](https://www.apkmirror.com/apk/kick-live-streaming/kick-live-streaming/kick-live-streaming-40-35-11-release/kick-live-streaming-40-35-11-2-android-apk-download/) | Android 7.0+, all four architectures, 160–640 dpi |
+   | [Rumble 3.26.0](https://www.apkmirror.com/apk/rumble-inc/rumble/rumble-stream-watch-videos-3-26-0-release/) | Android 8.0+, all four architectures, 120–640 dpi |
+
+   For **Kick**, use the APKMirror link above. Manager’s download button can redirect to another site.
 
 3. Open the downloaded file in Manager, select your patches and install the patched app.
 
@@ -49,7 +51,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 
 <!-- PATCHES_START -->
 <details>
-<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.9 · 44 patches</summary>
+<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.11 · 44 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -101,7 +103,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 </details>
 
 <details>
-<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.25.0 · 45 patches</summary>
+<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.26.0 · 45 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -154,7 +156,7 @@ Lurk settings are in English and Spanish and follow the app's language. **Advanc
 </details>
 
 <details>
-<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.4.0 · 67 patches</summary>
+<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.5.0 · 67 patches</summary>
 
 | Patch | What it does |
 | --- | --- |

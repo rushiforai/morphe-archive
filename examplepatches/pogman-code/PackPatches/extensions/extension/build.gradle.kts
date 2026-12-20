@@ -8,4 +8,6 @@ android {
 
 dependencies {
     testImplementation(libs.junit)
+    // Android only provides stubs of org.json to unit tests.
+    testImplementation(libs.json)
 }

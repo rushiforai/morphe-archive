@@ -326,6 +326,7 @@ final class ChatSearchRows extends BaseAdapter {
                         label.setEllipsize(TextUtils.TruncateAt.END);
                         chip.addView(label);
 
+                        if (Diagnostics.RECORDING) Diagnostics.watch(chip, "recent.query");
                         chip.setOnClickListener(v -> callback.onRecentClick(q));
                         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(context, 34));
                         if (i > 0) lp.setMarginStart(dp(context, 8));
@@ -337,16 +338,19 @@ final class ChatSearchRows extends BaseAdapter {
             case TYPE_PERSON: {
                 PersonRow row = recycled == null ? new PersonRow(context) : (PersonRow) recycled;
                 row.bind(item);
+                if (Diagnostics.RECORDING) Diagnostics.delegated(row, "results.person");
                 return row;
             }
             case TYPE_FILTER_OPTION: {
                 FilterOptionRow row = recycled == null ? new FilterOptionRow(context) : (FilterOptionRow) recycled;
                 row.bind(item);
+                if (Diagnostics.RECORDING) Diagnostics.delegated(row, "results.filter_option");
                 return row;
             }
             case TYPE_MESSAGE: {
                 MessageRow row = recycled == null ? new MessageRow(context) : (MessageRow) recycled;
                 row.bind(item);
+                if (Diagnostics.RECORDING) Diagnostics.delegated(row, "results.message");
                 return row;
             }
             case TYPE_MEDIA_ROW: {
@@ -357,11 +361,13 @@ final class ChatSearchRows extends BaseAdapter {
             case TYPE_PIN: {
                 PinRow row = recycled == null ? new PinRow(context) : (PinRow) recycled;
                 row.bind(item);
+                if (Diagnostics.RECORDING && isEnabled(position)) Diagnostics.delegated(row, "results.pin");
                 return row;
             }
             case TYPE_LINK: {
                 LinkRow row = recycled == null ? new LinkRow(context) : (LinkRow) recycled;
                 row.bind(item);
+                if (Diagnostics.RECORDING) Diagnostics.delegated(row, "results.link");
                 return row;
             }
             case TYPE_SKELETON_CHAT:
@@ -382,6 +388,7 @@ final class ChatSearchRows extends BaseAdapter {
                     action.setPaddingRelative(dp(context, 16), dp(context, 8), dp(context, 16), dp(context, 8));
                 }
                 action.setText(item.text);
+                if (Diagnostics.RECORDING) Diagnostics.delegated(action, "results.action");
                 return action;
             }
         }
@@ -419,6 +426,7 @@ final class ChatSearchRows extends BaseAdapter {
             if (item.actionLabel != null && !item.actionLabel.isEmpty()) {
                 action.setVisibility(View.VISIBLE);
                 action.setText(item.actionLabel);
+                if (Diagnostics.RECORDING) Diagnostics.watch(action, "results.section");
                 action.setOnClickListener(v -> {
                     if ("clear_recents".equals(item.actionId)) callback.onClearRecents();
                     else if (item.actionId != null) callback.onActionClick(item.actionId);
@@ -969,6 +977,7 @@ final class ChatSearchRows extends BaseAdapter {
                     tiles[i].setVisibility(View.VISIBLE);
                     tiles[i].setBackground(sticker ? null : tileBgs[i]);
                     tiles[i].setClipToOutline(!sticker);
+                    if (Diagnostics.RECORDING) Diagnostics.watch(tiles[i], "results.media");
                     tiles[i].setOnClickListener(v -> callback.onMediaClick(match));
                     tiles[i].setContentDescription(
                             (msg.isGif() ? context.getString(string(context, "gif"))

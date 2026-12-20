@@ -1692,6 +1692,7 @@ val shortsComponentPatch = bytecodePatch(
         if (railButtons.download) settingArray += "SETTINGS: SHORTS_DOWNLOAD_BUTTON"
         if (railButtons.description) settingArray += "SETTINGS: SHORTS_DESCRIPTION_BUTTON"
         if (railButtons.quality) settingArray += "SETTINGS: SHORTS_QUALITY_BUTTON"
+        if (railButtons.viewCount) settingArray += "SETTINGS: SHORTS_VIEW_COUNT"
 
         // region patch for hide comments button (non-litho)
 

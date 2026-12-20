@@ -1,6 +1,7 @@
 package com.sarp.tiktokliquidglass
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
 import android.content.Intent
@@ -12,6 +13,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.text.InputType
 import android.util.TypedValue
 import android.view.Choreographer
 import android.view.Gravity
@@ -19,6 +21,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -624,7 +627,7 @@ object MergenSettingsDialog {
 
         titleWrap.addView(
             TextView(activity).apply {
-                text = MergenStrings.t(activity, "FAZ 2", "PHASE 2")
+                text = "V2.0"
                 typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
                 setTextColor(bg)
@@ -797,6 +800,107 @@ object MergenSettingsDialog {
         }
         body.addView(
             accountStrip,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(activity, 10f)
+            }
+        )
+
+        // 1b. Cloud Sync & Preset Hub Strip (Web Studio + 6-char Preset Import + Push/Pull)
+        val cloudCard = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            background = MergenDesign.sharpBox(Color.BLACK, Color.argb(90, 255, 255, 255), strokePx)
+            setPadding(dp(activity, 12f), dp(activity, 10f), dp(activity, 12f), dp(activity, 10f))
+        }
+        val lastCode = MergenPrefs.getLastPresetCode(activity)
+        val cloudInfoText = if (lastCode.isNotBlank()) {
+            MergenStrings.t(activity, "STUDIO & PRESET HUB · SON KOD: $lastCode", "STUDIO & PRESET HUB · LAST: $lastCode")
+        } else {
+            MergenStrings.t(activity, "MERGEN STUDIO & PRESET HUB", "MERGEN STUDIO & PRESET HUB")
+        }
+        cloudCard.addView(
+            TextView(activity).apply {
+                text = cloudInfoText
+                typeface = Typeface.MONOSPACE
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+                setTextColor(Color.argb(185, 255, 255, 255))
+            },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(activity, 8f)
+            }
+        )
+
+        fun makeCloudBtn(label: String, solid: Boolean, action: () -> Unit) = TextView(activity).apply {
+            text = label
+            gravity = Gravity.CENTER
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            setTextColor(if (solid) Color.BLACK else Color.WHITE)
+            background = MergenDesign.sharpBox(
+                if (solid) Color.WHITE else MergenDesign.OBSIDIAN_SURFACE,
+                Color.WHITE,
+                strokePx
+            )
+            setPadding(dp(activity, 8f), dp(activity, 7f), dp(activity, 8f), dp(activity, 7f))
+            MergenSpringEngine.attachSpringPress(this, pressedScale = 0.94f)
+            setOnClickListener {
+                MergenHaptics.playTap(activity)
+                action()
+            }
+        }
+
+        val cloudRowTop = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        cloudRowTop.addView(
+            makeCloudBtn(MergenStrings.t(activity, "PRESET KODU GİR", "IMPORT PRESET"), true) {
+                showPresetCodeDialog(activity) {
+                    dialog.dismiss()
+                    show(activity)
+                }
+            },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(activity, 4f) }
+        )
+        cloudRowTop.addView(
+            makeCloudBtn("MERGEN STUDIO ↗", false) {
+                try {
+                    activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("${MergenCoreAuth.PORTAL_URL}/studio")))
+                } catch (_: Throwable) {
+                }
+            },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(activity, 4f) }
+        )
+        cloudCard.addView(cloudRowTop)
+
+        if (session != null) {
+            val cloudRowBottom = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+            cloudRowBottom.addView(
+                makeCloudBtn(MergenStrings.t(activity, "BULUTA KAYDET ↑", "CLOUD PUSH ↑"), false) {
+                    MergenCloudSync.pushConfigAsync(activity) { _, msg ->
+                        Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(activity, 4f) }
+            )
+            cloudRowBottom.addView(
+                makeCloudBtn(MergenStrings.t(activity, "BULUTTAN ÇEK ↓", "CLOUD PULL ↓"), false) {
+                    MergenCloudSync.pullConfigAsync(activity, force = true) { ok, msg ->
+                        Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                        if (ok) {
+                            dialog.dismiss()
+                            show(activity)
+                        }
+                    }
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(activity, 4f) }
+            )
+            cloudCard.addView(
+                cloudRowBottom,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(activity, 6f)
+                }
+            )
+        }
+
+        body.addView(
+            cloudCard,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = dp(activity, 14f)
             }
@@ -1602,6 +1706,35 @@ object MergenSettingsDialog {
         )
         wrapper.addView(btnRow)
         return wrapper
+    }
+
+    private fun showPresetCodeDialog(activity: Activity, onImported: () -> Unit) {
+        val input = EditText(activity).apply {
+            hint = MergenStrings.t(activity, "6 haneli kod (ör. A7K92M)", "6-char code (e.g. A7K92M)")
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            setSingleLine(true)
+            val p = dp(activity, 16f)
+            setPadding(p, p, p, p)
+        }
+        AlertDialog.Builder(activity)
+            .setTitle(MergenStrings.t(activity, "Mergen Preset Hub", "Mergen Preset Hub"))
+            .setMessage(
+                MergenStrings.t(
+                    activity,
+                    "Mergen Studio'dan aldığınız 6 haneli preset kodunu girin:",
+                    "Enter a 6-character preset code from Mergen Studio:"
+                )
+            )
+            .setView(input)
+            .setPositiveButton(MergenStrings.t(activity, "Uygula", "Apply")) { _, _ ->
+                val raw = input.text?.toString().orEmpty()
+                MergenCloudSync.importPresetByCodeAsync(activity, raw) { ok, msg ->
+                    Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+                    if (ok) onImported()
+                }
+            }
+            .setNegativeButton(MergenStrings.t(activity, "İptal", "Cancel"), null)
+            .show()
     }
 
     private fun setGroupInteractable(group: ViewGroup, enabled: Boolean) {

@@ -5,21 +5,17 @@ public final class GboardAccessPointCountPolicy {
     public static final String DEFAULT_ACCESS_POINTS_FLAG =
             "config_default_access_points_num_on_bar";
 
-    private GboardAccessPointCountPolicy() {
-    }
+    private GboardAccessPointCountPolicy() { }
 
     public static boolean isTargetFlagName(String flagName) {
-        return MAX_ACCESS_POINTS_FLAG.equals(flagName)
-                || DEFAULT_ACCESS_POINTS_FLAG.equals(flagName);
+        return MAX_ACCESS_POINTS_FLAG.equals(flagName) || DEFAULT_ACCESS_POINTS_FLAG.equals(flagName);
     }
 
     public static Object maybeForce(String flagName, Object stockResult,
             GboardAccessPointCountSettings.Snapshot settings) {
-        if (settings == null
-                || !settings.enabled
+        if (settings == null || !settings.enabled
                 || !GboardAccessPointCountSettings.isValidCount(settings.count)
-                || !isTargetFlagName(flagName)
-                || !(stockResult instanceof Long)) {
+                || !isTargetFlagName(flagName) || !(stockResult instanceof Long)) {
             return stockResult;
         }
         return Long.valueOf(settings.count);

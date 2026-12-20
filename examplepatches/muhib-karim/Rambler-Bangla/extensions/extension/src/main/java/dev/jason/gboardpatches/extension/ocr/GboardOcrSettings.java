@@ -1,79 +1,36 @@
 package dev.jason.gboardpatches.extension.ocr;
 
-import android.content.Context;
-import android.content.SharedPreferences;
+import android.content.*;
 
 public final class GboardOcrSettings {
-    public static final String PREF_FILE = "gboard_ocr_settings";
-    public static final String PREF_KEY_ENGINE = "pref_ocr_engine";
-    public static final String DEFAULT_ENGINE = "latin";
+    public static final String PREF_FILE = "gboard_ocr_settings",
+            PREF_KEY_ENGINE = "pref_ocr_engine", DEFAULT_ENGINE = "latin";
+    private GboardOcrSettings() {}
 
-    private GboardOcrSettings() {
+    public static SharedPreferences preferences(Context ctx) {
+        Context app = ctx == null ? null : ctx.getApplicationContext(), lookup = app != null ? app : ctx;
+        return lookup == null ? null : lookup.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
     }
 
-    public static SharedPreferences preferences(Context context) {
-        Context applicationContext = context == null ? null : context.getApplicationContext();
-        Context lookupContext = applicationContext != null ? applicationContext : context;
-        return lookupContext == null
-                ? null
-                : lookupContext.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+    public static void ensureDefaults(Context ctx) { ensureDefaults(preferences(ctx)); }
+    public static void ensureDefaults(SharedPreferences p) {
+        if (p == null) return;
+        String raw;
+        try { raw = p.getString(PREF_KEY_ENGINE, DEFAULT_ENGINE); } catch (ClassCastException ignored) { raw = null; }
+        String san = GboardOcrEngine.fromValue(raw).getSettingsValue();
+        if (!p.contains(PREF_KEY_ENGINE) || !san.equals(raw)) p.edit().putString(PREF_KEY_ENGINE, san).apply();
     }
 
-    public static void ensureDefaults(Context context) {
-        ensureDefaults(preferences(context));
+    public static GboardOcrEngine readEngine(Context ctx) { return readEngine(preferences(ctx)); }
+    public static GboardOcrEngine readEngine(SharedPreferences p) { return GboardOcrEngine.fromValue(readEngineValue(p)); }
+    public static String readEngineValue(SharedPreferences p) {
+        if (p == null) return DEFAULT_ENGINE;
+        try { return GboardOcrEngine.fromValue(p.getString(PREF_KEY_ENGINE, DEFAULT_ENGINE)).getSettingsValue(); }
+        catch (ClassCastException ignored) { return DEFAULT_ENGINE; }
     }
-
-    public static void ensureDefaults(SharedPreferences preferences) {
-        if (preferences == null) {
-            return;
-        }
-        String rawValue;
-        try {
-            rawValue = preferences.getString(PREF_KEY_ENGINE, DEFAULT_ENGINE);
-        } catch (ClassCastException ignored) {
-            rawValue = null;
-        }
-        String sanitizedValue = GboardOcrEngine.fromValue(rawValue).getSettingsValue();
-        if (!preferences.contains(PREF_KEY_ENGINE) || !sanitizedValue.equals(rawValue)) {
-            preferences.edit().putString(PREF_KEY_ENGINE, sanitizedValue).apply();
-        }
-    }
-
-    public static GboardOcrEngine readEngine(Context context) {
-        return readEngine(preferences(context));
-    }
-
-    public static GboardOcrEngine readEngine(SharedPreferences preferences) {
-        return GboardOcrEngine.fromValue(readEngineValue(preferences));
-    }
-
-    public static String readEngineValue(SharedPreferences preferences) {
-        if (preferences == null) {
-            return DEFAULT_ENGINE;
-        }
-        try {
-            String stored = preferences.getString(PREF_KEY_ENGINE, DEFAULT_ENGINE);
-            return GboardOcrEngine.fromValue(stored).getSettingsValue();
-        } catch (ClassCastException ignored) {
-            return DEFAULT_ENGINE;
-        }
-    }
-
-    public static boolean writeEngine(Context context, String value) {
-        return writeEngine(preferences(context), value);
-    }
-
-    public static boolean writeEngine(SharedPreferences preferences, String value) {
-        if (preferences == null) {
-            return false;
-        }
-        try {
-            return preferences.edit()
-                    .putString(PREF_KEY_ENGINE,
-                            GboardOcrEngine.fromValue(value).getSettingsValue())
-                    .commit();
-        } catch (Throwable ignored) {
-            return false;
-        }
+    public static boolean writeEngine(Context ctx, String v) { return writeEngine(preferences(ctx), v); }
+    public static boolean writeEngine(SharedPreferences p, String v) {
+        try { return p != null && p.edit().putString(PREF_KEY_ENGINE, GboardOcrEngine.fromValue(v).getSettingsValue()).commit(); }
+        catch (Throwable ignored) { return false; }
     }
 }

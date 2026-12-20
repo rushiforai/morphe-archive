@@ -85,7 +85,7 @@ internal fun HermesBundle.hideClipDiscoveryTabs() {
     // The former hook handler awaited the in-feed data injector then scrolled that page.
     // Its replacement delegates once and returns undefined, matching all fire-and-forget callers.
     val hookEntry = clipHookEntry()
-    if (hookEntry.body.size != 86) throw PatchException("Twitch: unexpected clip hook callback")
+    if (hookEntry.body.size != 75) throw PatchException("Twitch: unexpected clip hook callback")
     replace(hookEntry, "hide_clips", hookEntry.body,
         hex("34 02 00 3b 02 02 03 89 03 01 93 01 6e 02 02 01 03 76 01").copyOf(hookEntry.body.size))
 
@@ -163,7 +163,7 @@ internal fun HermesBundle.clipEntry(): HermesFunction =
     matchingFunction(hex("45 03 03 00 ${id16("FEED_TAB_INDEX")} 45 03 03 01 ${id16("clips")}"))
 
 /** useClipDeepLinkSurface's handler, which awaited the stock callback (environment slot 3) and scrolled the page. */
-internal fun HermesBundle.clipHookEntry(): HermesFunction = matchingFunction(hex("3b 03 03 03 70 05 03 01 06 05 04"))
+internal fun HermesBundle.clipHookEntry(): HermesFunction = matchingFunction(hex("3b 03 02 03 70 04 03 00 06 05 04 44 03 04 00"))
 
 /** useClipDeepLinkSurface's effect for an initial clip slug (slot 0), once ready (slot 1), deduplicated by a ref (slot 8). */
 internal fun HermesBundle.initialClipEffect(): HermesFunction =
@@ -193,9 +193,8 @@ internal fun HermesBundle.clipReadiness(content: HermesFunction): ClipReadiness 
  * DiscoveryFeedContent's props for useClipDeepLinkSurface, [start] until [end]: NewObjectWithBufferLong into [built],
  * ten PutOwnBySlotIdx (from [values], in the order of [KEYS]), ten memo saves into [cache] (LoadConstUInt8 r0, slot;
  * PutByValLoose) and a Mov into [result]. [save], from [start], is the save of the dependency openClipDeepLink.
- * The stock clip callback is made right after the block, into [free]: a memo read, or CreateClosure in the
- * component's function [environment]. That register is written on both paths before anything reads it, so it is
- * free inside the block.
+ * Just after the block, Twitch reads the callback from memo slot 256 into [free], or creates it in the
+ * component's function [environment] and moves it into [free]. Both paths overwrite it before use.
  */
 internal class ClipProps(val start: Int, val built: Int, val values: List<Int>, val cache: Int, val save: Int,
                          val result: Int, val free: Int, val environment: Int) {
@@ -227,10 +226,16 @@ internal fun HermesBundle.clipProps(content: HermesFunction, entry: HermesFuncti
         ?: throw PatchException("Twitch: missing clip props memo dependency")
     val entryId = "%02x %02x".format(entry.id and 255, entry.id ushr 8)
     if (entry.id > 65535) throw PatchException("Twitch: the clip callback's ID exceeds CreateClosure's width")
-    val stock = findWild(content, "5e ?? ?? ?? af ?? 84 ?? ?? $entryId")
-    val free = u8(stock + 1)
-    val environment = u8(stock + 8)
-    if (stock < start + 123 || u8(3) != 0x40 || u8(4) != environment || free == built || free == callback) {
+    // Slot 256 needs LoadConstInt + GetByVal. CreateClosure reuses the props register,
+    // so only the shared destination of GetByVal and Mov is available for the edit.
+    val stock = findWild(content, "8c 00 00 01 00 00 5d ?? ?? 00 af 1b 84 ?? ?? $entryId " +
+        "8b 00 ff 60 ?? 00 ?? 8c 00 00 01 00 00 60 ?? 00 ?? 10 ?? ??")
+    val free = u8(stock + 7)
+    val environment = u8(stock + 14)
+    if (stock != start + 155 || u8(3) != 0x40 || u8(4) != environment ||
+        listOf(8, 21, 31).any { u8(stock + it) != cache } ||
+        listOf(13, 33, 36).any { u8(stock + it) != built } || u8(stock + 35) != free ||
+        free in values || free in listOf(0, built, cache, environment, u8(start + 121))) {
         throw PatchException("Twitch: unexpected clip callback registers")
     }
     return ClipProps(start, built, values, cache, save, u8(start + 121), free, environment)

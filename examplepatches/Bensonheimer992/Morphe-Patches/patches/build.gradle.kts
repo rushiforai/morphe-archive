@@ -1,6 +1,7 @@
 import com.android.tools.r8.CompilationMode
 import com.android.tools.r8.D8
 import com.android.tools.r8.D8Command
+import com.android.tools.r8.JdkClassFileProvider
 import com.android.tools.r8.OutputMode
 import com.android.tools.r8.utils.ArchiveResourceProvider
 import ru.vyarus.gradle.plugin.animalsniffer.AnimalSniffer
@@ -27,8 +28,39 @@ patches {
 // Separate configuration so gson is available at runtime for the
 // generatePatchesList task but never bundled into the APK.
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
+val backupAndroidStubs = configurations.create("backupAndroidStubs")
+
+// Only this extension runs inside School Planner. Keep its Android classes out of
+// the patcher's classpath and package the compiled DEX as an extension resource.
+val compileBackupExtension = tasks.register<JavaCompile>("compileBackupExtension") {
+    source("src/backup/java")
+    classpath = backupAndroidStubs
+    options.release.set(8)
+    destinationDirectory.set(layout.buildDirectory.dir("backup/classes"))
+}
+
+val dexBackupExtension = tasks.register("dexBackupExtension") {
+    val classes = compileBackupExtension.flatMap { it.destinationDirectory }
+    val dex = layout.buildDirectory.dir("backup/dex")
+    inputs.dir(classes)
+    inputs.files(backupAndroidStubs)
+    outputs.dir(dex)
+    doLast {
+        D8.run(
+            D8Command.builder()
+                .addProgramFiles(classes.get().asFileTree.files.map { it.toPath() })
+                .addLibraryResourceProvider(JdkClassFileProvider.fromSystemJdk())
+                .addLibraryFiles(backupAndroidStubs.files.map { it.toPath() })
+                .setMinApiLevel(23)
+                .setOutput(dex.get().asFile.toPath(), OutputMode.DexIndexed)
+                .build()
+        )
+    }
+}
 
 dependencies {
+    backupAndroidStubs("com.google.android:android:4.1.1.4") { isTransitive = false }
+    testImplementation(files(compileBackupExtension))
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
 
@@ -45,6 +77,13 @@ animalsniffer {
 }
 
 tasks {
+    processResources {
+        from(dexBackupExtension) {
+            include("classes.dex")
+            rename("classes.dex", "school-planner-backup.mpe")
+        }
+    }
+
     val patchesFile = jar.flatMap { it.archiveFile }
 
     register<JavaExec>("generatePatchesList") {

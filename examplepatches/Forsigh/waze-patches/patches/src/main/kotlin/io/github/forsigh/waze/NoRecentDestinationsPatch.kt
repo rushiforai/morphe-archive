@@ -64,6 +64,16 @@ private val RecentsReadV4Fingerprint = Fingerprint(
     returnType = "Ljava/lang/Object;",
 )
 
+/**
+ * 5.30.0.0: the read moved to the location module's generated dispatcher `com.waze.location.a.e`.
+ * Same single JNI call and single-receiver invoke; picked by content like the older shapes.
+ */
+private val RecentsReadV5Fingerprint = Fingerprint(
+    definingClass = "Lcom/waze/location/a/e;",
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+)
+
 private const val FETCH_CALL = "Lcom/waze/places/PlacesNativeManager;->fetchRecentsNTV()[B"
 
 /**
@@ -84,13 +94,16 @@ private val TIMEOUT_CALL = Regex("""^Lkotlinx/coroutines/[^;]+;->\w+\(J[^)]*\)Lj
 @Suppress("unused")
 val noRecentDestinationsPatch = bytecodePatch(
     name = "Hide recent destinations",
-    description = "Hides your recent destinations. Waze still stores them.",
-    default = false,
+    description = "Adds a switch to hide recent destinations. Waze still stores them.",
+    default = true,
 ) {
     // The read bridge only exists in these three builds; older Waze keeps its history elsewhere and
     // this row would fail rather than do nothing. Morphe hides it there instead of offering a dead row.
     compatibleWith(COMPATIBILITY_WAZE)
     category("Privacy & Updates")
+
+    // The row is read at runtime, so the settings extension has to be in the APK.
+    dependsOn(forsighSettingsPatch)
 
     execute {
     markPresent("hide-recent-destinations")
@@ -98,8 +111,8 @@ val noRecentDestinationsPatch = bytecodePatch(
         // class still exists without this call, so a bind-order pick would stop at a dead namesake.
         var bound: MutableMethod? = null
         for (candidate in listOf(
-            RecentsReadV4Fingerprint, RecentsReadFingerprint, RecentsReadV2Fingerprint,
-            RecentsReadV3Fingerprint,
+            RecentsReadV5Fingerprint, RecentsReadV4Fingerprint, RecentsReadFingerprint,
+            RecentsReadV2Fingerprint, RecentsReadV3Fingerprint,
         )) {
             val methodNow = try {
                 candidate.method
@@ -144,15 +157,38 @@ val noRecentDestinationsPatch = bytecodePatch(
         // and the callers got null. Take the destination register from the instruction we remove.
         val dest = (next as? OneRegisterInstruction)?.registerA
             ?: throw PatchException("noRecentDestinations: the recents read has no destination register")
+        // The read takes no arguments beyond its receiver. A single-register invoke gives us that
+        // receiver; anything wider means the call shape moved and the helper below would be wrong.
+        val invoke = instructions[site]
+        val call = invoke as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+            ?: throw PatchException(
+                "noRecentDestinations: the recents read is not a single-receiver invoke - " +
+                    "refusing to gate it",
+            )
+        if (call.registerCount != 1) {
+            throw PatchException(
+                "noRecentDestinations: the recents read carries ${call.registerCount} registers, " +
+                    "expected only its receiver",
+            )
+        }
+        val receiver = call.registerC
+        // No branch labels are injected here on purpose: this method is a generated switch dispatcher,
+        // and an injected label in the middle of it resolved to offset 0x0a instead of the instruction
+        // after the read - the off path then fell into an unrelated switch case (IncompatibleClassChangeError
+        // at boot). One helper call replaces the read instead: it returns Waze's own bytes while the
+        // switch is off (calling fetchRecentsNTV itself), and an empty byte[] while it is on.
         method.removeInstructions(site, 2)
         method.addInstructions(
             site,
             """
-                const/4 v$dest, 0x0
-                new-array v$dest, v$dest, [B
+                invoke-static {v$receiver}, Lio/github/forsigh/waze/extension/audioapps/settings/ForsighSettings;->recentsOrEmpty(Ljava/lang/Object;)[B
+                move-result-object v$dest
             """.trimIndent(),
         )
-        println("noRecentDestinations: recent-history read returns an empty byte[] in v$dest at instruction $site")
+        println(
+            "noRecentDestinations: recent-history read routed through the Forsigh Patches switch " +
+                "(receiver v$receiver, result v$dest, instruction $site)",
+        )
 
         // The saved place is never seen in the repository now, so its 5-second wait can only time out
         // and fail the drive. Answer the wait at once with a non-null list: the updater then returns

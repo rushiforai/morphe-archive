@@ -1,0 +1,13 @@
+--- a/e/e/a/PlayerGestures$State.smali
++++ b/e/e/a/PlayerGestures$State.smali
+@@ -20,6 +20,10 @@
+ .field cancelling:Z
+ 
+ .field height:F
++
++.field inlineBrightness:F
++
++.field inlineBrightnessOwned:Z
+ 
+ .field hide:Ljava/lang/Runnable;
+ 

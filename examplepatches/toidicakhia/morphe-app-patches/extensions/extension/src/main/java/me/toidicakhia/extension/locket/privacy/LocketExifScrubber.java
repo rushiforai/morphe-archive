@@ -225,11 +225,25 @@ public final class LocketExifScrubber {
             try {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 return true;
-            } catch (LinkageError | UnsupportedOperationException ignored) {
-                // Fall back to delete-then-rename when java.nio.file is unavailable.
+            } catch (IOException | LinkageError | UnsupportedOperationException ignored) {
+                // Fall back to safe in-place copy without deleting the original file first.
             }
         }
-        return file.delete() && tmp.renameTo(file);
+        return copyFileInPlace(tmp, file);
+    }
+
+    private static boolean copyFileInPlace(File source, File target) {
+        if (source == null || target == null || !source.isFile() || !target.canWrite()) {
+            return false;
+        }
+        try (InputStream in = new BufferedInputStream(new FileInputStream(source), 32768);
+             OutputStream out = new BufferedOutputStream(new FileOutputStream(target, false), 32768)) {
+            copyRemaining(in, out);
+            out.flush();
+            return true;
+        } catch (IOException | RuntimeException ignored) {
+            return false;
+        }
     }
 
     static byte[] buildMinimalExifApp1(int orientation) {

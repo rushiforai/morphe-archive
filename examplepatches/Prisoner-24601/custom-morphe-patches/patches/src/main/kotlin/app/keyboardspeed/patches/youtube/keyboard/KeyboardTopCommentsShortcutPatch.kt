@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.stringOption
 @Suppress("unused")
 val keyboardTopCommentsShortcutPatch = bytecodePatch(
     name = "Keyboard top comments shortcut",
-    description = "Makes a key of a hardware keyboard (K by default) show the Top comments of the video, " +
+    description = "Makes a key of a hardware keyboard (T by default) show the Top comments of the video, " +
         "such as to leave the Timed comments, whose sort buttons are hard to get back to. " +
         "Apply together with the Morphe YouTube patches 2.2 or newer.",
     default = true,
@@ -18,10 +18,10 @@ val keyboardTopCommentsShortcutPatch = bytecodePatch(
 
     val key by stringOption(
         key = "topCommentsKey",
-        default = "K",
+        default = "T",
         values = mapOf(
-            "K" to "K",
             "T" to "T",
+            "K" to "K",
             "J" to "J",
         ),
         title = "Key",

@@ -37,6 +37,10 @@ private const val WEBRTC_DIALOG_ACTIVITY_CLASS =
     "dev.vortexnode.sbrowserx.extension.settings.SBrowserXWebRtcDialogActivity"
 private const val EXT_BRIDGE_ACTIVITY_CLASS =
     "dev.vortexnode.sbrowserx.extension.settings.SBrowserXExtensionsBridgeActivity"
+private const val CUSTOM_SEARCH_ACTIVITY_CLASS =
+    "dev.vortexnode.sbrowserx.extension.settings.SBrowserXCustomSearchActivity"
+private const val ABOUT_ACTIVITY_CLASS =
+    "dev.vortexnode.sbrowserx.extension.settings.SBrowserXAboutActivity"
 private const val EXT_DL_DIALOG_ACTIVITY_CLASS =
     "dev.vortexnode.sbrowserx.extension.settings.SBrowserXExternalDownloaderDialogActivity"
 private const val TRANSPARENCY_DIALOG_ACTIVITY_CLASS =
@@ -93,6 +97,24 @@ private fun createSwitchPref(
     return pref
 }
 
+private fun createSeekBarPref(
+    doc: org.w3c.dom.Document,
+    key: String,
+    title: String,
+    summary: String,
+    max: Int,
+    defaultValue: Int,
+): org.w3c.dom.Element {
+    val pref = doc.createElement("androidx.preference.SeekBarPreference")
+    pref.setAttributeNS(ANDROID_NS, "android:key", key)
+    pref.setAttributeNS(ANDROID_NS, "android:title", title)
+    pref.setAttributeNS(ANDROID_NS, "android:summary", summary)
+    pref.setAttributeNS(ANDROID_NS, "android:max", max.toString())
+    pref.setAttributeNS(ANDROID_NS, "android:defaultValue", defaultValue.toString())
+    pref.setAttributeNS(ANDROID_NS, "android:persistent", "false")
+    return pref
+}
+
 private fun createCategory(xml: Document, key: String, title: String = "SBrowserX"): Element {
     val cat = xml.createElement("androidx.preference.PreferenceCategory")
     cat.setAttributeNS(ANDROID_NS, "android:selectable", "false")
@@ -131,6 +153,8 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
             ensureActivity(manifest, application, AI_SUMMARY_ACTIVITY_CLASS, "@android:style/Theme.Translucent.NoTitleBar")
             ensureActivity(manifest, application, START_PAGE_ACTIVITY_CLASS, "@android:style/Theme.DeviceDefault.NoActionBar")
             ensureActivity(manifest, application, BOOKMARKS_BRIDGE_ACTIVITY_CLASS, "@android:style/Theme.Translucent.NoTitleBar")
+            ensureActivity(manifest, application, CUSTOM_SEARCH_ACTIVITY_CLASS, "@android:style/Theme.DeviceDefault.NoActionBar")
+            ensureActivity(manifest, application, ABOUT_ACTIVITY_CLASS, "@android:style/Theme.DeviceDefault.NoActionBar")
         }
 
         val targetPkg = SBrowserPackageRenameTarget.packageName ?: manifestPkg
@@ -196,33 +220,36 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
                 }
             }
 
-            // Append "SBrowserX" & "Morphe patch source" directly in the bottom About card
-            // (Click handlers attached cleanly at runtime in SBrowserXHooks so Uri is never null)
-            val aboutVerPref = xml.createElement("com.sec.android.app.sbrowser.common.settings.PreferenceCustom")
-            aboutVerPref.setAttributeNS(ANDROID_NS, "android:key", "sbrowserx_about_version")
-            aboutVerPref.setAttributeNS(ANDROID_NS, "android:title", "SBrowserX")
-            aboutVerPref.setAttributeNS(ANDROID_NS, "android:summary", " ")
-            screen.appendChild(aboutVerPref)
-
-            val aboutMorphePref = xml.createElement("com.sec.android.app.sbrowser.common.settings.PreferenceCustom")
-            aboutMorphePref.setAttributeNS(ANDROID_NS, "android:key", "sbrowserx_about_morphe")
-            aboutMorphePref.setAttributeNS(ANDROID_NS, "android:title", "Morphe patch source")
-            aboutMorphePref.setAttributeNS(ANDROID_NS, "android:summary", " ")
-            screen.appendChild(aboutMorphePref)
-
+            // Keep only "Support the author" in the bottom About card on main Settings.
+            // (Version, Morphe source, and Test language moved into the SBrowserX Hub.)
             val aboutSupportPref = xml.createElement("com.sec.android.app.sbrowser.common.settings.PreferenceCustom")
             aboutSupportPref.setAttributeNS(ANDROID_NS, "android:key", "sbrowserx_about_support")
             aboutSupportPref.setAttributeNS(ANDROID_NS, "android:title", "Support the author")
             aboutSupportPref.setAttributeNS(ANDROID_NS, "android:summary", " ")
             screen.appendChild(aboutSupportPref)
 
-            if (isTestBuildFromMeta()) {
-                val testLangPref = xml.createElement("com.sec.android.app.sbrowser.common.settings.PreferenceCustom")
-                testLangPref.setAttributeNS(ANDROID_NS, "android:key", "sbrowserx_test_language")
-                testLangPref.setAttributeNS(ANDROID_NS, "android:title", "Test language (SBrowserX)")
-                testLangPref.setAttributeNS(ANDROID_NS, "android:summary", " ")
-                screen.appendChild(testLangPref)
-            }
+            // Separate rounded card below "Support the author" for About SBrowserX, What's New & Version History
+            screen.appendChild(createCategory(xml, "sbrowserx_whats_new_cat", ""))
+
+            screen.appendChild(
+                createIntentPref(
+                    xml, "sbrowserx_about_screen", "About SBrowserX",
+                    "Version • Update check • GitHub • Morphe",
+                    targetPkg, ABOUT_ACTIVITY_CLASS,
+                ),
+            )
+
+            val whatsNewPref = xml.createElement("com.sec.android.app.sbrowser.common.settings.PreferenceCustom")
+            whatsNewPref.setAttributeNS(ANDROID_NS, "android:key", "sbrowserx_about_whats_new")
+            whatsNewPref.setAttributeNS(ANDROID_NS, "android:title", "What's new")
+            whatsNewPref.setAttributeNS(ANDROID_NS, "android:summary", " ")
+            screen.appendChild(whatsNewPref)
+
+            val historyPref = xml.createElement("com.sec.android.app.sbrowser.common.settings.PreferenceCustom")
+            historyPref.setAttributeNS(ANDROID_NS, "android:key", "sbrowserx_about_version_history")
+            historyPref.setAttributeNS(ANDROID_NS, "android:title", "Version history")
+            historyPref.setAttributeNS(ANDROID_NS, "android:summary", " ")
+            screen.appendChild(historyPref)
         }
 
         // 2. Privacy & Security: WebRTC in-place dialog + native in-place switches
@@ -267,12 +294,11 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
                     "ADM, 1DM, ABDM, Seal", targetPkg, EXT_DL_DIALOG_ACTIVITY_CLASS,
                 ),
             )
-            screen.appendChild(
-                createSwitchPref(
-                    xml, "sbrowserx_external_downloader_images", "Also forward images to downloader",
-                    "ON: all files & images. OFF: browser saves images natively", false,
-                ),
-            )
+            val minSizePref = xml.createElement("com.sec.android.app.sbrowser.common.settings.PreferenceCustom")
+            minSizePref.setAttributeNS(ANDROID_NS, "android:key", "sbrowserx_external_downloader_min_size")
+            minSizePref.setAttributeNS(ANDROID_NS, "android:title", "Minimum size for download manager")
+            minSizePref.setAttributeNS(ANDROID_NS, "android:summary", "From 1 MB (smaller stay in browser)")
+            screen.appendChild(minSizePref)
         }
 
         // 4. Dark Mode: Native in-place switches (AMOLED, Vivid Images, Force Day Dark)
@@ -291,14 +317,24 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
         document("res/xml/layout_preferences.xml").use { xml ->
             val screen = xml.documentElement ?: error("Missing PreferenceScreen in layout_preferences.xml")
 
-            screen.appendChild(createCategory(xml, "sbrowserx_layout_category", "SBrowserX"))
-            screen.appendChild(
-                createIntentPref(
-                    xml, "sbrowserx_layout_transparency", "Panel & address bar translucency",
-                    "Bottom bar, address bar, compact bar & side menu blur",
-                    targetPkg, TRANSPARENCY_DIALOG_ACTIVITY_CLASS,
-                ),
-            )
+            // Standalone Card: Material You accent (between "Customize menu" and "Translucent bottom bar")
+            screen.appendChild(createCategory(xml, "sbrowserx_layout_cat_material_you", "SBrowserX"))
+            screen.appendChild(createSwitchPref(xml, "sbrowserx_material_you_accent", "Material You accent colors", "Use system wallpaper palette (Android 12+)", false))
+
+            // Card 1: Bottom bar translucency + slider
+            screen.appendChild(createCategory(xml, "sbrowserx_layout_category", ""))
+            screen.appendChild(createSwitchPref(xml, "sbrowserx_blur_bottom_sw", "Translucent bottom bar", " ", false))
+            screen.appendChild(createSeekBarPref(xml, "sbrowserx_blur_bottom_seek", "Bottom bar opacity", "50%", 70, 35))
+
+            // Card 2: Address bar translucency + slider
+            screen.appendChild(createCategory(xml, "sbrowserx_layout_cat_url", ""))
+            screen.appendChild(createSwitchPref(xml, "sbrowserx_blur_url_sw", "Translucent address bar", " ", false))
+            screen.appendChild(createSeekBarPref(xml, "sbrowserx_blur_url_seek", "Address bar opacity", "50%", 70, 35))
+
+            // Card 3: Compact bar translucency + slider + custom button together
+            screen.appendChild(createCategory(xml, "sbrowserx_layout_cat_compact", ""))
+            screen.appendChild(createSwitchPref(xml, "sbrowserx_blur_compact_sw", "Translucent compact bar", " ", false))
+            screen.appendChild(createSeekBarPref(xml, "sbrowserx_blur_compact_seek", "Compact bar opacity", "50%", 70, 35))
             screen.appendChild(
                 createIntentPref(
                     xml, "sbrowserx_layout_compact_button", "Compact bar custom button (replaces AI)",
@@ -306,17 +342,29 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
                     targetPkg, COMPACT_BTN_DIALOG_ACTIVITY_CLASS,
                 ),
             )
+
+            // Card 4: Extensions popup translucency + slider (moved above side menu)
+            screen.appendChild(createCategory(xml, "sbrowserx_layout_cat_ext", ""))
+            screen.appendChild(createSwitchPref(xml, "sbrowserx_blur_ext_sw", "Translucent extensions popup", " ", false))
+            screen.appendChild(createSeekBarPref(xml, "sbrowserx_blur_ext_seek", "Extensions popup opacity", "50%", 80, 35))
+
+            // Card 5: Side menu translucency
+            screen.appendChild(createCategory(xml, "sbrowserx_layout_cat_menu", ""))
+            screen.appendChild(createSwitchPref(xml, "sbrowserx_blur_menu_sw", "Translucent side menu", " ", false))
+
+            // Card 6: Long-press gestures (separated with breathing room)
+            screen.appendChild(createCategory(xml, "sbrowserx_layout_cat_gestures", ""))
             screen.appendChild(
                 createSwitchPref(
                     xml, "sbrowserx_home_long_press_close_bg", "Long-press Home closes background tabs",
-                    "Hold Home (~500 ms) to close all background tabs and open/reload Start Page",
+                    "Hold Home (~500 ms) to close all background tabs and open or reload the Start Page. Can work separately or together with long-press Tabs.",
                     false,
                 ),
             )
             screen.appendChild(
                 createSwitchPref(
                     xml, "sbrowserx_tabs_long_press_close_bg", "Long-press Tabs closes background tabs",
-                    "Hold Tabs (~500 ms) to close all background tabs and open a clean Start Page",
+                    "Hold Tabs (~500 ms) to close all background tabs and open or reload the Start Page. Can work separately or together with long-press Home.",
                     false,
                 ),
             )
@@ -380,13 +428,6 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
             }
 
             screen.appendChild(createCategory(xml, "sbrowserx_useful_category", "SBrowserX"))
-            screen.appendChild(
-                createIntentPref(
-                    xml, "sbrowserx_useful_translate", "Built-in Translator (SBrowserX)",
-                    "Google, Microsoft, DeepL, Gemini 2.5 Flash",
-                    targetPkg, TRANSLATE_SETTINGS_ACTIVITY_CLASS,
-                ),
-            )
             screen.appendChild(
                 createSwitchPref(
                     xml, "sbrowserx_unlimited_tabs", "Remove 99-tab limit",
@@ -630,6 +671,34 @@ val sbrowserXCorePatch = bytecodePatch(
         ).addInstruction(
             0,
             "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXRestartManager;->onSettingsActivityConfigChanged(Landroid/app/Activity;)V",
+        )
+
+        // #73: Index all SBrowserX settings into native Samsung Internet settings search (all locales + EN keywords)
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/settings/search/SettingSearchData;",
+            methodName = "setSearchData",
+            parameterTypes = listOf("Ljava/util/ArrayList;"),
+            returnType = "V",
+        ).addInstruction(
+            0,
+            "invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXSettingsSearch;->augmentSearchData(Ljava/util/ArrayList;)V",
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/settings/SettingsActivity;",
+            methodName = "setOnClickForSearchItem",
+            parameterTypes = listOf("Lcom/sec/android/app/sbrowser/settings/search/SettingSearchItem;"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXSettingsSearch;->handleSearchItemClick(Landroid/app/Activity;Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :cond_sbx_search_passthrough
+                return-void
+                :cond_sbx_search_passthrough
+                nop
+            """.trimIndent(),
         )
 
         // Unlock Browsing Assist / AI Summary button on non-Samsung phones (OnePlus, Pixel, Xiaomi, etc.)
@@ -1872,6 +1941,45 @@ val sbrowserXCorePatch = bytecodePatch(
             returnType = "V",
         ).addInstruction(0, "return-void")
 
+        // Throttle redundant HideToolbarCaptureHelper.forceCapture() bursts during IME open/close
+        // (stock Samsung Internet fires 18-19 synchronous software bitmap captures per keyboard animation).
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/hide_toolbar/HideToolbarCaptureHelper;",
+            methodName = "forceCapture",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->shouldSkipForceCapture(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :cond_sbx_cap_go
+                return-void
+                :cond_sbx_cap_go
+            """.trimIndent(),
+        )
+
+        // Coalesce identical back-to-back setBrowserControlsState calls for the same tab during IME resize.
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/hide_toolbar/HideToolbarManager;",
+            methodName = "setBrowserControlsState",
+            parameterTypes = listOf(
+                "Lcom/sec/android/app/sbrowser/common/model/sbrowser_tab/SBrowserTabDelegate;",
+                "I",
+                "Z",
+            ),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1, p2, p3}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->shouldSkipControlsState(Ljava/lang/Object;IZ)Z
+                move-result v0
+                if-eqz v0, :cond_sbx_ctl_go
+                return-void
+                :cond_sbx_ctl_go
+            """.trimIndent(),
+        )
+
         // Inject "SBrowserX Start Page" option inside native Settings -> Homepage screen
         findMethodOrThrow(
             classType = "Lcom/sec/android/app/sbrowser/settings/homepage/HomePagePreferenceFragment;",
@@ -2026,6 +2134,67 @@ val sbrowserXCorePatch = bytecodePatch(
                 retIdx,
                 "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onHomepageFragmentUpdated(Ljava/lang/Object;)V",
             )
+        }
+
+        // Keep "Add page to -> Quick access" available when SBrowserX Start Page is enabled.
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/main_view/menu/AddToMenu;",
+            methodName = "canAddToQuickAccess",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).let { m ->
+            if ((m.implementation?.registerCount ?: 0) >= 2) {
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->overrideCanAddToQuickAccess(Ljava/lang/Object;)I
+                        move-result v0
+                        if-ltz v0, :sbrowserx_stock_can_add_qa
+                        return v0
+                        :sbrowserx_stock_can_add_qa
+                        nop
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        // Override SBrowserViewModel.canAddQuickAccess(url) result inside AddToMenu.getAddToAvailable()
+        // so the "Quick access" item appears for any http/https page when SBrowserX Start Page is enabled.
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/main_view/menu/AddToMenu;",
+            methodName = "getAddToAvailable",
+            parameterTypes = emptyList(),
+            returnType = "Ljava/util/ArrayList;",
+        ).let { m ->
+            val impl = m.implementation ?: error("AddToMenu.getAddToAvailable has no implementation")
+            val insns = impl.instructions.toList()
+            var patched = false
+            for (i in 0 until insns.size - 1) {
+                val insn = insns[i]
+                val ref = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+                if (ref is com.android.tools.smali.dexlib2.iface.reference.MethodReference &&
+                    ref.name == "canAddQuickAccess" &&
+                    ref.definingClass == "Lcom/sec/android/app/sbrowser/viewmodel/SBrowserViewModel;"
+                ) {
+                    val moveInsn = insns[i + 1]
+                    if (moveInsn is com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction &&
+                        insn is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+                    ) {
+                        val urlReg = insn.registerD
+                        val resReg = moveInsn.registerA
+                        m.addInstructions(
+                            i + 2,
+                            """
+                                invoke-static {v$urlReg, v$resReg}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->overrideCanAddQuickAccessForUrl(Ljava/lang/String;Z)Z
+                                move-result v$resReg
+                            """.trimIndent(),
+                        )
+                        patched = true
+                        break
+                    }
+                }
+            }
+            check(patched) { "Failed to patch canAddQuickAccess call in AddToMenu.getAddToAvailable" }
         }
 
         // Route "Add page to -> Quick access" to SBrowserX Start Page when it is the active start page,
@@ -2415,6 +2584,74 @@ val sbrowserXCorePatch = bytecodePatch(
                 if-eqz p4, :sbx_skip_zoom_load
                 invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onTabUrlOrLoadUpdated(Ljava/lang/Object;)V
                 :sbx_skip_zoom_load
+                nop
+            """.trimIndent(),
+        )
+
+        // --- Stage 1 Bookmarks Enhancements (HTML cleanup, domain subtitle, folder count, overflow menu) ---
+        val showBmAdapterMethod = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/sites/bookmark/view/show_bookmarks/ShowBookmarksViewAdapter;",
+            methodName = "onBindViewHolder",
+            parameterTypes = listOf(
+                "Lcom/sec/android/app/sbrowser/sites/bookmark/view/show_bookmarks/ShowBookmarkViewHolder;",
+                "I",
+            ),
+            returnType = "V",
+        )
+        val bmBindInsns = showBmAdapterMethod.implementation!!.instructions.toList()
+        var bmBindPatched = false
+        for (i in bmBindInsns.indices) {
+            val mRef = (bmBindInsns[i] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+            if (mRef.name == "bind" && mRef.definingClass == "Lcom/sec/android/app/sbrowser/sites/bookmark/view/show_bookmarks/ShowBookmarkViewHolder;") {
+                showBmAdapterMethod.addInstructions(
+                    i + 1,
+                    """
+                        invoke-static {p0, p1, p2}, Ldev/vortexnode/sbrowserx/extension/SBrowserXBookmarkEnhancer;->onBindBookmarkViewHolder(Ljava/lang/Object;Ljava/lang/Object;I)V
+                    """.trimIndent(),
+                )
+                bmBindPatched = true
+                break
+            }
+        }
+        check(bmBindPatched) { "Failed to locate ShowBookmarkViewHolder.bind in ShowBookmarksViewAdapter.onBindViewHolder" }
+
+        val bmPagePrepareMenu = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/sites/bookmark/view/show_bookmarks/BookmarkPage;",
+            methodName = "onPrepareOptionsMenu",
+            parameterTypes = listOf("Landroid/view/Menu;"),
+            returnType = "V",
+        )
+        val bmPrepInsns = bmPagePrepareMenu.implementation!!.instructions.toList()
+        var bmPrepPatched = false
+        for (i in bmPrepInsns.indices) {
+            val mRef = (bmPrepInsns[i] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+            if (mRef.name == "onPrepareOptionsMenu" && mRef.definingClass.contains("ShowBookmarksController")) {
+                bmPagePrepareMenu.addInstructions(
+                    i + 1,
+                    """
+                        invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXBookmarkEnhancer;->onPrepareBookmarkOptionsMenu(Ljava/lang/Object;Landroid/view/Menu;)V
+                    """.trimIndent(),
+                )
+                bmPrepPatched = true
+                break
+            }
+        }
+        check(bmPrepPatched) { "Failed to locate ShowBookmarksController.onPrepareOptionsMenu in BookmarkPage.onPrepareOptionsMenu" }
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/sites/bookmark/view/show_bookmarks/BookmarkPage;",
+            methodName = "onOptionsItemSelected",
+            parameterTypes = listOf("Landroid/view/MenuItem;"),
+            returnType = "Z",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXBookmarkEnhancer;->onBookmarkOptionsItemSelected(Ljava/lang/Object;Landroid/view/MenuItem;)Z
+                move-result v0
+                if-eqz v0, :sbx_bm_menu_continue
+                const/4 v0, 0x1
+                return v0
+                :sbx_bm_menu_continue
                 nop
             """.trimIndent(),
         )

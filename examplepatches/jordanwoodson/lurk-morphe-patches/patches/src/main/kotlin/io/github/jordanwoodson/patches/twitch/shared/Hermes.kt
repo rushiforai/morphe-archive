@@ -92,7 +92,7 @@ internal class HermesBundle(input: ByteArray, compiledPredicate: Boolean = false
 
     companion object {
         /** The bundle of the supported Twitch version. bin/hermes-pin rewrites it; the tests read it from here. */
-        const val SOURCE_SHA256 = "5af83456a314329adf219e2e308b1a94c9891f16cd40af0fba3dcbd6851b3408"
+        const val SOURCE_SHA256 = "ce846caec3b3f45cbef5323c4afa6d6a1c5caf1be3f346777a53e23ab13aabe5"
     }
 }
 

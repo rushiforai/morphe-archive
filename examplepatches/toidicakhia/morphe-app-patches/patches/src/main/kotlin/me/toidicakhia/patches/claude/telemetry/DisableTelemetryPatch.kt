@@ -21,8 +21,8 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * stays valid for the callers that tweak it afterwards.
  */
 private object SentryOptionsCallbackFingerprint : Fingerprint(
-    definingClass = "Lj32/c1;",
-    name = "L",
+    definingClass = "Lj38/c1;",
+    name = "J",
     parameters = listOf("Lio/sentry/SentryOptions;"),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
@@ -36,7 +36,7 @@ private object SentryOptionsCallbackFingerprint : Fingerprint(
  * uploaded to the Datadog intake.
  */
 private object DatadogRumEnableFingerprint : Fingerprint(
-    definingClass = "Lg88/f;",
+    definingClass = "Lg94/d;",
     name = "B7",
     parameters = listOf(
         "Z",
@@ -55,11 +55,11 @@ private object DatadogRumEnableFingerprint : Fingerprint(
  * for events (analytics, GrowthBook exposures) to go.
  */
 private object EventQueueInitFingerprint : Fingerprint(
-    definingClass = "Li62/bj;",
-    name = "S",
+    definingClass = "Li68/bl;",
+    name = "V",
     parameters = listOf(
         "Ljava/util/List;",
-        "Lg73/c;",
+        "Lg79/c;",
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)

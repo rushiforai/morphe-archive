@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.2",
+  "version": "1.3.1",
   "patches": [
     {
       "name": "AntiSplash",
@@ -20,14 +20,55 @@
             {
               "version": "26.12.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "26.11.2",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Auto clear cache",
+      "description": "Кэш не разрастается: видеокэш 2×40 МБ вместо 2×256 МБ, кэши картинок 40 МБ вместо 250 МБ; если кэш всё же больше 150 МБ или с прошлой очистки прошло 3 дня — он очищается сам при следующем запуске.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ru.zen.android",
+          "name": "Дзен",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.11.2",
+              "versionCodes": null,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
@@ -61,14 +102,14 @@
             {
               "version": "26.12.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "26.11.2",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
@@ -102,14 +143,14 @@
             {
               "version": "26.12.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "26.11.2",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
@@ -143,14 +184,14 @@
             {
               "version": "26.12.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "26.11.2",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
@@ -184,14 +225,14 @@
             {
               "version": "26.12.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "26.11.2",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
@@ -225,14 +266,14 @@
             {
               "version": "26.12.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "26.11.2",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
@@ -266,14 +307,14 @@
             {
               "version": "26.12.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "26.11.2",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
@@ -307,14 +348,55 @@
             {
               "version": "26.12.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "26.11.2",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "TV mode",
+      "description": "Адаптация для Android TV: управление пультом вместо курсора. Рамка вокруг элемента в фокусе повторяет его форму (карточки, кнопки-«таблетки», вкладки, элементы Compose); карточки лент, строки блока новостей и рубрики «Видео» и «Статей» выбираются стрелками. Вместо нижней панели — выдвижная панель вкладок слева с крупными кнопками-названиями (стрелка влево, прячется сама), прокрутка лент, статей и «Роликов» стрелками, ОК работает и на элементах, которые понимают только касания. «Назад» возвращает на шаг назад и не закрывает приложение сразу. Статьи: обложка не выше 60% экрана, текст виден сразу. Встроенный плеер во весь экран с панелью для пульта, как в YouTube для TV: ОК — пауза, ←/→ — перемотка, ↑ — кнопки (перемотка, скорость, качество и субтитры), ↓ — рекомендации, «Назад» — скрыть панель или закрыть плеер; без мини-окна. Разрешения запрашиваются при первом запуске. Значок и баннер в лаунчере Android TV, без принудительной портретной ориентации на телевизоре.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ru.zen.android",
+          "name": "Дзен",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.11.2",
+              "versionCodes": null,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
@@ -348,14 +430,14 @@
             {
               "version": "26.12.0",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "26.11.2",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },

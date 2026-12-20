@@ -190,9 +190,11 @@ public final class GboardCustomHoldPopupsSettingsFeature
                         () -> showAddBindingKeyPickerDialog(host)));
                 for (GboardCustomHoldPopupsSettings.CustomEntry entry : entries) {
                     String displayKey = formatDisplayKey(entry.baseKey);
+                    String displayReplacement =
+                            GboardCustomHoldPopupsAction.formatForDisplay(entry.replacementSymbol);
                     String changeText = entry.userAdded
-                            ? entry.replacementSymbol
-                            : (entry.originalSymbol + " → " + entry.replacementSymbol);
+                            ? displayReplacement
+                            : (entry.originalSymbol + " → " + displayReplacement);
                     customRows.add(new GboardPatchesSettingsContract.CommandRow(
                             "",
                             null,

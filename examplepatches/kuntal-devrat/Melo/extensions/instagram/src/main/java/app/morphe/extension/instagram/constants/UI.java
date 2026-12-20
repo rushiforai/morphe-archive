@@ -45,6 +45,7 @@ public class UI {
     public static final String DRAWABLE_GEAR_ICON = "threads_icons_cotton_gear_outline_24";
     public static final String DRAWABLE_ADS_ICON = "instagram_ads_outline_24";
     public static final String DRAWABLE_GHOST_ICON = "piko_ghost_icon";
+    public static final String DRAWABLE_LOCAL_PLUS_ICON = "piko_local_plus_icon";
     public static final String DRAWABLE_NAVIGATION_ICON = "piko_navigation_bar_icon";
     public static final String DRAWABLE_HISTORY_ICON = "instagram_history_outline_24";
     public static final String DRAWABLE_STORY_ICON = "instagram_story_outline_24";

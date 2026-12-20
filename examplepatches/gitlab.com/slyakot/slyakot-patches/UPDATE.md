@@ -149,6 +149,8 @@ patches depend on:
   - **True black OLED**: `tunein/theme/TrueBlackOledPatch.kt` (colors/styles resources).
   - **Station home shortcuts**: `LUs/D;->showPopup` and `onMenuItemClick` → `StationShortcutHelper.pinShortcut` (`extensions/extension`).
   - **Skip walls & prompts**: `RegWallActivity.onCreate`, `Lft/s;->inAppUpdatesEnabled`, `Lct/d;` ratings gates, `SplashScreenFragment.startAnimation`, `LCk/b;->isAutoPlayEnabled` (reads `player.autoplay.flow.setting` with default `true`), `Lnt/n;->onChanged` + `LDq/l;->access$displayUi` + `LDq/k;->invoke` (card-less background autoplay).
+  - **Block telemetry & tracking**: TuneIn event bus (`Lip/f;`, `Lwp/a;`, `Lzp/e;`), local metrics (`Ldp/g;`, `Lnp/a;`, `Lnp/e;`), legacy/listening/stream/attribution reporters (`Ltunein/analytics/c;`, `Lyk/A;`, `WorkManagerListeningReporter`, `Lyk/x$c;`, `DurableAttributionReporter`), third-party SDKs (Comscore `Lhp/a;`, `CrashReporter` `Ltunein/analytics/b$a;`, Braze `Ldp/k;`/`Lkj/b;`/`Llj/b;`/`BrazeConsentPropertyWorker`, Branch `LVs/c;`/`Ljj/d;`, Lotame `LXo/e;`, AdSwizz `LDp/b;`, Amazon APS `LDi/d;`, AppLovin MAX `LHi/b;`, GAM `Lzi/c;`), ad-targeting IDs (`Lft/b;`, `Lck/b;` — leaving `isPassLocationEnabled()` untouched for Local Radio), plus `AndroidManifest.xml` provider disabling and Firebase/Facebook opt-out `<meta-data>`.
+  - **Unlock developer settings**: `DeveloperSettings.getEnableDevPrefs()` (`Lft/o;`) forced true so `Lrt/s;->onCreatePreferences` loads `dev_preferences.xml` without changing `isDev()`.
   - Newer versions (41+) are deliberately not targeted: their native `libpairipcore.so` PairIP check prevents re-signed builds from starting at all — see README.md. Do not add them back without a working native-level approach.
 - **Unolingo** `1.9.8` (not obfuscated): `UnolingoDatabase.onCreate(SQLiteDatabase)`
   (seed strings `CREATE TABLE levels/puzzles/...`, `loadStoreTables` calls) and
@@ -192,7 +194,7 @@ patches/src/main/kotlin/io/github/slyakotdev/patches/
 │   ├── theme/    TrueBlackOledPatch.kt
 │   └── shared/   Constants.kt (compatibility declaration)
 ├── tunein/
-│   ├── pro/      Fingerprints.kt, UnlockPremiumPatch.kt, StationShortcutsPatch.kt, QolPatch.kt
+│   ├── pro/      Fingerprints.kt, UnlockPremiumPatch.kt, StationShortcutsPatch.kt, QolPatch.kt, BlockTelemetryPatch.kt, DeveloperSettingsPatch.kt
 │   ├── theme/    TrueBlackOledPatch.kt
 │   └── shared/   Constants.kt
 └── unolingo/

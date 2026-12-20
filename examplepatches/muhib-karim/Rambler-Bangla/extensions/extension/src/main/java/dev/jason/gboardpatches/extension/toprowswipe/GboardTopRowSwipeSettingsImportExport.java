@@ -14,892 +14,249 @@ import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings.J
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings.SlotText;
 
 final class GboardTopRowSwipeSettingsImportExport {
-    private static final String EXPORT_FORMAT_KEY = "format";
-    static final String EXPORT_FORMAT_VALUE =
-            "gboardpatches.snippets-scripts";
-    static final String LEGACY_EXPORT_FORMAT_VALUE =
-            "gboardpatches.top-row-swipe.slots";
-    private static final String EXPORT_VERSION_KEY = "version";
+    static final String EXPORT_FORMAT_VALUE = "gboardpatches.snippets-scripts";
+    static final String LEGACY_EXPORT_FORMAT_VALUE = "gboardpatches.top-row-swipe.slots";
     static final int EXPORT_VERSION_VALUE = 1;
     static final int LEGACY_EXPORT_VERSION_VALUE = 3;
-    private static final String EXPORT_GLOBAL_JAVA_SCRIPT_KEY = "globalJavaScript";
-    private static final String EXPORT_PANEL_COLUMNS_KEY = "panelColumns";
-    private static final String EXPORT_SWIPE_GROUP_ID_KEY = "swipeGroupId";
-    private static final String EXPORT_GROUPS_KEY = "groups";
-    private static final String EXPORT_GROUP_ID_KEY = "id";
-    private static final String EXPORT_GROUP_NAME_KEY = "name";
-    private static final String EXPORT_JAVA_SCRIPT_RUNTIME_LIMITS_KEY =
-            "javaScriptRuntimeLimits";
-    private static final String EXPORT_RESPONSE_BODY_LIMIT_BYTES_KEY =
-            "responseBodyLimitBytes";
-    private static final String EXPORT_TIMEOUT_MAX_MS_KEY = "timeoutMaxMs";
-    private static final String EXPORT_MEMORY_LIMIT_BYTES_KEY = "memoryLimitBytes";
-    private static final String EXPORT_MAX_STACK_BYTES_KEY = "maxStackBytes";
-    private static final String EXPORT_STORAGE_LIMIT_BYTES_KEY = "storageLimitBytes";
-    private static final String EXPORT_ACTIONS_KEY = "actions";
-    private static final String LEGACY_EXPORT_SLOTS_KEY = "slots";
-    private static final String EXPORT_SLOT_ID_KEY = "id";
-    private static final String EXPORT_SLOT_GROUP_ID_KEY = "groupId";
-    private static final String EXPORT_DISPLAY_KEY = "displayText";
-    private static final String EXPORT_COMMIT_KEY = "commitText";
-    private static final String EXPORT_IS_JAVA_SCRIPT_KEY = "isJavaScript";
-    private static final String EXPORT_SCRIPT_KEY = "scriptText";
-    private static final String EXPORT_TIMEOUT_KEY = "timeoutMs";
-    private static final String EXPORT_AUTO_USE_ALL_INPUT_KEY = "autoUseAllInput";
-    private static final String EXPORT_SHOW_IN_TOOLBAR_KEY = "showInToolbar";
-    private static final String EXPORT_TOOLBAR_ICON_KEY = "toolbarIcon";
-    private static final String EXPORT_TOOLBAR_LABEL_KEY = "toolbarLabel";
 
-    private GboardTopRowSwipeSettingsImportExport() {
-    }
+    private static final String K_FORMAT = "format", K_VERSION = "version", K_GLOBAL_JS = "globalJavaScript";
+    private static final String K_COLS = "panelColumns", K_SWIPE_GROUP = "swipeGroupId", K_GROUPS = "groups";
+    private static final String K_ID = "id", K_NAME = "name", K_LIMITS = "javaScriptRuntimeLimits";
+    private static final String K_RESP = "responseBodyLimitBytes", K_TMAX = "timeoutMaxMs", K_MEM = "memoryLimitBytes";
+    private static final String K_STACK = "maxStackBytes", K_STOR = "storageLimitBytes";
+    private static final String K_ACTIONS = "actions", K_SLOTS = "slots", K_GROUP_ID = "groupId";
+    private static final String K_DISPLAY = "displayText", K_COMMIT = "commitText", K_IS_JS = "isJavaScript";
+    private static final String K_SCRIPT = "scriptText", K_TIMEOUT = "timeoutMs", K_AUTO_ALL = "autoUseAllInput";
+    private static final String K_SHOW_TB = "showInToolbar", K_TB_ICON = "toolbarIcon", K_TB_LABEL = "toolbarLabel";
 
-    static void writeImportedSettings(SharedPreferences preferences,
-            ExportedSettings importedSettings) {
-        if (preferences == null || importedSettings == null) {
-            return;
-        }
-        JavaScriptRuntimeLimits javaScriptRuntimeLimits =
-                GboardTopRowSwipeSettingsPreviewData.sanitizeJavaScriptRuntimeLimits(
-                        importedSettings.javaScriptRuntimeLimits);
-        List<ActionGroup> groups = GboardTopRowSwipeSettingsPreviewData.sanitizeGroups(
-                importedSettings.groups);
-        List<SlotText> actions = GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(
-                importedSettings.slots,
-                groups,
-                javaScriptRuntimeLimits.timeoutMaxMs);
-        SharedPreferences.Editor editor = preferences.edit();
-        editor.putString(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT,
-                importedSettings.globalJavaScript);
-        editor.putInt(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS,
-                GboardTopRowSwipeSettingsPreviewData.sanitizePanelColumns(
-                        importedSettings.panelColumns));
-        editor.putString(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID,
-                GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(
-                        importedSettings.swipeGroupId, groups));
-        editor.putString(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON,
-                GboardTopRowSwipeSettingsPreviewData.serializeGroupsJson(groups));
-        editor.putString(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
-                GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(
-                        actions, groups, javaScriptRuntimeLimits.timeoutMaxMs));
-        editor.putInt(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_RESPONSE_BODY_LIMIT_BYTES,
-                javaScriptRuntimeLimits.responseBodyLimitBytes);
-        editor.putInt(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_TIMEOUT_MAX_MS,
-                javaScriptRuntimeLimits.timeoutMaxMs);
-        editor.putInt(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MEMORY_LIMIT_BYTES,
-                javaScriptRuntimeLimits.memoryLimitBytes);
-        editor.putInt(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES,
-                javaScriptRuntimeLimits.maxStackBytes);
-        editor.putInt(
-                GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_LIMIT_BYTES,
-                javaScriptRuntimeLimits.storageLimitBytes);
-        GboardTopRowSwipeSettingsStore.removeLegacyKeys(preferences, editor);
-        editor.apply();
+    private GboardTopRowSwipeSettingsImportExport() {}
+
+    static void writeImportedSettings(SharedPreferences prefs, ExportedSettings imp) {
+        if (prefs == null || imp == null) return;
+        JavaScriptRuntimeLimits lim = GboardTopRowSwipeSettingsPreviewData.sanitizeJavaScriptRuntimeLimits(imp.javaScriptRuntimeLimits);
+        List<ActionGroup> groups = GboardTopRowSwipeSettingsPreviewData.sanitizeGroups(imp.groups);
+        List<SlotText> actions = GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(imp.slots, groups, lim.timeoutMaxMs);
+        SharedPreferences.Editor ed = prefs.edit()
+                .putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT, imp.globalJavaScript)
+                .putInt(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_PANEL_COLUMNS,
+                        GboardTopRowSwipeSettingsPreviewData.sanitizePanelColumns(imp.panelColumns))
+                .putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUP_ID,
+                        GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(imp.swipeGroupId, groups))
+                .putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GROUPS_JSON,
+                        GboardTopRowSwipeSettingsPreviewData.serializeGroupsJson(groups))
+                .putString(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ACTIONS_JSON,
+                        GboardTopRowSwipeSettingsPreviewData.serializeActionsJson(actions, groups, lim.timeoutMaxMs))
+                .putInt(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_RESPONSE_BODY_LIMIT_BYTES, lim.responseBodyLimitBytes)
+                .putInt(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_TIMEOUT_MAX_MS, lim.timeoutMaxMs)
+                .putInt(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MEMORY_LIMIT_BYTES, lim.memoryLimitBytes)
+                .putInt(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES, lim.maxStackBytes)
+                .putInt(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_JS_STORAGE_LIMIT_BYTES, lim.storageLimitBytes);
+        GboardTopRowSwipeSettingsStore.removeLegacyKeys(prefs, ed);
+        ed.apply();
         GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
     }
 
-    static void writeImportedSettings(Context context, ExportedSettings importedSettings) {
-        if (context == null) {
-            return;
-        }
-        writeImportedSettings(GboardTopRowSwipeSettingsStore.preferences(context), importedSettings);
-        GboardTopRowSwipeSettingsStore.scheduleLocalMirrorSync(context);
+    static void writeImportedSettings(Context c, ExportedSettings imp) {
+        if (c == null) return;
+        writeImportedSettings(GboardTopRowSwipeSettingsStore.preferences(c), imp);
+        GboardTopRowSwipeSettingsStore.scheduleLocalMirrorSync(c);
     }
 
     static String exportSlots(List<SlotText> slots) {
-        return exportSettings(
-                "",
-                GboardTopRowSwipeSettingsPreviewData.defaultJavaScriptRuntimeLimits(),
-                slots);
+        return exportSettings("", GboardTopRowSwipeSettingsPreviewData.defaultJavaScriptRuntimeLimits(), slots);
     }
 
     static String exportSettings(String globalJavaScript, List<SlotText> slots) {
-        return exportSettings(
-                globalJavaScript,
-                GboardTopRowSwipeSettingsPreviewData.defaultJavaScriptRuntimeLimits(),
-                slots);
+        return exportSettings(globalJavaScript, GboardTopRowSwipeSettingsPreviewData.defaultJavaScriptRuntimeLimits(), slots);
     }
 
-    static String exportSettings(String globalJavaScript,
-            JavaScriptRuntimeLimits javaScriptRuntimeLimits, List<SlotText> slots) {
-        return exportSettings(
-                globalJavaScript,
-                javaScriptRuntimeLimits,
-                GboardTopRowSwipeSettingsPreviewData.defaultGroups(),
-                GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS,
-                slots);
+    static String exportSettings(String globalJavaScript, JavaScriptRuntimeLimits limits, List<SlotText> slots) {
+        return exportSettings(globalJavaScript, limits, GboardTopRowSwipeSettingsPreviewData.defaultGroups(),
+                GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS, slots);
     }
 
-    static String exportSettings(String globalJavaScript,
-            JavaScriptRuntimeLimits javaScriptRuntimeLimits,
-            List<ActionGroup> groups,
-            int panelColumns,
-            List<SlotText> slots) {
-        return exportSettings(
-                globalJavaScript,
-                javaScriptRuntimeLimits,
-                groups,
-                panelColumns,
-                GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID,
-                slots);
+    static String exportSettings(String globalJavaScript, JavaScriptRuntimeLimits limits,
+            List<ActionGroup> groups, int panelColumns, List<SlotText> slots) {
+        return exportSettings(globalJavaScript, limits, groups, panelColumns, GboardTopRowSwipeSettings.DEFAULT_SWIPE_GROUP_ID, slots);
     }
 
-    static String exportSettings(String globalJavaScript,
-            JavaScriptRuntimeLimits javaScriptRuntimeLimits,
-            List<ActionGroup> groups,
-            int panelColumns,
-            String swipeGroupId,
-            List<SlotText> slots) {
-        JavaScriptRuntimeLimits sanitizedRuntimeLimits =
-                GboardTopRowSwipeSettingsPreviewData.sanitizeJavaScriptRuntimeLimits(
-                        javaScriptRuntimeLimits);
-        List<ActionGroup> sanitizedGroups =
-                GboardTopRowSwipeSettingsPreviewData.sanitizeGroups(groups);
-        int sanitizedColumns = GboardTopRowSwipeSettingsPreviewData
-                .sanitizePanelColumns(panelColumns);
-        String sanitizedSwipeGroupId = GboardTopRowSwipeSettingsPreviewData
-                .sanitizeSwipeGroupId(swipeGroupId, sanitizedGroups);
-        List<SlotText> sanitized = GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(
-                slots,
-                sanitizedGroups,
-                sanitizedRuntimeLimits.timeoutMaxMs);
-        String safeGlobalJavaScript = globalJavaScript != null ? globalJavaScript : "";
-        StringBuilder builder = new StringBuilder();
-        builder.append("{\n");
-        builder.append("  \"")
-                .append(EXPORT_FORMAT_KEY)
-                .append("\": \"")
-                .append(escapeJsonString(EXPORT_FORMAT_VALUE))
-                .append("\",\n");
-        builder.append("  \"")
-                .append(EXPORT_VERSION_KEY)
-                .append("\": ")
-                .append(EXPORT_VERSION_VALUE)
-                .append(",\n");
-        builder.append("  \"")
-                .append(EXPORT_PANEL_COLUMNS_KEY)
-                .append("\": ")
-                .append(sanitizedColumns)
-                .append(",\n");
-        builder.append("  \"")
-                .append(EXPORT_SWIPE_GROUP_ID_KEY)
-                .append("\": \"")
-                .append(escapeJsonString(sanitizedSwipeGroupId))
-                .append("\",\n");
-        builder.append("  \"")
-                .append(EXPORT_GLOBAL_JAVA_SCRIPT_KEY)
-                .append("\": \"")
-                .append(escapeJsonString(safeGlobalJavaScript))
-                .append("\",\n");
-        builder.append("  \"")
-                .append(EXPORT_JAVA_SCRIPT_RUNTIME_LIMITS_KEY)
-                .append("\": {\n");
-        builder.append("    \"")
-                .append(EXPORT_RESPONSE_BODY_LIMIT_BYTES_KEY)
-                .append("\": ")
-                .append(sanitizedRuntimeLimits.responseBodyLimitBytes)
-                .append(",\n");
-        builder.append("    \"")
-                .append(EXPORT_TIMEOUT_MAX_MS_KEY)
-                .append("\": ")
-                .append(sanitizedRuntimeLimits.timeoutMaxMs)
-                .append(",\n");
-        builder.append("    \"")
-                .append(EXPORT_MEMORY_LIMIT_BYTES_KEY)
-                .append("\": ")
-                .append(sanitizedRuntimeLimits.memoryLimitBytes)
-                .append(",\n");
-        builder.append("    \"")
-                .append(EXPORT_MAX_STACK_BYTES_KEY)
-                .append("\": ")
-                .append(sanitizedRuntimeLimits.maxStackBytes)
-                .append(",\n");
-        builder.append("    \"")
-                .append(EXPORT_STORAGE_LIMIT_BYTES_KEY)
-                .append("\": ")
-                .append(sanitizedRuntimeLimits.storageLimitBytes)
-                .append("\n");
-        builder.append("  },\n");
-        builder.append("  \"")
-                .append(EXPORT_GROUPS_KEY)
-                .append("\": [\n");
-        for (int index = 0; index < sanitizedGroups.size(); index++) {
-            ActionGroup group = sanitizedGroups.get(index);
-            builder.append("    {\"")
-                    .append(EXPORT_GROUP_ID_KEY)
-                    .append("\": \"")
-                    .append(escapeJsonString(group.id))
-                    .append("\", \"")
-                    .append(EXPORT_GROUP_NAME_KEY)
-                    .append("\": \"")
-                    .append(escapeJsonString(group.name))
-                    .append("\"}");
-            if (index < sanitizedGroups.size() - 1) {
-                builder.append(',');
-            }
-            builder.append('\n');
+    static String exportSettings(String globalJavaScript, JavaScriptRuntimeLimits limits,
+            List<ActionGroup> groups, int panelColumns, String swipeGroupId, List<SlotText> slots) {
+        JavaScriptRuntimeLimits lim = GboardTopRowSwipeSettingsPreviewData.sanitizeJavaScriptRuntimeLimits(limits);
+        List<ActionGroup> safeGroups = GboardTopRowSwipeSettingsPreviewData.sanitizeGroups(groups);
+        int safeCols = GboardTopRowSwipeSettingsPreviewData.sanitizePanelColumns(panelColumns);
+        String safeSwipeGroup = GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(swipeGroupId, safeGroups);
+        List<SlotText> safeSlots = GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(slots, safeGroups, lim.timeoutMaxMs);
+
+        StringBuilder b = new StringBuilder().append("{\n");
+        jStr(b, "  ", K_FORMAT, EXPORT_FORMAT_VALUE).append(",\n");
+        jInt(b, "  ", K_VERSION, EXPORT_VERSION_VALUE).append(",\n");
+        jInt(b, "  ", K_COLS, safeCols).append(",\n");
+        jStr(b, "  ", K_SWIPE_GROUP, safeSwipeGroup).append(",\n");
+        jStr(b, "  ", K_GLOBAL_JS, globalJavaScript != null ? globalJavaScript : "").append(",\n");
+        b.append("  \"").append(K_LIMITS).append("\": {\n");
+        jInt(b, "    ", K_RESP, lim.responseBodyLimitBytes).append(",\n");
+        jInt(b, "    ", K_TMAX, lim.timeoutMaxMs).append(",\n");
+        jInt(b, "    ", K_MEM, lim.memoryLimitBytes).append(",\n");
+        jInt(b, "    ", K_STACK, lim.maxStackBytes).append(",\n");
+        jInt(b, "    ", K_STOR, lim.storageLimitBytes).append('\n');
+        b.append("  },\n  \"").append(K_GROUPS).append("\": [\n");
+        for (int i = 0; i < safeGroups.size(); i++) {
+            ActionGroup g = safeGroups.get(i);
+            b.append("    {"); jStr(b, "", K_ID, g.id).append(", "); jStr(b, "", K_NAME, g.name).append('}');
+            if (i < safeGroups.size() - 1) b.append(',');
+            b.append('\n');
         }
-        builder.append("  ],\n");
-        builder.append("  \"")
-                .append(EXPORT_ACTIONS_KEY)
-                .append("\": [\n");
-        for (int index = 0; index < sanitized.size(); index++) {
-            SlotText slot = sanitized.get(index);
-            builder.append("    {\"")
-                    .append(EXPORT_SLOT_ID_KEY)
-                    .append("\": \"")
-                    .append(escapeJsonString(slot.id))
-                    .append("\", \"")
-                    .append(EXPORT_SLOT_GROUP_ID_KEY)
-                    .append("\": \"")
-                    .append(escapeJsonString(slot.groupId))
-                    .append("\", \"")
-                    .append(EXPORT_DISPLAY_KEY)
-                    .append("\": \"")
-                    .append(escapeJsonString(slot.displayText))
-                    .append("\", \"")
-                    .append(EXPORT_COMMIT_KEY)
-                    .append("\": \"")
-                    .append(escapeJsonString(slot.commitText))
-                    .append("\", \"")
-                    .append(EXPORT_IS_JAVA_SCRIPT_KEY)
-                    .append("\": ")
-                    .append(slot.isJavaScript)
-                    .append(", \"")
-                    .append(EXPORT_SCRIPT_KEY)
-                    .append("\": \"")
-                    .append(escapeJsonString(slot.scriptText))
-                    .append("\", \"")
-                    .append(EXPORT_TIMEOUT_KEY)
-                    .append("\": ")
-                    .append(slot.timeoutMs)
-                    .append(", \"")
-                    .append(EXPORT_AUTO_USE_ALL_INPUT_KEY)
-                    .append("\": ")
-                    .append(slot.isJavaScript && slot.autoUseAllInput)
-                    .append(", \"")
-                    .append(EXPORT_SHOW_IN_TOOLBAR_KEY)
-                    .append("\": ")
-                    .append(slot.showInToolbar)
-                    .append(", \"")
-                    .append(EXPORT_TOOLBAR_ICON_KEY)
-                    .append("\": \"")
-                    .append(escapeJsonString(slot.toolbarIcon))
-                    .append("\", \"")
-                    .append(EXPORT_TOOLBAR_LABEL_KEY)
-                    .append("\": \"")
-                    .append(escapeJsonString(slot.toolbarLabel))
-                    .append("\"}");
-            if (index < sanitized.size() - 1) {
-                builder.append(',');
-            }
-            builder.append('\n');
+        b.append("  ],\n  \"").append(K_ACTIONS).append("\": [\n");
+        for (int i = 0; i < safeSlots.size(); i++) {
+            SlotText s = safeSlots.get(i);
+            b.append("    {");
+            jStr(b, "", K_ID, s.id).append(", "); jStr(b, "", K_GROUP_ID, s.groupId).append(", ");
+            jStr(b, "", K_DISPLAY, s.displayText).append(", "); jStr(b, "", K_COMMIT, s.commitText).append(", ");
+            jBool(b, K_IS_JS, s.isJavaScript).append(", "); jStr(b, "", K_SCRIPT, s.scriptText).append(", ");
+            jInt(b, "", K_TIMEOUT, s.timeoutMs).append(", ");
+            jBool(b, K_AUTO_ALL, s.isJavaScript && s.autoUseAllInput).append(", ");
+            jBool(b, K_SHOW_TB, s.showInToolbar).append(", ");
+            jStr(b, "", K_TB_ICON, s.toolbarIcon).append(", "); jStr(b, "", K_TB_LABEL, s.toolbarLabel).append('}');
+            if (i < safeSlots.size() - 1) b.append(',');
+            b.append('\n');
         }
-        builder.append("  ]\n");
-        builder.append("}\n");
-        return builder.toString();
+        return b.append("  ]\n}\n").toString();
     }
 
-    static List<SlotText> parseExportedSlots(String text) {
-        return parseExportedSettings(text).slots;
+    private static StringBuilder jStr(StringBuilder b, String indent, String k, String v) {
+        b.append(indent).append('"').append(k).append("\": \"");
+        GboardTopRowSwipeStorage.appendEscapedJson(b, v != null ? v : "");
+        return b.append('"');
     }
+
+    private static StringBuilder jInt(StringBuilder b, String indent, String k, int v) { return b.append(indent).append('"').append(k).append("\": ").append(v); }
+    private static StringBuilder jBool(StringBuilder b, String k, boolean v) { return b.append('"').append(k).append("\": ").append(v); }
+
+    static List<SlotText> parseExportedSlots(String text) { return parseExportedSettings(text).slots; }
 
     static ExportedSettings parseExportedSettings(String text) {
-        if (isBlank(text)) {
-            throw new IllegalArgumentException("Import text cannot be blank.");
-        }
+        if (text == null || text.trim().isEmpty()) throw new IllegalArgumentException("Import text cannot be blank.");
+        Object parsed = new GboardTopRowSwipeStorage.SimpleJsonParser(text, true).parse();
+        if (!(parsed instanceof Map<?, ?> rawObject)) throw new IllegalArgumentException("Import JSON root must be an object.");
 
-        Object parsed = new JsonParser(text).parse();
-        if (!(parsed instanceof Map<?, ?> rawObject)) {
-            throw new IllegalArgumentException("Import JSON root must be an object.");
-        }
-
-        String format = requiredJsonStringField(rawObject, EXPORT_FORMAT_KEY,
-                "Import format");
-        boolean isNewFormat = EXPORT_FORMAT_VALUE.equals(format);
-        boolean isLegacyFormat = LEGACY_EXPORT_FORMAT_VALUE.equals(format);
-        if (!isNewFormat && !isLegacyFormat) {
-            throw new IllegalArgumentException("Unsupported Snippets & Scripts export format.");
-        }
-        Integer version = requiredJsonIntegerField(rawObject, EXPORT_VERSION_KEY,
-                "Import version");
-        int expectedVersion = isNewFormat ? EXPORT_VERSION_VALUE : LEGACY_EXPORT_VERSION_VALUE;
-        if (version.intValue() != expectedVersion) {
+        String format = requiredStr(rawObject, K_FORMAT, "Import format");
+        boolean isNew = EXPORT_FORMAT_VALUE.equals(format), isLegacy = LEGACY_EXPORT_FORMAT_VALUE.equals(format);
+        if (!isNew && !isLegacy) throw new IllegalArgumentException("Unsupported Snippets & Scripts export format.");
+        Integer version = optionalInt(rawObject, K_VERSION, "Import version");
+        if (version == null) throw new IllegalArgumentException("Import version must be a JSON integer.");
+        if (version != (isNew ? EXPORT_VERSION_VALUE : LEGACY_EXPORT_VERSION_VALUE)) {
             throw new IllegalArgumentException("Unsupported Snippets & Scripts export version.");
         }
-        String globalJavaScript = optionalJsonStringField(rawObject,
-                EXPORT_GLOBAL_JAVA_SCRIPT_KEY,
-                "Field '" + EXPORT_GLOBAL_JAVA_SCRIPT_KEY + "'");
-        if (globalJavaScript == null) {
-            globalJavaScript = "";
-        }
-        Integer rawPanelColumns = optionalJsonIntegerField(rawObject,
-                EXPORT_PANEL_COLUMNS_KEY,
-                "Field '" + EXPORT_PANEL_COLUMNS_KEY + "'");
-        int panelColumns = GboardTopRowSwipeSettingsPreviewData.sanitizePanelColumns(
-                rawPanelColumns != null
-                        ? rawPanelColumns.intValue()
-                        : GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS);
-        Map<String, String> remappedGroupIds = new HashMap<String, String>();
+        String globalJs = optStr(rawObject, K_GLOBAL_JS, "Field '" + K_GLOBAL_JS + "'");
+        Integer rawCols = optionalInt(rawObject, K_COLS, "Field '" + K_COLS + "'");
+        int panelCols = GboardTopRowSwipeSettingsPreviewData.sanitizePanelColumns(
+                rawCols != null ? rawCols : GboardTopRowSwipeSettings.DEFAULT_PANEL_COLUMNS);
+        Map<String, String> remappedGroupIds = new HashMap<>();
         List<ActionGroup> groups = parseExportedGroups(rawObject, remappedGroupIds);
-        String rawSwipeGroupId = optionalJsonStringField(rawObject,
-                EXPORT_SWIPE_GROUP_ID_KEY,
-                "Field '" + EXPORT_SWIPE_GROUP_ID_KEY + "'");
         String swipeGroupId = GboardTopRowSwipeSettingsPreviewData.sanitizeSwipeGroupId(
-                rawSwipeGroupId, groups);
-        JavaScriptRuntimeLimits javaScriptRuntimeLimits =
-                parseExportedJavaScriptRuntimeLimits(rawObject);
-        Object rawSlots = isNewFormat
-                ? (rawObject.containsKey(EXPORT_ACTIONS_KEY)
-                        ? rawObject.get(EXPORT_ACTIONS_KEY)
-                        : rawObject.get(LEGACY_EXPORT_SLOTS_KEY))
-                : rawObject.get(LEGACY_EXPORT_SLOTS_KEY);
-        if (!(rawSlots instanceof List<?> slotObjects)
-                || slotObjects.isEmpty()
-                || slotObjects.size() > GboardTopRowSwipeSettings.MAX_ACTION_COUNT) {
-            throw new IllegalArgumentException(
-                    "Import JSON must contain between 1 and "
-                            + GboardTopRowSwipeSettings.MAX_ACTION_COUNT + " actions.");
+                optStr(rawObject, K_SWIPE_GROUP, "Field '" + K_SWIPE_GROUP + "'"), groups);
+        JavaScriptRuntimeLimits limits = parseExportedJavaScriptRuntimeLimits(rawObject);
+        Object rawSlots = isNew ? (rawObject.containsKey(K_ACTIONS) ? rawObject.get(K_ACTIONS) : rawObject.get(K_SLOTS)) : rawObject.get(K_SLOTS);
+        if (!(rawSlots instanceof List<?> slotObjects) || slotObjects.isEmpty() || slotObjects.size() > GboardTopRowSwipeSettings.MAX_ACTION_COUNT) {
+            throw new IllegalArgumentException("Import JSON must contain between 1 and " + GboardTopRowSwipeSettings.MAX_ACTION_COUNT + " actions.");
         }
 
-        List<SlotText> parsedSlots = new ArrayList<SlotText>(slotObjects.size());
-        for (int index = 0; index < slotObjects.size(); index++) {
-            Object rawSlot = slotObjects.get(index);
-            if (!(rawSlot instanceof Map<?, ?> slotObject)) {
-                throw new IllegalArgumentException(
-                        "Slot " + (index + 1) + " must be a JSON object.");
-            }
-            String id = optionalJsonStringField(slotObject, EXPORT_SLOT_ID_KEY,
-                    slotFieldLabel(index, EXPORT_SLOT_ID_KEY));
-            String groupId = optionalJsonStringField(slotObject, EXPORT_SLOT_GROUP_ID_KEY,
-                    slotFieldLabel(index, EXPORT_SLOT_GROUP_ID_KEY));
-            String display = optionalJsonStringField(slotObject, EXPORT_DISPLAY_KEY,
-                    slotFieldLabel(index, EXPORT_DISPLAY_KEY));
-            String commit = optionalJsonStringField(slotObject, EXPORT_COMMIT_KEY,
-                    slotFieldLabel(index, EXPORT_COMMIT_KEY));
-            Boolean isJavaScript = optionalJsonBooleanField(slotObject,
-                    EXPORT_IS_JAVA_SCRIPT_KEY,
-                    slotFieldLabel(index, EXPORT_IS_JAVA_SCRIPT_KEY));
-            String script = optionalJsonStringField(slotObject, EXPORT_SCRIPT_KEY,
-                    slotFieldLabel(index, EXPORT_SCRIPT_KEY));
-            Integer timeout = optionalJsonIntegerField(slotObject, EXPORT_TIMEOUT_KEY,
-                    slotFieldLabel(index, EXPORT_TIMEOUT_KEY));
-            Boolean autoUseAllInput = optionalJsonBooleanField(slotObject,
-                    EXPORT_AUTO_USE_ALL_INPUT_KEY,
-                    slotFieldLabel(index, EXPORT_AUTO_USE_ALL_INPUT_KEY));
-            Boolean showInToolbar = optionalJsonBooleanField(slotObject,
-                    EXPORT_SHOW_IN_TOOLBAR_KEY,
-                    slotFieldLabel(index, EXPORT_SHOW_IN_TOOLBAR_KEY));
-            String toolbarIcon = optionalJsonStringField(slotObject,
-                    EXPORT_TOOLBAR_ICON_KEY,
-                    slotFieldLabel(index, EXPORT_TOOLBAR_ICON_KEY));
-            String toolbarLabel = optionalJsonStringField(slotObject,
-                    EXPORT_TOOLBAR_LABEL_KEY,
-                    slotFieldLabel(index, EXPORT_TOOLBAR_LABEL_KEY));
-            String safeDisplay = display != null && !display.trim().isEmpty()
-                    ? display.trim()
-                    : GboardTopRowSwipeSettingsPreviewData.defaultSlot(index).displayText;
-            String safeCommit = commit != null && !commit.trim().isEmpty()
-                    ? commit.trim()
-                    : safeDisplay;
-            boolean jsFlag = isJavaScript != null && isJavaScript.booleanValue();
-            String safeScript = jsFlag && script != null ? script.trim() : "";
-            int safeTimeout = jsFlag && timeout != null
-                    ? Math.max(GboardTopRowSwipeSettings.MIN_TIMEOUT_MS,
-                            Math.min(timeout.intValue(), javaScriptRuntimeLimits.timeoutMaxMs))
-                    : GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MS;
-            boolean safeAutoUseAllInput = jsFlag
-                    && autoUseAllInput != null && autoUseAllInput.booleanValue();
-            boolean safeShowInToolbar = showInToolbar != null && showInToolbar.booleanValue();
-            String effectiveGroupId = groupId != null ? groupId.trim() : "";
-            if (remappedGroupIds.containsKey(effectiveGroupId)) {
-                effectiveGroupId = remappedGroupIds.get(effectiveGroupId);
-            }
+        List<SlotText> parsedSlots = new ArrayList<>(slotObjects.size());
+        for (int i = 0; i < slotObjects.size(); i++) {
+            if (!(slotObjects.get(i) instanceof Map<?, ?> o)) throw new IllegalArgumentException("Slot " + (i + 1) + " must be a JSON object.");
+            String id = optStr(o, K_ID, sf(i, K_ID)), groupId = optStr(o, K_GROUP_ID, sf(i, K_GROUP_ID));
+            String display = optStr(o, K_DISPLAY, sf(i, K_DISPLAY)), commit = optStr(o, K_COMMIT, sf(i, K_COMMIT));
+            Boolean isJs = optBool(o, K_IS_JS, sf(i, K_IS_JS));
+            String script = optStr(o, K_SCRIPT, sf(i, K_SCRIPT));
+            Integer timeout = optionalInt(o, K_TIMEOUT, sf(i, K_TIMEOUT));
+            Boolean autoAll = optBool(o, K_AUTO_ALL, sf(i, K_AUTO_ALL)), showTb = optBool(o, K_SHOW_TB, sf(i, K_SHOW_TB));
+            String icon = optStr(o, K_TB_ICON, sf(i, K_TB_ICON)), label = optStr(o, K_TB_LABEL, sf(i, K_TB_LABEL));
+
+            String safeDisplay = (display != null && !display.trim().isEmpty())
+                    ? display.trim() : GboardTopRowSwipeSettingsPreviewData.defaultSlot(i).displayText;
+            String safeCommit = (commit != null && !commit.trim().isEmpty()) ? commit.trim() : safeDisplay;
+            boolean jsFlag = Boolean.TRUE.equals(isJs);
+            String effGroup = groupId != null ? groupId.trim() : "";
+            if (remappedGroupIds.containsKey(effGroup)) effGroup = remappedGroupIds.get(effGroup);
             parsedSlots.add(new SlotText(
-                    id != null ? id : "",
-                    !effectiveGroupId.isEmpty()
-                            ? effectiveGroupId : GboardTopRowSwipeSettings.DEFAULT_GROUP_ID,
-                    safeDisplay,
-                    safeCommit,
-                    jsFlag,
-                    safeScript,
-                    safeTimeout,
-                    safeAutoUseAllInput,
-                    safeShowInToolbar,
-                    toolbarIcon != null ? toolbarIcon : GboardSnippetToolbarIcons.ICON_AUTO,
-                    toolbarLabel != null ? toolbarLabel : ""));
+                    id != null ? id : "", !effGroup.isEmpty() ? effGroup : GboardTopRowSwipeSettings.DEFAULT_GROUP_ID,
+                    safeDisplay, safeCommit, jsFlag, jsFlag && script != null ? script.trim() : "",
+                    jsFlag && timeout != null ? Math.max(GboardTopRowSwipeSettings.MIN_TIMEOUT_MS, Math.min(timeout, limits.timeoutMaxMs))
+                            : GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MS,
+                    jsFlag && Boolean.TRUE.equals(autoAll), Boolean.TRUE.equals(showTb),
+                    icon != null ? icon : GboardSnippetToolbarIcons.ICON_AUTO, label != null ? label : ""));
         }
-        return new ExportedSettings(
-                globalJavaScript,
-                javaScriptRuntimeLimits,
-                GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(
-                        parsedSlots, groups, javaScriptRuntimeLimits.timeoutMaxMs),
-                groups,
-                panelColumns,
-                swipeGroupId);
+        return new ExportedSettings(globalJs != null ? globalJs : "", limits,
+                GboardTopRowSwipeSettingsPreviewData.sanitizeDynamicActions(parsedSlots, groups, limits.timeoutMaxMs),
+                groups, panelCols, swipeGroupId);
     }
 
-    private static List<ActionGroup> parseExportedGroups(
-            Map<?, ?> rawObject, Map<String, String> remappedGroupIds) {
-        if (rawObject == null || !rawObject.containsKey(EXPORT_GROUPS_KEY)) {
-            return GboardTopRowSwipeSettingsPreviewData.defaultGroups();
+    private static List<ActionGroup> parseExportedGroups(Map<?, ?> rawObject, Map<String, String> remapped) {
+        if (rawObject == null || !rawObject.containsKey(K_GROUPS)) return GboardTopRowSwipeSettingsPreviewData.defaultGroups();
+        if (!(rawObject.get(K_GROUPS) instanceof List<?> groupObjects)) {
+            throw new IllegalArgumentException("Field '" + K_GROUPS + "' must be a JSON array when present.");
         }
-        Object rawGroups = rawObject.get(EXPORT_GROUPS_KEY);
-        if (!(rawGroups instanceof List<?> groupObjects)) {
-            throw new IllegalArgumentException(
-                    "Field '" + EXPORT_GROUPS_KEY + "' must be a JSON array when present.");
+        List<ActionGroup> raw = new ArrayList<>(groupObjects.size());
+        for (int i = 0; i < groupObjects.size(); i++) {
+            if (!(groupObjects.get(i) instanceof Map<?, ?> go)) throw new IllegalArgumentException("Group " + (i + 1) + " must be a JSON object.");
+            String id = requiredStr(go, K_ID, "Group " + (i + 1) + " field '" + K_ID + "'");
+            String name = optStr(go, K_NAME, "Group " + (i + 1) + " field '" + K_NAME + "'");
+            raw.add(new ActionGroup(id, name != null ? name : ""));
         }
-        List<ActionGroup> parsedRaw = new ArrayList<ActionGroup>(groupObjects.size());
-        for (int index = 0; index < groupObjects.size(); index++) {
-            Object rawGroup = groupObjects.get(index);
-            if (!(rawGroup instanceof Map<?, ?> groupObject)) {
-                throw new IllegalArgumentException("Group " + (index + 1) + " must be a JSON object.");
-            }
-            String id = requiredJsonStringField(groupObject, EXPORT_GROUP_ID_KEY,
-                    "Group " + (index + 1) + " field '" + EXPORT_GROUP_ID_KEY + "'");
-            String name = optionalJsonStringField(groupObject, EXPORT_GROUP_NAME_KEY,
-                    "Group " + (index + 1) + " field '" + EXPORT_GROUP_NAME_KEY + "'");
-            parsedRaw.add(new ActionGroup(id, name != null ? name : ""));
-        }
-        List<ActionGroup> groups = new ArrayList<ActionGroup>(parsedRaw.size());
-        for (ActionGroup group : parsedRaw) {
-            if (GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL.equals(group.id)) {
-                if (!group.name.isEmpty()) {
-                    List<ActionGroup> occupied = new ArrayList<ActionGroup>(parsedRaw.size() + groups.size());
-                    occupied.addAll(parsedRaw);
-                    occupied.addAll(groups);
+        List<ActionGroup> groups = new ArrayList<>(raw.size());
+        for (ActionGroup g : raw) {
+            if (GboardTopRowSwipeSettings.SWIPE_GROUP_ID_ALL.equals(g.id)) {
+                if (!g.name.isEmpty()) {
+                    List<ActionGroup> occupied = new ArrayList<>(raw.size() + groups.size());
+                    occupied.addAll(raw); occupied.addAll(groups);
                     String migratedId = GboardTopRowSwipeSettingsPreviewData.nextGroupId(occupied);
-                    if (remappedGroupIds != null && !remappedGroupIds.containsKey(group.id)) {
-                        remappedGroupIds.put(group.id, migratedId);
-                    }
-                    groups.add(new ActionGroup(migratedId, group.name));
+                    if (remapped != null && !remapped.containsKey(g.id)) remapped.put(g.id, migratedId);
+                    groups.add(new ActionGroup(migratedId, g.name));
                 }
-            } else {
-                groups.add(group);
-            }
+            } else groups.add(g);
         }
         return GboardTopRowSwipeSettingsPreviewData.sanitizeGroups(groups);
     }
 
-    private static String requiredJsonStringField(Map<?, ?> object, String key,
-            String label) {
-        String value = optionalJsonStringField(object, key, label);
-        if (value == null) {
-            throw new IllegalArgumentException(label + " must be a JSON string.");
-        }
-        return value;
-    }
-
-    private static Integer requiredJsonIntegerField(Map<?, ?> object, String key,
-            String label) {
-        Integer value = optionalJsonIntegerField(object, key, label);
-        if (value == null) {
-            throw new IllegalArgumentException(label + " must be a JSON integer.");
-        }
-        return value;
-    }
-
-    private static JavaScriptRuntimeLimits parseExportedJavaScriptRuntimeLimits(
-            Map<?, ?> rawObject) {
-        Object rawRuntimeLimits = rawObject.get(EXPORT_JAVA_SCRIPT_RUNTIME_LIMITS_KEY);
-        if (!(rawRuntimeLimits instanceof Map<?, ?> runtimeLimitsObject)) {
+    private static JavaScriptRuntimeLimits parseExportedJavaScriptRuntimeLimits(Map<?, ?> rawObject) {
+        if (!(rawObject.get(K_LIMITS) instanceof Map<?, ?> obj)) {
             return GboardTopRowSwipeSettingsPreviewData.defaultJavaScriptRuntimeLimits();
         }
-        Integer responseBodyLimitBytes = optionalJsonIntegerField(runtimeLimitsObject,
-                EXPORT_RESPONSE_BODY_LIMIT_BYTES_KEY,
-                "Field '" + EXPORT_RESPONSE_BODY_LIMIT_BYTES_KEY + "'");
-        Integer timeoutMaxMs = optionalJsonIntegerField(runtimeLimitsObject,
-                EXPORT_TIMEOUT_MAX_MS_KEY,
-                "Field '" + EXPORT_TIMEOUT_MAX_MS_KEY + "'");
-        Integer memoryLimitBytes = optionalJsonIntegerField(runtimeLimitsObject,
-                EXPORT_MEMORY_LIMIT_BYTES_KEY,
-                "Field '" + EXPORT_MEMORY_LIMIT_BYTES_KEY + "'");
-        Integer maxStackBytes = optionalJsonIntegerField(runtimeLimitsObject,
-                EXPORT_MAX_STACK_BYTES_KEY,
-                "Field '" + EXPORT_MAX_STACK_BYTES_KEY + "'");
-        Integer storageLimitBytes = optionalJsonIntegerField(runtimeLimitsObject,
-                EXPORT_STORAGE_LIMIT_BYTES_KEY,
-                "Field '" + EXPORT_STORAGE_LIMIT_BYTES_KEY + "'");
-        return GboardTopRowSwipeSettingsPreviewData.sanitizeJavaScriptRuntimeLimits(
-                new JavaScriptRuntimeLimits(
-                        responseBodyLimitBytes != null
-                                ? responseBodyLimitBytes.intValue()
-                                : GboardTopRowSwipeSettings.DEFAULT_RESPONSE_BODY_LIMIT_BYTES,
-                        timeoutMaxMs != null
-                                ? timeoutMaxMs.intValue()
-                                : GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MAX_MS,
-                        memoryLimitBytes != null
-                                ? memoryLimitBytes.intValue()
-                                : GboardTopRowSwipeSettings.DEFAULT_MEMORY_LIMIT_BYTES,
-                        maxStackBytes != null
-                                ? maxStackBytes.intValue()
-                                : GboardTopRowSwipeSettings.DEFAULT_MAX_STACK_BYTES,
-                        storageLimitBytes != null
-                                ? storageLimitBytes.intValue()
-                                : GboardTopRowSwipeSettings.DEFAULT_STORAGE_LIMIT_BYTES));
+        Integer resp = optionalInt(obj, K_RESP, "Field '" + K_RESP + "'"), timeout = optionalInt(obj, K_TMAX, "Field '" + K_TMAX + "'");
+        Integer mem = optionalInt(obj, K_MEM, "Field '" + K_MEM + "'"), stack = optionalInt(obj, K_STACK, "Field '" + K_STACK + "'");
+        Integer stor = optionalInt(obj, K_STOR, "Field '" + K_STOR + "'");
+        return GboardTopRowSwipeSettingsPreviewData.sanitizeJavaScriptRuntimeLimits(new JavaScriptRuntimeLimits(
+                resp != null ? resp : GboardTopRowSwipeSettings.DEFAULT_RESPONSE_BODY_LIMIT_BYTES,
+                timeout != null ? timeout : GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MAX_MS,
+                mem != null ? mem : GboardTopRowSwipeSettings.DEFAULT_MEMORY_LIMIT_BYTES,
+                stack != null ? stack : GboardTopRowSwipeSettings.DEFAULT_MAX_STACK_BYTES,
+                stor != null ? stor : GboardTopRowSwipeSettings.DEFAULT_STORAGE_LIMIT_BYTES));
     }
 
-    private static String optionalJsonStringField(Map<?, ?> object, String key,
-            String label) {
-        if (object == null || !object.containsKey(key)) {
-            return null;
-        }
-        Object value = object.get(key);
-        if (value instanceof String stringValue) {
-            return stringValue;
-        }
-        throw new IllegalArgumentException(label + " must be a JSON string when present.");
+    private static String requiredStr(Map<?, ?> o, String k, String l) {
+        String v = optStr(o, k, l);
+        if (v == null) throw new IllegalArgumentException(l + " must be a JSON string.");
+        return v;
     }
 
-    private static Boolean optionalJsonBooleanField(Map<?, ?> object, String key,
-            String label) {
-        if (object == null || !object.containsKey(key)) {
-            return null;
-        }
-        Object value = object.get(key);
-        if (value instanceof Boolean booleanValue) {
-            return booleanValue;
-        }
-        throw new IllegalArgumentException(label + " must be a JSON boolean when present.");
+    private static String optStr(Map<?, ?> o, String k, String l) { return optField(o, k, String.class, l + " must be a JSON string when present."); }
+    private static Boolean optBool(Map<?, ?> o, String k, String l) { return optField(o, k, Boolean.class, l + " must be a JSON boolean when present."); }
+
+    private static <T> T optField(Map<?, ?> o, String k, Class<T> type, String err) {
+        if (o == null || !o.containsKey(k)) return null;
+        Object v = o.get(k);
+        if (type.isInstance(v)) return type.cast(v);
+        throw new IllegalArgumentException(err);
     }
 
-    private static Integer optionalJsonIntegerField(Map<?, ?> object, String key,
-            String label) {
-        if (object == null || !object.containsKey(key)) {
-            return null;
-        }
-        Object value = object.get(key);
-        if (value instanceof Long longValue) {
-            long rawValue = longValue.longValue();
-            if (rawValue >= Integer.MIN_VALUE && rawValue <= Integer.MAX_VALUE) {
-                return Integer.valueOf((int) rawValue);
-            }
-        } else if (value instanceof Integer intValue) {
-            return intValue;
-        }
-        throw new IllegalArgumentException(label + " must be a JSON integer when present.");
+    private static Integer optionalInt(Map<?, ?> o, String k, String l) {
+        if (o == null || !o.containsKey(k)) return null;
+        Object v = o.get(k);
+        if (v instanceof Long ln && ln >= Integer.MIN_VALUE && ln <= Integer.MAX_VALUE) return (int) ln.longValue();
+        if (v instanceof Integer i) return i;
+        throw new IllegalArgumentException(l + " must be a JSON integer when present.");
     }
 
-    private static String slotFieldLabel(int slotIndex, String key) {
-        return "Slot " + (slotIndex + 1) + " field '" + key + "'";
-    }
-
-    private static String escapeJsonString(String value) {
-        String rawValue = value != null ? value : "";
-        StringBuilder builder = new StringBuilder(rawValue.length());
-        for (int index = 0; index < rawValue.length(); index++) {
-            char character = rawValue.charAt(index);
-            switch (character) {
-                case '"':
-                    builder.append("\\\"");
-                    break;
-                case '\\':
-                    builder.append("\\\\");
-                    break;
-                case '\b':
-                    builder.append("\\b");
-                    break;
-                case '\f':
-                    builder.append("\\f");
-                    break;
-                case '\n':
-                    builder.append("\\n");
-                    break;
-                case '\r':
-                    builder.append("\\r");
-                    break;
-                case '\t':
-                    builder.append("\\t");
-                    break;
-                default:
-                    if (character < 0x20 || character == '\u2028'
-                            || character == '\u2029') {
-                        builder.append("\\u");
-                        String hex = Integer.toHexString(character);
-                        for (int pad = hex.length(); pad < 4; pad++) {
-                            builder.append('0');
-                        }
-                        builder.append(hex);
-                    } else {
-                        builder.append(character);
-                    }
-                    break;
-            }
-        }
-        return builder.toString();
-    }
-
-    private static boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
-    }
-
-    private static final class JsonParser {
-        private final String text;
-        private int position;
-
-        JsonParser(String text) {
-            this.text = text != null ? text : "";
-        }
-
-        Object parse() {
-            Object value = parseValue();
-            skipWhitespace();
-            if (position != text.length()) {
-                throw error("Unexpected trailing JSON content.");
-            }
-            return value;
-        }
-
-        private Object parseValue() {
-            skipWhitespace();
-            if (position >= text.length()) {
-                throw error("Unexpected end of JSON.");
-            }
-            char character = text.charAt(position);
-            if (character == '{') {
-                return parseObject();
-            }
-            if (character == '[') {
-                return parseArray();
-            }
-            if (character == '"') {
-                return parseString();
-            }
-            if (character == '-' || isDigit(character)) {
-                return parseNumber();
-            }
-            if (consumeLiteral("true")) {
-                return Boolean.TRUE;
-            }
-            if (consumeLiteral("false")) {
-                return Boolean.FALSE;
-            }
-            if (consumeLiteral("null")) {
-                return null;
-            }
-            throw error("Unexpected JSON value.");
-        }
-
-        private static final int MAX_DEPTH = 64;
-        private int depth;
-
-        private Map<String, Object> parseObject() {
-            if (++depth > MAX_DEPTH) {
-                throw error("JSON nesting depth exceeded.");
-            }
-            try {
-                expect('{');
-                Map<String, Object> object = new HashMap<String, Object>();
-                skipWhitespace();
-                if (consume('}')) {
-                    return object;
-                }
-                while (true) {
-                    skipWhitespace();
-                    if (position >= text.length() || text.charAt(position) != '"') {
-                        throw error("JSON object keys must be strings.");
-                    }
-                    String key = parseString();
-                    skipWhitespace();
-                    expect(':');
-                    object.put(key, parseValue());
-                    skipWhitespace();
-                    if (consume('}')) {
-                        return object;
-                    }
-                    expect(',');
-                }
-            } finally {
-                depth--;
-            }
-        }
-
-        private List<Object> parseArray() {
-            if (++depth > MAX_DEPTH) {
-                throw error("JSON nesting depth exceeded.");
-            }
-            try {
-                expect('[');
-                List<Object> array = new ArrayList<Object>();
-                skipWhitespace();
-                if (consume(']')) {
-                    return array;
-                }
-                while (true) {
-                    array.add(parseValue());
-                    skipWhitespace();
-                    if (consume(']')) {
-                        return array;
-                    }
-                    expect(',');
-                }
-            } finally {
-                depth--;
-            }
-        }
-
-        private String parseString() {
-            expect('"');
-            StringBuilder builder = new StringBuilder();
-            while (position < text.length()) {
-                char character = text.charAt(position++);
-                if (character == '"') {
-                    return builder.toString();
-                }
-                if (character != '\\') {
-                    if (character < 0x20) {
-                        throw error("Unescaped control character in JSON string.");
-                    }
-                    builder.append(character);
-                    continue;
-                }
-                if (position >= text.length()) {
-                    throw error("Unterminated JSON string escape.");
-                }
-                char escaped = text.charAt(position++);
-                switch (escaped) {
-                    case '"':
-                    case '\\':
-                    case '/':
-                        builder.append(escaped);
-                        break;
-                    case 'b':
-                        builder.append('\b');
-                        break;
-                    case 'f':
-                        builder.append('\f');
-                        break;
-                    case 'n':
-                        builder.append('\n');
-                        break;
-                    case 'r':
-                        builder.append('\r');
-                        break;
-                    case 't':
-                        builder.append('\t');
-                        break;
-                    case 'u':
-                        builder.append(parseUnicodeEscape());
-                        break;
-                    default:
-                        throw error("Unsupported JSON string escape.");
-                }
-            }
-            throw error("Unterminated JSON string.");
-        }
-
-        private char parseUnicodeEscape() {
-            if (position + 4 > text.length()) {
-                throw error("Incomplete JSON unicode escape.");
-            }
-            int value = 0;
-            for (int offset = 0; offset < 4; offset++) {
-                char character = text.charAt(position++);
-                int digit = Character.digit(character, 16);
-                if (digit < 0) {
-                    throw error("Invalid JSON unicode escape.");
-                }
-                value = (value << 4) + digit;
-            }
-            return (char) value;
-        }
-
-        private Number parseNumber() {
-            int start = position;
-            consume('-');
-            if (consume('0')) {
-                // Leading zero is valid only for the single zero digit.
-            } else {
-                if (position >= text.length() || !isDigit(text.charAt(position))) {
-                    throw error("Invalid JSON number.");
-                }
-                while (position < text.length() && isDigit(text.charAt(position))) {
-                    position++;
-                }
-            }
-            boolean floatingPoint = false;
-            if (consume('.')) {
-                floatingPoint = true;
-                if (position >= text.length() || !isDigit(text.charAt(position))) {
-                    throw error("Invalid JSON number fraction.");
-                }
-                while (position < text.length() && isDigit(text.charAt(position))) {
-                    position++;
-                }
-            }
-            if (position < text.length()
-                    && (text.charAt(position) == 'e' || text.charAt(position) == 'E')) {
-                floatingPoint = true;
-                position++;
-                if (position < text.length()
-                        && (text.charAt(position) == '+' || text.charAt(position) == '-')) {
-                    position++;
-                }
-                if (position >= text.length() || !isDigit(text.charAt(position))) {
-                    throw error("Invalid JSON number exponent.");
-                }
-                while (position < text.length() && isDigit(text.charAt(position))) {
-                    position++;
-                }
-            }
-            String numberText = text.substring(start, position);
-            try {
-                if (floatingPoint) {
-                    return Double.valueOf(Double.parseDouble(numberText));
-                }
-                return Long.valueOf(Long.parseLong(numberText));
-            } catch (NumberFormatException exception) {
-                throw error("Invalid JSON number.");
-            }
-        }
-
-        private void skipWhitespace() {
-            while (position < text.length()) {
-                char character = text.charAt(position);
-                if (character != ' ' && character != '\n'
-                        && character != '\r' && character != '\t') {
-                    return;
-                }
-                position++;
-            }
-        }
-
-        private boolean consume(char expected) {
-            if (position < text.length() && text.charAt(position) == expected) {
-                position++;
-                return true;
-            }
-            return false;
-        }
-
-        private boolean consumeLiteral(String literal) {
-            if (text.startsWith(literal, position)) {
-                position += literal.length();
-                return true;
-            }
-            return false;
-        }
-
-        private void expect(char expected) {
-            if (!consume(expected)) {
-                throw error("Expected '" + expected + "'.");
-            }
-        }
-
-        private IllegalArgumentException error(String message) {
-            return new IllegalArgumentException(message + " Position: " + position);
-        }
-
-        private static boolean isDigit(char character) {
-            return character >= '0' && character <= '9';
-        }
-    }
+    private static String sf(int i, String k) { return "Slot " + (i + 1) + " field '" + k + "'"; }
 }

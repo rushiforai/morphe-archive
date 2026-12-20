@@ -39,8 +39,8 @@ Add manually in **Morphe Manager** / **Morphe Desktop**: `https://github.com/d0r
 
 | Target App | Package Name | Status | Notes |
 | --- | --- | --- | --- |
-| **Stock TikTok** | `com.zhiliaoapp.musically` | ✅ Verified (`47.4.3`) | Full UI, gestures, 120Hz springs & Danmaku overlays |
-| **TikTok You** | `com.zhiliaoapp.musically` | ✅ Verified (`47.4.3`) | Auto-detects `Z.sf` and surfaces a **`TT YOU`** shortcut next to **`MERGENV1`** in Settings |
+| **Stock TikTok** | `com.zhiliaoapp.musically` | ✅ Supported (`47.9.3` · `47.4.3`) | Dynamic player singleton fingerprint + version-safe view resolution |
+| **TikTok You** | `com.zhiliaoapp.musically` | ✅ Supported (`v5.2 / 47.9.3` · `v5.0 / 47.4.3`) | Auto-detects TikTok You settings activity and surfaces a **`TT YOU`** shortcut next to **`MERGENV1`** |
 | **TikTok (Asia)** | `com.ss.android.ugc.trill` | 🧪 Experimental | Compatible host bootstrap hook (Android 13+) |
 
 > **Stacking on top of TikTok You:** Because MergenV1 injects cleanly via a single post-`super.onCreate()` hook inside `AwemeHostApplication` and isolates all runtime classes under `com.sarp.*`, you can patch **either a clean stock TikTok APK or an already-patched TikTok You APK** without class collisions or broken settings.
@@ -70,8 +70,10 @@ Add manually in **Morphe Manager** / **Morphe Desktop**: `https://github.com/d0r
 
 ---
 
-## 🌐 Localization & Zero-Lock Access
-- **Immediate Full Access:** No mandatory login gate — every MergenV1 visual, gesture, and animation feature works out of the box. Optional **MergenCore** account sign-in is available inside Settings.
+## 🌐 Cloud Sync, Preset Hub & Zero-Lock Access
+- **Immediate Full Access:** No mandatory login gate — every Mergen visual, gesture, and animation feature works out of the box.
+- **Mergen Studio (`mergen-core.web.app/studio`) & Cloud Sync:** Optional MergenCore sign-in backs up your theme, motion profile, camera notch offset, Danmaku density, and custom 6-slot radial menu layout across APK updates and re-patches.
+- **6-Char Preset Hub:** Import any community UI layout via a 6-character code directly inside Settings (works even without logging in).
 - **Smart Language Detection (`AUTO / EN / TR`):** Defaults to **English** globally, switches automatically to **Turkish** when the device/region/timezone is Turkey, and includes an instant in-app **`OTO / EN / TR`** override in Settings.
 
 ---
@@ -85,11 +87,11 @@ Add manually in **Morphe Manager** / **Morphe Desktop**: `https://github.com/d0r
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.0.2](https://github.com/d0r4nn/mergenv1-patches/releases/tag/v1.0.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/d0r4nn/mergenv1-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | <img src="https://publicmetadata.co.uk/com.zhiliaoapp.musically" width="24" height="24" alt=""> [**TikTok**](PATCHES.md#tiktok-comzhiliaoappmusically) | 1 | `47.4.3` | [`com.zhiliaoapp.musically`](https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically) |
+| 1 | <img src="https://publicmetadata.co.uk/com.zhiliaoapp.musically" width="24" height="24" alt=""> [**TikTok**](PATCHES.md#tiktok-comzhiliaoappmusically) | 1 | `47.9.3`, `47.4.3` | [`com.zhiliaoapp.musically`](https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically) |
 | 2 | <img src=".github/assets/blank-app-icon.svg" width="24" height="24" alt=""> [**TikTok (Asia)**](PATCHES.md#tiktok-asia-comssandroidugctrill) | 1 | — | [`com.ss.android.ugc.trill`](https://play.google.com/store/apps/details?id=com.ss.android.ugc.trill) |
 <!-- PATCHES_END -->
 

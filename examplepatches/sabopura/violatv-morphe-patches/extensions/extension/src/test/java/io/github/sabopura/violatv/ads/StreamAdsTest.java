@@ -82,7 +82,13 @@ public class StreamAdsTest {
         Field handler = StreamAds.class.getDeclaredField("main");
         handler.setAccessible(true);
         handler.set(null, main);
+        Field rnKeys = io.github.sabopura.violatv.core.ByIdentity.class.getDeclaredField("keys");
+        rnKeys.setAccessible(true);
+        ((Map<?, ?>) rnKeys.get(StreamAds.RN_CHANNELS)).clear();
+        StitchedAds.RENDITIONS.clear();
+        StitchedAds.STREAMS.clear();
         StitchedAds.PLAYER_AD_EPOCH.clear();
+        StreamAds.lastMafId = null;
         io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS);
     }
 
@@ -275,10 +281,10 @@ public class StreamAdsTest {
 
     @Test
     public void aBreakOnAChannelYouSupportPlaysAsTwitchsWithItsAdBar() throws Exception {
-        SupportTest.support("cohhcarnage");
+        SupportTest.support("nightowl");
         View root = mock(View.class);
         try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
-            support.when(() -> Support.pathOf("player")).thenReturn("https://usher.ttvnw.net/api/channel/hls/cohhcarnage.m3u8?token=t");
+            support.when(() -> Support.pathOf("player")).thenReturn("https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8?token=t");
             hear("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "30"));
             assertTrue(later.isEmpty());
             assertFalse(muted.getOrDefault("player", false));
@@ -300,11 +306,11 @@ public class StreamAdsTest {
     public void aChannelAddedDuringItsBreakGetsItsSoundAndAdBarBackAtTheNextAd() throws Exception {
         View root = mock(View.class);
         try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
-            support.when(() -> Support.pathOf("player")).thenReturn("https://usher.ttvnw.net/api/channel/hls/cohhcarnage.m3u8?token=t");
+            support.when(() -> Support.pathOf("player")).thenReturn("https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8?token=t");
             hear("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "30", "X-TV-TWITCH-AD-POD-LENGTH", "2"));
             assertTrue(muted.get("player"));
             assertTrue("A9 reads that a break is covered", StreamAds.covering());
-            SupportTest.support("cohhcarnage");
+            SupportTest.support("nightowl");
             hear("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "30", "X-TV-TWITCH-AD-POD-LENGTH", "2", "X-TV-TWITCH-AD-POD-POSITION", "1"));
             assertFalse("the sound is back with the ad bar", muted.get("player"));
             assertFalse(StreamAds.covering());
@@ -325,9 +331,9 @@ public class StreamAdsTest {
     @Test
     public void aSupportedBreakLeavesTheAdBarOnlyWhileItLastsAndTheListIsOn() throws Exception {
         View root = mock(View.class);
-        SupportTest.support("cohhcarnage");
+        SupportTest.support("nightowl");
         try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
-            support.when(() -> Support.pathOf("player")).thenReturn("https://usher.ttvnw.net/api/channel/hls/cohhcarnage.m3u8?token=t");
+            support.when(() -> Support.pathOf("player")).thenReturn("https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8?token=t");
             hear("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "30"));
             assertTrue(StreamAds.aside());
             Switches.set(Features.ADS_SUPPORT_CHANNELS, false);
@@ -659,19 +665,19 @@ public class StreamAdsTest {
                 "X-TV-TWITCH-AD-POD-FILLED-DURATION", "45.000",
                 "X-TV-TWITCH-AD-POD-LENGTH", "2", "X-TV-TWITCH-AD-POD-POSITION", "0");
         try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
-            support.when(() -> Support.pathOf(any())).thenReturn("https://usher.ttvnw.net/api/channel/hls/cohhcarnage.m3u8");
+            support.when(() -> Support.pathOf(any())).thenReturn("https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8");
             hear("player", ad1);
             assertTrue("ad cue marks StitchedAds active ad epoch so backup playlists stamp a live-source cue",
-                    StitchedAds.playerAdEpoch("cohhcarnage") > 0);
+                    StitchedAds.playerAdEpoch("nightowl") > 0);
             assertEquals(Long.valueOf(35_000), delays.get(0));
             assertEquals("1", ad1.getString("X-TV-TWITCH-AD-POD-LENGTH"));
             assertEquals("0", ad1.getString("X-TV-TWITCH-AD-POD-POSITION"));
             assertEquals("45.000", ad1.getString("X-TV-TWITCH-AD-POD-FILLED-DURATION"));
             // Non-live stream-source cue keeps epoch active; live stream-source cue clears it.
             hear("player", cue("CLASS", StreamAds.SOURCE, "X-TV-TWITCH-STREAM-SOURCE", "Amazon|1"));
-            assertTrue(StitchedAds.playerAdEpoch("cohhcarnage") > 0);
+            assertTrue(StitchedAds.playerAdEpoch("nightowl") > 0);
             hear("player", cue("CLASS", StreamAds.SOURCE, "X-TV-TWITCH-STREAM-SOURCE", "live"));
-            assertEquals(0, StitchedAds.playerAdEpoch("cohhcarnage"));
+            assertEquals(0, StitchedAds.playerAdEpoch("nightowl"));
         }
         // Loading another channel does not wipe an active ad epoch on a concurrent player (e.g. mini-player + Home preview).
         StitchedAds.notePlayerAdCue("alpha");
@@ -785,14 +791,174 @@ public class StreamAdsTest {
 
         // Untouched on a supported channel (A8).
         switches(true);
-        Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS, "kato_junichi0817");
+        Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS, "alpha");
         try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
-            support.when(() -> Support.pathOf(any())).thenReturn("https://usher.ttvnw.net/api/channel/hls/kato_junichi0817.m3u8");
+            support.when(() -> Support.pathOf(any())).thenReturn("https://usher.ttvnw.net/api/channel/hls/alpha.m3u8");
             JSONObject supported = cue("CLASS", StreamAds.STITCHED, "DURATION", "30.000",
                     "X-TV-TWITCH-AD-POD-LENGTH", "2", "X-TV-TWITCH-AD-POD-POSITION", "0");
             hear("player", supported);
             assertEquals("2", supported.getString("X-TV-TWITCH-AD-POD-LENGTH"));
             assertEquals("0", supported.getString("X-TV-TWITCH-AD-POD-POSITION"));
+        }
+    }
+
+    @Test
+    public void multiAdFormatAudioAndDisplayCuesAreSkippedExceptWhenOffOrOnASupportedChannel() throws Exception {
+        JSONObject maf = cue("CLASS", StreamAds.MAF, "ID", "maf-1");
+        try (MockedStatic<StreamAds> ads = mockStatic(StreamAds.class, CALLS_REAL_METHODS);
+             MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
+            ads.when(() -> StreamAds.mediaOf(any())).thenReturn("media");
+            ads.when(() -> StreamAds.media(any())).thenReturn("media");
+            support.when(() -> Support.pathOf("media")).thenReturn("https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8");
+
+            // Native & RN players skip twitch-maf-ad when A2 (ADS_COVER) is on; duplicate ID is still skipped without double-counting ADS_SKIPPED.
+            try (MockedStatic<io.github.sabopura.violatv.core.Totals> totals = mockStatic(io.github.sabopura.violatv.core.Totals.class)) {
+                assertTrue("native player skips MAF audio/squeezeback ad cue when A2 is on", StreamAds.cue("player", maf));
+                assertTrue("duplicate MAF ID is still skipped", StreamAds.cue("player", maf));
+                totals.verify(() -> io.github.sabopura.violatv.core.Totals.add(io.github.sabopura.violatv.core.Totals.ADS_SKIPPED), times(1));
+                assertTrue("RN player skips MAF audio/squeezeback ad cue when A2 is on", StreamAds.rnCue("slot", "{\"CLASS\":\"twitch-maf-ad\"}"));
+                totals.verify(() -> io.github.sabopura.violatv.core.Totals.add(io.github.sabopura.violatv.core.Totals.ADS_SKIPPED), times(2));
+            }
+
+            // Supported channel (A8) lets MAF cues play as Twitch's on both native and RN players.
+            Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS, "nightowl");
+            assertFalse("supported channel allows native MAF cue", StreamAds.cue("player", maf));
+            assertFalse("supported channel allows RN MAF cue", StreamAds.rnCue("slot", "{\"CLASS\":\"twitch-maf-ad\"}"));
+
+            // Per-player channel isolation across concurrent Native (#EXTM3U with A1 OFF) and React Native PlaybackSlots:
+            // - nativeOwl & rnOwl play supported "nightowl" -> allow MAF & stitched ads untouched
+            // - nativeAlpha & rnAlpha play unsupported "alpha" concurrently -> skip MAF & sync ad epoch per slot
+            // - rnVod plays a VOD -> skips MAF even while "nightowl" is playing concurrently
+            Switches.set(Features.ADS_STITCHED, false);
+            String owlRendition = "https://apn11.playlist.ttvnw.net/v1/playlist/owl1080.m3u8";
+            String owlMaster = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2,RESOLUTION=1920x1080\n" + owlRendition + "\n";
+            String alphaRendition = "https://apn11.playlist.ttvnw.net/v1/playlist/alpha1080.m3u8";
+            String alphaMaster = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2,RESOLUTION=1920x1080\n" + alphaRendition + "\n";
+            try (MockedStatic<StitchedAds> stitched = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
+                com.amazonaws.ivs.net.Request owlReq = new com.amazonaws.ivs.net.Request("https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8?token=t");
+                com.amazonaws.ivs.net.Request alphaReq = new com.amazonaws.ivs.net.Request("https://usher.ttvnw.net/api/channel/hls/alpha.m3u8?token=t");
+                com.amazonaws.ivs.net.Request owlMediaReq = new com.amazonaws.ivs.net.Request(owlRendition);
+                for (com.amazonaws.ivs.net.Request r : new com.amazonaws.ivs.net.Request[]{owlReq, alphaReq, owlMediaReq}) {
+                    stitched.when(() -> StitchedAds.urlOf(r)).thenReturn(r.url);
+                    stitched.when(() -> StitchedAds.lockOf(r)).thenReturn(r.lock);
+                    stitched.when(() -> StitchedAds.cancelled(r)).thenReturn(false);
+                }
+                // G6: when A1 is off AND either A8 is off, A8 list is empty, or A2 is off, StitchedAds.consume returns false without reading a byte.
+                Switches.set(Features.ADS_SUPPORT_CHANNELS, false);
+                assertFalse(StitchedAds.consume(com.amazonaws.ivs.net.ByteBufferConsumer.of(
+                        owlReq, com.amazonaws.ivs.net.ByteBufferConsumer.provider(owlMaster.getBytes(java.nio.charset.StandardCharsets.UTF_8), 4096, null)),
+                        owlReq.callback()));
+                Switches.set(Features.ADS_SUPPORT_CHANNELS, true);
+                Switches.set(Features.ADS_COVER, false);
+                assertFalse(StitchedAds.consume(com.amazonaws.ivs.net.ByteBufferConsumer.of(
+                        owlReq, com.amazonaws.ivs.net.ByteBufferConsumer.provider(owlMaster.getBytes(java.nio.charset.StandardCharsets.UTF_8), 4096, null)),
+                        owlReq.callback()));
+                Switches.set(Features.ADS_COVER, true);
+
+                // When A1 is off while A8 and A2 are on, master playlists index RENDITIONS untouched and media playlists stay unhooked.
+                assertTrue(StitchedAds.consume(com.amazonaws.ivs.net.ByteBufferConsumer.of(
+                        owlReq, com.amazonaws.ivs.net.ByteBufferConsumer.provider(owlMaster.getBytes(java.nio.charset.StandardCharsets.UTF_8), 4096, null)),
+                        owlReq.callback()));
+                assertFalse("media playlist returns false immediately when A1 is off",
+                        StitchedAds.consume(com.amazonaws.ivs.net.ByteBufferConsumer.of(
+                                owlMediaReq, com.amazonaws.ivs.net.ByteBufferConsumer.provider(new byte[0], 4096, null)),
+                                owlMediaReq.callback()));
+                assertTrue(StitchedAds.consume(com.amazonaws.ivs.net.ByteBufferConsumer.of(
+                        alphaReq, com.amazonaws.ivs.net.ByteBufferConsumer.provider(alphaMaster.getBytes(java.nio.charset.StandardCharsets.UTF_8), 4096, null)),
+                        alphaReq.callback()));
+                // When StitchedAds itself has failed (Guard.failed) or ViolaTV is paused, trackSupport steps aside too.
+                Guard.failed(Features.ADS_STITCHED, new IllegalStateException("broken stitched"));
+                assertFalse(StitchedAds.consume(com.amazonaws.ivs.net.ByteBufferConsumer.of(
+                        owlReq, com.amazonaws.ivs.net.ByteBufferConsumer.provider(owlMaster.getBytes(java.nio.charset.StandardCharsets.UTF_8), 4096, null)),
+                        owlReq.callback()));
+                Field failedStitched = Guard.class.getDeclaredField("FAILED");
+                failedStitched.setAccessible(true);
+                Arrays.fill((boolean[]) failedStitched.get(null), false);
+            }
+            assertNull(StitchedAds.channelOf(null));
+            ads.when(() -> StreamAds.media("nativeOwl")).thenReturn("mediaOwl");
+            ads.when(() -> StreamAds.media("nativeAlpha")).thenReturn("mediaAlpha");
+            support.when(() -> Support.pathOf("mediaOwl")).thenReturn(owlMaster);
+            support.when(() -> Support.pathOf("mediaAlpha")).thenReturn(alphaMaster);
+
+            Object rnOwl = new Object();
+            Object rnAlpha = new Object();
+            Object rnVod = new Object();
+            ads.when(() -> StreamAds.media(rnOwl)).thenReturn(null);
+            ads.when(() -> StreamAds.media(rnAlpha)).thenReturn(null);
+            ads.when(() -> StreamAds.media(rnVod)).thenReturn(null);
+            assertFalse(StreamAds.rnLoading(rnOwl, "https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8?token=t"));
+            assertFalse(StreamAds.rnLoading(rnAlpha, "https://usher.ttvnw.net/api/channel/hls/alpha.m3u8?token=t"));
+            assertFalse(StreamAds.rnLoading(rnVod, "https://usher.ttvnw.net/vod/999.m3u8"));
+            assertFalse("null URL on setStreamUrl(null) never throws NPE or fails ADS_COVER", StreamAds.rnLoading(rnVod, null));
+            assertFalse(Guard.failed(Features.ADS_COVER));
+
+            assertFalse("native supported player allows MAF when A1 is off", StreamAds.cue("nativeOwl", maf));
+            assertFalse("native supported player allows stitched ad cue when A1 is off",
+                    StreamAds.cue("nativeOwl", cue("CLASS", StreamAds.STITCHED, "DURATION", "15")));
+            assertTrue("concurrent native unsupported player still skips MAF", StreamAds.cue("nativeAlpha", maf));
+            assertFalse("RN supported slot allows MAF", StreamAds.rnCue(rnOwl, "{\"CLASS\":\"twitch-maf-ad\"}"));
+            assertFalse("RN supported slot steps aside on stitched ad too",
+                    StreamAds.rnCue(rnOwl, "{\"CLASS\":\"twitch-stitched-ad\",\"DURATION\":\"15\"}"));
+            assertTrue("concurrent RN unsupported slot skips MAF", StreamAds.rnCue(rnAlpha, "{\"CLASS\":\"twitch-maf-ad\"}"));
+            assertTrue("concurrent RN VOD slot skips MAF", StreamAds.rnCue(rnVod, "{\"CLASS\":\"twitch-maf-ad\"}"));
+
+            // With A1 on and media(rnAlpha) == null, channelOf(rnAlpha) resolves "alpha" from RN_CHANNELS for StitchedAds epoch sync!
+            Switches.set(Features.ADS_STITCHED, true);
+            assertFalse(StreamAds.rnCue(rnAlpha, "{\"CLASS\":\"twitch-stitched-ad\",\"DURATION\":\"15\"}"));
+            assertTrue(StitchedAds.playerAdEpoch("alpha") > 0);
+            assertFalse(StreamAds.rnLoading(rnAlpha, "https://usher.ttvnw.net/vod/456.m3u8"));
+            assertEquals("loading VOD on rnAlpha clears alpha's active ad epoch before removing RN_CHANNELS", 0, StitchedAds.playerAdEpoch("alpha"));
+            Switches.set(Features.ADS_STITCHED, false);
+
+            // Switching rnOwl from live "nightowl" to a VOD (or release via loading) clears its supported channel!
+            assertFalse(StreamAds.rnLoading(rnOwl, "https://usher.ttvnw.net/vod/123.m3u8"));
+            assertTrue("RN slot switched from supported live to VOD now skips MAF", StreamAds.rnCue(rnOwl, "{\"CLASS\":\"twitch-maf-ad\"}"));
+            assertFalse(StreamAds.rnLoading(rnOwl, "https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8?token=t"));
+            assertFalse(StreamAds.rnCue(rnOwl, "{\"CLASS\":\"twitch-maf-ad\"}"));
+            assertFalse(StreamAds.loading(rnOwl));
+            assertTrue("RN slot after release() clears its supported channel", StreamAds.rnCue(rnOwl, "{\"CLASS\":\"twitch-maf-ad\"}"));
+
+            // All switches off (G6): rnLoading stores nothing in RN_CHANNELS, and rnLoading catches unexpected errors via Guard.
+            switches(false);
+            Switches.set(Features.ADS_STITCHED, false);
+            Switches.set(Features.ADS_SUPPORT_CHANNELS, false);
+            Object rnWhileOff = new Object();
+            assertFalse(StreamAds.rnLoading(rnWhileOff, "https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8?token=t"));
+            assertNull(StreamAds.RN_CHANNELS.get(rnWhileOff));
+            Switches.set(Features.ADS_SUPPORT_CHANNELS, true);
+            assertFalse(StreamAds.rnLoading(rnWhileOff, "https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8?token=t"));
+            assertEquals("nightowl", StreamAds.RN_CHANNELS.get(rnWhileOff));
+            switches(true);
+            try (MockedStatic<PlaylistProxy> proxy = mockStatic(PlaylistProxy.class)) {
+                proxy.when(() -> PlaylistProxy.usherOf(any())).thenThrow(new IllegalStateException("broken proxy map"));
+                assertFalse(StreamAds.rnLoading(rnWhileOff, "https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8"));
+            }
+            assertTrue(Guard.failed(Features.ADS_COVER));
+            Field failed0 = Guard.class.getDeclaredField("FAILED");
+            failed0.setAccessible(true);
+            Arrays.fill((boolean[]) failed0.get(null), false);
+
+            Switches.set(Features.ADS_SUPPORT_CHANNELS, false);
+            assertTrue("A8 off still skips MAF even on nightowl", StreamAds.cue("nativeOwl", maf));
+            Switches.set(Features.ADS_SUPPORT_CHANNELS, true);
+            ads.when(() -> StreamAds.media(any())).thenReturn("media");
+            support.when(() -> Support.pathOf("media")).thenThrow(new IllegalStateException("broken pathOf"));
+            assertTrue("broken pathOf fails A8 rather than A2 and still skips MAF", StreamAds.cue("player", maf));
+            assertTrue(Guard.failed(Features.ADS_SUPPORT_CHANNELS));
+            assertFalse(Guard.failed(Features.ADS_COVER));
+            Field failed = Guard.class.getDeclaredField("FAILED");
+            failed.setAccessible(true);
+            Arrays.fill((boolean[]) failed.get(null), false);
+            Switches.set(Features.ADS_STITCHED, true);
+            Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS);
+            support.when(() -> Support.pathOf("media")).thenReturn("https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8");
+
+            // Cover off (even if StitchedAds A1 is still on): MAF cues pass through untouched, matching Registry.kt (G6).
+            switches(false);
+            assertFalse("cover off leaves native MAF cue untouched even while A1 is on", StreamAds.cue("player", maf));
+            assertFalse("cover off leaves RN MAF cue untouched even while A1 is on", StreamAds.rnCue("slot", "{\"CLASS\":\"twitch-maf-ad\"}"));
+            assertFalse(StreamAds.cue("player", cue("CLASS", StreamAds.SOURCE, "X-TV-TWITCH-STREAM-SOURCE", "live")));
         }
     }
 

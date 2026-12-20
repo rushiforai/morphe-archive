@@ -19,3 +19,22 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Third-party patch attribution
+-----------------------------
+
+"Remove call recording announcements" is adapted from the ReVanced patch
+"Call recording announcements remover" in Taknok/revanced-patches
+(https://github.com/Taknok/revanced-patches), licensed under GPL-3.0.
+Original author: Taknok. Ported to the Morphe patch API by Woyken.
+
+"Enable call recording" follows the in-call CanRecord bypass approach of
+"Enable call recording" in arandomhooman/hoomans-morphe-patches
+(https://github.com/arandomhooman/hoomans-morphe-patches), licensed under
+GPL-3.0, and adds a bypass for the Call recording settings location gate.
+
+"Fix cloned DroidGuard crash" is ported from the DroidGuard connection repair
+in balu100/GoogleDialerEnableCallRecording
+(https://github.com/balu100/GoogleDialerEnableCallRecording) and
+Gagan-Pratap-S/GT-morphe-patches
+(https://github.com/Gagan-Pratap-S/GT-morphe-patches), both GPL-3.0.

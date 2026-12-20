@@ -79,6 +79,7 @@ public final class TwitchRNChat {
                 case "live": live(owner,request); return "{}";
                 case "acquire": return acquire(owner,request);
                 case "release": release(owner,request.optString("id")); return "{\"active\":false}";
+                case "emote": showEmote(owner, request); return "{}";
                 case "catalog": return catalog(owner,request);
                 case "verdict": {
                     String user = request.optString("user"), body = request.optString("body");
@@ -115,10 +116,32 @@ public final class TwitchRNChat {
         }
     }
 
+    // React Native's card queries Twitch by ID. A provider emote can only open the local sheet.
+    private static void showEmote(Object owner, JSONObject request) {
+        Scope scope = OWNERS.get(owner);
+        Lease lease = scope == null ? null : scope.rows.get(request.optString("id"));
+        String code = request.optString("code"), id = request.optString("emote");
+        android.app.Activity activity = Settings.resumedActivity();
+        if (lease == null || activity == null || !on(TwitchChatInfo.KEY) || !TwitchEmotes.isThirdParty(id)
+                || !id.equals(TwitchEmotes.cachedRn(lease.room).get(code))) return;
+        String url = TwitchEmotes.cdnUrl(id, true, 3f);
+        if (url == null) return;
+        activity.runOnUiThread(() -> {
+            if (activity != Settings.resumedActivity() || !on(TwitchChatInfo.KEY)) return;
+            try {
+                TwitchChatInfo.show(activity, TwitchChatInfo.describe(false, code, url));
+            } catch (RuntimeException e) {
+                Logger.d("Twitch chat: could not open emote info");
+            }
+        });
+    }
+
     private static String acquire(Object owner,JSONObject request) throws Exception {
         String id=request.optString("id"),room=request.optString("channel"),user=request.optString("user").toLowerCase(java.util.Locale.ROOT);
         String userId=request.optString("userId");
-        if (id.isEmpty() || id.length()>64 || !room.matches("[0-9]{1,12}") || !user.matches("[a-z0-9_]{1,25}")) return "{}";
+        boolean composer = request.optBoolean("composer");
+        if (id.isEmpty() || id.length()>64 || !room.matches("[0-9]{1,12}")) return "{}";
+        if (composer ? !user.isEmpty() || !userId.isEmpty() : !user.matches("[a-z0-9_]{1,25}")) return "{}";
         Scope scope=OWNERS.get(owner);
         if (scope==null) { scope=new Scope();OWNERS.put(owner,scope); }
         Lease current=scope.rows.get(id);
@@ -130,9 +153,11 @@ public final class TwitchRNChat {
         roomInterest.count++;userInterest.count++;scope.all.count++;
         scope.rows.put(id,new Lease(room,user,userId,roomInterest,userInterest));
         TwitchEmotes.requestRn(room,roomInterest);
-        TwitchBadges.requestRn(scope.all);
-        TwitchSevenTvBadges.requestRn(room,roomInterest);
-        TwitchPronouns.requestRn(user,userInterest);
+        if (!composer) {
+            TwitchBadges.requestRn(scope.all);
+            TwitchSevenTvBadges.requestRn(room,roomInterest);
+            TwitchPronouns.requestRn(user,userInterest);
+        }
         return "{\"active\":true}";
     }
 
@@ -176,6 +201,7 @@ public final class TwitchRNChat {
             }
             out.put("emotes",emotes);
         }
+        if (lease.user.isEmpty()) return out.toString();
         JSONArray badges=new JSONArray();
         for(String[] badge:TwitchBadges.cachedRn(lease.userId))badges.put(new JSONObject().put("title",badge[0]).put("url",badge[1]));
         if(on("badges_pronouns")) {
@@ -197,7 +223,10 @@ public final class TwitchRNChat {
             on("chat_show_deleted") ? 1 : 0, on("chat_keywords") ? 1 : 0, on("chat_highlight_vibrate") ? 1 : 0,
             on("chat_appearance") ? 1 : 0, Settings.getInt("chat_text_size"), Settings.getInt("chat_me_style"),
             on("chat_alternate_rows") ? 1 : 0, Settings.getInt("chat_landscape_width"),
-            Settings.getInt("chat_landscape_opacity"), providers ? 1 : 0};
+            Settings.getInt("chat_landscape_opacity"), providers ? 1 : 0,
+            on(TwitchEmotes.KEY_PICKER) ? 1 : 0, on(TwitchEmotes.KEY_BARE) ? TwitchEmotes.bareMin() : 0,
+            on(TwitchEmotes.KEY_BARE) && TwitchEmotes.bareAnywhere() ? 1 : 0,
+            on("emotes_7tv") || on("emotes_bttv") || on("emotes_ffz") ? 1 : 0};
         Object lists = values[3] == 1 ? TwitchChatKeywords.lists() : null;
         if (previousConfig != null && java.util.Arrays.equals(values, previousValues) && lists == previousLists) {
             return previousConfig;
@@ -208,7 +237,8 @@ public final class TwitchRNChat {
             .put("deleted",values[2] == 1).put("keywords",values[3] == 1).put("vibrate",values[4] == 1)
             .put("appearance",values[5] == 1).put("scale",values[6]).put("plain",values[7] == 1)
             .put("alternate",values[8] == 1).put("width",values[9]).put("opacity",values[10])
-            .put("providers",providers).put("revision",revision).toString();
+            .put("picker",values[12] == 1).put("bareMin",values[13]).put("anywhere",values[14] == 1)
+            .put("emotes",values[15] == 1).put("providers",providers).put("revision",revision).toString();
         return previousConfig;
     }
 

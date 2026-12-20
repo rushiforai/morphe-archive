@@ -12,6 +12,8 @@ public final class Features {
     /** For tests, which run without a patch. */
     static volatile boolean profileOn;
     static volatile boolean threadOn;
+    static volatile boolean communityOn;
+    static volatile boolean previewOn;
 
     private Features() {
     }
@@ -26,13 +28,31 @@ public final class Features {
         return threadOn || threadPatch();
     }
 
-    // The patches look these two up by their names.
+    /** The list of posts of a community: the patch "Subreddit archive". */
+    public static boolean community() {
+        return communityOn || communityPatch();
+    }
+
+    /** The editor for comments, drawn the way its markdown will come out: the patch "Markdown preview". */
+    public static boolean preview() {
+        return previewOn || previewPatch();
+    }
+
+    // The patches look these up by their names.
 
     private static boolean profilePatch() {
         return false;
     }
 
     private static boolean threadPatch() {
+        return false;
+    }
+
+    private static boolean communityPatch() {
+        return false;
+    }
+
+    private static boolean previewPatch() {
         return false;
     }
 }

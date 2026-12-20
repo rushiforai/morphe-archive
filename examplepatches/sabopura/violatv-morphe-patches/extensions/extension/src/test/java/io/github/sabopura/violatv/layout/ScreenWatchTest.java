@@ -94,11 +94,13 @@ public class ScreenWatchTest {
         Field looks = ScreenWatch.class.getDeclaredField("LOOKS");
         looks.setAccessible(true);
         ((List<?>) looks.get(null)).clear();
+        ScreenWatch.clock = android.os.SystemClock::uptimeMillis;
         NamedViewsTest.forget(Bits.HIDDEN);
     }
 
     @After
     public void reset() {
+        ScreenWatch.clock = android.os.SystemClock::uptimeMillis;
         Switches.reset();
     }
 
@@ -148,6 +150,92 @@ public class ScreenWatchTest {
         // ViolaTV's own screens are left alone.
         ScreenWatch.look(new io.github.sabopura.violatv.ui.SettingsActivity());
         assertEquals(4, seen.size());
+    }
+
+    @Test
+    public void burstGlobalLayoutsCoalesceToLeadingAndOneTrailingPassAndCancelOnDestroy() {
+        Application app = mock(Application.class);
+        List<Long> runs = new ArrayList<>();
+        long[] now = {1_000L};
+        ScreenWatch.clock = () -> now[0];
+        ScreenWatch.add(app, (a, d) -> runs.add(now[0]));
+
+        ArgumentCaptor<Application.ActivityLifecycleCallbacks> screens = ArgumentCaptor.forClass(Application.ActivityLifecycleCallbacks.class);
+        verify(app).registerActivityLifecycleCallbacks(screens.capture());
+        ViewTreeObserver observer = mock(ViewTreeObserver.class);
+        when(observer.isAlive()).thenReturn(true);
+        when(decor.getViewTreeObserver()).thenReturn(observer);
+
+        List<Runnable> posted = new ArrayList<>();
+        List<Long> delays = new ArrayList<>();
+        when(decor.postDelayed(any(Runnable.class), org.mockito.ArgumentMatchers.anyLong())).thenAnswer(call -> {
+            posted.add(call.getArgument(0));
+            delays.add(call.getArgument(1));
+            return true;
+        });
+
+        Application.ActivityLifecycleCallbacks callbacks = screens.getValue();
+        callbacks.onActivityCreated(activity, null);
+        ArgumentCaptor<ViewTreeObserver.OnGlobalLayoutListener> cap = ArgumentCaptor.forClass(ViewTreeObserver.OnGlobalLayoutListener.class);
+        verify(observer).addOnGlobalLayoutListener(cap.capture());
+        ViewTreeObserver.OnGlobalLayoutListener listener = cap.getValue();
+
+        // First layout runs synchronously (leading edge, zero 1-frame flash).
+        listener.onGlobalLayout();
+        assertEquals(List.of(1_000L), runs);
+        assertTrue(posted.isEmpty());
+
+        // Burst of 3 layouts within 16ms schedules at most ONE trailing postDelayed for remaining 11ms.
+        now[0] = 1_005L;
+        listener.onGlobalLayout();
+        now[0] = 1_008L;
+        listener.onGlobalLayout();
+        now[0] = 1_012L;
+        listener.onGlobalLayout();
+        assertEquals(List.of(1_000L), runs);
+        assertEquals(1, posted.size());
+        assertEquals(Long.valueOf(11L), delays.get(0));
+
+        // Trailing runnable fires at 1_016L and executes look(activity) once.
+        now[0] = 1_016L;
+        posted.remove(0).run();
+        assertEquals(List.of(1_000L, 1_016L), runs);
+
+        // If another layout fires after FRAME_MS while a trailing callback was still queued, it cancels the pending one and runs immediately.
+        now[0] = 1_020L;
+        listener.onGlobalLayout();
+        assertEquals(1, posted.size());
+        now[0] = 1_040L;
+        listener.onGlobalLayout();
+        verify(decor).removeCallbacks(any(Runnable.class));
+        posted.clear();
+        assertEquals(List.of(1_000L, 1_016L, 1_040L), runs);
+
+        // Clock wrap/backward safety branch (elapsed < 0) also runs synchronously.
+        now[0] = 1_030L;
+        listener.onGlobalLayout();
+        assertEquals(List.of(1_000L, 1_016L, 1_040L, 1_030L), runs);
+
+        // Fallback when View.postDelayed returns false (mock View without handler): runs immediately.
+        when(decor.postDelayed(any(Runnable.class), org.mockito.ArgumentMatchers.anyLong())).thenReturn(false);
+        now[0] = 1_035L;
+        listener.onGlobalLayout();
+        assertEquals(List.of(1_000L, 1_016L, 1_040L, 1_030L, 1_035L), runs);
+
+        // Destroy while trailing callback is pending removes callback from decor and ignores stale run().
+        when(decor.postDelayed(any(Runnable.class), org.mockito.ArgumentMatchers.anyLong())).thenAnswer(call -> {
+            posted.add(call.getArgument(0));
+            return true;
+        });
+        now[0] = 1_040L;
+        listener.onGlobalLayout();
+        assertEquals(1, posted.size());
+        Runnable stale = posted.remove(0);
+        callbacks.onActivityDestroyed(activity);
+        verify(decor, times(2)).removeCallbacks(any(Runnable.class));
+        stale.run();
+        listener.onGlobalLayout();
+        assertEquals(5, runs.size());
     }
 
     /** Review of Q2, finding 1: a look that throws reaches neither Twitch's layout nor the looks after it. */

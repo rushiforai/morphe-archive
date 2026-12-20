@@ -5,19 +5,14 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Sliding-window limiter shared by all control connections in one server generation. */
 public final class LanFtpLoginRateLimiter {
-    private final int maxPeerFailures;
-    private final int maxGlobalFailures;
+    private final int maxPeerFailures, maxGlobalFailures;
     private final long windowMillis;
     private final ArrayDeque<Long> globalFailures = new ArrayDeque<>();
-    private final Map<String, ArrayDeque<Long>> peerFailures =
-            new LinkedHashMap<>(16, 0.75f, true);
+    private final Map<String, ArrayDeque<Long>> peerFailures = new LinkedHashMap<>(16, 0.75f, true);
 
-    public LanFtpLoginRateLimiter(int maxPeerFailures, int maxGlobalFailures,
-            long windowMillis) {
-        if (maxPeerFailures < 1 || maxGlobalFailures < maxPeerFailures
-                || windowMillis < 1L) {
+    public LanFtpLoginRateLimiter(int maxPeerFailures, int maxGlobalFailures, long windowMillis) {
+        if (maxPeerFailures < 1 || maxGlobalFailures < maxPeerFailures || windowMillis < 1L) {
             throw new IllegalArgumentException("Invalid FTP login rate-limit policy");
         }
         this.maxPeerFailures = maxPeerFailures;
@@ -28,8 +23,7 @@ public final class LanFtpLoginRateLimiter {
     public synchronized boolean isAllowed(String peer, long nowMillis) {
         pruneAll(nowMillis);
         ArrayDeque<Long> failures = peerFailures.get(peerKey(peer));
-        return globalFailures.size() < maxGlobalFailures
-                && (failures == null || failures.size() < maxPeerFailures);
+        return globalFailures.size() < maxGlobalFailures && (failures == null || failures.size() < maxPeerFailures);
     }
 
     public synchronized void recordFailure(String peer, long nowMillis) {
@@ -49,38 +43,27 @@ public final class LanFtpLoginRateLimiter {
         addBounded(failures, nowMillis, maxPeerFailures);
     }
 
-    public synchronized void recordSuccess(String peer) {
-        peerFailures.remove(peerKey(peer));
-    }
+    public synchronized void recordSuccess(String peer) { peerFailures.remove(peerKey(peer)); }
 
     private void prune(ArrayDeque<Long> failures, long nowMillis) {
         long cutoff = nowMillis - windowMillis;
-        while (!failures.isEmpty() && failures.peekFirst() <= cutoff) {
-            failures.removeFirst();
-        }
+        while (!failures.isEmpty() && failures.peekFirst() <= cutoff) failures.removeFirst();
     }
 
     private void pruneAll(long nowMillis) {
         prune(globalFailures, nowMillis);
-        Iterator<Map.Entry<String, ArrayDeque<Long>>> peers =
-                peerFailures.entrySet().iterator();
-        while (peers.hasNext()) {
-            ArrayDeque<Long> failures = peers.next().getValue();
-            prune(failures, nowMillis);
-            if (failures.isEmpty()) {
-                peers.remove();
-            }
+        Iterator<Map.Entry<String, ArrayDeque<Long>>> it = peerFailures.entrySet().iterator();
+        while (it.hasNext()) {
+            ArrayDeque<Long> f = it.next().getValue();
+            prune(f, nowMillis);
+            if (f.isEmpty()) it.remove();
         }
     }
 
-    private static void addBounded(ArrayDeque<Long> failures, long nowMillis, int maximum) {
-        while (failures.size() >= maximum) {
-            failures.removeFirst();
-        }
+    private static void addBounded(ArrayDeque<Long> failures, long nowMillis, int max) {
+        while (failures.size() >= max) failures.removeFirst();
         failures.addLast(nowMillis);
     }
 
-    private static String peerKey(String peer) {
-        return peer == null || peer.isBlank() ? "unknown" : peer;
-    }
+    private static String peerKey(String peer) { return peer == null || peer.trim().isEmpty() ? "unknown" : peer; }
 }

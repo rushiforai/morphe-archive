@@ -290,12 +290,14 @@ test('Arabic regional settings, restart and direction preserve saved settings', 
               arabic.title.runs[0].text === catalogs.ar['section.title'].replace('{brand}', 'FaroTV'));
     assert.equal(arabic.items.length, 1);
     assert.equal(arabic.items[0].settingActionRenderer.itemId, 'BIRDY_SETTINGS_HUB');
-    assert.equal(arabic.items[0].settingActionRenderer.title.runs[0].text, catalogs.ar['hub.open']);
+    assert.equal(arabic.items[0].settingActionRenderer.title.runs[0].text, catalogs.ar['hub.title']);
+    assert.equal(arabic.items[0].settingActionRenderer.actionButton.buttonRenderer.text.runs[0].text, catalogs.ar['hub.open']);
     p.document.documentElement.lang = 'en';
     assert.equal(p.farotvI18n.direction(), 'ltr');
     const english = settings(p).items[1].settingCategoryCollectionRenderer;
     assert.equal(english.items[0].settingActionRenderer.itemId, 'BIRDY_SETTINGS_HUB');
-    assert.equal(english.items[0].settingActionRenderer.title.runs[0].text, catalogs.en['hub.open']);
+    assert.equal(english.items[0].settingActionRenderer.title.runs[0].text, catalogs.en['hub.title']);
+    assert.equal(english.items[0].settingActionRenderer.actionButton.buttonRenderer.text.runs[0].text, catalogs.en['hub.open']);
 });
 
 test('app language wins over browser; regional locales and English fallback work', () => {
@@ -328,7 +330,8 @@ test('BirdyTV settings hub entry, About and stored IDs switch language cleanly',
     assert.ok(a.title.runs[0].text === 'BirdyTV Parches' || a.title.runs[0].text === 'FaroTV Parches');
     assert.equal(a.items.length, 1);
     assert.equal(a.items[0].settingActionRenderer.itemId, 'BIRDY_SETTINGS_HUB');
-    assert.equal(a.items[0].settingActionRenderer.title.runs[0].text, catalogs.es['hub.open']);
+    assert.equal(a.items[0].settingActionRenderer.title.runs[0].text, catalogs.es['hub.title']);
+    assert.equal(a.items[0].settingActionRenderer.actionButton.buttonRenderer.text.runs[0].text, catalogs.es['hub.open']);
     vm.runInContext(`localStorage.setItem('yt.leanback.default::YOUTV_PLAYER_LIKE', '{"data":true}');`, p);
     p.document.documentElement.lang = 'en-US';
     const english = settings(p);
@@ -336,7 +339,8 @@ test('BirdyTV settings hub entry, About and stored IDs switch language cleanly',
     assert.ok(b.title.runs[0].text === 'BirdyTV Patches' || b.title.runs[0].text === 'FaroTV Patches');
     assert.equal(b.items.length, 1);
     assert.equal(b.items[0].settingActionRenderer.itemId, 'BIRDY_SETTINGS_HUB');
-    assert.equal(b.items[0].settingActionRenderer.title.runs[0].text, catalogs.en['hub.open']);
+    assert.equal(b.items[0].settingActionRenderer.title.runs[0].text, catalogs.en['hub.title']);
+    assert.equal(b.items[0].settingActionRenderer.actionButton.buttonRenderer.text.runs[0].text, catalogs.en['hub.open']);
     assert.equal(english.items[0].settingCategoryCollectionRenderer.items.length, 0);
     assert.equal(p.localStorage.getItem('yt.leanback.default::YOUTV_PLAYER_LIKE'), '{"data":true}');
 });

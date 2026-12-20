@@ -48,15 +48,8 @@ public final class NgEditGesture {
     private static boolean assigned(View view, int gesture, String key) {
         android.content.SharedPreferences preferences =
                 PreferenceManager.getDefaultSharedPreferences(view.getContext());
-        if (preferences.getInt(key, 0) != gesture) return false;
-        // Preserve existing actions when an already-used gesture is assigned.
-        for (java.util.Map.Entry<String, ?> entry : preferences.getAll().entrySet()) {
-            if ((entry.getKey().startsWith("gesture") && !entry.getKey().equals("gestureLength")
-                    || (entry.getKey().startsWith("haiagaruGesture") && !entry.getKey().equals(key)))
-                    && entry.getValue() instanceof Integer && ((Integer) entry.getValue()) == gesture)
-                return false;
-        }
-        return true;
+        return ChMateMultiGesture.matches(preferences, key, gesture)
+                && !ChMateMultiGesture.assignedElsewhere(preferences, key, gesture);
     }
 
     /** Supply only the missing preview row; never insert an action into the native registry. */

@@ -1366,15 +1366,17 @@
     {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/CreateStoryTile.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/FeedStories.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/PassedStories.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/StoriesTrayPaging.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/StoryPriorities.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/stories/SuggestedStories.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/stories/suggested/**"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook: the stories Facebook suggests in the Stories tray. In Facebook 577 and 580 every answer of the tray's fetch goes through the one method holding StoriesTrayLightFetchControllerQueryOps.postProcessResult, which hands the buckets as an ImmutableList to the one constructor of the tray data class it answers, and the classic tray's receiver, the one method holding optimistic_data_adapter_receives, reads that list. The patch goes first in that constructor and hands the list to the extension, which leaves out a bucket whose is_story_bucket_suggested flag is true or whose first label is SUGGESTED, the two things the tray's card reads before it writes Suggested. The flag is read through the bucket interface method the receiver calls and a tree class answers with that field's key, and the label through the one static helper answering the label enum, which also names NEWFRIEND and TRENDING, for that interface. Every other bucket and anything that isn't a bucket stays. For issue #317 Home's tray, which never goes through that constructor, is filtered in the parser that turns its buckets into tiles, and when the filter leaves its row too short to drag the extension asks the tray's scroll listener, made a Pager by the patch, for the next page the way a drag would. For issue #445 the tray's tile list builder hands the list it makes to CreateStoryTile, which leaves out the tiles whose kind Facebook's tile namer calls ADD_TO_STORY_TILE or ADD_TO_STORY_SPLIT_TILE when Hide Create story is on."
+      "changes": "Written for Hushfacebook: the stories Facebook suggests in the Stories tray. In Facebook 577 and 580 every answer of the tray's fetch goes through the one method holding StoriesTrayLightFetchControllerQueryOps.postProcessResult, which hands the buckets as an ImmutableList to the one constructor of the tray data class it answers, and the classic tray's receiver, the one method holding optimistic_data_adapter_receives, reads that list. The patch goes first in that constructor and hands the list to the extension, which leaves out a bucket whose is_story_bucket_suggested flag is true or whose first label is SUGGESTED, the two things the tray's card reads before it writes Suggested. The flag is read through the bucket interface method the receiver calls and a tree class answers with that field's key, and the label through the one static helper answering the label enum, which also names NEWFRIEND and TRENDING, for that interface. Every other bucket and anything that isn't a bucket stays. For issue #317 Home's tray, which never goes through that constructor, is filtered in the parser that turns its buckets into tiles, and when the filter leaves its row too short to drag the extension asks the tray's scroll listener, made a Pager by the patch, for the next page the way a drag would. For issue #445 the tray's tile list builder hands the list it makes to CreateStoryTile, which leaves out the tiles whose kind Facebook's tile namer calls ADD_TO_STORY_TILE or ADD_TO_STORY_SPLIT_TILE when Hide Create story is on. FeedStories judges a unit of Stories between posts by the same watched and scrolled-past rules, reading the buckets from the edges of the unit's story_buckets (issue #737)."
     },
     {
       "paths": [
@@ -1919,7 +1921,7 @@
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook: Hide pictures on the Blocked list. When Facebook's React Native Blocking page comes to the front, found by its route in the intent, each layout pass hides the square images of 32 dp or more, which are the blocked people's pictures, and leaves the 24 dp plus beside Add to blocked list. It runs from the settings entry's activity callbacks rather than a patch."
+      "changes": "Written for Hushfacebook: Hide pictures on the Blocked list. When Facebook's React Native Blocking page comes to the front, found by its route in the intent, each layout pass hides the square images of 32 dp or more, which are the blocked people's pictures, and leaves the 24 dp plus beside Add to blocked list. It runs from the settings entry's activity callbacks rather than a patch. Count blocked accounts (#748) uses the same pictures to count distinct row positions as the list loads. It keeps no names or profile data."
     },
     {
       "paths": [
@@ -2083,6 +2085,20 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook, based on PR #634 by Anon-Exploiter: Long press to copy feed photos. Each resumed screen's Window.Callback is wrapped once (and the screen in front when the switch comes on), as BurnInGuard does, to time a finger held still past the long-press time, since Litho never hands a feed photo's view a long click. A press Hold a feed photo to react or Long press opens comments took, or one on text Facebook's own long press copies, stays Facebook's. On a photo-sized view with no video surface under the finger, a bounded breadth-first walk of the objects behind the view (stopping at views, contexts and handlers, nine references deep) finds the photo's signed fbcdn addresses and takes the biggest size of the one found nearest the view, or Fresco's decoded picture when there's no address. The rest of the press is cancelled for Facebook and a one-item Copy photo menu opens; a tap fetches the photo through Search photo's fetch and puts its PhotoSearchFiles address on the clipboard, which grants the read to the app it's pasted into."
+    },
+    {
+      "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/TabSlide.java"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook (#744) after HushMessenger's switch of the same name: Slide along the tab bar. The main screen's Window.Callback is wrapped once, as Copy photo does, and a finger that goes down on one of the tab bar's tabs and moves sideways past the touch slop takes the gesture. Facebook's views get a cancel, each tab opens through its own click as the finger reaches it, with a clock tick, letting go keeps that tab, and a cancelled slide goes back to the tab it started on."
+    },
+    {
+      "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/media/WatchedThumbs.java"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook (#742): the pictures beside Recently watched's rows. Facebook's player hands the patch no poster, so a counted watch reads the frame on the largest video surface on screen (a TextureView's bitmap, or a SurfaceView through PixelCopy), or the visible photo in the story viewer, scales it to 192 pixels on its long side and keeps it as a small JPEG in the app's files, named for the entry. A black frame isn't kept, pictures go with their entries when the list ages or clears, and the folder keeps to 4 MB."
     },
     {
       "paths": [

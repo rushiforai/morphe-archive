@@ -1,0 +1,38 @@
+name: Check app versions
+
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  check:
+    name: Check app versions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+
+      - name: Check for new app versions
+        id: check
+        run: python3 .github/scripts/check_app_versions.py
+
+      - name: Commit bump and start dev release
+        if: steps.check.outputs.message != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MESSAGE: ${{ steps.check.outputs.message }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "$MESSAGE"
+          git push origin HEAD:dev
+          # Pushes made with GITHUB_TOKEN do not trigger push workflows, dispatches do.
+          gh workflow run release.yml --ref dev
+          gh workflow run open_pull_request.yml --ref dev

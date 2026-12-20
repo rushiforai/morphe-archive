@@ -3,6 +3,7 @@ package app.bin0culars.patches.reddit.layout.customfeedsrow
 import app.bin0culars.patches.reddit.layout.fullscreenreply.fail
 import app.bin0culars.patches.reddit.layout.glassnav.orThrow
 import app.bin0culars.patches.reddit.layout.navbareditor.hookCustomFeedsList
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.NAV_SIDEBAR
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.NAVIGATION
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -110,6 +111,7 @@ val customFeedsDrawerRowPatch =
                     summary = "Moves Custom Feeds out of the Communities list into its own collapsible section above Favorites that lists each of your custom feeds. Open Custom Feeds once so the list can fill in.",
                     aiHint = "List your multireddits directly in the left drawer for one-tap access",
                     default = false,
+                    group = NAV_SIDEBAR,
                 ),
             )
 

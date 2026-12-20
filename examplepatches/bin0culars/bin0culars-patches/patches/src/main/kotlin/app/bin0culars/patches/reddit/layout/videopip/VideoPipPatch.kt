@@ -1,5 +1,6 @@
 package app.bin0culars.patches.reddit.layout.videopip
 
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.MEDIA_VIDEO
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -145,6 +146,7 @@ val videoPipPatch =
                     summary = "Leave the app while a full-screen video is playing and it keeps playing in a small window.",
                     aiHint = "Keep watching clips in a floating mini player while using other apps",
                     default = true,
+                    group = MEDIA_VIDEO,
                 ),
             )
             addBinocularsModsSetting(
@@ -155,6 +157,7 @@ val videoPipPatch =
                     summary = "When you leave the app and no small window opens, a playing full-screen video keeps its sound going. Pause it from the notification.",
                     aiHint = "Keep listening to video audio when minimized or with the screen locked",
                     default = false,
+                    group = MEDIA_VIDEO,
                 ),
             )
             addBinocularsModsSetting(
@@ -165,6 +168,7 @@ val videoPipPatch =
                     summary = "NSFW videos pause as usual when you leave the app: no small window and no background playback.",
                     aiHint = "Stop 18+ adult clips from staying on screen or playing audio when leaving",
                     default = false,
+                    group = MEDIA_VIDEO,
                 ),
             )
 

@@ -19,20 +19,25 @@ object Constants {
         appIconColor = 0x000000,
         targets = listOf(
             AppTarget(
-                version = "5.8.11"
+                version = "5.8.15",
+                versionCode = 898
             ),
             AppTarget(
                 version = "5.8.13"
+            ),
+            AppTarget(
+                version = "5.8.11"
             )
         )
     )
 
     /**
-     * Same app, 5.8.13 (versionCode 893) only, for patches that cannot run on 5.8.11.
+     * MacroFactor diet builds 5.8.13 (versionCode 893) and 5.8.15 (versionCode 898) only,
+     * for patches that cannot run on 5.8.11.
      *
-     * This build switched R8 to whole-dex class renaming -- even library internals (RevenueCat,
+     * These builds switched R8 to whole-dex class renaming -- even library internals (RevenueCat,
      * GMS utils) lose their names -- so patches fingerprinting on class or method names cannot
-     * run against it. Only shape- and string-based fingerprints survive.
+     * run against them. Only shape- and string-based fingerprints survive.
      */
     val COMPATIBILITY_MACROFACTOR_DIET_5813 = Compatibility(
         name = "MacroFactor",
@@ -40,6 +45,10 @@ object Constants {
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0x000000,
         targets = listOf(
+            AppTarget(
+                version = "5.8.15",
+                versionCode = 898
+            ),
             AppTarget(
                 version = "5.8.13"
             )

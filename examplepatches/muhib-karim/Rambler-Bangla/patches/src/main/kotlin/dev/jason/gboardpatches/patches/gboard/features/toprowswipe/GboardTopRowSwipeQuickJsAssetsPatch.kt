@@ -1,7 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.features.toprowswipe
 
-import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardTopRowSwipeQuickJsAssetsPatch = resourcePatch(

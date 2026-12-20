@@ -1,16 +1,10 @@
 package dev.abotmaker.ramblerenhancements;
 
+import static dev.abotmaker.ramblerenhancements.RamblerEnhancementsSettings.*;
+
 import android.content.Context;
-import android.media.AudioAttributes;
-import android.media.AudioDeviceInfo;
-import android.media.AudioFormat;
-import android.media.AudioManager;
-import android.media.AudioTrack;
-import android.os.Build;
-import android.os.Handler;
-import android.os.HandlerThread;
-import android.os.Looper;
-import android.os.SystemClock;
+import android.media.*;
+import android.os.*;
 
 import java.util.EnumMap;
 
@@ -25,16 +19,13 @@ public final class RamblerDictationSounds {
 
     enum Cue { START, DONE }
 
-    interface PlaybackListener {
-        void onPlay(String style, Cue cue, float gain, short[] pcm);
-    }
+    interface PlaybackListener { void onPlay(String style, Cue cue, float gain, short[] pcm); }
 
     @FunctionalInterface
     private interface SampleFn { double eval(double t); }
 
     private static final Object LOCK = new Object();
-    private static final long AUDITION_DONE_DELAY_MS = 760L;
-    private static final long TRACK_RELEASE_MARGIN_MS = 300L;
+    private static final long AUDITION_DONE_DELAY_MS = 760L, TRACK_RELEASE_MARGIN_MS = 300L;
 
     private static String cachedStyle;
     private static EnumMap<Cue, short[]> cachedBuffers;
@@ -42,9 +33,8 @@ public final class RamblerDictationSounds {
     private static Handler workerHandler;
     private static AudioTrack activeTrack;
     private static volatile Handler mainHandler;
-    private static final Object AUDITION_TOKEN = new Object();
-    private static final Object DELAYED_PLAY_TOKEN = new Object();
-    private static final Object TRACK_RELEASE_TOKEN = new Object();
+    private static final Object AUDITION_TOKEN = new Object(), DELAYED_PLAY_TOKEN = new Object(),
+            TRACK_RELEASE_TOKEN = new Object();
 
     private static volatile PlaybackListener playerOverrideForTesting;
     private static volatile Boolean headphonesOverrideForTesting;
@@ -67,37 +57,37 @@ public final class RamblerDictationSounds {
     static boolean styleHasDoneCue(String style) { return true; }
 
     static float gainForVolume(String volume) {
-        return switch (RamblerEnhancementsSettings.normalizeDictationSoundsVolume(volume)) {
-            case RamblerEnhancementsSettings.SOUND_VOLUME_LOUD -> 1.0f;
-            case RamblerEnhancementsSettings.SOUND_VOLUME_MEDIUM -> 0.68f;
+        return switch (normalizeDictationSoundsVolume(volume)) {
+            case SOUND_VOLUME_LOUD -> 1.0f;
+            case SOUND_VOLUME_MEDIUM -> 0.68f;
             default -> 0.38f;
         };
     }
 
     static String displayStyleName(String style) {
-        return switch (RamblerEnhancementsSettings.normalizeDictationSoundsStyle(style)) {
-            case RamblerEnhancementsSettings.SOUND_STYLE_CLICK -> "Click";
-            case RamblerEnhancementsSettings.SOUND_STYLE_WOOD -> "Wood";
-            case RamblerEnhancementsSettings.SOUND_STYLE_THOCK -> "Thock";
-            case RamblerEnhancementsSettings.SOUND_STYLE_CLASSIC -> "Classic";
+        return switch (normalizeDictationSoundsStyle(style)) {
+            case SOUND_STYLE_CLICK -> "Click";
+            case SOUND_STYLE_WOOD -> "Wood";
+            case SOUND_STYLE_THOCK -> "Thock";
+            case SOUND_STYLE_CLASSIC -> "Classic";
             default -> "Soft";
         };
     }
 
     static String describeStyle(String style) {
-        return switch (RamblerEnhancementsSettings.normalizeDictationSoundsStyle(style)) {
-            case RamblerEnhancementsSettings.SOUND_STYLE_CLICK -> "Crisp mechanical micro-click, zero melody.";
-            case RamblerEnhancementsSettings.SOUND_STYLE_WOOD -> "Organic muted woodblock & kalimba tap.";
-            case RamblerEnhancementsSettings.SOUND_STYLE_THOCK -> "Deep keycap thud with warm double-thock commit.";
-            case RamblerEnhancementsSettings.SOUND_STYLE_CLASSIC -> "Clean dual-tone pip for clear eyes-free feedback.";
+        return switch (normalizeDictationSoundsStyle(style)) {
+            case SOUND_STYLE_CLICK -> "Crisp mechanical micro-click, zero melody.";
+            case SOUND_STYLE_WOOD -> "Organic muted woodblock & kalimba tap.";
+            case SOUND_STYLE_THOCK -> "Deep keycap thud with warm double-thock commit.";
+            case SOUND_STYLE_CLASSIC -> "Clean dual-tone pip for clear eyes-free feedback.";
             default -> "Warm muted sine-bell with gentle commit bloom.";
         };
     }
 
     static String displayVolumeName(String volume) {
-        return switch (RamblerEnhancementsSettings.normalizeDictationSoundsVolume(volume)) {
-            case RamblerEnhancementsSettings.SOUND_VOLUME_LOUD -> "Loud";
-            case RamblerEnhancementsSettings.SOUND_VOLUME_MEDIUM -> "Medium";
+        return switch (normalizeDictationSoundsVolume(volume)) {
+            case SOUND_VOLUME_LOUD -> "Loud";
+            case SOUND_VOLUME_MEDIUM -> "Medium";
             default -> "Subtle";
         };
     }
@@ -108,27 +98,13 @@ public final class RamblerDictationSounds {
 
     static void playCue(Context context, Cue cue, long delayMs) {
         try {
-            if (context == null || cue == null
-                    || !RamblerEnhancementsSettings.readDictationSoundsEnabled(context)
-                    || !shouldPlayLiveCue(context)) {
-                return;
-            }
-            String style = RamblerEnhancementsSettings.readDictationSoundsStyle(context);
-            String volume = RamblerEnhancementsSettings.readDictationSoundsVolume(context);
+            if (context == null || cue == null || !readDictationSoundsEnabled(context) || !shouldPlayLiveCue(context)) return;
+            String style = readDictationSoundsStyle(context), volume = readDictationSoundsVolume(context);
             if (delayMs > 0L && playerOverrideForTesting == null) {
-                Handler handler = ensureMainHandler();
-                if (handler != null) {
-                    handler.removeCallbacksAndMessages(DELAYED_PLAY_TOKEN);
-                    Context appCtx = context.getApplicationContext() != null
-                            ? context.getApplicationContext() : context;
-                    handler.postAtTime(() -> {
-                        if (RamblerEnhancementsSettings.readDictationSoundsEnabled(appCtx)
-                                && shouldPlayLiveCue(appCtx)) {
-                            playSynthesized(style, volume, cue);
-                        }
-                    }, DELAYED_PLAY_TOKEN, SystemClock.uptimeMillis() + delayMs);
-                    return;
-                }
+                Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+                if (postMainToken(DELAYED_PLAY_TOKEN, delayMs, () -> {
+                    if (readDictationSoundsEnabled(appCtx) && shouldPlayLiveCue(appCtx)) playSynthesized(style, volume, cue);
+                })) return;
             }
             playSynthesized(style, volume, cue);
         } catch (Throwable ignored) {}
@@ -141,39 +117,35 @@ public final class RamblerDictationSounds {
             boolean audible = isAudibleForPreview(context);
             playSynthesized(style, volume, cue);
             return audible;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        } catch (Throwable ignored) { return false; }
     }
 
     static boolean auditionStyle(Context context, String style, String volume) {
         try {
             if (context == null) return false;
             cancelAudition();
-            String normStyle = RamblerEnhancementsSettings.normalizeDictationSoundsStyle(style);
-            String normVol = RamblerEnhancementsSettings.normalizeDictationSoundsVolume(volume);
+            String normStyle = normalizeDictationSoundsStyle(style);
+            String normVol = normalizeDictationSoundsVolume(volume);
             boolean audible = isAudibleForPreview(context);
             playSynthesized(normStyle, normVol, Cue.START);
-            Handler handler = ensureMainHandler();
-            if (handler != null) {
-                handler.postAtTime(
-                        () -> playSynthesized(normStyle, normVol, Cue.DONE),
-                        AUDITION_TOKEN, SystemClock.uptimeMillis() + AUDITION_DONE_DELAY_MS);
-            }
+            postMainToken(AUDITION_TOKEN, AUDITION_DONE_DELAY_MS, () -> playSynthesized(normStyle, normVol, Cue.DONE));
             return audible;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        } catch (Throwable ignored) { return false; }
     }
 
     static void cancelAudition() { cancelMainToken(AUDITION_TOKEN); }
     static void cancelPendingDelayedCue() { cancelMainToken(DELAYED_PLAY_TOKEN); }
 
+    private static boolean postMainToken(Object token, long delayMs, Runnable task) {
+        Handler handler = ensureMainHandler();
+        if (handler == null) return false;
+        handler.removeCallbacksAndMessages(token);
+        handler.postAtTime(task, token, SystemClock.uptimeMillis() + delayMs);
+        return true;
+    }
+
     private static void cancelMainToken(Object token) {
-        try {
-            Handler handler = mainHandler;
-            if (handler != null) handler.removeCallbacksAndMessages(token);
-        } catch (Throwable ignored) {}
+        try { Handler h = mainHandler; if (h != null) h.removeCallbacksAndMessages(token); } catch (Throwable ignored) {}
     }
 
     static void release() {
@@ -192,43 +164,36 @@ public final class RamblerDictationSounds {
             trackToRelease = activeTrack;
             activeTrack = null;
         }
-        if (handlerToClear != null) {
-            try { handlerToClear.removeCallbacksAndMessages(null); } catch (Throwable ignored) {}
-        }
+        if (handlerToClear != null) try { handlerToClear.removeCallbacksAndMessages(null); } catch (Throwable ignored) {}
         releaseTrackSafely(trackToRelease);
-        if (threadToQuit != null) {
-            try { threadToQuit.quitSafely(); } catch (Throwable ignored) {}
-        }
+        if (threadToQuit != null) try { threadToQuit.quitSafely(); } catch (Throwable ignored) {}
     }
 
-    static boolean hasWorkerThreadForTesting() {
-        synchronized (LOCK) { return workerThread != null && workerThread.isAlive(); }
-    }
+    static boolean hasWorkerThreadForTesting() { synchronized (LOCK) { return workerThread != null && workerThread.isAlive(); } }
 
     public static boolean shouldSuppressStockVoiceSound() {
         try {
             if (!RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) return false;
             Context context = RamblerFlagRuntime.resolveContext();
-            return context != null && RamblerEnhancementsSettings.readDictationSoundsEnabled(context);
-        } catch (Throwable ignored) {
-            return false;
-        }
+            return context != null && readDictationSoundsEnabled(context);
+        } catch (Throwable ignored) { return false; }
     }
 
     static boolean shouldPlayLiveCue(Context context) {
         if (context == null) return false;
         boolean headphones = isHeadphonesOrExternalAudioConnected(context);
-        if (RamblerEnhancementsSettings.readDictationSoundsHeadphonesOnly(context) && !headphones) return false;
-        int ringerMode = resolveRingerMode(context);
-        return ringerMode != AudioManager.RINGER_MODE_SILENT
-                && (ringerMode != AudioManager.RINGER_MODE_VIBRATE || headphones);
+        if (readDictationSoundsHeadphonesOnly(context) && !headphones) return false;
+        return isAudibleForRinger(context, headphones);
     }
 
     static boolean isAudibleForPreview(Context context) {
+        return isAudibleForRinger(context, isHeadphonesOrExternalAudioConnected(context));
+    }
+
+    private static boolean isAudibleForRinger(Context context, boolean headphones) {
         int ringerMode = resolveRingerMode(context);
         return ringerMode != AudioManager.RINGER_MODE_SILENT
-                && (ringerMode != AudioManager.RINGER_MODE_VIBRATE
-                || isHeadphonesOrExternalAudioConnected(context));
+                && (ringerMode != AudioManager.RINGER_MODE_VIBRATE || headphones);
     }
 
     static boolean isHeadphonesOrExternalAudioConnected(Context context) {
@@ -242,15 +207,12 @@ public final class RamblerDictationSounds {
             for (AudioDeviceInfo device : outputs) {
                 if (device == null) continue;
                 int type = device.getType();
-                if (type == AudioDeviceInfo.TYPE_WIRED_HEADSET
-                        || type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
-                        || type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                        || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                if (type == AudioDeviceInfo.TYPE_WIRED_HEADSET || type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                        || type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
                         || type == AudioDeviceInfo.TYPE_USB_HEADSET
                         || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && type == AudioDeviceInfo.TYPE_HEARING_AID)
                         || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                                && (type == AudioDeviceInfo.TYPE_BLE_HEADSET
-                                || type == AudioDeviceInfo.TYPE_BLE_SPEAKER))) {
+                                && (type == AudioDeviceInfo.TYPE_BLE_HEADSET || type == AudioDeviceInfo.TYPE_BLE_SPEAKER))) {
                     return true;
                 }
             }
@@ -265,21 +227,16 @@ public final class RamblerDictationSounds {
         try {
             AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
             return am == null ? AudioManager.RINGER_MODE_NORMAL : am.getRingerMode();
-        } catch (Throwable ignored) {
-            return AudioManager.RINGER_MODE_NORMAL;
-        }
+        } catch (Throwable ignored) { return AudioManager.RINGER_MODE_NORMAL; }
     }
 
     private static void playSynthesized(String style, String volume, Cue cue) {
-        String normStyle = RamblerEnhancementsSettings.normalizeDictationSoundsStyle(style);
+        String normStyle = normalizeDictationSoundsStyle(style);
         short[] pcm = resolveCachedPcm(normStyle, cue);
         if (pcm == null || pcm.length == 0) return;
         float gain = gainForVolume(volume);
         PlaybackListener testOverride = playerOverrideForTesting;
-        if (testOverride != null) {
-            testOverride.onPlay(normStyle, cue, gain, pcm);
-            return;
-        }
+        if (testOverride != null) { testOverride.onPlay(normStyle, cue, gain, pcm); return; }
         Handler worker = ensureWorkerHandler();
         if (worker != null) worker.post(() -> playPcmOnWorker(pcm, gain, worker));
     }
@@ -289,25 +246,17 @@ public final class RamblerDictationSounds {
         try {
             worker.removeCallbacksAndMessages(TRACK_RELEASE_TOKEN);
             AudioTrack priorTrack;
-            synchronized (LOCK) {
-                priorTrack = activeTrack;
-                activeTrack = null;
-            }
+            synchronized (LOCK) { priorTrack = activeTrack; activeTrack = null; }
             releaseTrackSafely(priorTrack);
 
             track = new AudioTrack.Builder()
                     .setAudioAttributes(new AudioAttributes.Builder()
                             .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build())
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                     .setAudioFormat(new AudioFormat.Builder()
-                            .setSampleRate(SAMPLE_RATE_HZ)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .build())
-                    .setBufferSizeInBytes(pcm.length * 2)
-                    .setTransferMode(AudioTrack.MODE_STATIC)
-                    .build();
+                            .setSampleRate(SAMPLE_RATE_HZ).setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                    .setBufferSizeInBytes(pcm.length * 2).setTransferMode(AudioTrack.MODE_STATIC).build();
             if (track.getState() == AudioTrack.STATE_UNINITIALIZED
                     || track.write(pcm, 0, pcm.length) <= 0
                     || track.getState() != AudioTrack.STATE_INITIALIZED) {
@@ -333,10 +282,7 @@ public final class RamblerDictationSounds {
             worker.postAtTime(() -> {
                 AudioTrack toRelease = null;
                 synchronized (LOCK) {
-                    if (activeTrack == trackToRelease) {
-                        activeTrack = null;
-                        toRelease = trackToRelease;
-                    }
+                    if (activeTrack == trackToRelease) { activeTrack = null; toRelease = trackToRelease; }
                 }
                 releaseTrackSafely(toRelease);
             }, TRACK_RELEASE_TOKEN, SystemClock.uptimeMillis() + durationMs + TRACK_RELEASE_MARGIN_MS);
@@ -362,9 +308,7 @@ public final class RamblerDictationSounds {
                 workerThread.start();
                 Looper looper = workerThread.getLooper();
                 if (looper != null) workerHandler = new Handler(looper);
-            } catch (Throwable ignored) {
-                workerHandler = null;
-            }
+            } catch (Throwable ignored) { workerHandler = null; }
             return workerHandler;
         }
     }
@@ -396,20 +340,18 @@ public final class RamblerDictationSounds {
 
     static short[] synthesizePcm(String style, Cue cue) {
         if (cue == null) return null;
-        String norm = RamblerEnhancementsSettings.normalizeDictationSoundsStyle(style);
+        String norm = normalizeDictationSoundsStyle(style);
         int seed = norm.hashCode() * 31 + cue.ordinal() * 997;
         double[] raw = switch (norm) {
-            case RamblerEnhancementsSettings.SOUND_STYLE_CLICK -> synthClick(cue, seed);
-            case RamblerEnhancementsSettings.SOUND_STYLE_WOOD -> synthWood(cue, seed);
-            case RamblerEnhancementsSettings.SOUND_STYLE_THOCK -> synthThock(cue, seed);
-            case RamblerEnhancementsSettings.SOUND_STYLE_CLASSIC -> synthClassic(cue);
+            case SOUND_STYLE_CLICK -> synthClick(cue, seed);
+            case SOUND_STYLE_WOOD -> synthWood(cue, seed);
+            case SOUND_STYLE_THOCK -> synthThock(cue, seed);
+            case SOUND_STYLE_CLASSIC -> synthClassic(cue);
             default -> synthSoft(cue);
         };
         if (raw == null || raw.length == 0) return null;
         short[] pcm = new short[raw.length];
-        for (int i = 0; i < raw.length; i++) {
-            pcm[i] = (short) Math.round(Math.max(-1.0, Math.min(1.0, raw[i])) * 32767.0);
-        }
+        for (int i = 0; i < raw.length; i++) pcm[i] = (short) Math.round(Math.max(-1.0, Math.min(1.0, raw[i])) * 32767.0);
         return pcm;
     }
 
@@ -430,8 +372,7 @@ public final class RamblerDictationSounds {
     }
 
     private static double bellTone(double t, double f, double h2Gain, double attack, double tau) {
-        return (Math.sin(TWO_PI * f * t) + h2Gain * Math.sin(TWO_PI * f * 2.0 * t))
-                * raisedCos(t, attack) * Math.exp(-t / tau);
+        return (Math.sin(TWO_PI * f * t) + h2Gain * Math.sin(TWO_PI * f * 2.0 * t)) * raisedCos(t, attack) * Math.exp(-t / tau);
     }
 
     private static double sineTone(double t, double f, double attack, double tau) {
@@ -461,10 +402,8 @@ public final class RamblerDictationSounds {
             return render(0.024, 120, 0.75, t -> {
                 double noise = rng.nextSigned(), hp = noise - prev[0] * 0.85;
                 prev[0] = noise;
-                return (hp * Math.exp(-t / 0.0014) * 0.65
-                        + Math.sin(TWO_PI * 1950.0 * t) * Math.exp(-t / 0.0034) * 0.85
-                        + Math.sin(TWO_PI * 880.0 * t) * Math.exp(-t / 0.0048) * 0.45)
-                        * raisedCos(t, 0.0005);
+                return (hp * Math.exp(-t / 0.0014) * 0.65 + Math.sin(TWO_PI * 1950.0 * t) * Math.exp(-t / 0.0034) * 0.85
+                        + Math.sin(TWO_PI * 880.0 * t) * Math.exp(-t / 0.0048) * 0.45) * raisedCos(t, 0.0005);
             });
         }
         return render(0.058, 160, 0.65, t -> {
@@ -496,10 +435,8 @@ public final class RamblerDictationSounds {
 
     private static double woodTapSample(double t, double f0, double tau, double lpNoise) {
         if (t < 0.0) return 0.0;
-        return (Math.sin(TWO_PI * f0 * t) * Math.exp(-t / tau)
-                + Math.sin(TWO_PI * (f0 * 2.756) * t) * Math.exp(-t / (tau * 0.32)) * 0.30
-                + Math.sin(TWO_PI * (f0 * 0.5) * t) * Math.exp(-t / (tau * 0.60)) * 0.14
-                + lpNoise * Math.exp(-t / 0.0016) * 0.45) * raisedCos(t, 0.0012);
+        return (Math.sin(TWO_PI * f0 * t) * Math.exp(-t / tau) + Math.sin(TWO_PI * (f0 * 2.756) * t) * Math.exp(-t / (tau * 0.32)) * 0.30
+                + Math.sin(TWO_PI * (f0 * 0.5) * t) * Math.exp(-t / (tau * 0.60)) * 0.14 + lpNoise * Math.exp(-t / 0.0016) * 0.45) * raisedCos(t, 0.0012);
     }
 
     private static double[] synthThock(Cue cue, int seed) {
@@ -509,29 +446,22 @@ public final class RamblerDictationSounds {
             return render(0.042, 180, 0.80, t -> {
                 st[0] += (TWO_PI * (140.0 + 150.0 * Math.exp(-t / 0.0055))) / SAMPLE_RATE_HZ;
                 st[1] += 0.14 * (rng.nextSigned() - st[1]);
-                return (Math.sin(st[0]) * Math.exp(-t / 0.0115)
-                        + Math.sin(st[0] * 0.5) * Math.exp(-t / 0.013) * 0.32
-                        + Math.sin(TWO_PI * 620.0 * t) * Math.exp(-t / 0.0032) * 0.24
-                        + st[1] * Math.exp(-t / 0.0028) * 0.55) * raisedCos(t, 0.001);
+                return (Math.sin(st[0]) * Math.exp(-t / 0.0115) + Math.sin(st[0] * 0.5) * Math.exp(-t / 0.013) * 0.32
+                        + Math.sin(TWO_PI * 620.0 * t) * Math.exp(-t / 0.0032) * 0.24 + st[1] * Math.exp(-t / 0.0028) * 0.55) * raisedCos(t, 0.001);
             });
         }
         double[] st = new double[4];
         return render(0.078, 200, 0.76, t -> {
             double v = thockDoneTap(t, st, 0, 2, rng, 155.0, 125.0, 0.0045, 0.009, 0.72, 720.0, 0.0026, 0.24, 0.35);
-            return t > 0.028
-                    ? v + thockDoneTap(t - 0.028, st, 1, 3, rng, 205.0, 145.0, 0.005, 0.011, 0.90, 960.0, 0.0030, 0.28, 0.32)
-                    : v;
+            return t > 0.028 ? v + thockDoneTap(t - 0.028, st, 1, 3, rng, 205.0, 145.0, 0.005, 0.011, 0.90, 960.0, 0.0030, 0.28, 0.32) : v;
         });
     }
 
-    private static double thockDoneTap(
-            double t, double[] st, int phIdx, int lpIdx, SimpleRng rng,
-            double fBase, double fSweep, double fTau, double bodyTau, double bodyGain,
-            double rimF, double rimTau, double rimGain, double noiseGain) {
+    private static double thockDoneTap(double t, double[] st, int phIdx, int lpIdx, SimpleRng rng, double fBase, double fSweep,
+            double fTau, double bodyTau, double bodyGain, double rimF, double rimTau, double rimGain, double noiseGain) {
         st[phIdx] += (TWO_PI * (fBase + fSweep * Math.exp(-t / fTau))) / SAMPLE_RATE_HZ;
         st[lpIdx] += 0.16 * (rng.nextSigned() - st[lpIdx]);
-        return (Math.sin(st[phIdx]) * Math.exp(-t / bodyTau) * bodyGain
-                + Math.sin(TWO_PI * rimF * t) * Math.exp(-t / rimTau) * rimGain
+        return (Math.sin(st[phIdx]) * Math.exp(-t / bodyTau) * bodyGain + Math.sin(TWO_PI * rimF * t) * Math.exp(-t / rimTau) * rimGain
                 + st[lpIdx] * Math.exp(-t / 0.0022) * noiseGain) * raisedCos(t, 0.0008);
     }
 
@@ -551,12 +481,7 @@ public final class RamblerDictationSounds {
 
     private static final class SimpleRng {
         private int state;
-
         SimpleRng(int seed) { this.state = seed == 0 ? 0x9E3779B9 : seed; }
-
-        double nextSigned() {
-            state = state * 1664525 + 1013904223;
-            return ((state >>> 8) / (double) 0x00FFFFFF) * 2.0 - 1.0;
-        }
+        double nextSigned() { state = state * 1664525 + 1013904223; return ((state >>> 8) / (double) 0x00FFFFFF) * 2.0 - 1.0; }
     }
 }

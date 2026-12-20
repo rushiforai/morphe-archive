@@ -6,6 +6,11 @@ public final class YanosikPatch {
     private YanosikPatch() {
     }
 
+    /** Active premium state for Yanosik 26.8.1. */
+    public static Object premiumStateV2681() {
+        return createPremiumState("xae", "jbe");
+    }
+
     /** Active premium state for Yanosik 26.9.0. */
     public static Object premiumState() {
         return createPremiumState("h4f", "b6f");

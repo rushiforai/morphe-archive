@@ -33,6 +33,7 @@ final class Journal78 {
         s=s.replaceAll("[\\r\\n\\t\\p{Cntrl}]"," ");
         return s.length()>480?s.substring(0,480):s;
     }
+    synchronized boolean hasPending(){return !pending.isEmpty()||dropped!=0;}
     synchronized void add(String event) {
         if(pending.size()>=QUEUE){pending.removeFirst();dropped++;}
         pending.addLast(event);

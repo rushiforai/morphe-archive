@@ -45,7 +45,7 @@ JAVA
 javac --release 17 -d "$out/stub-classes" $(find "$out/stub-src" -name '*.java')
 (cd "$out/stub-classes" && jar cf "$out/stubs.jar" com)
 rm -rf "$out/classes"/*
-javac --release 17 -classpath "$android:$out/stubs.jar" -d "$out/classes" "$ROOT/tests/twitch/AdsProbe.java" "$ROOT/tests/twitch/ProbeLocators.java" "$ROOT/tests/twitch/ProbeRunner.java"
+javac --release 17 -classpath "$android:$out/stubs.jar" -d "$out/classes" "$ROOT/tests/shared/ProbeFonts.java" "$ROOT/tests/twitch/AdsProbe.java" "$ROOT/tests/twitch/ProbeLocators.java" "$ROOT/tests/twitch/ProbeRunner.java"
 # Only the probe enters DEX; every Twitch class and the extension come from the patched APK.
 "$(build_tool d8)" --min-api 30 --lib "$android" --classpath "$out/stubs.jar" --output "$out/dex" "$out/classes/"*.class
 (cd "$out/dex" && jar cf "$out/probe.jar" classes.dex)

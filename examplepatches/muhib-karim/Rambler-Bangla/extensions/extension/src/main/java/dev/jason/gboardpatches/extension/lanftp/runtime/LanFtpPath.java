@@ -4,88 +4,59 @@ import java.text.Normalizer;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
+import java.util.Locale;
 
 public final class LanFtpPath {
     private static final int MAX_PATH_LENGTH = 4096;
     private static final int MAX_SEGMENT_LENGTH = 255;
     private static final String PRIVATE_PREFIX = ".lanftp-";
 
-    private LanFtpPath() {
-    }
+    private LanFtpPath() {}
 
     public static String resolve(String workingDirectory, String requestedPath) {
-        String safeWorkingDirectory = normalizeInput(workingDirectory, "workingDirectory");
-        String safeRequestedPath = normalizeInput(requestedPath, "requestedPath");
-        String combined = safeRequestedPath.startsWith("/")
-                ? safeRequestedPath
-                : ("/".equals(safeWorkingDirectory)
-                        ? "/" + safeRequestedPath
-                        : safeWorkingDirectory + "/" + safeRequestedPath);
-
+        String cwd = normalizeInput(workingDirectory, "workingDirectory");
+        String req = normalizeInput(requestedPath, "requestedPath");
+        String combined = req.startsWith("/") ? req : ("/".equals(cwd) ? "/" + req : cwd + "/" + req);
         Deque<String> segments = new ArrayDeque<>();
-        for (String segment : combined.split("/", -1)) {
-            if (segment.isEmpty() || ".".equals(segment)) {
-                continue;
-            }
-            if ("..".equals(segment)) {
-                if (segments.isEmpty()) {
-                    throw new IllegalArgumentException("FTP path escapes the export root");
-                }
+        for (String seg : combined.split("/", -1)) {
+            if (seg.isEmpty() || ".".equals(seg)) continue;
+            if ("..".equals(seg)) {
+                if (segments.isEmpty()) throw new IllegalArgumentException("FTP path escapes the export root");
                 segments.removeLast();
                 continue;
             }
-            validateSegment(segment);
-            segments.addLast(segment);
-        }
-
-        StringBuilder result = new StringBuilder("/");
-        Iterator<String> iterator = segments.iterator();
-        while (iterator.hasNext()) {
-            result.append(iterator.next());
-            if (iterator.hasNext()) {
-                result.append('/');
+            if (seg.length() > MAX_SEGMENT_LENGTH) throw new IllegalArgumentException("FTP path segment is too long");
+            if (seg.regionMatches(true, 0, PRIVATE_PREFIX, 0, PRIVATE_PREFIX.length())) {
+                throw new IllegalArgumentException("FTP path uses a reserved internal name");
             }
+            segments.addLast(seg);
         }
-        if (result.length() > MAX_PATH_LENGTH) {
-            throw new IllegalArgumentException("FTP path is too long");
+        StringBuilder out = new StringBuilder("/");
+        Iterator<String> it = segments.iterator();
+        while (it.hasNext()) {
+            out.append(it.next());
+            if (it.hasNext()) out.append('/');
         }
-        return result.toString();
+        if (out.length() > MAX_PATH_LENGTH) throw new IllegalArgumentException("FTP path is too long");
+        return out.toString();
     }
 
     public static String parent(String absolutePath) {
-        String normalized = resolve("/", absolutePath);
-        int separator = normalized.lastIndexOf('/');
-        return separator <= 0 ? "/" : normalized.substring(0, separator);
+        String n = resolve("/", absolutePath);
+        int sep = n.lastIndexOf('/');
+        return sep <= 0 ? "/" : n.substring(0, sep);
     }
 
     public static String name(String absolutePath) {
-        String normalized = resolve("/", absolutePath);
-        if ("/".equals(normalized)) {
-            return "";
-        }
-        return normalized.substring(normalized.lastIndexOf('/') + 1);
+        String n = resolve("/", absolutePath);
+        return "/".equals(n) ? "" : n.substring(n.lastIndexOf('/') + 1);
     }
 
     private static String normalizeInput(String value, String name) {
-        if (value == null || value.isEmpty()) {
-            throw new IllegalArgumentException(name + " is empty");
-        }
-        if (value.indexOf('\u0000') >= 0 || value.indexOf('\\') >= 0) {
-            throw new IllegalArgumentException(name + " contains an unsafe separator");
-        }
-        String lower = value.toLowerCase(java.util.Locale.ROOT);
-        if (lower.contains("%2f") || lower.contains("%5c")) {
-            throw new IllegalArgumentException(name + " contains an encoded separator");
-        }
+        if (value == null || value.isEmpty()) throw new IllegalArgumentException(name + " is empty");
+        if (value.indexOf('\u0000') >= 0 || value.indexOf('\\') >= 0) throw new IllegalArgumentException(name + " contains an unsafe separator");
+        String lower = value.toLowerCase(Locale.ROOT);
+        if (lower.contains("%2f") || lower.contains("%5c")) throw new IllegalArgumentException(name + " contains an encoded separator");
         return Normalizer.normalize(value, Normalizer.Form.NFC);
-    }
-
-    private static void validateSegment(String segment) {
-        if (segment.length() > MAX_SEGMENT_LENGTH) {
-            throw new IllegalArgumentException("FTP path segment is too long");
-        }
-        if (segment.regionMatches(true, 0, PRIVATE_PREFIX, 0, PRIVATE_PREFIX.length())) {
-            throw new IllegalArgumentException("FTP path uses a reserved internal name");
-        }
     }
 }

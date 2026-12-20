@@ -9,6 +9,7 @@ import org.w3c.dom.Element
 
 private const val SETTINGS_ACTIVITY = "io.github.sabopura.violatv.ui.SettingsActivity"
 private const val SETTINGS_ENTRY = "io.github.sabopura.violatv.ui.SettingsEntry"
+private const val IGNORE_BATTERY_PERMISSION = "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
 
 /**
  * Declares ViolaTV's settings screen. The activity stays unexported; an exported alias answers
@@ -33,6 +34,14 @@ internal val settingsScreenPatch = resourcePatch {
             application.appendChild(alias)
             for ((tag, name) in listOf("activity" to SETTINGS_ACTIVITY, "activity-alias" to SETTINGS_ENTRY)) {
                 Ledger.record(Injection(Registry.settingsScreen.id, "Manifest", "+$tag: $name"))
+            }
+            val permissions = manifest.getElementsByTagName("uses-permission")
+            val alreadyDeclared = (0 until permissions.length).any { index ->
+                (permissions.item(index) as? Element)?.getAttribute("android:name") == IGNORE_BATTERY_PERMISSION
+            }
+            if (!alreadyDeclared) {
+                manifest.documentElement.appendChild(manifest.element("uses-permission", "android:name" to IGNORE_BATTERY_PERMISSION))
+                Ledger.record(Injection(Registry.notificationCheck.id, "Manifest", "+uses-permission: $IGNORE_BATTERY_PERMISSION"))
             }
         }
     }

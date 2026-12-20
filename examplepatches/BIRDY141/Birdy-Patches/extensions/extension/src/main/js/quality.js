@@ -9,6 +9,9 @@
     var SHORTS_QUALITY_KEY = "YOUTV_QUALITY_SHORTS";
     var VIDEO_CAPTION_KEY = "YOUTV_VIDEO_CAPTION_LANG";
     var SHORTS_CAPTION_KEY = "YOUTV_SHORTS_CAPTION_LANG";
+    var VIDEO_CAPTIONS_ON_KEY = "YOUTV_VIDEO_CAPTIONS_ENABLED";
+    var SHORTS_CAPTIONS_ON_KEY = "YOUTV_SHORTS_CAPTIONS_ENABLED";
+    var DISABLE_HOVER_AUTOPLAY_KEY = "YOUTV_DISABLE_HOVER_AUTOPLAY";
     var VIDEO_MORE_TRANS_KEY = "YOUTV_VIDEO_MORE_AUTO_TRANSLATE";
     var SHORTS_MORE_TRANS_KEY = "YOUTV_SHORTS_MORE_AUTO_TRANSLATE";
     var VIDEO_ORIG_TITLE_KEY = "YOUTV_VIDEO_ORIGINAL_TITLE";
@@ -24,6 +27,7 @@
     var VIDEO_CODEC_KEY = "YOUTV_VIDEO_CODEC";
 
     var SPEED_RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3, 3.5, 4];
+    var STANDARD_YT_RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
     var QUALITY_ORDER = ["highres", "hd2160", "hd1440", "hd1080", "hd720", "large", "medium", "small", "tiny"];
 
@@ -147,14 +151,40 @@
     function getStringSetting(key, def) {
         var parsed = getDecodedSetting(key);
         if (typeof parsed === "string") return parsed;
+        if (typeof parsed === "number" && isFinite(parsed)) return String(parsed);
         if (parsed && typeof parsed.data === "string") return parsed.data;
+        if (parsed && typeof parsed.data === "number" && isFinite(parsed.data)) return String(parsed.data);
         return def;
     }
 
     function getBoolSetting(key, def) {
         var parsed = getDecodedSetting(key);
+        if (typeof parsed === "boolean") return parsed;
         if (parsed && typeof parsed.data === "boolean") return parsed.data;
         return !!def;
+    }
+
+    function getOptionalBoolSetting(key) {
+        var parsed = getDecodedSetting(key);
+        if (typeof parsed === "boolean") return parsed;
+        if (parsed && typeof parsed.data === "boolean") return parsed.data;
+        return null;
+    }
+
+    function stripInlineAutoplay(node, depth) {
+        if (!node || typeof node !== "object" || depth > 26) return;
+        if (Array.isArray(node)) {
+            for (var i = 0; i < node.length; i++) stripInlineAutoplay(node[i], depth + 1);
+            return;
+        }
+        if (node.inlinePlaybackEndpoint) delete node.inlinePlaybackEndpoint;
+        if (node.movingThumbnailDetails) delete node.movingThumbnailDetails;
+        if (node.richThumbnail) delete node.richThumbnail;
+        for (var k in node) {
+            if (!Object.prototype.hasOwnProperty.call(node, k)) continue;
+            var v = node[k];
+            if (v && typeof v === "object") stripInlineAutoplay(v, depth + 1);
+        }
     }
 
     // ---- Original Audio (anti auto-dub) in InnerTube /player ----------------------------------
@@ -596,11 +626,31 @@
                 response.playerConfig.playbackSpeedConfig.availableRates = SPEED_RATES.slice();
             }
 
-            // 2. Captions & More Auto-Translate in /player
+            // 2. Force Captions & More Auto-Translate in /player
             var captionLang = getStringSetting(isShortResp ? SHORTS_CAPTION_KEY : VIDEO_CAPTION_KEY, "auto");
+            var forceCaptionsOn = getBoolSetting(isShortResp ? SHORTS_CAPTIONS_ON_KEY : VIDEO_CAPTIONS_ON_KEY, false);
             var moreTrans = getBoolSetting(isShortResp ? SHORTS_MORE_TRANS_KEY : VIDEO_MORE_TRANS_KEY, false);
-            if ((captionLang !== "auto" || moreTrans) && response.captions) {
-                applyCaptionsToResponse(response, captionLang, moreTrans);
+            if (!forceCaptionsOn && response.captions && response.captions.playerCaptionsTracklistRenderer) {
+                var capOff = response.captions.playerCaptionsTracklistRenderer;
+                if (Array.isArray(capOff.audioTracks)) {
+                    for (var ati = 0; ati < capOff.audioTracks.length; ati++) {
+                        var atObj = capOff.audioTracks[ati];
+                        if (atObj && typeof atObj === "object") {
+                            atObj.visibility = "OFF";
+                            delete atObj.defaultCaptionTrackIndex;
+                        }
+                    }
+                }
+            }
+            var effectiveRespCapLang = forceCaptionsOn ? (captionLang === "auto" ? "video" : captionLang) : "auto";
+            if ((effectiveRespCapLang !== "auto" || moreTrans) && response.captions) {
+                applyCaptionsToResponse(response, effectiveRespCapLang, moreTrans);
+            }
+
+            // 2b. Disable hover/focus inline autoplay previews in browse & search feeds
+            if (getBoolSetting(DISABLE_HOVER_AUTOPLAY_KEY, false) &&
+                youtv.mentions(text, ["inlinePlaybackEndpoint", "movingThumbnailDetails", "richThumbnail"])) {
+                stripInlineAutoplay(response, 0);
             }
 
             // 3. Original Titles
@@ -669,10 +719,26 @@
         return match ? match[1] : null;
     }
 
+    function isVisibleNode(el) {
+        if (!el || typeof el.getBoundingClientRect !== "function") return false;
+        try {
+            var r = el.getBoundingClientRect();
+            if (r.width < 10 || r.height < 10) return false;
+            if (typeof window.getComputedStyle === "function") {
+                var cs = window.getComputedStyle(el);
+                if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05) return false;
+            }
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
     function isCurrentShort(player) {
         var href = (location.href || "") + " " + (location.hash || "");
         if (/\/shorts\/|reelWatchEndpoint|isShorts/i.test(href)) return true;
-        if (document.querySelector("ytlr-shorts-page, ytlr-reel-player-overlay-renderer, ytlr-reel-video-renderer, ytlr-shorts-player")) {
+        var shortsEl = document.querySelector("ytlr-shorts-page, ytlr-reel-player-overlay-renderer, ytlr-reel-video-renderer, ytlr-shorts-player");
+        if (shortsEl && isVisibleNode(shortsEl)) {
             return true;
         }
         try {
@@ -776,11 +842,21 @@
     }
 
     function enforceCaptions(player, isShort, vid, forceNow) {
-        var desiredLang = getStringSetting(isShort ? SHORTS_CAPTION_KEY : VIDEO_CAPTION_KEY, "auto");
-        if (!desiredLang || desiredLang === "auto") {
-            lastCaptionLang = "auto";
+        var forceCaptionsOn = getBoolSetting(isShort ? SHORTS_CAPTIONS_ON_KEY : VIDEO_CAPTIONS_ON_KEY, false);
+        var rawLang = getStringSetting(isShort ? SHORTS_CAPTION_KEY : VIDEO_CAPTION_KEY, "auto");
+
+        if (!forceCaptionsOn) {
+            if (!forceNow && lastCaptionVid === vid && lastCaptionLang === "off") return;
+            try {
+                if (typeof player.setOption === "function") player.setOption("captions", "track", {});
+                if (typeof player.unloadModule === "function") player.unloadModule("captions");
+                lastCaptionVid = vid;
+                lastCaptionLang = "off";
+            } catch (e) {}
             return;
         }
+
+        var desiredLang = (!rawLang || rawLang === "auto") ? "video" : rawLang;
         if (!forceNow && lastCaptionVid === vid && lastCaptionLang === desiredLang) return;
 
         try {
@@ -984,12 +1060,29 @@
     var lastSpeedRate = 1;
     var currentVideoOverrideRate = null;
     var lastLoadedSpeedVid = null;
+    var lastPlayerRateVid = null;
+    var lastPlayerRateVal = 1;
+    var applyingSpeed = false;
+    var speedRetryTimer = 0;
+
+    function isStandardYtRate(rate) {
+        for (var i = 0; i < STANDARD_YT_RATES.length; i++) {
+            if (Math.abs(STANDARD_YT_RATES[i] - rate) < 0.005) return true;
+        }
+        return false;
+    }
 
     function enforceSpeed(player, isShort, vid, forceNow) {
+        if (applyingSpeed) return;
         unlockSpeedOnEnvironment(player);
         if (vid && vid !== lastLoadedSpeedVid) {
             lastLoadedSpeedVid = vid;
             currentVideoOverrideRate = null; // New video resets to user's default playback speed
+            lastPlayerRateVid = null;
+        }
+        if (forceNow) {
+            currentVideoOverrideRate = null; // Changing default speed in Settings overrides any prior per-video rate
+            lastPlayerRateVid = null;
         }
 
         var defaultRaw = getStringSetting(isShort ? SHORTS_SPEED_KEY : VIDEO_SPEED_KEY, "1");
@@ -999,14 +1092,34 @@
         var rate = currentVideoOverrideRate !== null ? currentVideoOverrideRate : defaultRate;
 
         var video = typeof document !== "undefined" ? document.querySelector("video") : null;
-        if (rate === 1 && !forceNow && lastSpeedRate === 1) return;
+        if (rate === 1 && !forceNow && lastSpeedRate === 1 && (!video || Math.abs(video.playbackRate - 1) <= 0.01)) {
+            return;
+        }
 
+        // Wait until Cobalt's video decoder has at least the first frame ready before changing non-1x default speed,
+        // otherwise setting playbackRate during early loadedmetadata can stall decoding into a black screen.
+        if (video && rate !== 1 && !forceNow && video.readyState < 2) {
+            if (!speedRetryTimer) {
+                speedRetryTimer = setTimeout(function () {
+                    speedRetryTimer = 0;
+                    var p = findPlayer();
+                    if (p) enforceSpeed(p, isCurrentShort(p), getVideoId(p), false);
+                }, 250);
+            }
+            return;
+        }
+
+        applyingSpeed = true;
         try {
-            if (player && typeof player.setPlaybackRate === "function") {
-                var curPlayerRate = typeof player.getPlaybackRate === "function" ? player.getPlaybackRate() : 1;
-                if (forceNow || Math.abs(curPlayerRate - rate) > 0.01) {
-                    player.setPlaybackRate(rate);
-                }
+            var videoNeedsSet = !!(video && (forceNow || Math.abs(video.playbackRate - rate) > 0.01));
+            var playerNeedsSet = !!(player && typeof player.setPlaybackRate === "function" &&
+                isStandardYtRate(rate) &&
+                (forceNow || lastPlayerRateVid !== vid || Math.abs(lastPlayerRateVal - rate) > 0.01));
+
+            if (playerNeedsSet && (videoNeedsSet || forceNow)) {
+                player.setPlaybackRate(rate);
+                lastPlayerRateVid = vid;
+                lastPlayerRateVal = rate;
             }
             if (video && (forceNow || Math.abs(video.playbackRate - rate) > 0.01)) {
                 video.defaultPlaybackRate = rate;
@@ -1019,11 +1132,35 @@
                 lastSpeedVid = vid;
                 lastSpeedRate = rate;
             }
-        } catch (e) {}
+            updateSettingsMenuSubtitle(rate);
+        } catch (e) {} finally {
+            applyingSpeed = false;
+        }
+    }
+
+    function enforceNoHoverAutoplay() {
+        if (typeof document === "undefined" || document.hidden) return;
+        if (!getBoolSetting(DISABLE_HOVER_AUTOPLAY_KEY, false)) return;
+        var hash = "";
+        try { hash = String(location.hash || "").toLowerCase(); } catch (e) {}
+        if (/watch|shorts/i.test(hash)) return;
+        if (typeof window.birdyIsShortsPlayerActive === "function" && window.birdyIsShortsPlayerActive()) return;
+        var vh = window.innerHeight || 1080;
+        var vids = document.querySelectorAll("video");
+        for (var i = 0; i < vids.length; i++) {
+            var v = vids[i];
+            if (!v || v.paused) continue;
+            if (v.closest && v.closest("ytlr-watch-default, ytlr-shorts-page, ytlr-reel-video-renderer")) continue;
+            var r = v.getBoundingClientRect ? v.getBoundingClientRect() : null;
+            if (r && r.height > 0 && r.height < vh * 0.85) {
+                try { v.pause(); } catch (eP) {}
+            }
+        }
     }
 
     function applyAllTweaks(forceNow) {
         if (typeof document === "undefined") return;
+        enforceNoHoverAutoplay();
         var player = findPlayer();
         unlockSpeedOnEnvironment(player);
         if (!player) return;
@@ -1257,13 +1394,13 @@
             if (!it || (it.closest && it.closest("#birdy-custom-speed-drawer, .birdy-speed-drawer, #birdytv-settings-hub, #birdy-dim-drawer, ytlr-transport-controls"))) continue;
             var text = (it.textContent || "").trim();
             if (!text || text.length > 60) continue;
-            if (/(Speed|Vitesse|سرعة|Velocidad)/i.test(text) && !/Video speed/i.test(text)) {
+            if (/(Speed|Vitesse|سرعة|Velocidad|Скорость)/i.test(text) && !/Video speed/i.test(text)) {
                 var subs = it.querySelectorAll("ytlr-formatted-string, yt-formatted-string, span, div, p");
                 for (var s = 0; s < subs.length; s++) {
                     var el = subs[s];
                     if (el.children && el.children.length > 0) continue;
                     var st = (el.textContent || "").trim();
-                    if (/^[\•\·\s]*(Normal|Normale|عادي|\d+(\.\d+)?x)$/i.test(st)) {
+                    if (/^[\•\·\s]*(Normal|Normale|عادي|Обычная|\d+(\.\d+)?x)$/i.test(st)) {
                         if (el.textContent !== label) el.textContent = label;
                     }
                 }
@@ -1388,11 +1525,21 @@
         function onSelectRate(rate) {
             currentVideoOverrideRate = rate;
             lastSpeedRate = rate;
-            if (player && typeof player.setPlaybackRate === "function") player.setPlaybackRate(rate);
-            var vidEl = typeof document !== "undefined" ? document.querySelector("video") : null;
-            if (vidEl) {
-                vidEl.defaultPlaybackRate = rate;
-                vidEl.playbackRate = rate;
+            var curVid = getVideoId(player);
+            applyingSpeed = true;
+            try {
+                if (player && typeof player.setPlaybackRate === "function" && isStandardYtRate(rate)) {
+                    player.setPlaybackRate(rate);
+                    lastPlayerRateVid = curVid;
+                    lastPlayerRateVal = rate;
+                }
+                var vidEl = typeof document !== "undefined" ? document.querySelector("video") : null;
+                if (vidEl) {
+                    vidEl.defaultPlaybackRate = rate;
+                    vidEl.playbackRate = rate;
+                }
+            } catch (eSel) {} finally {
+                applyingSpeed = false;
             }
             updateSettingsMenuSubtitle(rate);
             youtv.report("speed: applied " + rate + "x for current video");
@@ -1407,8 +1554,7 @@
                 } catch (e) {}
             });
 
-            setTimeout(function () { applyAllTweaks(true); }, 100);
-            setTimeout(function () { applyAllTweaks(true); }, 300);
+            setTimeout(function () { applyAllTweaks(false); }, 150);
         }
 
         var itemsList = [];

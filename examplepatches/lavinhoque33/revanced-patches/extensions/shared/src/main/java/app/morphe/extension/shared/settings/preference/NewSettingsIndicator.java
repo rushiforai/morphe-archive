@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-11-11.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.shared.settings.preference;
@@ -394,5 +395,55 @@ public final class NewSettingsIndicator {
             pending.put(group, ids);
         }
         return groupHasNew;
+    }
+
+    /**
+     * Removes the dot of all new preferences, list entries and screens.
+     * Nothing currently in the settings is new again, but settings added by a later update still are.
+     *
+     * @param screen The root screen of the settings.
+     */
+    public static void markAllSeen(PreferenceScreen screen) {
+        try {
+            Logger.printDebug(() -> "Marking all new settings as seen");
+
+            removeSavedNewTimes();
+            pending.clear();
+            removeDots(screen);
+        } catch (Exception ex) {
+            Logger.printException(() -> "markAllSeen failure", ex);
+        }
+    }
+
+    /**
+     * Removes the first seen times and the viewed marks. The known ids stay,
+     * so only ids that are not known yet are new after this.
+     */
+    private static void removeSavedNewTimes() {
+        SharedPreferences.Editor editor = preferences.edit();
+        for (String key : preferences.getAll().keySet()) {
+            if (key.startsWith(FIRST_SEEN_KEY_PREFIX) || key.startsWith(VIEWED_TITLE_PREFIX)) {
+                editor.remove(key);
+            }
+        }
+        editor.apply();
+    }
+
+    private static void removeDots(PreferenceGroup group) {
+        for (int i = 0, count = group.getPreferenceCount(); i < count; i++) {
+            Preference pref = group.getPreference(i);
+            if (pref instanceof PreferenceGroup subGroup) {
+                removeDots(subGroup);
+                // Categories have no dot of their own.
+                if (!(pref instanceof PreferenceScreen)) continue;
+            } else if (pref instanceof CustomDialogListPreference listPref) {
+                listPref.setNewEntryValues(null, DOT_COLOR);
+            }
+
+            CharSequence title = pref.getTitle();
+            if (NewIndicatorSpan.isIn(title)) {
+                pref.setTitle(NewIndicatorSpan.removeFrom(title));
+            }
+        }
     }
 }

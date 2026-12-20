@@ -1,164 +1,85 @@
 #!/usr/bin/env python3
 """Aggregate and triage Android 15 persona UX reports plus cross-surface parity."""
+import argparse, glob, json, os, pathlib, re, sys
 
-import argparse
-import glob
-import json
-import os
-import re
-import sys
-
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from adb_e2e_common import sanitize_md, write_json  # noqa: E402
 
 def sanitize_markdown(text: str) -> str:
-    """Collapse whitespace and neutralize raw @mentions so GitHub PR comments never ping users."""
-    cleaned = re.sub(r"\s+", " ", str(text or "")).strip()
-    return re.sub(r"@([A-Za-z0-9_-]+)", r"ref:\1", cleaned)
-
+    return sanitize_md(text, collapse_ws=True)
 
 def format_finding_detail(finding: dict) -> str:
-    """Render structured finding details cleanly without truncated JSON or @mentions."""
-    ftype = str(finding.get("type") or "")
-    raw_detail = str(finding.get("detail") or "")
-    if ftype != "agent_device_audit":
-        return sanitize_markdown(raw_detail)
+    raw = str(finding.get("detail") or "")
+    if str(finding.get("type") or "") != "agent_device_audit":
+        return sanitize_markdown(raw)
     try:
-        item = json.loads(raw_detail)
+        item = json.loads(raw)
     except Exception:
-        return sanitize_markdown(raw_detail)
+        return sanitize_markdown(raw)
     if not isinstance(item, dict):
-        return sanitize_markdown(raw_detail)
-
+        return sanitize_markdown(raw)
     kind = sanitize_markdown(str(item.get("kind") or "audit"))
-    role = sanitize_markdown(str(item.get("role") or ""))
-    label = sanitize_markdown(str(item.get("label") or ""))
-    ref = sanitize_markdown(str(item.get("ref") or "").lstrip("@"))
-    parts: list[str] = []
-    if role:
-        parts.append(f"role=`{role}`")
-    if label:
-        parts.append(f"label=`{label}`")
-    if ref:
-        parts.append(f"ref=`{ref}`")
+    parts = [f"{k}=`{sanitize_markdown(str(v).lstrip('@'))}`" for k in ("role", "label", "ref") if (v := item.get(k))]
     det = item.get("detail")
     if isinstance(det, dict):
         if "width" in det and "height" in det:
-            unit = sanitize_markdown(str(det.get("unit") or "dp"))
-            rec = det.get("recommendedSize")
-            size_str = f"{det['width']}x{det['height']}{unit}"
-            if rec is not None:
-                size_str += f" < {rec}{unit}"
-            parts.append(f"`{size_str}`")
+            unit, rec = sanitize_markdown(str(det.get("unit") or "dp")), det.get("recommendedSize")
+            parts.append(f"`{det['width']}x{det['height']}{unit}" + (f" < {rec}{unit}" if rec is not None else "") + "`")
         elif "name" in det and "count" in det:
             parts.append(f"name=`{sanitize_markdown(str(det['name']))}` x{det['count']}")
-    suffix = f" ({', '.join(parts)})" if parts else ""
-    return f"`{kind}`{suffix}"
-
+    return f"`{kind}`" + (f" ({', '.join(parts)})" if parts else "")
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Triage Android persona UX reports.")
-    parser.add_argument("--reports-glob", required=True, help="Glob pattern for persona report.json files")
-    parser.add_argument("--expected-personas", default="", help="Comma-separated expected persona IDs")
-    parser.add_argument("--bundle-json", default="patches-bundle.json")
-    parser.add_argument("--expected-version", default="", help="Expected release version (defaults to bundle version)")
-    parser.add_argument("--out-md", required=True)
-    parser.add_argument("--out-json", required=True)
-    args = parser.parse_args()
-
-    paths = sorted(glob.glob(args.reports_glob, recursive=True))
-    if not paths:
+    ap = argparse.ArgumentParser(description="Triage Android persona UX reports.")
+    for f, k in (("--reports-glob", {"required": True}), ("--expected-personas", {"default": ""}), ("--bundle-json", {"default": "patches-bundle.json"}),
+                 ("--expected-version", {"default": ""}), ("--out-md", {"required": True}), ("--out-json", {"required": True})):
+        ap.add_argument(f, **k)
+    args = ap.parse_args()
+    if not (paths := sorted(glob.glob(args.reports_glob, recursive=True))):
         raise SystemExit(f"No persona report.json files matched: {args.reports_glob}")
-
-    with open(args.bundle_json, encoding="utf-8") as fh:
-        bundle_ver = str(json.load(fh).get("version", "")).strip()
+    bundle_ver = str(json.loads(pathlib.Path(args.bundle_json).read_text(encoding="utf-8")).get("version", "")).strip()
     expected_ver = args.expected_version.strip().lstrip("v") or bundle_ver
+    reports = [json.loads(pathlib.Path(p).read_text(encoding="utf-8")) for p in paths]
 
-    reports = []
-    for p in paths:
-        with open(p, encoding="utf-8") as fh:
-            reports.append(json.load(fh))
-
-    expected_ids = [x.strip() for x in args.expected_personas.split(",") if x.strip()]
     seen_ids = {r.get("persona", {}).get("id") for r in reports}
-    missing_ids = [pid for pid in expected_ids if pid not in seen_ids]
+    missing_ids = [x.strip() for x in args.expected_personas.split(",") if x.strip() and x.strip() not in seen_ids]
+    tot_block = sum(len(r.get("blocking_bugs", [])) for r in reports)
+    tot_adv = sum(len(r.get("advisory_findings", [])) for r in reports)
+    tot_filt = sum(len(r.get("false_positives_filtered", [])) for r in reports)
+    all_done = all(bool(r.get("journey_completed")) for r in reports) and not missing_ids
 
-    total_blocking = sum(len(r.get("blocking_bugs", [])) for r in reports)
-    total_advisory = sum(len(r.get("advisory_findings", [])) for r in reports)
-    total_filtered = sum(len(r.get("false_positives_filtered", [])) for r in reports)
-    all_completed = all(bool(r.get("journey_completed")) for r in reports) and not missing_ids
-
-    # Cross-surface parity: Android About Patch Version vs patches-bundle.json version
-    checked_about = any(
-        r.get("persona", {}).get("journey") == "onboarding_and_voice_selector" for r in reports
-    )
-    about_texts = []
-    for r in reports:
-        about_texts.extend(r.get("telemetry", {}).get("about_patch_version_texts", []))
-    about_joined = " ".join(about_texts)
-    about_match = re.search(r"(\d+\.\d+\.\d+)", about_joined)
-    about_ver = about_match.group(1) if about_match else None
-    if checked_about:
-        cross_surface_parity_ok = about_ver is not None and about_ver == expected_ver
-        parity_status = "OK" if cross_surface_parity_ok else ("MISSING" if about_ver is None else "MISMATCH")
-    else:
-        cross_surface_parity_ok = True
-        parity_status = "not checked"
-
-    overall_passed = all_completed and total_blocking == 0 and cross_surface_parity_ok
+    chk_about = any(r.get("persona", {}).get("journey") == "onboarding_and_voice_selector" for r in reports)
+    about_ver = m.group(1) if (m := re.search(r"(\d+\.\d+\.\d+)", " ".join(t for r in reports for t in r.get("telemetry", {}).get("about_patch_version_texts", [])))) else None
+    parity_ok = (about_ver == expected_ver) if chk_about else True
+    parity_status = ("OK" if parity_ok else ("MISSING" if about_ver is None else "MISMATCH")) if chk_about else "not checked"
+    passed = all_done and tot_block == 0 and parity_ok
 
     summary = {
-        "passed": overall_passed,
-        "personas_run": len(reports),
-        "missing_personas": missing_ids,
-        "all_journeys_completed": all_completed,
-        "total_blocking_bugs": total_blocking,
-        "total_advisory_findings": total_advisory,
-        "total_false_positives_filtered": total_filtered,
-        "bundle_version": bundle_ver,
-        "expected_version": expected_ver,
-        "android_about_version": about_ver,
-        "cross_surface_parity_ok": cross_surface_parity_ok,
-        "cross_surface_parity_status": parity_status,
-        "personas": reports,
+        "passed": passed, "personas_run": len(reports), "missing_personas": missing_ids, "all_journeys_completed": all_done,
+        "total_blocking_bugs": tot_block, "total_advisory_findings": tot_adv, "total_false_positives_filtered": tot_filt,
+        "bundle_version": bundle_ver, "expected_version": expected_ver, "android_about_version": about_ver,
+        "cross_surface_parity_ok": parity_ok, "cross_surface_parity_status": parity_status, "personas": reports,
     }
-
     md = [
-        "## Android 15 Agentic End-User UX Matrix Report",
-        "",
-        f"- **Verdict:** **{'PASS' if overall_passed else 'FAIL'}**",
-        f"- **Personas Executed:** {len(reports)} | **Missing:** `{missing_ids or 'none'}` | **All Journeys Completed:** `{all_completed}`",
-        f"- **High-Confidence Blocking Bugs:** `{total_blocking}` | **Advisory UX/A11y Findings:** `{total_advisory}` | **Filtered False Positives:** `{total_filtered}`",
+        "## Android 15 Agentic End-User UX Matrix Report", "",
+        f"- **Verdict:** **{'PASS' if passed else 'FAIL'}**",
+        f"- **Personas Executed:** {len(reports)} | **Missing:** `{missing_ids or 'none'}` | **All Journeys Completed:** `{all_done}`",
+        f"- **High-Confidence Blocking Bugs:** `{tot_block}` | **Advisory UX/A11y Findings:** `{tot_adv}` | **Filtered False Positives:** `{tot_filt}`",
         f"- **Cross-Surface Version Parity (`About` vs Expected Release):** Android=`{about_ver or 'not captured'}`, Expected=`{expected_ver}`, Bundle=`{bundle_ver}` -> `{parity_status}`",
-        "",
-        "| Persona | Device | Locale / RTL | Font / Contrast | Theme / Net | Journey | Blocking | Advisory | Result |",
+        "", "| Persona | Device | Locale / RTL | Font / Contrast | Theme / Net | Journey | Blocking | Advisory | Result |",
         "| --- | --- | --- | --- | --- | --- | ---: | ---: | --- |",
+    ] + [
+        f"| `{p['id']}` | `{p['profile']}` | `{p['locale']}` / `{p['force_rtl']}` | `{p['font_scale']}x` / `{p['high_contrast']}` | `{p['theme']}` / `{p['network']}` | `{p['journey']}` | {len(r.get('blocking_bugs', []))} | {len(r.get('advisory_findings', []))} | **{'PASS' if r.get('passed') else 'FAIL'}** |"
+        for r in reports for p in (r["persona"],)
     ]
     for r in reports:
-        p = r["persona"]
-        md.append(
-            f"| `{p['id']}` | `{p['profile']}` | `{p['locale']}` / `{p['force_rtl']}` | "
-            f"`{p['font_scale']}x` / `{p['high_contrast']}` | `{p['theme']}` / `{p['network']}` | "
-            f"`{p['journey']}` | {len(r.get('blocking_bugs', []))} | {len(r.get('advisory_findings', []))} | "
-            f"**{'PASS' if r.get('passed') else 'FAIL'}** |"
-        )
-
-    for r in reports:
-        p = r["persona"]
         if r.get("blocking_bugs") or r.get("advisory_findings"):
-            md.extend(["", f"### Findings for `{p['id']}`"])
-            for b in r.get("blocking_bugs", []):
-                md.append(f"- **BLOCKING** `{b['type']}` ({b.get('screen', '')}): {format_finding_detail(b)}")
-            for f in r.get("advisory_findings", [])[:12]:
-                md.append(f"- **Advisory** `{f['type']}` ({f.get('screen', '')}): {format_finding_detail(f)}")
-
-    os.makedirs(os.path.dirname(os.path.abspath(args.out_md)), exist_ok=True)
-    with open(args.out_md, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(md) + "\n")
-    with open(args.out_json, "w", encoding="utf-8") as fh:
-        json.dump(summary, fh, indent=2, ensure_ascii=False)
-
-    print("\n".join(md), flush=True)
-    return 0 if overall_passed else 1
-
+            md += ["", f"### Findings for `{r['persona']['id']}`"]
+            md += [f"- **BLOCKING** `{b['type']}` ({b.get('screen', '')}): {format_finding_detail(b)}" for b in r.get("blocking_bugs", [])]
+            md += [f"- **Advisory** `{f['type']}` ({f.get('screen', '')}): {format_finding_detail(f)}" for f in r.get("advisory_findings", [])[:12]]
+    out_md = pathlib.Path(args.out_md); out_md.parent.mkdir(parents=True, exist_ok=True); out_md.write_text("\n".join(md) + "\n", encoding="utf-8")
+    write_json(args.out_json, summary); print("\n".join(md), flush=True)
+    return 0 if passed else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())

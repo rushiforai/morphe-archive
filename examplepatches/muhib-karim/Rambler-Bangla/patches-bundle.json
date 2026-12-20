@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T23:49:12",
-  "description": "Rambler Bangla v41.1.1 — Temporarily grays out Offline Voice mode and Offline Voice Studio as Coming soon across Settings -> Voice typing, the Rambler Enhancements Hub, and the Translate sheet while Offline ASR, keyboard mic-icon switching, and unified Rambler+ Floating Voice Toolbar / Circular Orb UI integration are completed; automatically rescues any users previously set to Offline back to working Rambler+; and removes the redundant 3-way mode selector inside Offline Voice Studio and the raw JSON developer runtime dialog (70-Patch Morphe 2.6.0 Suite for Gboard 18.5.4).",
-  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v41.1.1/patches-41.1.1.mpp",
+  "created_at": "2026-12-20T01:53:19",
+  "description": "Rambler Bangla v44.0.0 \u2014 Dual-Engine Bangla+EN Offline ASR Fusion (Zipformer Bangla + Parakeet English), 60 ms fast-speech cue & 100 ms padded Silero VAD, Mic long-press GTA-style radial wheel with direct Translate toggle & zero-overlap Mic tint, Floating Orb voice/translate controls, and Bidirectional (A \u21c4 B) Translation.",
+  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v44.0.0/patches-44.0.0.mpp",
   "signature_download_url": "",
-  "version": "41.1.1"
+  "version": "44.0.0"
 }

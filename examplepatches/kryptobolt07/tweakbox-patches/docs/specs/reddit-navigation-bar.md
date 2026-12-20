@@ -1,7 +1,7 @@
 # Reddit — Customize Navigation Bar
 
 - **Status:** `in-progress`
-- **Updated:** `2026-12-18`
+- **Updated:** `2026-12-19`
 - **Verified:** `2026.50.0`
 - **App:** `com.reddit.frontpage`
 - **Summary:** Choose, order and add tabs in Reddit's bottom navigation bar, including the Chat tab older Reddit versions had.
@@ -76,7 +76,7 @@ Stores the tab order and which tabs are on. No requests.
 
 | App | Package | APK type (APKMirror / Uptodown) | Pinned versions (validated) | Experimental | Minimum known |
 |---|---|---|---|---|---|
-| Reddit | `com.reddit.frontpage` | APKM | `2026.50.0`, `2026.49.0` | yes | `2026.49.0` |
+| Reddit | `com.reddit.frontpage` | APKM | `2026.50.0`, `2026.49.0` | none | `2026.49.0` |
 
 ## Fingerprints & hooks
 

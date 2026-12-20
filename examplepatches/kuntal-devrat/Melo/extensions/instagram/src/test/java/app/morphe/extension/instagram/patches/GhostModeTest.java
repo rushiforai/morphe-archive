@@ -38,6 +38,9 @@ public class GhostModeTest {
         resetStore();
         setPatchesInstalled(true);
         SharedPref.setBooleanPref(Settings.ENABLE_MARK_CHAT_AS_READ.key, false);
+        // Screenshots are allowed by default now; this test checks the master switch against
+        // individually-off features, so make the one non-default here explicit.
+        SharedPref.setBooleanPref(Settings.DISABLE_SCREENSHOT_DETECTION.key, false);
     }
 
     @After

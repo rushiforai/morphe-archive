@@ -1,0 +1,15 @@
+--- a/e/e/a/b0.smali
++++ b/e/e/a/b0.smali
+@@ -241,11 +241,7 @@
+ 
+     check-cast v3, Ljava/lang/String;
+ 
+-    const-string v1, "^.*?/(?:watch|shorts)/(nm|sm|so|ss|)([0-9]+).*?$"
+-
+-    const-string v2, "$1$2"
+-
+-    invoke-virtual {v3, v1, v2}, Ljava/lang/String;->replaceAll(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++    invoke-static {v3}, Le/e/a/VideoRows191;->listRowVideoId256(Ljava/lang/String;)Ljava/lang/String;
+ 
+     move-result-object v6
+ 

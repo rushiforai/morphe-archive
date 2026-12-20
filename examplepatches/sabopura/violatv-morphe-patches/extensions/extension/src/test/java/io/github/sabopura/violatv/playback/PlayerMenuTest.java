@@ -93,22 +93,23 @@ public class PlayerMenuTest {
         try (MockedConstruction<FrameLayout> frames = mockConstruction(FrameLayout.class);
              MockedConstruction<TextView> texts = mockConstruction(TextView.class)) {
             assertSame(anchor, PlayerEvents.sheetView(root, PlayerFixture.ANCHOR));
-            assertEquals("reload, speed, sleep, mute, lock", 5, frames.constructed().size());
-            verify(list, times(5)).addView(any(View.class));
+            assertEquals("reload, audio_only, speed, sleep, mute, lock", 6, frames.constructed().size());
+            verify(list, times(6)).addView(any(View.class));
             verify(frames.constructed().get(0)).setBackground(back);
             verify(texts.constructed().get(0)).setText("Reload the stream");
-            verify(texts.constructed().get(1)).setText("Playback speed: 1x");
-            verify(texts.constructed().get(2)).setText("Sleep timer: off");
-            verify(texts.constructed().get(3)).setText("Mute");
-            verify(texts.constructed().get(4)).setText("Lock the screen");
+            verify(texts.constructed().get(1)).setText("Audio only: Off");
+            verify(texts.constructed().get(2)).setText("Playback speed: 1x");
+            verify(texts.constructed().get(3)).setText("Sleep timer: off");
+            verify(texts.constructed().get(4)).setText("Mute");
+            verify(texts.constructed().get(5)).setText("Lock the screen");
 
             // Each row reads its text again when the sheet shows.
             ArgumentCaptor<View.OnAttachStateChangeListener> shown = ArgumentCaptor.forClass(View.OnAttachStateChangeListener.class);
-            verify(frames.constructed().get(1)).addOnAttachStateChangeListener(shown.capture());
+            verify(frames.constructed().get(2)).addOnAttachStateChangeListener(shown.capture());
             fixture.events.when(() -> PlayerEvents.rateOf(player)).thenReturn(1.5f);
-            shown.getValue().onViewAttachedToWindow(frames.constructed().get(1));
-            shown.getValue().onViewDetachedFromWindow(frames.constructed().get(1));
-            verify(texts.constructed().get(1)).setText("Playback speed: 1.5x");
+            shown.getValue().onViewAttachedToWindow(frames.constructed().get(2));
+            shown.getValue().onViewDetachedFromWindow(frames.constructed().get(2));
+            verify(texts.constructed().get(2)).setText("Playback speed: 1.5x");
 
             // A row that acts on the player closes the sheet first; mute keeps it open.
             View sheetRoot = mock(View.class);
@@ -121,10 +122,10 @@ public class PlayerMenuTest {
             click(reload).onClick(reload);
             verify(outside).performClick();
             fixture.events.verify(() -> PlayerEvents.retry(player, 0, true));
-            FrameLayout mute = frames.constructed().get(3);
+            FrameLayout mute = frames.constructed().get(4);
             click(mute).onClick(mute);
             verify(button).performClick();
-            verify(texts.constructed().get(3)).setText("Unmute");
+            verify(texts.constructed().get(4)).setText("Unmute");
             verify(mute, never()).getRootView();
 
             // The mute row shows while the player has Twitch's button, read again each time the sheet shows.
@@ -144,34 +145,34 @@ public class PlayerMenuTest {
             click(mute).onClick(mute);
             assertTrue(Guard.failed(Features.PLAYBACK_MUTE_LOCK));
             assertFalse(Guard.failed(Features.CORE_PLAYER_HOOKS));
-            verify(texts.constructed().get(3)).setText("Mute or unmute");
+            verify(texts.constructed().get(4)).setText("Mute or unmute");
             muteShown.getValue().onViewAttachedToWindow(mute);
             verify(mute, times(2)).setVisibility(View.GONE);
 
             // The list's children: ViolaTV's rows are marked, so a sheet built again doesn't add them twice.
             when(list.getChildCount()).thenReturn(2);
             View twitchRow = mock(View.class);
-            FrameLayout ours = frames.constructed().get(1);
+            FrameLayout ours = frames.constructed().get(2);
             when(ours.getTag()).thenReturn(PlayerMenu.MARK);
             when(list.getChildAt(0)).thenReturn(twitchRow);
             when(list.getChildAt(1)).thenReturn(ours);
             PlayerMenu.add(anchor);
-            assertEquals(5, frames.constructed().size());
+            assertEquals(6, frames.constructed().size());
 
             // Refreshing reads the marked rows' texts again.
             when(ours.getChildCount()).thenReturn(1);
-            when(ours.getChildAt(0)).thenReturn(texts.constructed().get(1));
-            PlayerMenu.Row speed = PlayerMenu.rows().get(1);
-            when(texts.constructed().get(1).getTag()).thenReturn(speed);
+            when(ours.getChildAt(0)).thenReturn(texts.constructed().get(2));
+            PlayerMenu.Row speed = PlayerMenu.rows().get(2);
+            when(texts.constructed().get(2).getTag()).thenReturn(speed);
             fixture.events.when(() -> PlayerEvents.rateOf(player)).thenReturn(2f);
             PlayerMenu.refresh();
-            verify(texts.constructed().get(1)).setText("Playback speed: 2x");
+            verify(texts.constructed().get(2)).setText("Playback speed: 2x");
             verify(ours, times(3)).setVisibility(View.VISIBLE);
-            FrameLayout empty = frames.constructed().get(2);
+            FrameLayout empty = frames.constructed().get(3);
             when(empty.getTag()).thenReturn(PlayerMenu.MARK);
             when(list.getChildAt(0)).thenReturn(empty);
             PlayerMenu.refresh();
-            FrameLayout plain = frames.constructed().get(4);
+            FrameLayout plain = frames.constructed().get(5);
             when(plain.getTag()).thenReturn(PlayerMenu.MARK);
             when(plain.getChildCount()).thenReturn(1);
             when(plain.getChildAt(0)).thenReturn(mock(View.class));
@@ -195,16 +196,16 @@ public class PlayerMenuTest {
         try (MockedConstruction<FrameLayout> frames = mockConstruction(FrameLayout.class);
              MockedConstruction<TextView> texts = mockConstruction(TextView.class)) {
             PlayerMenu.add(anchor);
-            assertEquals("the mute row is there, hidden", 5, frames.constructed().size());
-            FrameLayout mute = frames.constructed().get(3);
+            assertEquals("the mute row is there, hidden", 6, frames.constructed().size());
+            FrameLayout mute = frames.constructed().get(4);
             verify(mute).setVisibility(View.GONE);
-            verify(texts.constructed().get(3), never()).setText(any(CharSequence.class));
+            verify(texts.constructed().get(4), never()).setText(any(CharSequence.class));
             View button = muteButtonBesideTheVideo();
             ArgumentCaptor<View.OnAttachStateChangeListener> shown = ArgumentCaptor.forClass(View.OnAttachStateChangeListener.class);
             verify(mute).addOnAttachStateChangeListener(shown.capture());
             shown.getValue().onViewAttachedToWindow(mute);
             verify(mute).setVisibility(View.VISIBLE);
-            verify(texts.constructed().get(3)).setText("Mute");
+            verify(texts.constructed().get(4)).setText("Mute");
             click(mute).onClick(mute);
             verify(button).performClick();
         }
@@ -226,6 +227,19 @@ public class PlayerMenuTest {
         for (int feature : new int[]{Features.PLAYBACK_RELOAD, Features.PLAYBACK_SPEED, Features.PLAYBACK_SLEEP_TIMER, Features.PLAYBACK_MUTE_LOCK}) {
             Switches.set(feature, false);
         }
+        assertEquals("manual audio-only stays offered while patched and healthy", 1, PlayerMenu.rows().size());
+        assertFalse("hidden when no player is on screen", PlayerMenu.rows().get(0).shown.getAsBoolean());
+        Object prefsBefore = PlayerFixture.read(io.github.sabopura.violatv.core.Settings.class, "preferences");
+        PlayerFixture.write(io.github.sabopura.violatv.core.Settings.class, "preferences",
+                new io.github.sabopura.violatv.core.MemoryPreferences());
+        try {
+            io.github.sabopura.violatv.core.Settings.pause(fixture.context, true);
+            assertTrue("global pause hides manual audio-only row too (G6)", PlayerMenu.rows().isEmpty());
+        } finally {
+            io.github.sabopura.violatv.core.Settings.pause(fixture.context, false);
+            PlayerFixture.write(io.github.sabopura.violatv.core.Settings.class, "preferences", prefsBefore);
+        }
+        Guard.failed(Features.PLAYBACK_AUDIO_ONLY, new IllegalStateException("broken"));
         assertTrue(PlayerMenu.rows().isEmpty());
         View anchor = fixture.view();
         when(anchor.getParent()).thenReturn(mock(ViewGroup.class));
@@ -601,8 +615,8 @@ public class PlayerMenuTest {
 
         assertNull("never the feed's", TouchLock.muteButton());
         verify(content, never()).findViewById(anyInt());
-        assertFalse("the mute row hides", PlayerMenu.rows().get(3).shown.getAsBoolean());
-        assertTrue("the lock stays", PlayerMenu.rows().get(4).shown.getAsBoolean());
+        assertFalse("the mute row hides", PlayerMenu.rows().get(4).shown.getAsBoolean());
+        assertTrue("the lock stays", PlayerMenu.rows().get(5).shown.getAsBoolean());
         TouchLock.toggleMute();
 
         View controls = twitchsMuteButton();
@@ -763,6 +777,31 @@ public class PlayerMenuTest {
         assertEquals("配信を読み込み直す", PlayerMenu.rows().get(0).text.get());
         assertEquals("スリープタイマー：オフ", Sleep.label());
         assertEquals("15 分", Sleep.minutes(15));
+    }
+
+    @Test
+    public void liveCaptionsRowsKeepToggleAndHistoryVisibleWhenPausedFromMenu() {
+        fixture.onScreen(player, view, media, 0);
+        Switches.set(Features.PLAYBACK_LIVE_CAPTIONS, true);
+        LiveCaptions.menuOff = false;
+        LiveCaptions.menuOffLoaded = true;
+        java.util.List<PlayerMenu.Row> rows = PlayerMenu.rows();
+        PlayerMenu.Row toggleRow = rows.get(rows.size() - 3);
+        PlayerMenu.Row recapRow = rows.get(rows.size() - 2);
+        PlayerMenu.Row historyRow = rows.get(rows.size() - 1);
+        assertEquals("Live captions: On", toggleRow.text.get());
+        assertTrue(toggleRow.shown.getAsBoolean());
+        assertTrue(recapRow.shown.getAsBoolean());
+        assertEquals("Caption history", historyRow.text.get());
+        assertTrue(historyRow.shown.getAsBoolean());
+
+        // Pausing captions from PlayerMenu hides Recap but keeps Toggle and Caption history visible to turn back on!
+        toggleRow.tap.run();
+        assertEquals("Live captions: Off", toggleRow.text.get());
+        assertTrue(toggleRow.shown.getAsBoolean());
+        assertFalse(recapRow.shown.getAsBoolean());
+        assertTrue(historyRow.shown.getAsBoolean());
+        LiveCaptions.menuOff = false;
     }
 
     private static void clearFailures() {

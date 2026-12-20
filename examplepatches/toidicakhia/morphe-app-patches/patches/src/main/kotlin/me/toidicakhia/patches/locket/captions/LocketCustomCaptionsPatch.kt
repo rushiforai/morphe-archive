@@ -26,12 +26,15 @@ package me.toidicakhia.patches.locket.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.Opcode
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketSendViewModelInitFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.locket.locketConfigConstantsPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -51,6 +54,7 @@ val locketCustomCaptionsPatch = bytecodePatch(
     category(LocketCategories.CAPTIONS)
     dependsOn(locketExtraMenuPatch)
     dependsOn(locketConfigConstantsPatch)
+    dependsOn(locketCaptionSheetShortcutsPatch)
     extendWith("extensions/extension.mpe")
 
     val customCaptions by stringOption(
@@ -64,7 +68,6 @@ val locketCustomCaptionsPatch = bytecodePatch(
     execute {
         val initialSpec = customCaptions?.trim().orEmpty()
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(
                 1,
                 "invoke-static {}, $SETTINGS->markCustomCaptionsStudioPatchApplied()V"
@@ -85,6 +88,20 @@ val locketCustomCaptionsPatch = bytecodePatch(
                     """.trimIndent()
                 )
             }
+        }
+
+        // Ld1e.<init>: regs=9, ins=5, p0=v4 (`this`). Hook right before return-void after
+        // Ld1e.i (MutableStateFlow<Ln3e>) is initialized so Custom Captions Studio can push
+        // live section updates into the active SendViewModel without restarting Locket.
+        LocketSendViewModelInitFingerprint.matchSingle().method.apply {
+            val returnIndex = instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+            if (returnIndex < 0) {
+                throw PatchException("SendViewModel constructor (Ld1e.<init>) has no return-void.")
+            }
+            addInstruction(
+                returnIndex,
+                "invoke-static/range {p0 .. p0}, $CAPTION_PRESETS->captureSendViewModel(Ljava/lang/Object;)V"
+            )
         }
     }
 }

@@ -17,7 +17,7 @@ jobs:
       - run: scripts/check-repo.sh
       - run: scripts/setup-tools.sh
       - name: Ensure Android API library
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
       - run: scripts/build-mpp.sh
       - run: scripts/check-hook-profiles.sh
       - name: Publish Morphe release

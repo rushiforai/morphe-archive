@@ -16,41 +16,24 @@ public final class EditorActionSession {
     private WeakReference<Editor> active = new WeakReference<>(null);
     private long generation;
 
-    public void begin(Editor editor) {
-        generation++;
-        active = new WeakReference<>(editor);
-    }
-
-    public void end() {
-        generation++;
-        active.clear();
-    }
-
-    public boolean execute(EditorAction action) {
-        return execute(action, false);
-    }
+    public void begin(Editor editor) { generation++; active = new WeakReference<>(editor); }
+    public void end() { generation++; active.clear(); }
+    public boolean execute(EditorAction action) { return execute(action, false); }
 
     public boolean execute(EditorAction action, boolean selectAllWhenUnselected) {
         Editor editor = active.get();
-        long expectedGeneration = generation;
-        if (editor == null || action == null) {
-            return false;
-        }
+        long expectedGen = generation;
+        if (editor == null || action == null) return false;
         try {
-            InputConnection connection = editor.connection();
-            BooleanSupplier current = () -> editor.connection() == connection
-                    && generation == expectedGeneration && active.get() == editor;
-            InputMethodService service = editor.inputMethodService();
+            InputConnection ic = editor.connection();
+            BooleanSupplier current = () -> editor.connection() == ic && generation == expectedGen && active.get() == editor;
+            InputMethodService svc = editor.inputMethodService();
             if (action.dispatchType == EditorAction.DispatchType.KEY_EVENT) {
-                return service == null
-                        ? GboardEditorActions.sendKey(connection, action.keyCode, current)
-                        : GboardEditorActions.sendKey(service, action.keyCode, current);
+                return svc == null ? GboardEditorActions.sendKey(ic, action.keyCode, current) : GboardEditorActions.sendKey(svc, action.keyCode, current);
             }
-            return service == null
-                    ? GboardEditorActions.perform(connection, action.contextMenuId,
-                            selectAllWhenUnselected, current)
-                    : GboardEditorActions.perform(service, action.contextMenuId,
-                            selectAllWhenUnselected, current);
+            return svc == null
+                    ? GboardEditorActions.perform(ic, action.contextMenuId, selectAllWhenUnselected, current)
+                    : GboardEditorActions.perform(svc, action.contextMenuId, selectAllWhenUnselected, current);
         } catch (Throwable ignored) {
             return false;
         }

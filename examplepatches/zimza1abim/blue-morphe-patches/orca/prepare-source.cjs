@@ -39,20 +39,23 @@ function prepareSource(sourceArg) {
     appearanceMarker + '\n      <UiLanguageSettingsSection />')
 
   const layout = 'mobile/app/_layout.tsx'
+  const layoutAppearanceImport = 'import { APPEARANCE_STORAGE_KEY, startMobileAppearance } from \'../src/theme/mobile-appearance\''
   edit(layout, 'import { loadMorpheFont } from \'../src/settings/morphe-font\'',
-    'import { startMobileAppearance } from \'../src/theme/mobile-appearance\'',
-    'import { startMobileAppearance } from \'../src/theme/mobile-appearance\'\nimport { loadMorpheFont } from \'../src/settings/morphe-font\'')
+    layoutAppearanceImport,
+    layoutAppearanceImport + '\nimport { loadMorpheFont } from \'../src/settings/morphe-font\'')
   // The saved selection lands under the splash like the appearance and language choices.
+  const layoutLanguageReady = 'const languageReady = startMobileUiLanguage(bootPreferences.then(([, language = null]) => language))'
   edit(layout, 'const morpheFontReady = loadMorpheFont()',
-    'const languageReady = startMobileUiLanguage()',
-    'const languageReady = startMobileUiLanguage()\nconst morpheFontReady = loadMorpheFont().catch(() => undefined)')
+    layoutLanguageReady,
+    layoutLanguageReady + '\nconst morpheFontReady = loadMorpheFont().catch(() => undefined)')
   edit(layout, 'appearanceReady, languageReady, morpheFontReady',
     'await Promise.all([appearanceReady, languageReady])',
     'await Promise.all([appearanceReady, languageReady, morpheFontReady])')
+  const layoutAppearanceScreen = '                    <Stack.Screen name="appearance-settings" options={{ headerShown: false }} />'
   edit(layout, 'name="morphe-font"',
-    '                <Stack.Screen name="appearance-settings" options={{ headerShown: false }} />',
-    '                <Stack.Screen name="appearance-settings" options={{ headerShown: false }} />\n' +
-    '                <Stack.Screen name="morphe-font" options={{ headerShown: false }} />')
+    layoutAppearanceScreen,
+    layoutAppearanceScreen + '\n' +
+    '                    <Stack.Screen name="morphe-font" options={{ headerShown: false }} />')
 
   // Terminal: a separate WebView whose page is an HTML string. The selected face is
   // inlined, leads every terminal family stack, and joins the startup font probe so

@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import java.lang.ref.WeakReference;
+import java.util.WeakHashMap;
 
 /**
  * A view Instagram pins to the bottom corner of a page, kept above the glass bar. With content
@@ -24,6 +25,8 @@ final class FloatingAboveBar {
     private static final long LOOKUP_MS = 500;
     /** How long after a tab switch it's looked for on every frame. */
     private static final long EAGER_LOOKUP_MS = 1500;
+    /** Tracks [baseMargin, appliedMargin] per wrapper so re-attaches never mistake our lift for Instagram's margin. */
+    private static final WeakHashMap<View, int[]> WRAPPER_MARGINS = new WeakHashMap<>();
 
     private final View root;
     private final int id;
@@ -31,9 +34,6 @@ final class FloatingAboveBar {
     private WeakReference<View> found;
     private long lookedUpAt;
     private long eagerUntil;
-    /** The margin Instagram gave the wrapper, and the one we last set. */
-    private int baseMargin;
-    private int appliedMargin = Integer.MIN_VALUE;
 
     /** @param id the pinned view; its parent, a bottom aligned child of the page, is what moves */
     FloatingAboveBar(View root, int id) {
@@ -49,21 +49,31 @@ final class FloatingAboveBar {
     boolean enforce(int limitY) {
         View wrapper = wrapper();
         if (wrapper == null) return false;
+        View parent = (View) wrapper.getParent();
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) wrapper.getLayoutParams();
-        // A margin we didn't set is Instagram's own: lift from there.
-        if (lp.bottomMargin != appliedMargin) baseMargin = lp.bottomMargin;
+        int[] state = WRAPPER_MARGINS.get(wrapper);
+        if (state == null) {
+            state = new int[]{lp.bottomMargin, Integer.MIN_VALUE};
+            WRAPPER_MARGINS.put(wrapper, state);
+        } else if (lp.bottomMargin != state[1]) {
+            // A margin we didn't set is Instagram's own: lift from there.
+            state[0] = lp.bottomMargin;
+        }
+        int baseMargin = state[0];
         int lift = 0;
         if (limitY != NO_LIMIT) {
-            // Not while hidden (another tab) or mid layout: the position isn't final then.
-            if (!wrapper.isShown() || wrapper.isLayoutRequested()) return false;
+            // Not while hidden or while the wrapper or its container still has a pending layout pass.
+            if (!wrapper.isShown() || wrapper.isLayoutRequested() || parent.isLayoutRequested()) {
+                return false;
+            }
             // Layout positions, so the bar shrinking and the wrapper's own animations don't
             // move it: where its bottom would be without our lift.
-            ((View) wrapper.getParent()).getLocationInWindow(location);
+            parent.getLocationInWindow(location);
             int bottom = location[1] + wrapper.getBottom() + (lp.bottomMargin - baseMargin);
             lift = Math.max(0, bottom - limitY);
         }
         int margin = baseMargin + lift;
-        appliedMargin = margin;
+        state[1] = margin;
         if (lp.bottomMargin == margin) return false;
         lp.bottomMargin = margin;
         wrapper.setLayoutParams(lp);
@@ -88,7 +98,6 @@ final class FloatingAboveBar {
             lookedUpAt = now;
             view = root.findViewById(id);
             found = view != null ? new WeakReference<>(view) : null;
-            appliedMargin = Integer.MIN_VALUE;
             if (view == null) return null;
         }
         if (!(view.getParent() instanceof View)) return null;

@@ -1,44 +1,30 @@
 package dev.jason.gboardpatches.extension.closeproactivesuggestions;
 
 import android.content.SharedPreferences;
-
 import dev.jason.gboardpatches.extension.flagsettings.GboardFlagRuntimeContext;
 
 public final class GboardCloseProactiveSuggestionsRuntime {
-    private GboardCloseProactiveSuggestionsRuntime() {
-    }
+    private GboardCloseProactiveSuggestionsRuntime() {}
 
     public static Object applyFlagValue(String flagName, Object stockResult) {
         try {
-            if (!GboardCloseProactiveSuggestionsPolicy.isTargetFlagName(flagName)
-                    || !(stockResult instanceof Boolean)) {
+            if (!GboardCloseProactiveSuggestionsPolicy.isTargetFlagName(flagName) || !(stockResult instanceof Boolean)) {
                 return stockResult;
             }
-            return applyFlagValue(
-                    flagName,
-                    stockResult,
-                    GboardFlagRuntimeContext.preferencesOrNull());
+            return applyFlagValue(flagName, stockResult, GboardFlagRuntimeContext.preferencesOrNull());
         } catch (Throwable ignored) {
             return stockResult;
         }
     }
 
-    static Object applyFlagValue(
-            String flagName,
-            Object stockResult,
-            SharedPreferences preferences) {
+    static Object applyFlagValue(String flagName, Object stockResult, SharedPreferences prefs) {
         try {
-            if (!GboardCloseProactiveSuggestionsPolicy.isTargetFlagName(flagName)
+            if (prefs == null || !GboardCloseProactiveSuggestionsPolicy.isTargetFlagName(flagName)
                     || !(stockResult instanceof Boolean)) {
                 return stockResult;
             }
-            if (preferences == null) {
-                return stockResult;
-            }
             return GboardCloseProactiveSuggestionsPolicy.maybeForce(
-                    flagName,
-                    stockResult,
-                    GboardCloseProactiveSuggestionsSettings.readEnabled(preferences));
+                    flagName, stockResult, GboardCloseProactiveSuggestionsSettings.readEnabled(prefs));
         } catch (Throwable ignored) {
             return stockResult;
         }

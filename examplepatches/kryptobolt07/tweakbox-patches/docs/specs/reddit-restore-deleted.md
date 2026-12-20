@@ -1,7 +1,7 @@
 # Reddit — Restore Deleted Content
 
 - **Status:** `in-progress`
-- **Updated:** `2026-12-18`
+- **Updated:** `2026-12-19`
 - **Verified:** `2026.50.0`
 - **App:** `com.reddit.frontpage`
 - **Summary:** Find public profile activity through Reddit search and optionally show archived profiles, community posts and comments in Reddit’s screens.
@@ -37,7 +37,7 @@ Expanded post filters default on. Profile comment filters default off and use a 
 | I04 | Open an empty profile Comments tab with archive recovery enabled | Label archived comments. Leave live comments and ordinary pagination alone. Scroll for older archived rows. | Cursor on profile change | Reddit tab and Back | Wait up to 6 s | ProfileRecoveryTest and phone |
 | I05 | Disable recovery or switch accounts during a lookup | Discard stale results. Reload shows Reddit's own rows when off. | Archive cache on master off or session change | Already drawn screen | Next read | Phone, switch during load |
 | I06 | Slow, missing, restricted or unreadable reply | Keep the original response. Never replay a completed Reddit request on a parsing failure. | — | Original screen | I03/I04 limits | Fixtures and phone |
-| I07 | Visit a missing profile, closed community or profile Posts tab | Keep ordinary profiles and communities intact. Diagnostics record field shapes independently of recovery. | — | Native restrictions | No lookup on ordinary headers | Phone, compare each case |
+| I07 | Visit a missing profile, closed community or profile Posts tab | Keep ordinary profiles and communities intact. Optional dev diagnostics record aggregate counts during recovery only. | — | Native restrictions | No lookup on ordinary headers | Phone, compare each case |
 | I08 | Open filtered Posts or Comments | With profile recovery on, use Reddit author search. Check the exact author. Keep existing rows and their cursor. Merge opted-in archive independently, including on populated tabs. | Local cursor on scope change | Reddit tabs, live order and controls | ≤6 s per read | ActivityRecoveryTest and phone, empty, banner and mixed |
 | I09 | Open a deleted or suspended account, including from an outside `reddit.com/u/` link | Only show an archive view with matching evidence: the username as title and one quiet line in Reddit's subline ("Suspended account · archived activity"). Fill Posts and Comments from the archive, also when Reddit refuses the Posts feed with `FORBIDDEN`. Keep original unavailable screen on no match. Do not invent a live account or offer chat. | Scope on account change | Reddit navigation | ≤6 s | ActivityRecoveryTest, FeedControlsTest and emulator signed out |
 | I10 | Visit a banned or private community | Separate opt-in for community names. Show only historical public post previews with an archive label and no vote or join actions on the cards. Keep every other restriction, including age and legal blocks. | Scope on community change | Native Back | ≤6 s | Fixtures and phone, both reasons and restricted control |
@@ -93,7 +93,7 @@ Only the chosen read operations may change. Filter activity on the device. Reddi
 
 ## Target
 
-[Reddit Android](../apps/reddit/README.md) @v2026.50.0 (2650001, Android 12L+) and @v2026.49.0, version codes 2649050 (Android 12L+) and 2649001 (Android 10+, arm64). Experimental, separate universal and arm64 bundles.
+[Reddit Android](../apps/reddit/README.md) @v2026.50.0 (2650001, Android 12L+) and @v2026.49.0, version codes 2649050 (Android 12L+) and 2649001 (Android 10+, arm64). Stable, separate universal and arm64 bundles.
 
 ## Fingerprints & hooks
 
@@ -174,7 +174,7 @@ Only the chosen read operations may change. Filter activity on the device. Reddi
    - Posts in the profile's own `u_` community are named `u/<name>` with the author's avatar (`ArchiveModel.prefixed`). A repost whose original is missing, or whose archive parent list is empty, now fetches the original or falls back to its own Reddit-hosted media instead of a bare title.
    - Observed: Posts paged 8 → 108 rows with r/The_Donald cards. `hs9hh0` shows its image in the profile feed. Comments search found 22 candidates and rendered them in Reddit's own `SearchComment` rows. A deleted i.redd.it image (`l7dg7s`: image, preview and thumbnail all 404) still shows Reddit's blank frame, as Reddit itself would.
    - Open: Arctic Shift's `posts/ids` endpoint returned 429 for this network for several minutes, so parents can still be missing on a busy day. The search author avatar was the default grey one in one run. Not yet checked on `2649001` or the phone.
-2. **Trace each stage.** Shape logs now report per-page `raw`/`kept` counts and each profile stream's lane state (`live`, `archive`, `pending`, `deferred`, `failed`). Compare cold and warm runs, transient failure and genuine zero hits. Never log response bodies, text, credentials or user search terms.
+2. **Trace each stage.** Dev builds use Extra features → Diagnostics for per-page `raw`/`kept` counts and each profile stream's lane state (`live`, `archive`, `pending`, `deferred`, `failed`). Compare cold and warm runs, transient failure and genuine zero hits. Never log response bodies, text, credentials or user search terms.
 3. **Reconcile coverage.** Compare unique IDs across Submitted Posts/Comments, public author search, scoped DynamicSearch and opted-in archive until each cursor terminates. Inspect `ProfileSearch.decode` accepting only `SubredditPost` and the representation of profile-owned posts. Check `ProfilePages` under late sources, empty filtered pages and retry. Preserve each source's progress, deduplicate by fullname, retain native precedence and order New by outer publication time across page boundaries. Verify the same scope from history after process restart. Check both archive off and on. Never send the query to Arctic Shift.
 4. **Keep comments native.** Compare a live and a recovered row at the same density. Profiles use Reddit's SubmittedComments → Comment with content preview and postInfo. Search uses SearchComment with parent and navigation behaviors. Thread replies stay in Reddit's thread tree. The metadata hook adds a Reddit icon after the score. Check formatting, attribution, icon placement, truncation, tap, Back and loading in all three. Fix missing host fields rather than adding any custom row, empty panel or spinner.
 5. **Finish verification.** Fixtures cover native and supplemental ordering, crosspost identity, controls, date boundaries, banner removal, badge scope and Compact structure. Exercise actual crossposts and plain links, time ties, pinned rows, late pages, retry, Home after a recovered profile, loading and empty states in each pane and all available sort/layout combinations. Archive ranks operate within a fetched window, without Reddit personalization. Check older pages and omit misleading choices if their effect cannot be supported. Test the same profile from a history entry with no warm index.

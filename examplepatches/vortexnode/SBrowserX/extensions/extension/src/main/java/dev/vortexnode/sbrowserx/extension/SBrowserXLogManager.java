@@ -107,14 +107,23 @@ public final class SBrowserXLogManager {
         return sb.toString();
     }
 
-    private static String capturePidLogcat(int maxLines) {
+    private static String capturePidLogcat(Context ctx, int maxLines) {
         StringBuilder sb = new StringBuilder();
         java.lang.Process proc = null;
         try {
             int pid = Process.myPid();
-            String[] cmd = new String[]{
-                    "logcat", "-d", "-v", "threadtime", "-t", String.valueOf(maxLines), "--pid=" + pid
-            };
+            long clearSince = ctx != null ? SBrowserXPrefs.getLogClearSinceMs(ctx) : 0L;
+            String[] cmd;
+            if (clearSince > 0L) {
+                String sinceStr = new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(new Date(clearSince));
+                cmd = new String[]{
+                        "logcat", "-d", "-v", "threadtime", "-T", sinceStr, "-t", String.valueOf(maxLines), "--pid=" + pid
+                };
+            } else {
+                cmd = new String[]{
+                        "logcat", "-d", "-v", "threadtime", "-t", String.valueOf(maxLines), "--pid=" + pid
+                };
+            }
             proc = Runtime.getRuntime().exec(cmd);
             try (BufferedReader br = new BufferedReader(new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
@@ -139,7 +148,7 @@ public final class SBrowserXLogManager {
         sb.append("Exception:\n");
         sb.append(Log.getStackTraceString(throwable)).append('\n');
         sb.append("=== Process Logcat (tail) ===\n");
-        sb.append(capturePidLogcat(450));
+        sb.append(capturePidLogcat(ctx, 450));
         return sb.toString();
     }
 
@@ -147,7 +156,7 @@ public final class SBrowserXLogManager {
         StringBuilder sb = new StringBuilder();
         sb.append(buildHeader(ctx, "DIAGNOSTIC LOG"));
         sb.append("=== Process Logcat ===\n");
-        sb.append(capturePidLogcat(1500));
+        sb.append(capturePidLogcat(ctx, 1500));
         String lastCrash = readInternalCrash(ctx);
         if (lastCrash != null && !lastCrash.isEmpty()) {
             sb.append("\n=== Last Recorded Crash ===\n");
@@ -189,6 +198,32 @@ public final class SBrowserXLogManager {
             if (f.exists()) f.delete();
         } catch (Throwable ignored) {}
         SBrowserXPrefs.setPendingCrashDialog(ctx, false);
+    }
+
+    public static void clearAllLogsAsync(final Activity act) {
+        if (act == null) return;
+        final boolean ru = isRu(act);
+        new Thread(() -> {
+            clearInternalCrash(act);
+            SBrowserXPrefs.setLogClearSinceMs(act, System.currentTimeMillis());
+            java.lang.Process proc = null;
+            try {
+                proc = Runtime.getRuntime().exec(new String[]{"logcat", "-c"});
+                proc.waitFor();
+            } catch (Throwable ignored) {
+            } finally {
+                if (proc != null) {
+                    try { proc.destroy(); } catch (Throwable ignored) {}
+                }
+            }
+            MAIN_HANDLER.post(() -> {
+                if (!act.isFinishing() && !act.isDestroyed()) {
+                    Toast.makeText(act,
+                            ru ? "Логи и прошлый сбой очищены" : "Logs and last crash cleared",
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
+        }, "sbx-clear-logs").start();
     }
 
     public static String saveLogToDownloads(Context ctx, String content, String prefix) {

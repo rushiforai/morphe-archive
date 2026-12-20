@@ -9,13 +9,8 @@ package dev.abotmaker.ramblerenhancements;
 import android.content.Context;
 
 import java.io.File;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 
-/**
- * Direct JNI bridge called by {@link RamblerDirectAsrEngine#transcribeOnDevice} for offline
- * Whisper/Sherpa packs stored under {@code rambler-asr-models/}.
- */
+/** Direct JNI bridge called by {@link RamblerDirectAsrEngine#transcribeOnDevice}. */
 public final class RamblerSherpaOnnxBridge {
     private RamblerSherpaOnnxBridge() {}
 
@@ -24,21 +19,16 @@ public final class RamblerSherpaOnnxBridge {
             return "";
         }
         Context ctx = RamblerFlagRuntime.resolveContext();
-        int n = pcm16Bytes.length / 2;
-        short[] samples = new short[n];
-        ByteBuffer.wrap(pcm16Bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(samples);
-
+        short[] samples = RamblerOfflineIpc.littleEndianBytesToShorts(pcm16Bytes);
         String engineType = new File(packDir, "encoder.int8.onnx").isFile()
-                ? (new File(packDir, "joiner.int8.onnx").isFile()
+                && new File(packDir, "joiner.int8.onnx").isFile()
                 ? RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_NEMO_TRANSDUCER
-                : RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_WHISPER)
                 : RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_WHISPER;
         RamblerDirectAsrModelManager.ModelPackDescriptor adHoc =
                 new RamblerDirectAsrModelManager.ModelPackDescriptor(
-                        packDir.getName(), packDir.getName(), engineType,
-                        0L, "", "", null, "");
+                        packDir.getName(), packDir.getName(), engineType, 0L, "", "", null, "");
         try (RamblerSherpaAsrEngine engine = RamblerSherpaAsrEngine.open(ctx, adHoc, packDir, null, "bn")) {
-            return engine.transcribePcm16(samples, n, false);
+            return engine.transcribePcm16(samples, samples.length, false);
         }
     }
 }

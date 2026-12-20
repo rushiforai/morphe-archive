@@ -32,6 +32,14 @@ public final class RNBridgeProbe {
   check(v.getInt("verdict")==2,"native keyword rules");
   check("{}".equals(exchange.invoke(null,owner,"invalid")),"malformed request fails closed");
   check("{}".equals(exchange.invoke(null,owner,"x".repeat(20001))),"oversized request rejected");
+  JSONObject composer=new JSONObject().put("op","acquire").put("id","composer").put("channel","42").put("composer",true);
+  check(new JSONObject((String)exchange.invoke(null,owner,composer.toString())).optBoolean("active"),"composer before the first row");
+  JSONObject lookup=new JSONObject().put("op","catalog").put("id","composer");
+  JSONObject room=new JSONObject((String)exchange.invoke(null,owner,lookup.toString()));
+  check(room.getString("channel").equals("42")&&room.has("emotes")&&!room.has("badges"),"room-only catalog");
+  check("{}".equals(exchange.invoke(null,owner,composer.put("user","viewer").toString())),"composer cannot request user data");
+  exchange.invoke(null,owner,lookup.put("op","release").toString());
+  check("{}".equals(exchange.invoke(null,owner,lookup.put("op","catalog").toString())),"closed composer released");
   JSONObject lease=new JSONObject((String)exchange.invoke(null,owner,"{\"op\":\"acquire\",\"id\":\"row1\",\"channel\":\"42\",\"user\":\"viewer\",\"userId\":\"1\"}"));
   check(lease.optBoolean("active"),"RN row owner acquired");
   for(String[] identity:new String[][]{{"42","viewer","1"},{"43","viewer","1"},{"43","other","1"},{"43","other","2"}}){

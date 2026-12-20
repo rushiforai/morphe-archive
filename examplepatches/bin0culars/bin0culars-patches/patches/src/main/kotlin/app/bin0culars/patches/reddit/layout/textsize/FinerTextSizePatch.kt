@@ -2,6 +2,7 @@ package app.bin0culars.patches.reddit.layout.textsize
 
 import app.bin0culars.patches.reddit.layout.glassnav.fillBridge
 import app.bin0culars.patches.reddit.layout.glassnav.toSmali
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.APPEARANCE_SCREEN
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.APPEARANCE
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -37,6 +38,7 @@ val finerTextSizePatch =
                     summary = "Finer text sizes from 85% to 200%. Opens Reddit's text size setting.",
                     aiHint = "Make fonts larger or smaller in finer percentage steps",
                     customRow = "app.bin0culars.extension.reddit.TextSizePatch",
+                    group = APPEARANCE_SCREEN,
                 ),
             )
             addBinocularsModsString("bin0culars_text_size_current", "Reddit text size: %d%%. Tap to change it.")

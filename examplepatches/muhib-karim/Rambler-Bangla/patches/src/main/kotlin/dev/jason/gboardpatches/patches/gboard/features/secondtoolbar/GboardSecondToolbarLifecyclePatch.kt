@@ -2,10 +2,7 @@ package dev.jason.gboardpatches.patches.gboard.features.secondtoolbar
 
 import app.morphe.patcher.patch.bytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.editingaccesspoints.GboardEditingAccessPointsTargets
-import dev.jason.gboardpatches.patches.gboard.shared.applyEntryLifecycleDelegate
-import dev.jason.gboardpatches.patches.gboard.shared.applyVoidExitLifecycleDelegate
-import dev.jason.gboardpatches.patches.gboard.shared.findMutableMethodOrThrow
-import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
+import dev.jason.gboardpatches.patches.gboard.shared.*
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 

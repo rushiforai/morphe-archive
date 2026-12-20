@@ -1,107 +1,46 @@
 #!/usr/bin/env bash
-# Fetch the pinned build/test toolchain into $TOOLS_DIR (default ./tools) and
-# write $TOOLS_DIR/tool-env.sh. Nothing is vendored; every download is pinned
-# by version and checked against legacy/tools-src/toolchain.sha256.
-#
-#   bash scripts/bootstrap_tools.sh            # fetch + verify
-#   UPDATE_SHA=1 bash scripts/bootstrap_tools.sh   # re-pin checksums (maintainers)
-#
-# JDK: needs `javac` on PATH (it does not read $JAVA_HOME); 17+ tested, CI uses Temurin 21.
+# Fetch pinned build/test toolchain into $TOOLS_DIR (default ./tools) & write tool-env.sh.
+# Usage: bash scripts/bootstrap_tools.sh | UPDATE_SHA=1 bash scripts/bootstrap_tools.sh
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TOOLS="${TOOLS_DIR:-$ROOT/tools}"
-mkdir -p "$TOOLS"; TOOLS="$(cd "$TOOLS" && pwd)"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; TOOLS="${TOOLS_DIR:-$ROOT/tools}"; mkdir -p "$TOOLS"; TOOLS="$(cd "$TOOLS" && pwd)"
 SUMS="$ROOT/legacy/tools-src/toolchain.sha256"
-M=https://maven-central.storage-download.googleapis.com/maven2
-MAVEN_FALLBACK=https://repo1.maven.org/maven2
-G=https://dl.google.com/android/maven2
-
+M=https://maven-central.storage-download.googleapis.com/maven2; MAVEN_FALLBACK=https://repo1.maven.org/maven2; G=https://dl.google.com/android/maven2
 JARS=(
-  "$M/org/smali/smali/2.5.2/smali-2.5.2.jar"
-  "$M/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar"
-  "$M/org/smali/dexlib2/2.5.2/dexlib2-2.5.2.jar"
-  "$M/org/smali/util/2.5.2/util-2.5.2.jar"
-  "$M/org/antlr/antlr/3.5.2/antlr-3.5.2.jar"
-  "$M/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar"
-  "$M/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar"
-  "$M/antlr/antlr/2.7.7/antlr-2.7.7.jar"
-  "$M/com/beust/jcommander/1.64/jcommander-1.64.jar"
-  "$M/com/google/guava/guava/33.8.0-android/guava-33.8.0-android.jar"
-  "$M/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar"
-  "$M/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar"
-  "$G/com/android/tools/r8/8.3.37/r8-8.3.37.jar"
-  "$G/com/android/tools/build/apksig/8.3.0/apksig-8.3.0.jar"
-  "$G/com/android/tools/build/aapt2/8.3.0-10880808/aapt2-8.3.0-10880808-linux.jar"
-  "$M/com/google/android/android/4.1.1.4/android-4.1.1.4.jar"
+  "$M/org/smali/smali/2.5.2/smali-2.5.2.jar" "$M/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar"
+  "$M/org/smali/dexlib2/2.5.2/dexlib2-2.5.2.jar" "$M/org/smali/util/2.5.2/util-2.5.2.jar"
+  "$M/org/antlr/antlr/3.5.2/antlr-3.5.2.jar" "$M/org/antlr/antlr-runtime/3.5.2/antlr-runtime-3.5.2.jar"
+  "$M/org/antlr/stringtemplate/3.2.1/stringtemplate-3.2.1.jar" "$M/antlr/antlr/2.7.7/antlr-2.7.7.jar"
+  "$M/com/beust/jcommander/1.64/jcommander-1.64.jar" "$M/com/google/guava/guava/33.8.0-android/guava-33.8.0-android.jar"
+  "$M/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar" "$M/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar"
+  "$G/com/android/tools/r8/8.3.37/r8-8.3.37.jar" "$G/com/android/tools/build/apksig/8.3.0/apksig-8.3.0.jar"
+  "$G/com/android/tools/build/aapt2/8.3.0-10880808/aapt2-8.3.0-10880808-linux.jar" "$M/com/google/android/android/4.1.1.4/android-4.1.1.4.jar"
 )
-
-# Prefer Google's Maven Central mirror first because repo1.maven.org occasionally
-# rate-limits shared CI runners with HTTP 429, then fall back to repo1.maven.org.
-# Every artifact is still verified against legacy/tools-src/toolchain.sha256.
 download_jar() {
-  local url="$1" out="$2"
-  local curl_opts=(-fsSL --proto =https --proto-redir =https --connect-timeout 20 --max-time 120 --retry 4 --retry-delay 2)
-  if curl "${curl_opts[@]}" -o "$out" "$url"; then
-    return 0
-  fi
-  if [[ "$url" == "$M/"* ]]; then
-    local fallback="${url/#$M\//$MAVEN_FALLBACK/}"
-    rm -f "$out"
-    echo "mirror download failed, retrying Maven Central: $fallback" >&2
-    if curl "${curl_opts[@]}" -o "$out" "$fallback"; then
-      return 0
-    fi
-  fi
+  local url="$1" out="$2" opts=(-fsSL --proto =https --proto-redir =https --connect-timeout 20 --max-time 120 --retry 4 --retry-delay 2)
+  curl "${opts[@]}" -o "$out" "$url" && return 0
+  if [[ "$url" == "$M/"* ]]; then local fb="${url/#$M\//$MAVEN_FALLBACK/}"; rm -f "$out"; echo "mirror download failed, retrying Maven Central: $fb" >&2; curl "${opts[@]}" -o "$out" "$fb" && return 0; fi
   return 1
 }
-
 cd "$TOOLS"
 for u in "${JARS[@]}"; do
-  f="$(basename "$u")"
-  [ -s "$f" ] && continue
-  # Download to a .part file so an interrupted transfer is never mistaken
-  # for a finished one on the next run.
-  if ! download_jar "$u" "$f.part"; then
-    rm -f "$f.part"
-    echo "download failed: $u" >&2
-    exit 1
-  fi
-  mv "$f.part" "$f"
+  f="$(basename "$u")"; [ -s "$f" ] && continue
+  download_jar "$u" "$f.part" || { rm -f "$f.part"; echo "download failed: $u" >&2; exit 1; }; mv "$f.part" "$f"
 done
-
 if [ "${UPDATE_SHA:-0}" = 1 ]; then
-  for u in "${JARS[@]}"; do sha256sum "$(basename "$u")"; done > "$SUMS"
-  echo "re-pinned $SUMS"
+  for u in "${JARS[@]}"; do sha256sum "$(basename "$u")"; done > "$SUMS"; echo "re-pinned $SUMS"
 else
-  # Check every file against its pin. A mismatched file is deleted, so the
-  # next run downloads it again instead of failing on the same bytes.
   bad=0
   for u in "${JARS[@]}"; do
-    f="$(basename "$u")"
-    want="$(awk -v f="$f" '$2 == f { print $1 }' "$SUMS")"
-    got="$(sha256sum "$f" | cut -d' ' -f1)"
-    if [ -z "$want" ]; then
-      echo "no pinned checksum for $f in $SUMS" >&2
-      bad=1
-    elif [ "$got" != "$want" ]; then
-      rm -f "$f"
-      echo "checksum mismatch: $f (deleted; run again to download it afresh)" >&2
-      bad=1
-    fi
+    f="$(basename "$u")"; want="$(awk -v f="$f" '$2 == f { print $1 }' "$SUMS")"; got="$(sha256sum "$f" | cut -d' ' -f1)"
+    if [ -z "$want" ]; then echo "no pinned checksum for $f in $SUMS" >&2; bad=1
+    elif [ "$got" != "$want" ]; then rm -f "$f"; echo "checksum mismatch: $f (deleted; run again to download it afresh)" >&2; bad=1; fi
   done
   [ "$bad" -eq 0 ] || exit 1
 fi
-
-# Stable names the scripts expect.
-ln -sf android-4.1.1.4.jar android.jar
-rm -rf aapt2-extract; mkdir aapt2-extract
+ln -sf android-4.1.1.4.jar android.jar; rm -rf aapt2-extract; mkdir aapt2-extract
 (cd aapt2-extract && unzip -q ../aapt2-8.3.0-10880808-linux.jar aapt2 && chmod +x aapt2)
 printf '%s' "smali-2.5.2.jar:baksmali-2.5.2.jar:dexlib2-2.5.2.jar:util-2.5.2.jar:antlr-3.5.2.jar:antlr-runtime-3.5.2.jar:stringtemplate-3.2.1.jar:antlr-2.7.7.jar:jcommander-1.64.jar:guava-33.8.0-android.jar:failureaccess-1.0.3.jar:jsr305-3.0.2.jar" > smali.cp
-
-# Minimal v1+v2 signer/verifier used by the fixture build and verify_apk.sh.
-rm -rf classes; mkdir classes
-javac -d classes -cp apksig-8.3.0.jar "$ROOT/legacy/tools-src/MiniApkSigner.java"
-
+rm -rf classes; mkdir classes; javac -d classes -cp apksig-8.3.0.jar "$ROOT/legacy/tools-src/MiniApkSigner.java"
 cat > tool-env.sh <<ENV
 # generated by scripts/bootstrap_tools.sh
 export TOOLS_DIR="$TOOLS"

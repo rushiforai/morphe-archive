@@ -1,71 +1,40 @@
 package dev.jason.gboardpatches.patches.gboard.features.addsymbols
 
+import dev.jason.gboardpatches.patches.gboard.shared.repoText
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.nio.file.Files
-import java.nio.file.Path
 
 class GboardZhuyinCustomSymbolsRoutingPatchTest {
     @Test
     fun `footer tab click consumer shape accepts expected footer lambda`() {
-        val shape = FooterTabClickConsumerShape(
-            scrollableNavigationFieldCount = 1,
-            acceptReadsScrollableNavigationField = true,
-            acceptCallsScrollableNavigationView = true
-        )
-
-        assertTrue(isValidFooterTabClickConsumerShape(shape))
+        assertTrue(isValidFooterTabClickConsumerShape(FooterTabClickConsumerShape(1, true, true)))
     }
 
     @Test
     fun `footer tab click consumer shape rejects consumer without navigation field read`() {
-        val shape = FooterTabClickConsumerShape(
-            scrollableNavigationFieldCount = 1,
-            acceptReadsScrollableNavigationField = false,
-            acceptCallsScrollableNavigationView = true
-        )
-
-        assertFalse(isValidFooterTabClickConsumerShape(shape))
+        assertFalse(isValidFooterTabClickConsumerShape(FooterTabClickConsumerShape(1, false, true)))
     }
 
     @Test
     fun `footer tab click consumer shape rejects drifted class with multiple navigation fields`() {
-        val shape = FooterTabClickConsumerShape(
-            scrollableNavigationFieldCount = 2,
-            acceptReadsScrollableNavigationField = true,
-            acceptCallsScrollableNavigationView = true
-        )
-
-        assertFalse(isValidFooterTabClickConsumerShape(shape))
+        assertFalse(isValidFooterTabClickConsumerShape(FooterTabClickConsumerShape(2, true, true)))
     }
 
     @Test
     fun `routing patch uses only Gboard 1853 helper descriptors`() {
         val source = readPatch("GboardZhuyinCustomSymbolsRoutingPatch.kt")
-        val required = listOf(
+        listOf(
             "private const val PROVIDER_RECEIVER_WRAPPER_CLASS = \"Lplg;\"",
             "private const val METRICS_UTILS_CLASS = \"Lihe;\"",
             "private const val FOOTER_TAB_CLICK_CONSUMER_CLASS = \"Lgyt;\"",
             "private const val KEYBOARD_WRAPPER_CLASS = \"Lpbw;\"",
-            "\"Lqch;\"",
-            "\"Lpky;\"",
-            "\"Lcom/google/android/libraries/inputmethod/metadata/KeyboardDef;\"",
-            "returnType = \"Lpky;\"",
-            "returnType = \"Lxgs;\"",
-            "\"Landroid/view/inputmethod/EditorInfo;\"",
-            "check-cast p1, Lqch;",
-            "check-cast p0, Lqch;",
-            "check-cast p2, Lqch;",
-        )
-        required.forEach { descriptor ->
-            assertTrue("Missing Gboard 18.5.4 routing descriptor: $descriptor", source.contains(descriptor))
-        }
-
+            "\"Lqch;\"", "\"Lpky;\"", "\"Lcom/google/android/libraries/inputmethod/metadata/KeyboardDef;\"",
+            "returnType = \"Lpky;\"", "returnType = \"Lxgs;\"", "\"Landroid/view/inputmethod/EditorInfo;\"",
+            "check-cast p1, Lqch;", "check-cast p0, Lqch;", "check-cast p2, Lqch;",
+        ).forEach { assertTrue("Missing Gboard 18.5.4 routing descriptor: $it", source.contains(it)) }
         listOf("Lniu;", "Lgsr;", "Lfsk;", "Lmzu;", "Lnzd;", "Lnim;", "Lnyt;", "Lunq;")
-            .forEach { descriptor ->
-                assertFalse("Stale Gboard 17.0.10 routing descriptor remains: $descriptor", source.contains(descriptor))
-            }
+            .forEach { assertFalse("Stale Gboard 17.0.10 routing descriptor remains: $it", source.contains(it)) }
     }
 
     @Test
@@ -85,22 +54,12 @@ class GboardZhuyinCustomSymbolsRoutingPatchTest {
         val state = readPatch("GboardZhuyinCustomSymbolsEmoticonStatePatch.kt")
         listOf(
             "private const val EMOTICON_HEADER_CALLBACK_CLASS = \"Lgnv;\"",
-            "private const val VIEW_UTIL_CLASS = \"Ltmk;\"",
-            "\"Lpkz;\"",
+            "private const val VIEW_UTIL_CLASS = \"Ltmk;\"", "\"Lpkz;\"",
             "\"Lcom/google/android/libraries/inputmethod/metadata/KeyboardDef;\"",
-            "\"Lcom/google/android/libraries/inputmethod/metadata/ImeDef;\"",
-            "\"Lqch;\"",
-            "name = \"eR\"",
-            "\"Lcom/google/android/libraries/inputmethod/metadata/KeyboardViewDef;\"",
-            "name = \"l\"",
-            "name = \"k\"",
-            "parameterTypes = listOf(\"Lwns;\")",
-            "name = \"E\"",
-            "name = \"D\"",
-            "parameterTypes = listOf(\"Lgph;\")",
-        ).forEach { descriptor ->
-            assertTrue("Missing Gboard 18.5.4 state descriptor: $descriptor", state.contains(descriptor))
-        }
+            "\"Lcom/google/android/libraries/inputmethod/metadata/ImeDef;\"", "\"Lqch;\"", "name = \"eR\"",
+            "\"Lcom/google/android/libraries/inputmethod/metadata/KeyboardViewDef;\"", "name = \"l\"", "name = \"k\"",
+            "parameterTypes = listOf(\"Lwns;\")", "name = \"E\"", "name = \"D\"", "parameterTypes = listOf(\"Lgph;\")",
+        ).forEach { assertTrue("Missing Gboard 18.5.4 state descriptor: $it", state.contains(it)) }
         assertTrue(state.contains("private fun patchConstructor()"))
         assertTrue(state.contains("mutableMethod.instructionIndices(\"RETURN_VOID\")"))
         assertFalse(state.contains("val superConstructorIndex"))
@@ -115,15 +74,9 @@ class GboardZhuyinCustomSymbolsRoutingPatchTest {
         val recycler = readPatch("GboardZhuyinCustomSymbolsRecyclerPatch.kt")
         listOf(
             "private const val BASE_RECYCLER_ADAPTER_CLASS = \"Ljt;\"",
-            "private const val EMOTICON_RECYCLER_ADAPTER_CLASS = \"Ljiu;\"",
-            "\"Ljjn;\"",
-            "parameterTypes = listOf(\"Lkr;\", \"I\")",
-            "name = \"gW\"",
-            "returnType = \"Lkr;\"",
-            "check-cast v0, Lkr;",
-        ).forEach { descriptor ->
-            assertTrue("Missing Gboard 18.5.4 recycler descriptor: $descriptor", recycler.contains(descriptor))
-        }
+            "private const val EMOTICON_RECYCLER_ADAPTER_CLASS = \"Ljiu;\"", "\"Ljjn;\"",
+            "parameterTypes = listOf(\"Lkr;\", \"I\")", "name = \"gW\"", "returnType = \"Lkr;\"", "check-cast v0, Lkr;",
+        ).forEach { assertTrue("Missing Gboard 18.5.4 recycler descriptor: $it", recycler.contains(it)) }
         assertTrue(recycler.contains("mutableMethod.instructionIndices(\"RETURN_VOID\")"))
         assertFalse(recycler.contains("val superConstructorIndex"))
     }
@@ -132,74 +85,41 @@ class GboardZhuyinCustomSymbolsRoutingPatchTest {
     fun `emoticon constructor callback never reads stock reused p5 register`() {
         val state = readPatch("GboardZhuyinCustomSymbolsEmoticonStatePatch.kt")
         val runtime = readExtensionRuntime()
-        val delegate = state.substringAfter("private val CONSTRUCTOR_DELEGATE")
-            .substringBefore("private val BODY_READY_DELEGATE")
-
+        val delegate = state.substringAfter("private val CONSTRUCTOR_DELEGATE").substringBefore("private val BODY_READY_DELEGATE")
         assertTrue(delegate.contains("ADD_SYMBOLS_RUNTIME_ON_EMOTICON_KEYBOARD_CONSTRUCTED"))
         assertTrue(delegate.contains("\"p0\""))
         assertFalse(delegate.contains("p5"))
-        assertTrue(runtime.contains(
-            "public static void onEmoticonKeyboardConstructed(Object keyboard)",
-        ))
-        assertFalse(runtime.contains(
-            "onEmoticonKeyboardConstructed(Object keyboard, Object keyboardType)",
-        ))
+        assertTrue(runtime.contains("public static void onEmoticonKeyboardConstructed(Object keyboard)"))
+        assertFalse(runtime.contains("onEmoticonKeyboardConstructed(Object keyboard, Object keyboardType)"))
     }
 
     @Test
     fun `body ready delegate stays on keyboard receiver before normal branch clobbers p0`() {
-        val targetFixture = listOf(
-            "iput-object p2, p0, EmoticonKeyboardM2.q:ViewGroup",
-            "const p0, 0x7f0b02d8",
-            "invoke-virtual p1, p0, SoftKeyboardView.findViewById",
-            "move-result-object p0",
-            "return-void",
-        )
-        val bodyFieldWriteIndex = targetFixture.indexOfFirst {
-            it.contains("EmoticonKeyboardM2.q:ViewGroup")
-        }
+        val targetFixture = listOf("iput-object p2, p0, EmoticonKeyboardM2.q:ViewGroup", "const p0, 0x7f0b02d8", "invoke-virtual p1, p0, SoftKeyboardView.findViewById", "move-result-object p0", "return-void")
+        val bodyFieldWriteIndex = targetFixture.indexOfFirst { it.contains("EmoticonKeyboardM2.q:ViewGroup") }
         val receiverClobberIndex = targetFixture.indexOfFirst { it.startsWith("const p0") }
-
-        assertTrue(bodyFieldWriteIndex >= 0)
-        assertTrue(receiverClobberIndex > bodyFieldWriteIndex)
+        assertTrue(bodyFieldWriteIndex >= 0 && receiverClobberIndex > bodyFieldWriteIndex)
 
         val source = readPatch("GboardZhuyinCustomSymbolsEmoticonStatePatch.kt")
-        assertTrue(source.contains("name = \"q\""))
-        assertTrue(source.contains("type = \"Landroid/view/ViewGroup;\""))
-        assertTrue(source.contains("opcodeName = \"IPUT_OBJECT\""))
-        assertTrue(source.contains("bodyReadyFieldWriteIndex + 1"))
-        assertTrue(source.contains("ADD_SYMBOLS_RUNTIME_ON_EMOTICON_BODY_READY"))
-        assertFalse(source.contains(
-            "returnIndices.sortedDescending().forEach { returnIndex ->\n" +
-                "        mutableMethod.addInstructions(returnIndex, BODY_READY_DELEGATE)",
-        ))
+        listOf("name = \"q\"", "type = \"Landroid/view/ViewGroup;\"", "opcodeName = \"IPUT_OBJECT\"", "bodyReadyFieldWriteIndex + 1", "ADD_SYMBOLS_RUNTIME_ON_EMOTICON_BODY_READY")
+            .forEach { assertTrue(source.contains(it)) }
+        assertFalse(source.contains("returnIndices.sortedDescending().forEach { returnIndex ->\n        mutableMethod.addInstructions(returnIndex, BODY_READY_DELEGATE)"))
     }
 
     @Test
     fun `thrown header callback cannot leak custom adapter construction into stock adapter`() {
-        val targetFixture = listOf(
-            "move-object v1, v0",
-            "check-cast v1, EmoticonKeyboardM2",
-            "iget-object p0, v1, EmoticonKeyboardM2.e:EmoticonRecyclerView",
-            "invoke-virtual {v1, v0, v3}, EmoticonKeyboardM2.E(II)V",
-            "return-void",
-        )
-        val receiverCallIndex = targetFixture.indexOfFirst {
-            it.contains("EmoticonKeyboardM2.E(II)V")
-        }
-        assertTrue(receiverCallIndex > 0)
-        assertTrue(targetFixture.take(receiverCallIndex).any { it.startsWith("iget-object p0") })
+        val targetFixture = listOf("move-object v1, v0", "check-cast v1, EmoticonKeyboardM2", "iget-object p0, v1, EmoticonKeyboardM2.e:EmoticonRecyclerView", "invoke-virtual {v1, v0, v3}, EmoticonKeyboardM2.E(II)V", "return-void")
+        val receiverCallIndex = targetFixture.indexOfFirst { it.contains("EmoticonKeyboardM2.E(II)V") }
+        assertTrue(receiverCallIndex > 0 && targetFixture.take(receiverCallIndex).any { it.startsWith("iget-object p0") })
 
         val state = readPatch("GboardZhuyinCustomSymbolsEmoticonStatePatch.kt")
         val recycler = readPatch("GboardZhuyinCustomSymbolsRecyclerPatch.kt")
         val runtime = readExtensionRuntime()
-
         assertFalse(state.contains("HEADER_CALLBACK_BEFORE_DELEGATE"))
         assertTrue(state.contains("indexOfMethodCallOrThrow("))
         assertTrue(state.contains("name = \"E\""))
         assertTrue(state.contains("HEADER_CALLBACK_DELEGATE.format(headerReceiverRegister)"))
-        val headerDelegate = state.substringAfter("private val HEADER_CALLBACK_DELEGATE")
-            .substringBefore("private val HEADER_START_EDGE_GUARD_DELEGATE")
+        val headerDelegate = state.substringAfter("private val HEADER_CALLBACK_DELEGATE").substringBefore("private val HEADER_START_EDGE_GUARD_DELEGATE")
         assertTrue(headerDelegate.contains("ADD_SYMBOLS_RUNTIME_ON_HEADER_CALLBACK_AFTER"))
         assertTrue(headerDelegate.contains("\"%s\""))
         assertFalse(headerDelegate.contains("\"p0\""))
@@ -212,47 +132,25 @@ class GboardZhuyinCustomSymbolsRoutingPatchTest {
 
     @Test
     fun `thrown item click cannot leak custom history state into stock history`() {
-        val targetFixture = listOf(
-            "move-object/from16 v1, p1",
-            "iget-object v3, v0, EmoticonKeyboardM2.b:Lgqt;",
-            "invoke-virtual {v3, v4}, Lgqt;->b(Ljava/lang/String;)V",
-            "new-instance v3, Loud",
-            "sget-object v5, Lowd.a:Lviq;",
-            "return-void",
-        )
+        val targetFixture = listOf("move-object/from16 v1, p1", "iget-object v3, v0, EmoticonKeyboardM2.b:Lgqt;", "invoke-virtual {v3, v4}, Lgqt;->b(Ljava/lang/String;)V", "new-instance v3, Loud", "sget-object v5, Lowd.a:Lviq;", "return-void")
         val historyCallIndex = targetFixture.indexOfFirst { it.contains("Lgqt;->b") }
         assertTrue(historyCallIndex > 0)
         assertTrue(targetFixture.take(historyCallIndex).any { it.contains("v1, p1") })
         assertFalse(targetFixture.drop(historyCallIndex + 1).any { it.contains("p1") })
-        assertTrue(targetFixture.drop(historyCallIndex + 1).first { it.contains("v5") }
-            .startsWith("sget-object v5"))
+        assertTrue(targetFixture.drop(historyCallIndex + 1).first { it.contains("v5") }.startsWith("sget-object v5"))
 
         val history = readPatch("GboardZhuyinCustomSymbolsHistoryPatch.kt")
         val runtime = readExtensionRuntime()
-        assertTrue(history.contains("EMOTICON_KEYBOARD_CLASS"))
-        assertTrue(history.contains("EMOTICON_HISTORY_FIELD"))
-        assertTrue(history.contains("move-result p1"))
-        assertTrue(history.contains("if-nez p1, :jasondev_history_handled"))
-        assertTrue(history.contains("move-object/from16 v6, p0"))
-        assertTrue(history.contains("\"v6, %s, %s\""))
-        assertFalse(history.contains("\"p0, %s, %s\""))
-        assertFalse(history.contains("clickMethod.addInstructions(0, ITEM_CLICK_DELEGATE)"))
-        assertFalse(history.contains("ITEM_CLICK_FINISH_DELEGATE"))
-        assertFalse(runtime.contains("ACTIVE_CUSTOM_EMOTICON_HISTORY_WRITE_KEYBOARD"))
-        assertFalse(runtime.contains("onEmoticonItemClick("))
-        assertFalse(runtime.contains("onEmoticonItemClickFinished("))
+        listOf("EMOTICON_KEYBOARD_CLASS", "EMOTICON_HISTORY_FIELD", "move-result p1", "if-nez p1, :jasondev_history_handled", "move-object/from16 v6, p0", "\"v6, %s, %s\"")
+            .forEach { assertTrue(history.contains(it)) }
+        listOf("\"p0, %s, %s\"", "clickMethod.addInstructions(0, ITEM_CLICK_DELEGATE)", "ITEM_CLICK_FINISH_DELEGATE")
+            .forEach { assertFalse(history.contains(it)) }
+        listOf("ACTIVE_CUSTOM_EMOTICON_HISTORY_WRITE_KEYBOARD", "onEmoticonItemClick(", "onEmoticonItemClickFinished(")
+            .forEach { assertFalse(runtime.contains(it)) }
         assertTrue(runtime.contains("public static boolean interceptHistoryWrite("))
         assertTrue(runtime.contains("Object consumer, Object historyManager, String symbol)"))
     }
 
-    private fun readPatch(fileName: String): String = Files.readString(
-        Path.of("src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/addsymbols/$fileName")
-    )
-
-    private fun readExtensionRuntime(): String = Files.readString(
-        Path.of(
-            "../extensions/extension/src/main/java/dev/jason/gboardpatches/extension/" +
-                "addsymbols/GboardAddSymbolsRuntime.java",
-        ),
-    )
+    private fun readPatch(fileName: String) = repoText("patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/addsymbols/$fileName", normalizeCrlf = false)
+    private fun readExtensionRuntime() = repoText("extensions/extension/src/main/java/dev/jason/gboardpatches/extension/addsymbols/GboardAddSymbolsRuntime.java", normalizeCrlf = false)
 }

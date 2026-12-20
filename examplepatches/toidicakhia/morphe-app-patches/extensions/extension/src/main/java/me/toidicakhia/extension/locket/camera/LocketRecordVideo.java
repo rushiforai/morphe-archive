@@ -24,6 +24,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -60,11 +61,29 @@ public final class LocketRecordVideo {
             if (enabled == null) {
                 return gatesMap;
             }
+            boolean needsCopy = false;
             for (Map.Entry<Object, Object> entry : map.entrySet()) {
                 String name = String.valueOf(entry.getKey());
                 if ("VIDEO".equals(name) || "LONGER_VIDEO".equals(name)) {
-                    entry.setValue(enabled);
+                    if (entry.getValue() != enabled) {
+                        try {
+                            entry.setValue(enabled);
+                        } catch (UnsupportedOperationException unsupported) {
+                            needsCopy = true;
+                            break;
+                        }
+                    }
                 }
+            }
+            if (needsCopy) {
+                Map<Object, Object> copy = new LinkedHashMap<>(map);
+                for (Map.Entry<Object, Object> entry : copy.entrySet()) {
+                    String name = String.valueOf(entry.getKey());
+                    if ("VIDEO".equals(name) || "LONGER_VIDEO".equals(name)) {
+                        entry.setValue(enabled);
+                    }
+                }
+                return copy;
             }
         } catch (Throwable ignored) {
 
@@ -73,7 +92,7 @@ public final class LocketRecordVideo {
     }
 
     public static Object extendDurations(Object goldAccess) {
-        me.toidicakhia.extension.locket.debug.LocketLogger.i(
+        me.toidicakhia.extension.locket.debug.LocketLogger.d(
                 "LocketRecordVideo", "extendDurations called, active="
                         + (!LocketSettings.isPaused() && LocketSettings.RECORD_VIDEO.get()));
         // 🐉 record-video-05b25f
@@ -106,10 +125,12 @@ public final class LocketRecordVideo {
                 return goldAccess;
             }
             long durationMs = LocketSettings.effectiveRecordingDurationMs(VIDEO_DURATION_MS);
-            long before4 = ((Number) fields.get(4).get(goldAccess)).longValue();
-            long before5 = ((Number) fields.get(5).get(goldAccess)).longValue();
+            Object raw4 = fields.get(4).get(goldAccess);
+            Object raw5 = fields.get(5).get(goldAccess);
+            long before4 = raw4 instanceof Number ? ((Number) raw4).longValue() : -1L;
+            long before5 = raw5 instanceof Number ? ((Number) raw5).longValue() : -1L;
             if (before4 == durationMs && before5 == durationMs) {
-                me.toidicakhia.extension.locket.debug.LocketLogger.i(
+                me.toidicakhia.extension.locket.debug.LocketLogger.d(
                         "LocketRecordVideo", "GoldAccess durations already " + durationMs + "ms");
                 return goldAccess;
             }
@@ -117,8 +138,8 @@ public final class LocketRecordVideo {
             // mismatches across versions and preserves object identity
             // for equals/hashCode consumers.
             try {
-                fields.get(4).setLong(goldAccess, durationMs);
-                fields.get(5).setLong(goldAccess, durationMs);
+                setLongField(fields.get(4), goldAccess, durationMs);
+                setLongField(fields.get(5), goldAccess, durationMs);
                 me.toidicakhia.extension.locket.debug.LocketLogger.i(
                         "LocketRecordVideo", "GoldAccess durations extended in place "
                                 + before4 + "/" + before5 + " -> " + durationMs + "ms");
@@ -147,6 +168,15 @@ public final class LocketRecordVideo {
             me.toidicakhia.extension.locket.debug.LocketLogger.w(
                     "LocketRecordVideo", "extendDurations failed", error);
             return goldAccess;
+        }
+    }
+
+    private static void setLongField(Field field, Object target, long value)
+            throws IllegalAccessException {
+        if (field.getType() == long.class) {
+            field.setLong(target, value);
+        } else {
+            field.set(target, Long.valueOf(value));
         }
     }
 }

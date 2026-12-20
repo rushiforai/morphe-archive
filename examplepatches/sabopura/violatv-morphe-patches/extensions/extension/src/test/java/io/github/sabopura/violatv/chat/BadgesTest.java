@@ -69,6 +69,7 @@ public class BadgesTest {
 
     private void resetFields(boolean all) throws ReflectiveOperationException {
         if (all) Switches.reset();
+        Badges.SENDER.remove();
         Badges.PRONOUNS_OF.clear();
         Field sets = Badges.class.getDeclaredField("pronounSets");
         sets.setAccessible(true);
@@ -310,12 +311,21 @@ public class BadgesTest {
     public void theirBadgesJoinTwitchsWhileOn() {
         answers.put(Badges.FFZ, FFZ);
         answers.put(Badges.CHATTERINO, CHATTERINO);
-        // "xx" is 2 long, so user 42.
+        // "xx" is 2 long, so user 42. While off, ThreadLocal SENDER is not retained.
         assertEquals(List.of("sub"), line("xx", List.of("sub")));
+        assertNull(Badges.SENDER.get());
         Switches.set(Features.CHAT_THIRD_PARTY_BADGES, true);
         assertEquals(Arrays.asList("sub", "Bot@https://cdn.frankerfacez.com/badge/2/2", "dev@https://cdn.frankerfacez.com/badge/3/1",
                 "Chatterino Top Donator@https://fourtf.com/2.png"), line("xx", List.of("sub")));
+        assertNull("ThreadLocal SENDER removed in finally once consumed", Badges.SENDER.get());
+        // Calling iterator again without message() does not leak the previous sender's badges.
+        List<Object> second = new ArrayList<>();
+        for (Iterator<?> it = Badges.iterator(List.of("sub")); it.hasNext(); ) second.add(it.next());
+        assertEquals(List.of("sub"), second);
         assertEquals(List.of("sub"), line("x", List.of("sub")));
+        assertNull(Badges.SENDER.get());
+        assertEquals(List.of("sub"), line(null, List.of("sub")));
+        assertNull(Badges.SENDER.get());
     }
 
     @Test
@@ -358,10 +368,14 @@ public class BadgesTest {
                         return twitchs;
                     });
             try {
+                Switches.set(Features.CHAT_THIRD_PARTY_BADGES, true);
                 Badges.message("builder", null, "id", null, Collections.emptyList(), null, false, null, null, null, "x", false);
                 org.junit.Assert.fail("Twitch's own error is Twitch's");
             } catch (IllegalStateException thrown) {
                 assertEquals("once", thrown.getMessage());
+                assertNull("ThreadLocal SENDER cleared when build() throws", Badges.SENDER.get());
+            } finally {
+                Switches.set(Features.CHAT_THIRD_PARTY_BADGES, false);
             }
             assertEquals("built once, as without ViolaTV", 1, calls[0]);
             assertFalse(Guard.failed(Features.CHAT_PRONOUNS));

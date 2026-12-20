@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/Idoatelunch/Craft/compare/v1.4.0...v1.5.0) (2026-12-19)
+
+### ✨ New Features
+
+* **craft:** unify FilmCraft and SongCraft into Craft release bundle ([ab27ecf](https://github.com/Idoatelunch/Craft/commit/ab27ecf4ec5bed184269bb603ac1b26f03b12b37))
+* **spotify:** add SongCraft Mornye downloader for Spotify 9.2.4.2644 ([e90cfc9](https://github.com/Idoatelunch/Craft/commit/e90cfc9f6fafdba8ee96a243348ecdfa68f48109))
+
 ## [1.4.0](https://github.com/Idoatelunch/NeoFilm-patches/compare/v1.3.0...v1.4.0) (2026-12-06)
 
 ### ✨ New Features

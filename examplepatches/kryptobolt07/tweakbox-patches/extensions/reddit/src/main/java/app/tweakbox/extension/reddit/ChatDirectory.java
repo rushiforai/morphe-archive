@@ -373,7 +373,7 @@ final class ChatDirectory {
                 publish(snapshot);
                 wake(0);
             }
-            String counts = report == null ? null : report.toString();
+            String counts = !Diagnostics.RECORDING || report == null ? null : report.toString();
             if (!revoked && counts != null && !counts.equals(logged)) ChatSearch.logCounts(counts);
             logged = counts;
         }
@@ -463,7 +463,7 @@ final class ChatDirectory {
         if (revoked || !catalog.ready()) return;
         long start = SystemClock.elapsedRealtime();
         eager = false;
-        report = catalog.rooms.report(pages.complete);
+        if (Diagnostics.RECORDING) report = catalog.rooms.report(pages.complete);
         ChatCache next = catalog.snapshot();
         next.stored = storage.older(catalog);
         stale = false;

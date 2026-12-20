@@ -42,6 +42,7 @@ import app.morphe.extension.facebook.feed.PostAge;
 import app.morphe.extension.facebook.feed.ReactionCeiling;
 import app.morphe.extension.facebook.theme.AccentColor;
 import app.morphe.extension.facebook.navigation.StartTab;
+import app.morphe.extension.facebook.navigation.TabSlide;
 import app.morphe.extension.facebook.notifications.QuietHour;
 import app.morphe.extension.facebook.profile.ProfileNotes;
 import app.morphe.extension.shared.settings.BaseSettings;
@@ -531,6 +532,10 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting SEEN_STORIES_LAST =
             new BooleanSetting("hushfacebook_seen_stories_last", FALSE);
+
+    /** Keep visible stories in order as background pages arrive (#715). */
+    public static final BooleanSetting KEEP_STORY_ORDER =
+            new BooleanSetting("hushfacebook_keep_story_order", FALSE);
 
     /**
      * The other way round from {@link #HIDE_SEEN_STORIES} (#340): the Stories tray keeps only the
@@ -1131,6 +1136,12 @@ public class Settings extends BaseSettings {
     public static final StringSetting REEL_LIKE_FLOOR =
             new StringSetting("hushfacebook_reel_like_floor", "");
 
+    /** Independent minimums on the Reels tab (#693). A blank row leaves that count alone. */
+    public static final StringSetting REEL_VIEW_FLOOR =
+            new StringSetting("hushfacebook_reel_view_floor", "");
+    public static final StringSetting REEL_COMMENT_FLOOR =
+            new StringSetting("hushfacebook_reel_comment_floor", "");
+
     /**
      * Reels and the videos that open in the same viewer start in Facebook's own Clean mode, the
      * state its three-dot menu's Clean mode item puts one reel in, with the buttons down the side
@@ -1304,6 +1315,12 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_REEL_COUNTS =
             new BooleanSetting("hushfacebook_hide_reel_counts", FALSE);
+
+    /** Rearrange or tint Facebook's own reel actions and their counts (#735). */
+    public static final BooleanSetting REEL_BUTTON_ROW =
+            new BooleanSetting("hushfacebook_reel_button_row", FALSE);
+    public static final BooleanSetting REEL_BUTTON_ACCENT =
+            new BooleanSetting("hushfacebook_reel_button_accent", FALSE);
 
     /**
      * The Save button down a reel's right side isn't built, and the buttons above it move down
@@ -1562,6 +1579,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SAVED_VIDEOS_IN_PLAYER =
             new BooleanSetting("hushfacebook_saved_videos_in_player", FALSE);
 
+    /** Show collections alphabetically in the sheet for saving a post or reel (#715). */
+    public static final BooleanSetting SAVED_COLLECTIONS_AZ =
+            new BooleanSetting("hushfacebook_saved_collections_az", FALSE);
+
     /**
      * A reel opened from Saved goes on to the next one in Saved when it ends or is swiped up, and back
      * to the one before when swiped down, instead of a suggested reel ({@link
@@ -1725,6 +1746,10 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting TURN_OFF_SCREEN_TRANSITIONS =
             new BooleanSetting("hushfacebook_turn_off_screen_transitions", FALSE);
+
+    /** Leave a plain black background around full-screen photos (#721). */
+    public static final BooleanSetting BLACK_AROUND_PHOTOS =
+            new BooleanSetting("hushfacebook_black_around_photos", FALSE);
 
     /**
      * Facebook's screenshot and screen recording detection
@@ -3710,6 +3735,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_BLOCKED_LIST_PICTURES =
             new BooleanSetting("hushfacebook_hide_blocked_list_pictures", FALSE);
 
+    /** Show the number of people loaded on Facebook's Blocking page (#748). */
+    public static final BooleanSetting BLOCKED_LIST_COUNT =
+            new BooleanSetting("hushfacebook_blocked_list_count", FALSE);
+
+    /** Review and cancel selected requests on Facebook's Sent Requests page (#746). */
+    public static final BooleanSetting CANCEL_SENT_REQUESTS =
+            new BooleanSetting("hushfacebook_cancel_sent_requests", FALSE);
+
     /**
      * An HTTP proxy Facebook's connections go through, as host:port, blank for the phone's own way
      * out ({@link InAppProxy}, #504). The settings entry's own, so every build has it, and Pause
@@ -3851,6 +3884,10 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting POST_MENU_PHOTO_SEARCH =
             new BooleanSetting("hushfacebook_post_menu_photo_search", FALSE);
+
+    /** Ask Android which app should read one photo or a frame from the playing video (#713). */
+    public static final BooleanSetting COPY_TEXT_LENS =
+            new BooleanSetting("hushfacebook_copy_text_lens", FALSE);
 
     /**
      * Download any photo's fourth switch (#515): a long press on a photo opened full screen from a
@@ -4246,6 +4283,20 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting GLASS_TAB_BAR =
             new BooleanSetting("hushfacebook_glass_tab_bar", FALSE);
+
+    /**
+     * Slide along the tab bar (#744): a finger that goes down on a tab and slides sideways opens each
+     * tab it gets to, and the one under it when it lets go stays open
+     * ({@link app.morphe.extension.facebook.navigation.TabSlide}). Read on every touch; the screen in
+     * front is watched as the switch changes, so it works as soon as the settings close.
+     */
+    public static final BooleanSetting SLIDE_TAB_BAR =
+            new BooleanSetting("hushfacebook_slide_tab_bar", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    TabSlide.settingsChanged();
+                }
+            };
 
     /**
      * Android's status bar goes from Facebook's main screen, a swipe down from the top edge showing

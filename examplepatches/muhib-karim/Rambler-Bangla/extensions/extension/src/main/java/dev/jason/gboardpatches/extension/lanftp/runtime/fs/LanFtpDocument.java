@@ -4,12 +4,8 @@ import java.util.Objects;
 
 public final class LanFtpDocument {
     private final String absolutePath;
-    private final boolean directory;
-    private final long size;
-    private final long lastModified;
-    private final boolean readable;
-    private final boolean writable;
-    private final boolean removable;
+    private final boolean directory, readable, writable, removable;
+    private final long size, lastModified;
 
     public LanFtpDocument(String absolutePath, boolean directory, long size, long lastModified,
             boolean readable, boolean writable, boolean removable) {
@@ -22,31 +18,11 @@ public final class LanFtpDocument {
         this.removable = removable;
     }
 
-    public String absolutePath() {
-        return absolutePath;
-    }
-
-    public boolean isDirectory() {
-        return directory;
-    }
-
-    public long size() {
-        return size;
-    }
-
-    public long lastModified() {
-        return lastModified;
-    }
-
-    public boolean isReadable() {
-        return readable;
-    }
-
-    public boolean isWritable() {
-        return writable;
-    }
-
-    public boolean isRemovable() {
-        return removable;
-    }
+    public String absolutePath() { return absolutePath; }
+    public boolean isDirectory() { return directory; }
+    public long size() { return size; }
+    public long lastModified() { return lastModified; }
+    public boolean isReadable() { return readable; }
+    public boolean isWritable() { return writable; }
+    public boolean isRemovable() { return removable; }
 }

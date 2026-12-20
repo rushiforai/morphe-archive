@@ -19,4 +19,7 @@ android {
 dependencies {
     // Classes are provided at runtime by shared.mpe.
     compileOnly(libs.morphe.extensions.library)
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20180813")
 }

@@ -19,8 +19,9 @@ private const val ALERT_DISTANCES = ALERT_DISTANCES_EXT
 private const val TAKEOVER_ARBITER = "Lcom/waze/ap/b/j;"
 /** Waze 5.29's banner presenters for alerts and for enforcement zones: `f()` closes the banner. */
 private val BANNER_PRESENTERS = listOf("Lcom/waze/ap/c/a/d;", "Lcom/waze/ap/c/a/e;")
-/** Waze 5.29's banner spec (`Spec(iconResId=, title=, description=, ...)`). */
-private const val BANNER_SPEC = "Lcom/waze/ap/c/z;"
+/** Waze 5.29's banner spec (`Spec(iconResId=, title=, description=, ...)`); 5.30 uses ab. */
+private const val BANNER_SPEC_OLD = "Lcom/waze/ap/c/z;"
+private const val BANNER_SPEC_NEW = "Lcom/waze/ap/c/ab;"
 
 /**
  * Alert distances, set from inside Waze on 5.29: Settings > Mod settings > Alert distances opens a sheet
@@ -272,8 +273,10 @@ private fun BytecodePatchContext.hookNearestAlertFirst() {
     // spec builders: alerts in `v`, enforcement zones in `k`).
     for ((presenter, builder) in listOf(BANNER_PRESENTERS[0] to "v", BANNER_PRESENTERS[1] to "k")) {
         val method = mutableClassDefBy(presenter).methods.singleOrNull { m ->
-            m.name == builder && m.returnType == BANNER_SPEC
+            m.name == builder && (m.returnType == BANNER_SPEC_NEW || m.returnType == BANNER_SPEC_OLD) &&
+                m.implementation != null
         } ?: throw PatchException("policeAlertDistancePatch: no banner spec builder in $presenter")
+        val specType = method.returnType
         val instructions = method.implementation!!.instructions.toList()
         val returns = instructions.indices.filter { instructions[it].opcode == Opcode.RETURN_OBJECT }
         if (returns.size != 1) throw PatchException("policeAlertDistancePatch: $presenter.$builder() has ${returns.size} returns")
@@ -283,7 +286,7 @@ private fun BytecodePatchContext.hookNearestAlertFirst() {
             """
                 invoke-static/range {v$spec .. v$spec}, $ALERT_DISTANCES->withNext(Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v$spec
-                check-cast v$spec, $BANNER_SPEC
+                check-cast v$spec, $specType
             """.trimIndent(),
         )
         // range form: p0 sits above v15 in `d.v` (23 registers)

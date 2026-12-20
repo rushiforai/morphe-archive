@@ -1,18 +1,16 @@
 package dev.jason.gboardpatches.extension.languagemodels;
 
-import android.content.Context;
-import android.content.SharedPreferences;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.Map;
+import android.content.*;
+import java.util.*;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelCatalog.Family;
 
 public final class GboardLanguageModelSettings {
-    public static final String ENABLED = "pref_language_models_enabled";
+    public static final String ENABLED = "pref_language_models_enabled",
+            OBSERVATION_ENABLED = "pref_language_models_observation_enabled",
+            OBSERVATION_SESSION = "pref_language_models_observation_session";
     public static final boolean DEFAULT_ENABLED = true;
-    public static final String OBSERVATION_ENABLED = "pref_language_models_observation_enabled";
-    public static final String OBSERVATION_SESSION = "pref_language_models_observation_session";
+
     private GboardLanguageModelSettings() {}
 
     public static final class Observation {
@@ -22,85 +20,79 @@ public final class GboardLanguageModelSettings {
         public boolean enabled() { return enabled; }
         public String session() { return session; }
         public static Observation disabled() { return new Observation(false, ""); }
-        @Override public boolean equals(Object value) {
-            return value instanceof Observation other && enabled == other.enabled && java.util.Objects.equals(session, other.session);
+        @Override public boolean equals(Object v) {
+            return v instanceof Observation o && enabled == o.enabled && Objects.equals(session, o.session);
         }
-        @Override public int hashCode() { return java.util.Objects.hash(enabled, session); }
+        @Override public int hashCode() { return Objects.hash(enabled, session); }
     }
 
-    public static Observation observation(SharedPreferences preferences) {
-        if (preferences == null) return Observation.disabled();
+    public static Observation observation(SharedPreferences p) {
+        if (p == null) return Observation.disabled();
         try {
-            Object value = preferences.getAll().get(OBSERVATION_ENABLED);
-            boolean enabled = Boolean.TRUE.equals(value) || "true".equals(value);
-            String session = preferences.getString(OBSERVATION_SESSION, "");
-            return enabled && !session.isEmpty() ? new Observation(true, session) : Observation.disabled();
-        } catch (Throwable unavailable) { return Observation.disabled(); }
+            Object v = p.getAll().get(OBSERVATION_ENABLED);
+            String s = p.getString(OBSERVATION_SESSION, "");
+            return (Boolean.TRUE.equals(v) || "true".equals(v)) && !s.isEmpty() ? new Observation(true, s) : Observation.disabled();
+        } catch (Throwable ignored) { return Observation.disabled(); }
     }
 
-    public static boolean writeObservation(Context context, boolean enabled) {
+    public static boolean writeObservation(Context ctx, boolean enabled) {
         try {
-            SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(context);
-            if (preferences == null) return false;
-            if (observation(preferences).enabled() == enabled) return true;
-            return preferences.edit().putBoolean(OBSERVATION_ENABLED, enabled)
-                    .putString(OBSERVATION_SESSION, java.util.UUID.randomUUID().toString()).commit();
-        } catch (Throwable unavailable) { return false; }
+            SharedPreferences p = GboardPatchesSettings.preferencesOrNull(ctx);
+            if (p == null) return false;
+            return observation(p).enabled() == enabled || p.edit().putBoolean(OBSERVATION_ENABLED, enabled)
+                    .putString(OBSERVATION_SESSION, UUID.randomUUID().toString()).commit();
+        } catch (Throwable ignored) { return false; }
     }
 
-    public static Snapshot read(SharedPreferences preferences) {
-        if (preferences == null) return null;
-        try { return fromValues(preferences.getAll()); }
-        catch (RuntimeException unavailable) { return null; }
+    public static Snapshot read(SharedPreferences p) {
+        if (p == null) return null;
+        try { return fromValues(p.getAll()); } catch (RuntimeException ignored) { return null; }
     }
 
     public static Snapshot fromValues(Map<String, ?> values) {
-        Object enabled = values.get(ENABLED);
-        // Serialized scalar settings may use strings.
-        if (enabled instanceof String text) {
-            if ("true".equalsIgnoreCase(text)) enabled = Boolean.TRUE;
-            else if ("false".equalsIgnoreCase(text)) enabled = Boolean.FALSE;
+        Object en = values.get(ENABLED);
+        if (en instanceof String t) {
+            if ("true".equalsIgnoreCase(t)) en = Boolean.TRUE;
+            else if ("false".equalsIgnoreCase(t)) en = Boolean.FALSE;
             else return null;
         }
-        if (enabled != null && !(enabled instanceof Boolean)) return null;
-        boolean enabledValue = enabled == null ? DEFAULT_ENABLED : Boolean.TRUE.equals(enabled);
+        if (en != null && !(en instanceof Boolean)) return null;
+        boolean enabled = en == null ? DEFAULT_ENABLED : Boolean.TRUE.equals(en);
         Map<Family, String> choices = new EnumMap<>(Family.class);
-        for (Family family : Family.values()) {
-            Object choice = values.get(family.preferenceKey());
-            if (choice == null) choice = GboardLanguageModelCatalog.defaultChoice(family);
-            if (!(choice instanceof String text)
-                    || !GboardLanguageModelCatalog.choices(family).contains(text)) return null;
-            choices.put(family, text);
+        for (Family f : Family.values()) {
+            Object ch = values.get(f.preferenceKey());
+            if (ch == null) ch = GboardLanguageModelCatalog.defaultChoice(f);
+            if (!(ch instanceof String t) || !GboardLanguageModelCatalog.choices(f).contains(t)) return null;
+            choices.put(f, t);
         }
-        return new Snapshot(enabledValue, choices);
+        return new Snapshot(enabled, choices);
     }
 
-    public static boolean write(Context context, Family family, String choice, Boolean enabled) {
-        if (context == null || (family != null && !GboardLanguageModelCatalog.choices(family).contains(choice))) return false;
-        SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(context);
-        if (preferences == null) return false;
-        SharedPreferences.Editor editor = preferences.edit();
-        if (family != null) editor.putString(family.preferenceKey(), choice);
-        if (enabled != null) editor.putBoolean(ENABLED, enabled);
-        return editor.commit();
+    public static boolean write(Context ctx, Family f, String ch, Boolean en) {
+        if (ctx == null || (f != null && !GboardLanguageModelCatalog.choices(f).contains(ch))) return false;
+        SharedPreferences p = GboardPatchesSettings.preferencesOrNull(ctx);
+        if (p == null) return false;
+        SharedPreferences.Editor ed = p.edit();
+        if (f != null) ed.putString(f.preferenceKey(), ch);
+        if (en != null) ed.putBoolean(ENABLED, en);
+        return ed.commit();
     }
 
     public static final class Snapshot {
         public final boolean enabled;
         private final Map<Family, String> choices;
+
         public Snapshot(boolean enabled, Map<Family, String> choices) {
             this.enabled = enabled;
             this.choices = Collections.unmodifiableMap(new EnumMap<>(choices));
         }
-        public String choice(Family family) { return choices.get(family); }
-        public String effectiveChoice(Family family) {
-            return enabled ? choice(family) : GboardLanguageModelCatalog.APK;
-        }
+
+        public String choice(Family f) { return choices.get(f); }
+        public String effectiveChoice(Family f) { return enabled ? choice(f) : GboardLanguageModelCatalog.APK; }
         public String signature() {
-            StringBuilder value = new StringBuilder(Boolean.toString(enabled));
-            for (Family family : Family.values()) value.append('|').append(family.id).append('=').append(choice(family));
-            // Invalidate observations produced when disabled meant following remote configuration.
-            return value.append("|policy=flagship-default-v4").toString();
+            StringBuilder out = new StringBuilder(Boolean.toString(enabled));
+            for (Family f : Family.values()) out.append('|').append(f.id).append('=').append(choice(f));
+            return out.append("|policy=flagship-default-v4").toString();
         }
     }
 }

@@ -362,6 +362,8 @@ public class Settings extends SharedYouTubeSettings {
             "morphe_feed_card_layout_corner_radius", 12, true, new SliderConfig(0, 28, 1, "dp"));
     public static final BooleanSetting FEED_CARD_LAYOUT_DYNAMIC_COLORS =
             new BooleanSetting("revanced_feed_card_layout_dynamic_colors", TRUE);
+    public static final BooleanSetting DISABLE_AVATAR_ZOOM_TRANSITION =
+            new BooleanSetting("revanced_disable_avatar_zoom_transition", FALSE);
     public static final BooleanSetting FEED_VIEW_COUNT = new BooleanSetting("morphe_feed_view_count", FALSE, true);
     public static final BooleanSetting FEED_GLASS_BADGES = new BooleanSetting(
             "morphe_feed_glass_badges", FALSE, true, new Availability() {
@@ -542,7 +544,6 @@ public class Settings extends SharedYouTubeSettings {
     private static final BooleanSetting DEPRECATED_TABLET_LAYOUT_IN_PLAYER =
             new BooleanSetting("morphe_tablet_layout_in_player", FALSE, false, false);
     public static final BooleanSetting DISABLE_LAYOUT_UPDATES = new BooleanSetting("revanced_disable_layout_updates", FALSE, true, "revanced_disable_layout_updates_user_dialog_message");
-    public static final BooleanSetting FORCE_SYSTEM_FONT = new BooleanSetting("revanced_force_system_font", FALSE, true);
     public static final EnumSetting<AnimationsMode> FORCE_ANIMATIONS = new EnumSetting<>("morphe_force_animations", AnimationsMode.DEFAULT);
     public static final BooleanSetting HIDE_STATUS_BAR = new BooleanSetting("revanced_hide_status_bar", FALSE, true);
     public static final BooleanSetting FIX_STATUS_BAR_LAYOUT =
@@ -1396,6 +1397,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting SHORTS_DOWNLOAD_BUTTON = new BooleanSetting("revanced_shorts_download_button", FALSE, true);
     public static final BooleanSetting SHORTS_DESCRIPTION_BUTTON = new BooleanSetting("revanced_shorts_description_button", FALSE, true);
     public static final BooleanSetting SHORTS_QUALITY_BUTTON = new BooleanSetting("revanced_shorts_quality_button", FALSE, true);
+    public static final BooleanSetting SHORTS_VIEW_COUNT = new BooleanSetting("revanced_shorts_view_count", TRUE, true);
 
     // PreferenceScreen: Shorts - Shorts player components - Menu items
     public static final BooleanSetting HIDE_SHORTS_MENU_REPORT = new BooleanSetting("revanced_hide_shorts_menu_report", FALSE);

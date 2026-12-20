@@ -53,6 +53,8 @@ public final class ChatSearch {
         }
     }
 
+    static View roomButton() { return conversation.get(); }
+
     static boolean inConversation() {
         View chat = conversation.get();
         return chat != null && chat.isAttachedToWindow();
@@ -203,11 +205,12 @@ public final class ChatSearch {
     static void dispatch(Object viewModel, Object event) { throw new IllegalStateException(); }
 
     static void logFailure(String operation, RuntimeException exception) {
+        if (Diagnostics.RECORDING) Diagnostics.event(operation + (exception == null ? "" : " " + exception.getClass().getSimpleName()));
         Log.w(LOG_TAG, exception == null ? operation : operation + " (" + exception.getClass().getSimpleName() + ")");
     }
 
     /** Totals only. Callers must never pass an identifier, name, cursor or message. */
-    static void logCounts(String counts) { Log.i(LOG_TAG, counts); }
+    static void logCounts(String counts) { Diagnostics.event(counts); }
 
     // ---- Snapshots & bindings -----------------------------------------------------------------
 
@@ -520,7 +523,10 @@ public final class ChatSearch {
                 recents.clear();
             }
             snapshot = next;
-            setVisibility(next == null ? GONE : VISIBLE);
+            // A GONE AndroidView can stay measured at 0x0 after membership arrives.
+            // Keep the touch target measured without exposing it until the room is eligible.
+            setVisibility(next == null ? INVISIBLE : VISIBLE);
+            setEnabled(next != null);
             if (next != null && !next.roomName.isEmpty()) {
                 CharSequence desc = getContext().getString(string(getContext(), "in_room"), next.roomName);
                 setContentDescription(desc);
@@ -541,12 +547,33 @@ public final class ChatSearch {
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             conversation = new WeakReference<>(this);
+            if (Diagnostics.RECORDING) {
+                Diagnostics.watch(this, "room.search");
+                Diagnostics.event("room button attached");
+            }
             if (snapshot != null && snapshot.ready) {
                 notifyConversationReady(snapshot, this);
             }
         }
 
+        @Override
+        public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+            if (Diagnostics.RECORDING && event.getActionMasked() != android.view.MotionEvent.ACTION_MOVE) {
+                Diagnostics.event("button " + android.view.MotionEvent.actionToString(event.getActionMasked()));
+            }
+            return super.dispatchTouchEvent(event);
+        }
+
+        @Override
+        public boolean performLongClick() {
+            boolean handled = super.performLongClick();
+            if (Diagnostics.RECORDING) Diagnostics.event("button hold handled=" + handled);
+            return handled;
+        }
+
         private void open() {
+            if (Diagnostics.RECORDING) Diagnostics.event("button click bound=" + (snapshot != null)
+                    + " attached=" + isAttachedToWindow() + " reopen=" + (mode != null));
             if (snapshot == null || !isAttachedToWindow()) return;
             if (mode != null) {
                 mode.reopen();
@@ -556,6 +583,7 @@ public final class ChatSearch {
             HOME_STATE.clearReturn();
             try {
                 mode = ChatSearchMode.openRoom(this, snapshot, recents, null, () -> mode = null);
+                if (Diagnostics.RECORDING) Diagnostics.event("room search opened=" + (mode != null));
             } catch (RuntimeException exception) {
                 if (mode != null) mode.close(false);
                 mode = null;
@@ -565,6 +593,7 @@ public final class ChatSearch {
 
         @Override
         protected void onDetachedFromWindow() {
+            if (Diagnostics.RECORDING) Diagnostics.event("room button detached");
             if (mode != null) mode.close(false);
             recents.clear();
             super.onDetachedFromWindow();

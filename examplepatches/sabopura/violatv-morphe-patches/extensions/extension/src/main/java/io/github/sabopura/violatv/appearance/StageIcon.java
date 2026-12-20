@@ -121,6 +121,20 @@ public final class StageIcon extends Drawable {
                 path.cubicTo(18, 14.5f, 18, 9.5f, 14.8f, 9.5f);
                 path.close();
                 break;
+            case Tools.AUDIO_ONLY:
+                path.addArc(new RectF(5, 4.5f, 19, 18.5f), 180, 180);
+                path.addRoundRect(new RectF(4, 12.5f, 7.8f, 19.5f), 1.8f, 1.8f, Path.Direction.CW);
+                path.addRoundRect(new RectF(16.2f, 12.5f, 20, 19.5f), 1.8f, 1.8f, Path.Direction.CW);
+                break;
+            case Tools.CAPTIONS:
+                path.addRoundRect(new RectF(3.5f, 5.5f, 20.5f, 18.5f), 2.5f, 2.5f, Path.Direction.CW);
+                path.moveTo(7, 11.2f);
+                path.lineTo(17, 11.2f);
+                path.moveTo(7, 14.8f);
+                path.lineTo(13.8f, 14.8f);
+                path.moveTo(15.8f, 14.8f);
+                path.lineTo(17, 14.8f);
+                break;
             case Tools.SPEED:
                 path.addArc(new RectF(4, 5, 20, 21), 135, 270);
                 path.moveTo(12, 13);

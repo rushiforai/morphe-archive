@@ -74,7 +74,7 @@ import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.PlayerResp
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.StreamingData;
 import app.morphe.extension.shared.innertube.ReelItemWatchResponseOuterClass.ReelItemWatchResponse;
 import app.morphe.extension.shared.innertube.utils.AuthUtils;
-import app.morphe.extension.shared.oauth2.requests.OAuth2Requester;
+import app.morphe.extension.shared.oauth2.YouTubeVRAuthorization;
 import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.requests.Route;
 import app.morphe.extension.shared.settings.BaseSettings;
@@ -153,7 +153,7 @@ public class StreamOrDetailsDataRequest {
             // A connection error is not shown here, because the network may not be ready yet
             // when the app starts, and the fetch of a video gets the token again.
             if (client.supportsOAuth2 && client.requireLogin
-                    && !Utils.isNotEmpty(OAuth2Requester.getAndUpdateAccessTokenIfNeeded(false))) {
+                    && !Utils.isNotEmpty(YouTubeVRAuthorization.get(false))) {
                 continue;
             }
             VisitorIdRequester.getVisitorId(client);
@@ -657,7 +657,7 @@ public class StreamOrDetailsDataRequest {
                 else if (clientType.supportsOAuth2 && clientType.requireLogin) {
                     // VR OAuth uses its own saved account, not the native Cast session's account.
                     if (castEpoch != null) return null;
-                    String oauth2Authorization = OAuth2Requester.getAndUpdateAccessTokenIfNeeded(true);
+                    String oauth2Authorization = YouTubeVRAuthorization.get(true);
                     if (Utils.isNotEmpty(oauth2Authorization)) {
                         if (!forDownload) authHeadersOverrides = true;
                         connection.setRequestProperty(AUTHORIZATION_HEADER, oauth2Authorization);

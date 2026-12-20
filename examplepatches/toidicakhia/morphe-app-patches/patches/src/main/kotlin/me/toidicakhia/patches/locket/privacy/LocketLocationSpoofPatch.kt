@@ -3,9 +3,12 @@ package me.toidicakhia.patches.locket.privacy
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.captions.locketCaptionSheetShortcutsPatch
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -19,7 +22,7 @@ private object CurrentLocationFingerprint : Fingerprint(
         "Ljava/lang/String;",
         "Landroid/os/CancellationSignal;",
         "Ljava/util/concurrent/Executor;",
-        "Lsw;"
+        "Lix;"
     ),
     returnType = "V"
 )
@@ -37,20 +40,23 @@ val locketLocationSpoofPatch = bytecodePatch(
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
     dependsOn(locketExtraMenuPatch)
+    dependsOn(locketCaptionSheetShortcutsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markLocationSpoofPatchApplied()V")
         }
 
         CurrentLocationFingerprint.matchSingle().method.apply {
+            if (!AccessFlags.STATIC.isSet(accessFlags)) {
+                throw PatchException("CurrentLocation target method must be static.")
+            }
             val consumerType = parameters[4].type
             addInstructions(
                 0,
                 """
-                    invoke-static {p4}, $SPOOFS->wrapLocationConsumer(Ljava/lang/Object;)Ljava/lang/Object;
+                    invoke-static/range {p4 .. p4}, $SPOOFS->wrapLocationConsumer(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object p4
                     check-cast p4, $consumerType
                 """.trimIndent()

@@ -3,8 +3,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 umask 077
 mkdir -p "$ROOT/inputs"
-variables=(GOOGLE_BASE_APK_URL GOOGLE_SPLIT_APK_URL GEMINI_BASE_APK_URL)
-names=(google-base.apk google-xxhdpi.apk gemini-base.apk)
+variables=(GOOGLE_BASE_APK_URL GEMINI_BASE_APK_URL)
+names=(google-base.apk gemini-base.apk)
 for name in "${variables[@]}"; do
   url=${!name-}
   if [[ "$url" != https://* || "$url" == *$'\n'* || "$url" == *$'\r'* || "$url" == *\\* || "$url" == *'"'* ]]; then

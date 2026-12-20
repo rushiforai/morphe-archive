@@ -52,7 +52,7 @@ public final class LocketCacheCleaner {
         return String.format(java.util.Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0));
     }
 
-    private static long dirSize(File dir) {
+    public static long dirSize(File dir) {
         if (dir == null || !dir.exists()) return 0L;
         if (dir.isFile()) return dir.length();
         File[] children = dir.listFiles();
@@ -64,7 +64,7 @@ public final class LocketCacheCleaner {
         return sum;
     }
 
-    private static void deleteChildren(File dir) {
+    public static void deleteChildren(File dir) {
         if (dir == null || !dir.isDirectory()) return;
         File[] children = dir.listFiles();
         if (children == null) return;

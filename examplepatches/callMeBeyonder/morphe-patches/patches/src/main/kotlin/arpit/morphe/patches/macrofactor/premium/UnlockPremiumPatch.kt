@@ -20,7 +20,7 @@ internal val extensionPatch = sharedExtensionPatch("macrofactor")
 val unlockPremiumPatch = bytecodePatch(
     name = "Unlock Premium (Root)",
     description = "Unlocks all premium features. Requires root: the patched build must " +
-        "be mounted over the genuine Play-signed install — a re-signed sideload " +
+        "be mounted over the genuine Play-signed install - a re-signed sideload " +
         "will not work.",
     default = true
 ) {

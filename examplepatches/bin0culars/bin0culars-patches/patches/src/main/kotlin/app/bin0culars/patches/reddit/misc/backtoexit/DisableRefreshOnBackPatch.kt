@@ -1,5 +1,6 @@
 package app.bin0culars.patches.reddit.misc.backtoexit
 
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.FEED_REFRESH
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.FEED
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -34,6 +35,7 @@ val disableRefreshOnBackPatch =
                     summary = "Pressing back on Home no longer scrolls to the top and reloads. Press back twice to leave Reddit.",
                     aiHint = "Close the app directly with back instead of jumping up and losing your spot",
                     default = false,
+                    group = FEED_REFRESH,
                 ),
             )
 

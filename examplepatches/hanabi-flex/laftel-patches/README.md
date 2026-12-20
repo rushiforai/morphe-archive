@@ -32,11 +32,11 @@
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.2.0](https://github.com/hanabi-flex/laftel-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**13 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.3.0](https://github.com/hanabi-flex/laftel-patches/releases/tag/v1.3.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**14 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**라프텔**](PATCHES.md#라프텔-laftelnetlaftel) | 13 | `3.124.0` | [`laftel.net.laftel`](https://play.google.com/store/apps/details?id=laftel.net.laftel) |
+| 1 | [**라프텔**](PATCHES.md#라프텔-laftelnetlaftel) | 14 | `3.124.0` | [`laftel.net.laftel`](https://play.google.com/store/apps/details?id=laftel.net.laftel) |
 <!-- PATCHES_END -->
 
 ### 패치 소개
@@ -52,9 +52,11 @@
 | **Seek buttons** | 가로 전체 화면 플레이어 왼쪽 아래와 세로 플레이어 에피소드 목록 아래에 1초·1프레임 앞뒤 이동 버튼과 재생 위치 표시를 추가합니다. |
 | **Quality and speed buttons** | 가로 전체 화면 플레이어 오른쪽 아래에 현재 화질·배속을 보여 주는 버튼을 추가합니다. 누르면 라프텔의 메뉴가 열립니다. |
 | **Subtitle button** | 자막이 있는 에피소드에서 가로 전체 화면 플레이어 오른쪽 위에 자막을 켜고 끄는 스위치를 추가합니다. |
+| **Player bottom buttons** | 가로 전체 화면 플레이어 아래쪽의 에피소드, 다음 화, 모먼트 버튼을 라벨 없이 아이콘만 보이게 하거나 숨깁니다. 버튼마다 패치 설정에서 표시, 아이콘만, 숨기기 중에 고릅니다. |
 | **Moment trim buttons** | 모먼트 만들기 화면에 구간의 시작과 끝을 1초씩 옮기는 버튼과 가장자리 자동 스크롤을 잠시 끄는 스위치를 추가합니다. 끝을 옮기면 미리보기를 끝 1~5초 전부터 재생합니다. 실험적 기능입니다. |
 | **Playback bookmarks** | 플레이어에 끌어서 옮길 수 있는 북마크 버튼을 띄워 지금 재생 위치를 에피소드별로 저장합니다. 세로 플레이어 에피소드 목록 아래의 북마크를 누르면 그 위치로 이동하고, 길게 누르면 그 위치에서 모먼트 만들기를 엽니다. 패치 설정에서 JSON으로 가져오고 내보낼 수 있습니다. |
 | **Copy text** | 작품명, 에피소드 제목·줄거리, 작품 정보의 줄거리·성우 정보·제작 정보, 댓글, 신작톡 글과 댓글을 길게 누르면 잘린 부분까지 전체 내용을 창에 보여 줍니다. 일부를 골라 복사하거나 한 번에 전체를 복사할 수 있습니다. 패치 설정에서 화면별 항목을 체크박스로 고르거나 대상을 '모든 텍스트'로 넓힐 수 있습니다. |
+| **Clone app** | 패키지명을 바꿔 원본 라프텔 앱과 함께 설치할 수 있는 클론 앱을 만듭니다. 앱 이름, 아이콘, 패키지명을 정할 수 있습니다. 클론 앱에서는 Google Play 인앱 결제를 할 수 없고, Google·카카오·Facebook 로그인과 푸시 알림이 동작하지 않을 수 있습니다. |
 
 배속 관련 패치는 재생 속도를 바꿀 수 없는 에피소드에는 적용되지 않습니다.
 

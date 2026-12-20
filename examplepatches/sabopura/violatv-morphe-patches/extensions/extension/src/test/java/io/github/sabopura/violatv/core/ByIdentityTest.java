@@ -42,10 +42,33 @@ public class ByIdentityTest {
     }
 
     @Test
-    public void noKeyHoldsNothing() {
+    public void noKeyHoldsNothing() throws ReflectiveOperationException {
         ByIdentity<String> held = new ByIdentity<>();
         held.put(null, "a");
         assertNull(held.get(null));
+        held.remove(null);
+        held.remove(new Object());
+        Object first = new Object();
+        Object second = new Object();
+        held.put(first, "one");
+        // Inject a synthetic hash-bucket sibling to exercise non-empty bucket retention on remove().
+        java.lang.reflect.Field field = ByIdentity.class.getDeclaredField("keys");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        Map<Integer, java.util.List<Object>> rawKeys = (Map<Integer, java.util.List<Object>>) field.get(held);
+        held.put(second, "two");
+        int firstHash = System.identityHashCode(first);
+        int secondHash = System.identityHashCode(second);
+        if (firstHash != secondHash) {
+            rawKeys.get(firstHash).addAll(rawKeys.remove(secondHash));
+        }
+        held.remove(new Object());
+        held.remove(first);
+        assertNull(held.get(first));
+        rawKeys.clear();
+        held.put(first, "again");
+        held.remove(first);
+        assertNull(held.get(first));
     }
 
     @Test

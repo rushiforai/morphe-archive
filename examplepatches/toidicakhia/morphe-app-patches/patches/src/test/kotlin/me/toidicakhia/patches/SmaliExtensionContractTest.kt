@@ -54,16 +54,12 @@ class SmaliExtensionContractTest {
             checkedCalls.add("$classPath->$methodName")
             val javaFile = verifyClass(relPatchPath, classPath) ?: return
             val javaSrc = readStrippedJava(javaFile)
-            val methodDeclRegex = Regex(
-                """\b(?:public|protected|private|static|final|synchronized|native|abstract)\b[^{;=]*\b${
-                    Regex.escape(
-                        methodName
-                    )
-                }\s*\(""",
+            val publicStaticMethodRegex = Regex(
+                """\b(?:public\s+(?:final\s+|synchronized\s+|native\s+)*static|static\s+(?:final\s+|synchronized\s+|native\s+)*public)\b[^{;=]*\b${Regex.escape(methodName)}\s*\(""",
             )
-            if (!methodDeclRegex.containsMatchIn(javaSrc)) {
+            if (!publicStaticMethodRegex.containsMatchIn(javaSrc)) {
                 failures.add(
-                    "$relPatchPath: method '$methodName' not declared in Lme/toidicakhia/extension/$classPath; (${javaFile.name})",
+                    "$relPatchPath: public static method '$methodName' not declared in Lme/toidicakhia/extension/$classPath; (${javaFile.name})",
                 )
             }
         }

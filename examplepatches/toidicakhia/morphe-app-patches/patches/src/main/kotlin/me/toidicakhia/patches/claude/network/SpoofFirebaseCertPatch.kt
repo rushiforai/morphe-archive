@@ -20,6 +20,8 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.option.certSha1Option
 
+private const val CERT_HEX_ENCODER_CLASS = "Lo16/l;"
+
 /**
  * Firebase Installations transport: builds the `X-Android-Cert` request
  * header (SHA-1 fingerprint of the signing certificate) right after the
@@ -27,7 +29,7 @@ import me.toidicakhia.patches.shared.option.certSha1Option
  * the result of the hex-encoder call patched below.
  */
 private object FirebaseInstallationsTransportFingerprint : Fingerprint(
-    definingClass = "Lp29/f;",
+    definingClass = "Lp38/f;",
     name = "D",
     parameters = listOf(
         "Ljava/net/URL;",
@@ -48,7 +50,7 @@ private object FirebaseInstallationsTransportFingerprint : Fingerprint(
  * the header builder that also sets `X-Android-Cert`.
  */
 private object MlKitCertFingerprintFingerprint : Fingerprint(
-    definingClass = "Lo59/ch9;",
+    definingClass = "Lo68/ch9;",
     name = "B",
     parameters = listOf(
         "Landroid/content/pm/PackageManager;",
@@ -98,7 +100,7 @@ val claudeSpoofFirebaseCertPatch = bytecodePatch(
             opcode == Opcode.INVOKE_STATIC &&
                     (this as? ReferenceInstruction)?.reference.let { ref ->
                         ref is MethodReference &&
-                                ref.definingClass == "Lo07/l;" &&
+                                ref.definingClass == CERT_HEX_ENCODER_CLASS &&
                                 ref.name == "B" &&
                                 ref.parameterTypes.map { it.toString() } ==
                                 listOf("[B", "Z") &&

@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-25.
+ * Modified by lavin33, 2026-12-19.
  */
 package app.morphe.extension.youtube.patches;
 
@@ -10,23 +11,29 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import com.facebook.litho.ComponentHost;
 import com.facebook.litho.TextContent;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -34,15 +41,24 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.util.List;
+import java.util.Map;
 
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch.VideoCard;
+import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.PlayerType;
+import app.morphe.extension.youtube.shared.VideoInformation;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest = Config.NONE, sdk = 34, qualifiers = "mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class WatchLaterBadgePlacementTest {
+    private static final int AUDIO_TOGGLE_ID = 0x7f0b0001;
+    private static final int CAPTION_TOGGLE_ID = 0x7f0b0002;
+    private static final String VIDEO_ID = "AbCd-_01234";
+
+    private FrameLayout window;
     private Host root;
     private View menu;
     private VideoCard card;
@@ -56,15 +72,119 @@ public class WatchLaterBadgePlacementTest {
         info.applicationInfo.flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
         info.versionName = "21.45.90";
         shadowOf(app.getPackageManager()).installPackage(info);
-        Utils.setContext(app);
+        Utils.setContext(withInlineButtonIds(app));
         Settings.RYD_ENABLED.save(false);
 
+        // The buttons of the inline player only count while they are shown, which needs a window.
+        window = new FixedLayout(app);
+        Robolectric.buildActivity(Activity.class).setup().get().setContentView(window);
         root = new Host(app);
+        window.addView(root, new FrameLayout.LayoutParams(400, 600));
         root.layout(0, 0, 400, 600);
         menu = new View(app);
         menu.setContentDescription("Menu for First video");
         mount(root, menu, 350, 500, 390, 540);
         card = new VideoCard();
+    }
+
+    @After
+    public void clearInlinePlayback() {
+        PlayerType.setFromString("NONE");
+        VideoInformation.setPlayerResponseVideoId("", false);
+        cardVideoIds().remove(root);
+    }
+
+    @Test
+    public void staysInTheCornerWhenTheInlinePlayerShowsNoMuteOrCaptionsButtons() {
+        playInline();
+        // The layout of the inline player holds both buttons, which stay gone where the app shows none.
+        ImageView audio = mountInlineButton(AUDIO_TOGGLE_ID, 340, 12, View.GONE);
+        mountInlineButton(CAPTION_TOGGLE_ID, 340, 60, View.GONE);
+
+        assertEquals(0, card.badge.inlineOffset(root));
+
+        audio.setVisibility(View.VISIBLE);
+        root.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertEquals(-48, card.badge.inlineOffset(root));
+    }
+
+    @Test
+    public void staysInTheCornerWhenNoInlineControlsAreInflatedAtAll() {
+        playInline();
+
+        assertEquals(0, card.badge.inlineOffset(root));
+    }
+
+    @Test
+    public void movesAwayFromTheMuteAndCaptionsButtonsWhereTheInlinePlayerShowsThem() {
+        playInline();
+        mountInlineButton(AUDIO_TOGGLE_ID, 340, 12, View.VISIBLE);
+        mountInlineButton(CAPTION_TOGGLE_ID, 340, 60, View.VISIBLE);
+
+        assertEquals(-48, card.badge.inlineOffset(root));
+
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        assertEquals(48, card.badge.inlineOffset(root));
+    }
+
+    @Test
+    public void movesForTheCaptionsButtonAloneButNotForButtonsOfOtherPlayers() {
+        playInline();
+        mountInlineButton(AUDIO_TOGGLE_ID, 340, 612, View.VISIBLE);
+        assertEquals(0, card.badge.inlineOffset(root));
+
+        mountInlineButton(CAPTION_TOGGLE_ID, 340, 60, View.VISIBLE);
+        root.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertEquals(-48, card.badge.inlineOffset(root));
+    }
+
+    @Test
+    public void followsTheButtonsWhichAppearAfterTheCardStartedToPlay() {
+        playInline();
+        assertEquals(0, card.badge.inlineOffset(root));
+        root.invalidations = 0;
+
+        ImageView audio = mountInlineButton(AUDIO_TOGGLE_ID, 340, 12, View.VISIBLE);
+        root.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertEquals(1, root.invalidations);
+        assertEquals(-48, card.badge.inlineOffset(root));
+
+        root.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertEquals(1, root.invalidations);
+
+        audio.setVisibility(View.GONE);
+        root.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertEquals(2, root.invalidations);
+        assertEquals(0, card.badge.inlineOffset(root));
+    }
+
+    @Test
+    public void hidesDuringInlinePlaybackWithoutGlassAndReturnsWhenItStops() {
+        ImageView image = new ImageView(root.getContext());
+        mount(root, image, 0, 0, 400, 225);
+        card.bind(root, menu, true);
+        assertDrawnAt(358, 10, 392, 44);
+
+        playInline();
+        root.invalidate();
+        assertTrue(renderedBounds().isEmpty());
+
+        PlayerType.setFromString("NONE");
+        root.invalidate();
+        assertDrawnAt(358, 10, 392, 44);
+    }
+
+    @Test
+    public void stopsFollowingTheLayoutOnceTheCardStopsPlaying() {
+        playInline();
+        card.badge.inlineOffset(root);
+        card.badge.releaseGlass();
+        root.invalidations = 0;
+
+        mountInlineButton(AUDIO_TOGGLE_ID, 340, 12, View.VISIBLE);
+        root.getViewTreeObserver().dispatchOnGlobalLayout();
+
+        assertEquals(0, root.invalidations);
     }
 
     @Test
@@ -147,17 +267,75 @@ public class WatchLaterBadgePlacementTest {
         }
     }
 
-    private static void mount(Host parent, View child, int left, int top, int right, int bottom) {
+    private void playInline() {
+        cardVideoIds().put(root, VIDEO_ID);
+        VideoInformation.setPlayerResponseVideoId(VIDEO_ID, false);
+        PlayerType.setFromString("INLINE_MINIMAL");
+    }
+
+    /** The inline player is not a child of the card: its buttons are on the window, over the card. */
+    private ImageView mountInlineButton(int id, int left, int top, int visibility) {
+        ImageView button = new ImageView(window.getContext());
+        button.setId(id);
+        window.addView(button, new FrameLayout.LayoutParams(40, 40));
+        button.layout(left, top, left + 40, top + 40);
+        button.setVisibility(visibility);
+        return button;
+    }
+
+    private static Map<ComponentHost, String> cardVideoIds() {
+        return ReflectionHelpers.getStaticField(FeedVideoCardsPatch.class, "cardVideoIds");
+    }
+
+    private static Context withInlineButtonIds(Context base) {
+        Resources resources = new Resources(base.getResources().getAssets(),
+                base.getResources().getDisplayMetrics(), base.getResources().getConfiguration()) {
+            @Override
+            public int getIdentifier(String name, String type, String packageName) {
+                return switch (name) {
+                    case "audio_toggle" -> AUDIO_TOGGLE_ID;
+                    case "caption_toggle" -> CAPTION_TOGGLE_ID;
+                    default -> super.getIdentifier(name, type, packageName);
+                };
+            }
+        };
+        return new ContextWrapper(base) {
+            @Override
+            public Resources getResources() {
+                return resources;
+            }
+        };
+    }
+
+    private static void mount(ViewGroup parent, View child, int left, int top, int right, int bottom) {
         parent.addView(child, new ViewGroup.LayoutParams(right - left, bottom - top));
         child.layout(left, top, right, bottom);
     }
 
+    /** Keeps the bounds which the test lays out. */
+    private static final class FixedLayout extends FrameLayout {
+        FixedLayout(Context context) {
+            super(context);
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        }
+    }
+
     private static final class Host extends ComponentHost {
         private final List<CharSequence> text;
+        int invalidations;
 
         Host(Context context, CharSequence... text) {
             super(context);
             this.text = List.of(text);
+        }
+
+        @Override
+        public void invalidate() {
+            invalidations++;
+            super.invalidate();
         }
 
         @Override

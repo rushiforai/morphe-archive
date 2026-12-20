@@ -357,7 +357,14 @@ public final class EmotePickerArtProbe {
         check(complete(twitchSource, ":pee").equals(List.of("peepoTwitch", "peepoClap", "WidepeepoHappy")), "':' unchanged");
         check(complete(twitchSource, "PEPEL").equals(List.of("pepeLaugh")), "Any case");
         settings.put("emotes_picker", false);
-        check(complete(twitchSource, "pee").equals(List.of("peepoTwitch")), "Without the picker switch: Twitch's emotes only");
+        check(complete(twitchSource, "pee").equals(List.of("peepoTwitch", "peepoClap")),
+            "Bare autocomplete includes providers independently of the picker");
+        check(complete(twitchSource, ":pee").equals(List.of("peepoTwitch")),
+            "Bare autocomplete does not enable provider colon matches without the picker");
+        settings.put("emotes_autocomplete_bare_match", "1");
+        check(complete(twitchSource, "pee").equals(List.of("peepoTwitch", "peepoClap", "WidepeepoHappy")),
+            "Without the picker, Anywhere includes providers too");
+        settings.put("emotes_autocomplete_bare_match", "0");
         settings.put("emotes_picker", true);
         check(tokenStart("say pepe") == 4 && tokenStart("pepe") == 0, "On: the plain word is the token");
         check(tokenStart("say pe") == 0, "Two characters aren't enough");

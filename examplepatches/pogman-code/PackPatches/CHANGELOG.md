@@ -1,3 +1,15 @@
+## [1.3.0](https://github.com/pogman-code/PackPatches/compare/v1.2.0...v1.3.0) (2026-12-19)
+
+### ✨ New Features
+
+* add the Vinted Go carrier ([76c3c6f](https://github.com/pogman-code/PackPatches/commit/76c3c6f5717a67ddf35295b8eb4f67a3e8f7750d))
+
+## [1.3.0-dev.1](https://github.com/pogman-code/PackPatches/compare/v1.2.0...v1.3.0-dev.1) (2026-12-19)
+
+### ✨ New Features
+
+* add the Vinted Go carrier ([76c3c6f](https://github.com/pogman-code/PackPatches/commit/76c3c6f5717a67ddf35295b8eb4f67a3e8f7750d))
+
 ## [1.2.0](https://github.com/pogman-code/PackPatches/compare/v1.1.0...v1.2.0) (2026-12-18)
 
 ### ✨ New Features

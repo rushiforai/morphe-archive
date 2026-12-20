@@ -9,8 +9,8 @@ directory mirrors `../../brave/font` with Bare's package, settings key and exten
 Morphe entries:
 
 - **Bare custom webpage fonts**: native rendering hooks and FD transport.
-- **Bare font picker in settings**: Appearance > Custom font (last entry);
-  includes the rendering patch as a dependency.
+- **Bare font picker in settings**: Appearance > Look & feel > Custom font
+  (last entry); includes the rendering patch as a dependency.
 
 Java runtime: `extensions/extension/src/main/java/app/fontism/extension/bare`.
 Native engine: the shared source in `native/brave/font`, built with Bare's JNI

@@ -1,7 +1,7 @@
 # Reddit — Hide Update Prompts
 
 - **Status:** `in-progress`
-- **Updated:** `2026-12-18`
+- **Updated:** `2026-12-19`
 - **Verified:** `2026.50.0`
 - **App:** `com.reddit.frontpage`
 - **Summary:** Keep Google Play's full-screen "Update available" page from opening every time a patched Reddit starts, with a switch to allow it again.
@@ -69,7 +69,7 @@ No data stored beyond the switch. No network calls are added or removed: Reddit 
 
 | App | Package | APK type (APKMirror / Uptodown) | Pinned versions (validated) | Experimental | Minimum known |
 |---|---|---|---|---|---|
-| Reddit | `com.reddit.frontpage` | APKM | `2026.50.0`, `2026.49.0` | yes | `2026.49.0` |
+| Reddit | `com.reddit.frontpage` | APKM | `2026.50.0`, `2026.49.0` | none | `2026.49.0` |
 
 ## Fingerprints & hooks
 

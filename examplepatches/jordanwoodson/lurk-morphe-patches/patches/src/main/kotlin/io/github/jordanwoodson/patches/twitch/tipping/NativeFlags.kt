@@ -76,7 +76,12 @@ internal fun printedBooleanField(state: Method, marker: String): FieldReference 
         ?: throw PatchException("Twitch: $marker is never printed")
     val (callArguments, types) = typedArguments(instructions[call])
     val position = callArguments.indexOf(labelRegister)
-    val (valueCall, valueRegister) = if (position + 1 < types.size) {
+    // The static helper appends the preceding string value, this label, the boolean and the next label.
+    val (valueCall, valueRegister) = if (position == 1 && instructions[call].opcode == Opcode.INVOKE_STATIC &&
+        types == listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/StringBuilder;", "Z")
+    ) {
+        call to callArguments.last()
+    } else if (position + 1 < types.size) {
         if (types[position + 1] != "Z") throw PatchException("Twitch: $marker is not followed by a boolean")
         call to callArguments[position + 1]
     } else {

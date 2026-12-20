@@ -1,8 +1,8 @@
-# FilmCraft v1.4.0 — User guide
+# Craft user guide — FilmCraft
 
-Released December 6, 2026. FilmCraft is an independent collection of eight photography and customization patches for NeoFilm — Vintage Film Camera (`com.zerodev.neofilm`). This guide covers NeoFilm 1.6.5 (build 52), 1.6.6 (build 53) and 1.7.1 (build 55), on Android 8.0 or newer.
+For Spotify, see the separate [SongCraft user guide](SONGCRAFT.md). Craft v1.5.0 retains the FilmCraft v1.4.0 photography feature set (originally released December 6, 2026); the unfinished NeoFilm improvements are not included in v1.5.0. FilmCraft is an independent collection of eight photography and customization patches for NeoFilm — Vintage Film Camera (`com.zerodev.neofilm`). This guide covers NeoFilm 1.6.5 (build 52), 1.6.6 (build 53) and 1.7.1 (build 55), on Android 8.0 or newer.
 
-The controls and navigation below are based on the [v1.4.0 source and release](https://github.com/Idoatelunch/NeoFilm-patches/tree/v1.4.0). The maintainer reported successful personal-device testing on all three targets; individual feature/device combinations were not separately recorded. See [compatibility](COMPATIBILITY.md) and [testing](TESTING.md) for the distinction between supported targets, automated checks and reported device results.
+The controls and navigation below are based on the [v1.4.0 source and release](https://github.com/Idoatelunch/Craft/tree/v1.4.0). The maintainer reported successful personal-device testing on all three targets; individual feature/device combinations were not separately recorded. See [compatibility](COMPATIBILITY.md) and [testing](TESTING.md) for the distinction between supported targets, automated checks and reported device results.
 
 ## Getting to FilmCraft
 
@@ -172,13 +172,13 @@ Included with **FilmCraft settings**, not a ninth selectable patch. Open **Setti
 
 **Remind once per version** is off by default. When on, after tapping Later on an optional NeoFilm update prompt, FilmCraft can skip repeat automatic optional notices for the same dismissal key. It is designed to retain manual update checks, new-version notices, required/immediate update flows, active downloads and pending installation prompts. It is not a blanket update blocker and does not classify update security: NeoFilm supplies no security-release classification metadata. Leave it off if you prefer repeated optional reminders. Reset FilmCraft settings turns it off again.
 
-The exact timed dismissal, manual-check and Play update state scenarios are checklist items, not separately recorded device results for every target. The in-app compatibility documentation link in v1.4.0 points to the repository's `dev` branch; the [release-tagged compatibility page](https://github.com/Idoatelunch/NeoFilm-patches/blob/v1.4.0/docs/COMPATIBILITY.md) is the original snapshot, and [the maintained compatibility page](COMPATIBILITY.md) contains the current documentation.
+The exact timed dismissal, manual-check and Play update state scenarios are checklist items, not separately recorded device results for every target. The in-app compatibility documentation link in v1.4.0 points to the repository's `dev` branch; the [release-tagged compatibility page](https://github.com/Idoatelunch/Craft/blob/v1.4.0/docs/COMPATIBILITY.md) is the original snapshot, and [the maintained compatibility page](COMPATIBILITY.md) contains the current documentation.
 
 ## Further help
 
 - [Installation and data protection](INSTALLATION.md)
 - [Compatibility and verification](COMPATIBILITY.md)
 - [Testing checklist](TESTING.md)
-- [FilmCraft v1.4.0 release](https://github.com/Idoatelunch/NeoFilm-patches/releases/tag/v1.4.0)
+- [FilmCraft v1.4.0 release](https://github.com/Idoatelunch/Craft/releases/tag/v1.4.0)
 
 For bug reports, include the exact NeoFilm version/build, FilmCraft version, Android version, device, enabled patches and steps to reproduce. Do not share proprietary APKs, signing keys, private photos or personal data.

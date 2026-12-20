@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "download_url": "https://gitlab.com/api/v4/projects/90215374/packages/generic/patches/v1.1.0/patches-1.1.0.mpp",
-  "created_at": "2026-12-18T16:51",
-  "description": "Release v1.1.0. See the README for supported apps and versions."
+  "version": "1.2.0",
+  "download_url": "https://gitlab.com/api/v4/projects/90215374/packages/generic/patches/v1.2.0/patches-1.2.0.mpp",
+  "created_at": "2026-12-19T20:33",
+  "description": "Release v1.2.0. See the README for supported apps and versions."
 }

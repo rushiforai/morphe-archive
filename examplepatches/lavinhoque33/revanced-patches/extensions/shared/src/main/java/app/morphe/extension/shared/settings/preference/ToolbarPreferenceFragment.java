@@ -535,6 +535,12 @@ public class ToolbarPreferenceFragment extends AbstractPreferenceFragment
         startActivityForResult(intent, READ_REQUEST_CODE);
     }
 
+    @Override
+    protected void initialize() {
+        super.initialize();
+        CustomFontFilePreference.bind(this);
+    }
+
     /**
      * Activity should be done within the lifecycle of PreferenceFragment
      */
@@ -542,6 +548,9 @@ public class ToolbarPreferenceFragment extends AbstractPreferenceFragment
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
+        if (CustomFontFilePreference.handleActivityResult(getContext(), requestCode, resultCode, data)) {
+            return;
+        }
         if (requestCode == WRITE_TEXT_REQUEST_CODE) {
             if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
                 savePreferenceText(data.getData());

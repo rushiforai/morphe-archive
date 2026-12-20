@@ -15,7 +15,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 
-internal fun hookCardShadowBridges() {
+internal fun hookCardShadowBridges(extensionClass: String = EXTENSION_CLASS) {
     val bottomNavBarMethod = BottomNavBarFingerprint.method
     val bottomNavIndex = BottomNavBarFingerprint.instructionMatches.first().index
 
@@ -28,7 +28,7 @@ internal fun hookCardShadowBridges() {
     val lambdaType = findLambdaClassType(bottomNavBarMethod, drawBehindIndex, vF)
     val scopeRefs = findScopeRefs(lambdaType)
 
-    fillModifierPairBridge("drawWithContent", drawBehindRef)
+    fillModifierPairBridge("drawWithContent", drawBehindRef, extensionClass)
     fillBridge(
         "drawScopeSize",
         """
@@ -37,7 +37,7 @@ internal fun hookCardShadowBridges() {
             move-result-wide v0
             return-wide v0
         """,
-        extensionClass = EXTENSION_CLASS,
+        extensionClass = extensionClass,
     )
     fillBridge(
         "drawContent",
@@ -46,7 +46,7 @@ internal fun hookCardShadowBridges() {
             invoke-virtual { p0 }, ${scopeRefs.drawContentRef}
             return-void
         """,
-        extensionClass = EXTENSION_CLASS,
+        extensionClass = extensionClass,
     )
 
     val lottieMethod = LottieDrawFingerprint.method
@@ -66,7 +66,7 @@ internal fun hookCardShadowBridges() {
             move-result-object p0
             return-object p0
         """,
-        extensionClass = EXTENSION_CLASS,
+        extensionClass = extensionClass,
     )
     fillBridge(
         "nativeCanvas",
@@ -75,6 +75,6 @@ internal fun hookCardShadowBridges() {
             iget-object p0, p0, ${nativeField.toSmali()}
             return-object p0
         """,
-        extensionClass = EXTENSION_CLASS,
+        extensionClass = extensionClass,
     )
 }

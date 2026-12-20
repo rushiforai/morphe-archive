@@ -15,113 +15,61 @@ import java.util.function.BooleanSupplier;
 public final class GboardEditorActions {
     private GboardEditorActions() {}
 
-    public static boolean perform(InputMethodService service, int actionId,
-            boolean selectAllWhenUnselected, BooleanSupplier isCurrentEditor) {
-        if (service == null || actionId == 0 || !isCurrentEditor.getAsBoolean()) {
-            return false;
-        }
-        InputConnection connection = service.getCurrentInputConnection();
+    public static boolean perform(InputMethodService service, int actionId, boolean selectAllWhenUnselected, BooleanSupplier isCurrent) {
+        InputConnection ic = service == null || actionId == 0 || !isCurrent.getAsBoolean() ? null : service.getCurrentInputConnection();
+        if (ic == null) return false;
         EditorInfo info = service.getCurrentInputEditorInfo();
-        if (connection == null) {
-            return false;
-        }
-        BooleanSupplier current = () -> isCurrentEditor.getAsBoolean()
-                && service.getCurrentInputConnection() == connection
-                && service.getCurrentInputEditorInfo() == info;
+        BooleanSupplier guard = guard(service, ic, info, isCurrent);
         if ((actionId == android.R.id.paste || actionId == android.R.id.pasteAsPlainText)
-                && info != null
-                && (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_NULL) {
-            // Raw editors may acknowledge context-menu delivery without implementing Paste.
-            // Choose the text route before sending anything; never send a second paste as fallback.
-            return pasteRawText(service, connection, current);
+                && info != null && (info.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_NULL) {
+            return pasteRawText(service, ic, guard);
         }
-        return perform(connection, actionId, selectAllWhenUnselected, current);
+        return perform(ic, actionId, selectAllWhenUnselected, guard);
     }
 
-    public static boolean sendKey(InputMethodService service, int keyCode,
-            BooleanSupplier isCurrentEditor) {
-        if (service == null || keyCode <= 0 || !isCurrentEditor.getAsBoolean()) {
-            return false;
-        }
-        InputConnection connection = service.getCurrentInputConnection();
-        EditorInfo info = service.getCurrentInputEditorInfo();
-        if (connection == null) {
-            return false;
-        }
-        BooleanSupplier current = () -> isCurrentEditor.getAsBoolean()
-                && service.getCurrentInputConnection() == connection
-                && service.getCurrentInputEditorInfo() == info;
-        return sendKey(connection, keyCode, current);
+    public static boolean sendKey(InputMethodService service, int keyCode, BooleanSupplier isCurrent) {
+        InputConnection ic = service == null || keyCode <= 0 || !isCurrent.getAsBoolean() ? null : service.getCurrentInputConnection();
+        return ic != null && sendKey(ic, keyCode, guard(service, ic, service.getCurrentInputEditorInfo(), isCurrent));
     }
 
-    public static boolean sendKey(InputConnection connection, int keyCode,
-            BooleanSupplier isCurrentEditor) {
-        if (connection == null || keyCode <= 0 || !isCurrentEditor.getAsBoolean()) {
-            return false;
-        }
-        long eventTime = SystemClock.uptimeMillis();
+    public static boolean sendKey(InputConnection ic, int keyCode, BooleanSupplier isCurrent) {
+        if (ic == null || keyCode <= 0 || !isCurrent.getAsBoolean()) return false;
+        long t = SystemClock.uptimeMillis();
         int flags = KeyEvent.FLAG_SOFT_KEYBOARD | KeyEvent.FLAG_KEEP_TOUCH_MODE;
-        KeyEvent down = new KeyEvent(eventTime, eventTime, KeyEvent.ACTION_DOWN,
-                keyCode, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags);
-        if (!connection.sendKeyEvent(down)) {
-            return false;
-        }
-        KeyEvent up = new KeyEvent(eventTime, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP,
-                keyCode, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags);
-        return connection.sendKeyEvent(up);
+        return ic.sendKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, keyCode, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags))
+                && ic.sendKeyEvent(new KeyEvent(t, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, keyCode, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
     }
 
-    private static boolean pasteRawText(InputMethodService service, InputConnection connection,
-            BooleanSupplier isCurrentEditor) {
-        ClipboardManager clipboard = service.getSystemService(ClipboardManager.class);
-        ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
-        if (clip == null || clip.getItemCount() == 0) {
-            return false;
-        }
-        CharSequence value = clip.getItemAt(0).getText();
-        if (value == null) {
-            return false; // Media/URI-only clips must not become terminal input.
-        }
-        String text = value.toString();
-        if (text.isEmpty() || !isCurrentEditor.getAsBoolean()) {
-            return false;
-        }
-        connection.beginBatchEdit();
+    private static BooleanSupplier guard(InputMethodService s, InputConnection ic, EditorInfo info, BooleanSupplier isCurrent) {
+        return () -> isCurrent.getAsBoolean() && s.getCurrentInputConnection() == ic && s.getCurrentInputEditorInfo() == info;
+    }
+
+    private static boolean pasteRawText(InputMethodService service, InputConnection ic, BooleanSupplier isCurrent) {
+        ClipboardManager cm = service.getSystemService(ClipboardManager.class);
+        ClipData clip = cm == null ? null : cm.getPrimaryClip();
+        CharSequence val = clip != null && clip.getItemCount() > 0 ? clip.getItemAt(0).getText() : null;
+        if (val == null || val.length() == 0 || !isCurrent.getAsBoolean()) return false;
+        ic.beginBatchEdit();
         try {
-            if (!isCurrentEditor.getAsBoolean()) {
-                return false;
-            }
-            connection.finishComposingText();
-            return isCurrentEditor.getAsBoolean() && connection.commitText(text, 1);
+            if (!isCurrent.getAsBoolean()) return false;
+            ic.finishComposingText();
+            return isCurrent.getAsBoolean() && ic.commitText(val.toString(), 1);
         } finally {
-            connection.endBatchEdit();
+            ic.endBatchEdit();
         }
     }
 
-    public static boolean perform(InputConnection connection, int actionId,
-            boolean selectAllWhenUnselected, BooleanSupplier isCurrentEditor) {
-        if (connection == null || actionId == 0 || !isCurrentEditor.getAsBoolean()) {
-            return false;
-        }
+    public static boolean perform(InputConnection ic, int actionId, boolean selectAllWhenUnselected, BooleanSupplier isCurrent) {
+        if (ic == null || actionId == 0 || !isCurrent.getAsBoolean()) return false;
         if (actionId == android.R.id.copy || actionId == android.R.id.cut) {
-            CharSequence selected = connection.getSelectedText(0);
-            // Editor callbacks can replace the session while a selection query is in flight.
-            if (!isCurrentEditor.getAsBoolean()) {
-                return false;
-            }
-            if (selected == null || selected.length() == 0) {
-                if (!selectAllWhenUnselected
-                        || !connection.performContextMenuAction(android.R.id.selectAll)
-                        || !isCurrentEditor.getAsBoolean()) {
-                    return false;
-                }
-                selected = connection.getSelectedText(0);
-                if (selected == null || selected.length() == 0
-                        || !isCurrentEditor.getAsBoolean()) {
-                    return false;
-                }
+            CharSequence sel = ic.getSelectedText(0);
+            if (!isCurrent.getAsBoolean()) return false;
+            if (sel == null || sel.length() == 0) {
+                if (!selectAllWhenUnselected || !ic.performContextMenuAction(android.R.id.selectAll) || !isCurrent.getAsBoolean()) return false;
+                sel = ic.getSelectedText(0);
+                if (sel == null || sel.length() == 0 || !isCurrent.getAsBoolean()) return false;
             }
         }
-        return connection.performContextMenuAction(actionId);
+        return ic.performContextMenuAction(actionId);
     }
 }

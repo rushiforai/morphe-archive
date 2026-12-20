@@ -3671,6 +3671,17 @@ public final class Haiagaru {
                 "100% uses ChMate's gesture distance. Higher values need a shorter swipe. Applies only inside settings, from the next gesture."));
         gestures.addView(gestureHelp);
         live.number(gestureSensitivity, HaiagaruSettingsGestures.SENSITIVITY, 50, 200);
+        Switch multipleGestures = addSwitch(gestures, activity,
+                text("ON/OFF ＋ジェスチャーを追加", "ON/OFF + Add gesture"),
+                SettingsProfiles.rowValue(preferences, ChMateMultiGesture.ENABLE_KEY, false));
+        multipleGestures.setTag(SettingLinkEntry.KEY_TAG, ChMateMultiGesture.ENABLE_KEY);
+        live.toggle(multipleGestures, ChMateMultiGesture.ENABLE_KEY);
+        TextView multipleGesturesHelp = new TextView(activity);
+        multipleGesturesHelp.setText(text(
+                "オン：ジェスチャー登録画面のスイッチをオンにすると、描いた操作を下部の追加一覧へ登録します。最大9方向まで1本の線で入力でき、一覧は「/」区切りで表示されます。項目をタップすると削除できます。オフ：ChMate標準のジェスチャー登録を使います。初期オフ。おすすめプリセットではオンです。",
+                "On: show '+ Add gesture' in ChMate's editor and save captured gestures in the additional list below. Draw up to nine directions in one continuous stroke. Added gestures are shown with '/' separators; tap one to remove it. Off: use ChMate's standard gesture registration. Off by default; on in the recommended preset."));
+        multipleGesturesHelp.setTextSize(13);
+        gestures.addView(multipleGesturesHelp);
         Switch hideAd = addSwitch(
                 basics,
                 activity,

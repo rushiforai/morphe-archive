@@ -1,4 +1,1 @@
-public enum ouc {
-    UNSPECIFIED,
-    COMMIT
-}
+public enum ouc { UNSPECIFIED, COMMIT }

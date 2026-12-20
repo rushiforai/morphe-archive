@@ -27,7 +27,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
-import java.util.Locale;
 
 /**
  * Vertical swipes on the player: right half = volume (up to 150%), left half = brightness
@@ -180,7 +179,7 @@ public final class SwipeGestures {
         if (level < 0f) {
             params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
             window.setAttributes(params);
-            String auto = "ar".equals(Locale.getDefault().getLanguage()) ? "\u062A\u0644\u0642\u0627\u0626\u064A" : "Auto";
+            String auto = "ar".equals(activity.getResources().getConfiguration().getLocales().get(0).getLanguage()) ? "\u062A\u0644\u0642\u0627\u0626\u064A" : "Auto";
             showHud(view, IconView.BRIGHTNESS_AUTO, 0f, Appearance85.playerAccent(ACCENT), auto);
         } else {
             float value = Math.max(0.01f, level);

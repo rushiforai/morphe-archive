@@ -57,6 +57,7 @@ public final class BlockedProfiles {
     private static View checkbox(Context context) {
         ticked = false;
         View view = RedditCompose.create(context);
+        if (Diagnostics.RECORDING) Diagnostics.delegated(view, "blocked.checkbox");
         String text = context.getString(ChatSearchUi.resource(context, "string",
                 "tweakbox_reddit_blocked_always_open"));
         Function1<Context, View> factory = owner -> label(owner, text);

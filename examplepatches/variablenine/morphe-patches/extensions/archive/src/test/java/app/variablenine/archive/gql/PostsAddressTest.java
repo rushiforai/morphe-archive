@@ -25,6 +25,18 @@ public class PostsAddressTest {
     }
 
     @Test
+    public void aPostsOwnPlaceIsTakenOnlyAsAPathOnReddit() {
+        assertEquals("https://www.reddit.com/r/test/comments/abc/words/", Posts.place(" /r/test/comments/abc/words/ "));
+        assertEquals("https://www.reddit.com/user/someone/comments/abc/", Posts.place("/user/someone/comments/abc/"));
+        // Whatever else the archive stores there leads nowhere.
+        assertNull(Posts.place("https://evil.example/r/test/comments/abc/"));
+        assertNull(Posts.place("//evil.example/r/test"));
+        assertNull(Posts.place("r/test/comments/abc/"));
+        assertNull(Posts.place(""));
+        assertNull(Posts.place(null));
+    }
+
+    @Test
     public void theSiteIsReadOffTheAddress() {
         assertEquals("example.com", Posts.site("https://example.com/a?b=1"));
         assertEquals("example.com", Posts.site("https://www.example.com"));

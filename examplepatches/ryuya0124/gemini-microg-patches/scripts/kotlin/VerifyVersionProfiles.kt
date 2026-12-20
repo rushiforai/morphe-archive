@@ -24,11 +24,16 @@ fun main(args: Array<String>) {
             )
             val ui = profile.hooks.getValue(HookId.GEMINI_NATIVE_UI)
             check(ui.expectedMatches == ui.values.size &&
-                ui.values.keys.containsAll(listOf("45800160", "45806255", "45808993", "45851975")) &&
-                "45815656" !in ui.values) { "Check settings, model offers and independent Task option for ${profile.versionName}" }
+                ui.values.keys.containsAll(listOf("45711848", "45716822", "45752743", "45755069", "45827031", "45800160", "45806255", "45808993")) &&
+                "45815656" !in ui.values) { "Check video templates, settings, model offers and independent Task option for ${profile.versionName}" }
             check(profile.hooks.getValue(HookId.GEMINI_TASK_SWITCH).anchorStrings == listOf("45815656"))
-            check(profile.hooks.getValue(HookId.GEMINI_ACCOUNT_AVATAR).methodSignatures.distinct().size == 2)
+            val avatar = profile.hooks.getValue(HookId.GEMINI_ACCOUNT_AVATAR)
+            val legacyReaders = profile.versionCode.toInt() < 301851796
+            if (legacyReaders) check("45851975" in ui.values)
+            check(avatar.methodSignatures.distinct().size == avatar.expectedMatches &&
+                avatar.expectedMatches == (if (legacyReaders) 2 else 1))
             check(profile.hooks[HookId.GEMINI_MODEL_POLICY]?.enabled == true)
+            check(profile.hooks.getValue(HookId.GEMINI_TASK_HISTORY).value("combinedHistoryField").isNotBlank())
             val overlay = profile.hooks[HookId.GEMINI_ASSISTANT_ACTIVATION]
             check(overlay?.enabled == true && !overlay.className.isNullOrBlank() && overlay.className != overlay.value("checkerClass")) {
                 "Missing assistant activation target for ${profile.versionName}"
@@ -89,9 +94,12 @@ fun main(args: Array<String>) {
             target.versionCodes?.values?.toSet() == setOf(profile.versionCode.toInt())
         }) { "Morphe must receive the exact supported APK versionCodes for $packageName" }
     }
+    check(VersionHookRegistry.findProfile("com.google.android.apps.bard", "1.0.958859967") == null)
     val google = "com.google.android.googlequicksearchbox"
     check(VersionHookRegistry.findProfile(google, "17.54.18.ve.arm64") == null)
     check(VersionHookRegistry.findProfile(google, "17.70.11.ve.arm64") == null)
+    check(VersionHookRegistry.findProfile(google, "17.72.17.ve.arm64") == null)
+    check(VersionHookRegistry.findProfile(google, "17.76.20.ve.arm64") == null)
     val assistantTargets = VersionHookRegistry.compatibility(google, hook = HookId.GEMINI_ASSISTANT_ACTIVATION)
         .single().targets.orEmpty()
     check(assistantTargets.map { it.version } == VersionHookRegistry.profiles.filter {

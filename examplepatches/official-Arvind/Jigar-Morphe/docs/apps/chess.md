@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-4.10.36--googleplay-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-2-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-HUD%20gear%20%C2%B7%20App%20shortcut-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.chess`&nbsp;&nbsp;•&nbsp;&nbsp;[v1.10.5](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.10.5)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.chess`&nbsp;&nbsp;•&nbsp;&nbsp;[v1.10.6](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.10.6)
 
 **🎯 Supported versions:** `4.10.38-googleplay` · `4.10.36-googleplay`
 <!-- HEADER_END -->
@@ -12,12 +12,12 @@
 
 | Feature | What you get |
 |---|---|
-| ♟️ **Live Stockfish HUD (Chess)** | Hooks both `ChessBoardView` implementations (`v2` & legacy `view`) directly for instant exact FEN positions (zero OCR, zero overlay permissions). Draws color-coded MultiPV 1–5 arrows, dashed opponent threat arrow, animated vertical eval bar, and a minimal draggable HUD card (`⏸`, `⇅`, `⚙`). |
-| 📖 **Opening Book & Move Quality** | Built-in ECO opening book recognition plus live Chess.com-style move classification (`★` Best, `✓` Excellent, `!` Good, `?!` Inaccuracy, `?` Mistake, `??` Blunder) based on expected-points loss. |
-| 📋 **Live PGN & FEN Export** | Tracks in-game moves directly from FEN transitions with one-tap **Copy PGN** and **Copy FEN** actions. |
-| 🧩 **Inbuilt Jigar Morphe Settings Row** | Flat, native-styled **Jigar Morphe** row inside Chess.com Settings using the repo's puzzle glyph (`IconDrawable.EXTENSION`). |
-| ⚡ **Standalone Multi-Backend Engine** | Supports **Auto**, **Standalone Native Stockfish** (`filesDir/stockfish` or `libstockfish.so` — zero Termux required), **Local TCP Bridge** (`127.0.0.1:5050` for Termux **Stockfish 19**), **Root Exec**, and the **inbuilt pure-Java PeSTO engine** fallback. |
-| 🎨 **Native Themes & Utilities** | **Chess** (`#262421` / `#81B64C`), **Obsidian**, **AMOLED**, and **Midnight** themes, **Keep screen awake**, and **Reset HUD position**. |
+| ♟️ **Live Stockfish 19 HUD** | Built right into Chess.com with zero screen capture or overlay permissions. Shows color-coded best-move arrows, opponent threat warnings, a live evaluation bar, and a compact draggable HUD (`⏸`, `⇅`, `⚙`). |
+| 🎯 **Speed & Strength Presets** | Switch instantly between **Good**, **Best**, and **Beast** presets, or pick your own depth and speed. |
+| 📖 **Opening Names & Move Quality** | Identifies openings as you play and rates moves (`★` Best, `✓` Excellent, `!` Good, `?!` Inaccuracy, `?` Mistake, `??` Blunder). |
+| 📋 **One-Tap Copy PGN & FEN** | Copy the full game PGN or current board position anytime to review later. |
+| ⚡ **Works Offline Out of the Box** | Tick **Bundle Stockfish 19 (Chess)** to include the official Stockfish 19 engine directly inside the app — works on both Root and Non-Root phones with no extra apps required. |
+| 🎨 **Clean Themes & Extras** | Choose between **Chess**, **Obsidian**, **AMOLED**, and **Midnight** themes, keep screen awake during games, and open settings right from Chess.com Settings. |
 
 ## Patches
 

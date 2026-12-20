@@ -58,6 +58,31 @@ expect the `p0, v0, v1` sequence.
 - `1.1.0-dev.1` was user-validated on device via Morphe Manager before
   promotion to stable `1.1.0`.
 
+## Remove notification pause action (`2026.21`)
+
+`patches/src/main/kotlin/app/slopes/patches/RemoveNotificationPausePatch.kt`
+
+- Both the Android < 36 custom `RemoteViews` notification (`Li17;`) and the
+  Android 16+ promoted Live Update (`android.requestPromotedOngoing`) are
+  built in `Ll17;->g(Lc17;)Landroid/app/Notification;`.
+- `recordingNotificationBuilderFingerprint` matches uniquely (`1/1`) on return
+  type `Landroid/app/Notification;`, single parameter, and `CONST_STRING`
+  commands `"command_pause"`, `"command_resume"`, and `"command_end"`.
+- The patch validates and removes only the 6-instruction `"command_pause"`
+  action block in the active-recording branch; `"command_resume"`,
+  `"command_end"`, Live Update metadata, and `RecordingService`'s
+  `"command_pause"` handler (used by the in-app Pause button) remain intact.
+- Static verification (`morphe-patcher` 2.8.2 on `base.apk`):
+  - Standalone: changes 1 of 15,042 classes (`Ll17;`);
+    `scripts/check_slopes_notification_pause_patch.py` PASS.
+  - Combined with `Unlock premium`: changes 2 of 15,042 classes (`Lz2;`,
+    `Ll17;`); both `scripts/check_slopes_patch.py` and
+    `scripts/check_slopes_notification_pause_patch.py` PASS, and
+    `apksigner verify --verbose` passes (v3 scheme).
+  - Negative version-guard test on Bergfex `base.apk` throws `PatchException`.
+  - `1.2.0-dev.1` was user-validated on device via Morphe Manager before
+    promotion to stable `1.2.0`.
+
 ## Limits
 
 Server-synced features may still require a real entitlement. Local pass status

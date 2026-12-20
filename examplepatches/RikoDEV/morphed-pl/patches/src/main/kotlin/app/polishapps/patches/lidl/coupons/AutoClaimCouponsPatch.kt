@@ -42,6 +42,7 @@ private val COUPON_MODELS = mapOf(
     "17.14.21" to CouponModel("Le27;", "Lyb7;"),
     "17.14.23" to CouponModel("Le27;", "Lyb7;"),
     "17.14.24" to CouponModel("Le27;", "Lyb7;"),
+    "17.14.25" to CouponModel("Lh27;", "Lac7;"),
 )
 
 private const val COUPON_ID = "a"

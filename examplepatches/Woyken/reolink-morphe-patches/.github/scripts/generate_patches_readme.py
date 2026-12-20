@@ -224,9 +224,11 @@ def version_labels(targets):
     for target in targets:
         version = target.get("version")
         if version is None:
-            continue
-        label = f"experimental {version}" if target.get("isExperimental") else version
-        labels.append(label)
+            label = "Any version (experimental)" if target.get("isExperimental") else "Any version"
+        else:
+            label = f"experimental {version}" if target.get("isExperimental") else version
+        if label not in labels:
+            labels.append(label)
     return labels
 
 
@@ -307,34 +309,56 @@ def index_row(index, app_name, package_name, count, labels):
     return f"| {index} | {app_cell} | {count} | {version_cell} | {package_cell} |"
 
 
+def collapsible_app_section(app_name, package_name, patches, targets):
+    """Collapsed <details> block for one app with its supported versions and patch table."""
+    labels = version_labels(targets)
+    summary = (
+        f"<b>{escape(app_name)}</b>"
+        + (f" (<code>{escape(package_name, quote=False)}</code>)" if package_name else "")
+        + f" &mdash; {count_label(len(patches), 'patch', 'patches')}"
+    )
+    lines = [
+        "<details>",
+        f"<summary>{summary}</summary>",
+        "",
+    ]
+    versions = versions_line(targets)
+    if versions:
+        lines.append(versions)
+        lines.append("")
+    lines.append(patches_table(patches))
+    lines.append("")
+    lines.append("</details>")
+    return lines
+
+
 def build_readme_section():
-    """Build the compact app index table for the README."""
+    """Build the README patch list: one collapsed <details> block per app."""
     lines = [
         f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
         f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;&middot;&nbsp;&nbsp;"
         f"{totals_label()}"
         f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)",
         "",
-        "| # | App | Patches | Version | Package |",
-        "|---|---|---|---|---|",
     ]
 
-    for index, entry in enumerate(sorted_packages, start=1):
-        patches = list(entry["patches"].values())
-        lines.append(
-            index_row(
-                index,
+    for entry in sorted_packages:
+        patches = sorted(entry["patches"].values(), key=lambda p: p["name"])
+        lines.extend(
+            collapsible_app_section(
                 entry["name"],
                 entry["package"],
-                len(patches),
-                version_labels(entry["targets"]),
+                patches,
+                entry["targets"],
             )
         )
+        lines.append("")
 
     if universal:
-        lines.append(index_row(len(sorted_packages) + 1, "Universal", "", len(universal), []))
+        lines.extend(collapsible_app_section("Universal", None, list(universal.values()), []))
+        lines.append("")
 
-    return "\n".join(lines)
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def icon_lines(package_name):

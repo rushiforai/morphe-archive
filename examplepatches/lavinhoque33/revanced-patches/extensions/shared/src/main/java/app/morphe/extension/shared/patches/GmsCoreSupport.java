@@ -6,12 +6,14 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * https://github.com/MorpheApp/morphe-patches/pull/6189
  * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.shared.patches;
 
 import static app.morphe.extension.shared.settings.BaseSettings.GMS_SHOW_DIALOG;
+import static app.morphe.extension.shared.settings.SharedYouTubeSettings.GMS_CORE_REMOTE_AUTH;
 import static app.morphe.extension.shared.utils.StringRef.str;
 import static app.morphe.extension.shared.utils.Utils.isSDKAbove;
 
@@ -20,6 +22,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.SearchManager;
+import android.content.ComponentName;
 import android.content.ContentProviderClient;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -63,10 +66,32 @@ public class GmsCoreSupport {
             = getGmsCoreVendorGroupId() + ".android.gms";
     private static final Uri GMS_CORE_PROVIDER
             = Uri.parse("content://" + getGmsCoreVendorGroupId() + ".android.gsf.gservices/prefix");
-    private static final String GMS_CORE_ORIGINAL_VENDOR_GROUP_ID
-            = "com.google";
+    // Build at runtime: the GmsCore patch rewrites every "com.google" string to the vendor group id,
+    // which would make this equal to getGmsCoreVendorGroupId() in every patched app.
+    private static final String GMS_CORE_ORIGINAL_VENDOR_GROUP_ID = String.join(".", "com", "google");
     private static final String DONT_KILL_MY_APP_LINK
             = "https://dontkillmyapp.com";
+
+    /**
+     * Activity of GmsCore that lets another app ask for a token of a different package. It is only exported by
+     * MicroG-RE versions that give out tokens of other Google apps.
+     */
+    private static final String GMS_CORE_REMOTE_AUTH_ACTIVITY_CLASS
+            = "org.microg.gms.auth.AskPackageOverrideActivity";
+
+    /**
+     * Whether the installed GmsCore can give out tokens of other Google apps.
+     * Set once the context is available.
+     */
+    @Nullable
+    private static volatile Boolean remoteAuthSupported;
+
+    /**
+     * Whether 'Sign in to Google apps' is turned on and supported by the installed GmsCore.
+     * Set once the context is available. The setting needs an app restart to take effect.
+     */
+    @Nullable
+    private static volatile Boolean remoteAuthEnabled;
 
     /**
      * Account capabilities of child, supervised and teen accounts, as Base32 of "303-cap", "1242-cap",
@@ -130,6 +155,66 @@ public class GmsCoreSupport {
             return MAX_CAST_RETRY_MULTIPLIER;
         }
         return Math.min(multiplier * multiplier, MAX_CAST_RETRY_MULTIPLIER);
+    }
+
+    /**
+     * @return If this is a YouTube app that is patched to run with GmsCore under a different package name.
+     */
+    private static boolean isYouTubeUsingGmsCore(Context context) {
+        String packageName = context.getPackageName();
+
+        return PatchStatus.GmsCoreSupport()
+                && !PACKAGE_NAME_YOUTUBE.equals(packageName)
+                && packageName.equals(PatchStatus.PackageNameYouTube());
+    }
+
+    /**
+     * Not available on root installations, where the app runs under its original package name
+     * and the 'GmsCore support' patch is not applied, or in YouTube Music.
+     *
+     * @return If the installed GmsCore can give out tokens of other Google apps.
+     */
+    public static boolean isRemoteAuthSupported() {
+        Boolean supported = remoteAuthSupported;
+        if (supported == null) {
+            if (!Utils.isContextSet()) {
+                // Checked again once the context is available.
+                return false;
+            }
+
+            Context context = Utils.getContext();
+            supported = false;
+            if (isYouTubeUsingGmsCore(context)) {
+                try {
+                    supported = context.getPackageManager().getActivityInfo(
+                            new ComponentName(GMS_CORE_PACKAGE_NAME, GMS_CORE_REMOTE_AUTH_ACTIVITY_CLASS), 0
+                    ).exported;
+                } catch (PackageManager.NameNotFoundException ex) {
+                    Logger.printDebug(() -> "GmsCore remote auth activity not found");
+                }
+            }
+            remoteAuthSupported = supported;
+        }
+
+        return supported;
+    }
+
+    /**
+     * @return If 'Sign in to Google apps' is turned on and supported by the installed GmsCore.
+     */
+    public static boolean isRemoteAuthEnabled() {
+        Boolean enabled = remoteAuthEnabled;
+        if (enabled == null) {
+            if (!Utils.isContextSet()) {
+                Logger.printInfo(() -> "Cannot check isRemoteAuthEnabled, context is not set");
+                return false;
+            }
+
+            enabled = GMS_CORE_REMOTE_AUTH.get() && isRemoteAuthSupported();
+            remoteAuthEnabled = enabled;
+        }
+
+        return enabled;
     }
 
     private static boolean hasCastControllerService(Context context) {
@@ -371,7 +456,7 @@ public class GmsCoreSupport {
     }
 
     // Modified by a patch. Do not touch.
-    private static String getGmsCoreVendorGroupId() {
+    public static String getGmsCoreVendorGroupId() {
         return "app.revanced";
     }
 }

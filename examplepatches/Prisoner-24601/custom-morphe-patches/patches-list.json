@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "patches": [
     {
       "name": "Comments menu item",
@@ -153,7 +153,7 @@
     },
     {
       "name": "Keyboard comments shortcut",
-      "description": "Makes a key of a hardware keyboard (M by default) show and hide the comments of the video. Apply together with the Morphe YouTube patches 2.2 or newer, which this patch uses to show the comments.",
+      "description": "Makes a key of a hardware keyboard (Y by default) show and hide the comments of the video. Apply together with the Morphe YouTube patches 2.2 or newer, which this patch uses to show the comments.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -183,8 +183,9 @@
           "description": "The letter or digit key that shows and hides the comments.",
           "required": true,
           "type": "kotlin.String",
-          "default": "M",
+          "default": "Y",
           "values": {
+            "Y": "Y",
             "M": "M",
             "N": "N",
             "B": "B",
@@ -195,7 +196,7 @@
     },
     {
       "name": "Keyboard frame step shortcuts",
-      "description": "Makes the , and . keys of a hardware keyboard pause the video and step one frame back and forward, like on the YouTube website. Holding a key repeats the step.",
+      "description": "Makes the [ and ] keys of a hardware keyboard pause the video and step one frame back and forward. Holding a key repeats the step.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -363,7 +364,7 @@
     },
     {
       "name": "Keyboard top comments shortcut",
-      "description": "Makes a key of a hardware keyboard (K by default) show the Top comments of the video, such as to leave the Timed comments, whose sort buttons are hard to get back to. Apply together with the Morphe YouTube patches 2.2 or newer.",
+      "description": "Makes a key of a hardware keyboard (T by default) show the Top comments of the video, such as to leave the Timed comments, whose sort buttons are hard to get back to. Apply together with the Morphe YouTube patches 2.2 or newer.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -393,10 +394,10 @@
           "description": "The letter or digit key that shows the Top comments.",
           "required": true,
           "type": "kotlin.String",
-          "default": "K",
+          "default": "T",
           "values": {
-            "K": "K",
             "T": "T",
+            "K": "K",
             "J": "J"
           }
         }

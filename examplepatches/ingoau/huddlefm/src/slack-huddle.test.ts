@@ -12,7 +12,112 @@ import {
   normalizeRealtimeEvent,
   roomOwnsThread,
   userHuddleCallId,
+  verifySlackIdentity,
 } from "./slack-huddle.ts";
+
+const noWait = { sleep: async () => {} };
+const offline = () => {
+  throw Object.assign(new TypeError("getaddrinfo EAI_AGAIN slack.test"), {
+    code: "EAI_AGAIN",
+  });
+};
+const identity = {
+  workspaceUrl: "https://slack.test",
+  xoxp: "xoxp-1",
+  xoxc: "xoxc-1",
+  xoxd: "cookie",
+};
+
+test("waits for the network to verify Slack credentials", async () => {
+  const originalFetch = globalThis.fetch;
+  const outcomes: (() => Response)[] = [
+    offline,
+    offline,
+    () => Response.json({ ok: false }, { status: 503 }),
+    () => new Response("<html>captive portal</html>"),
+  ];
+  let requests = 0;
+  globalThis.fetch = (async () => {
+    requests++;
+    const next = outcomes.shift();
+    return next ? next() : Response.json({ ok: true, user_id: "UBOT" });
+  }) as unknown as typeof fetch;
+  try {
+    await expect(verifySlackIdentity(identity, noWait)).resolves.toBe("UBOT");
+    // Both tokens are checked together, until both answer.
+    expect(outcomes).toEqual([]);
+    expect(requests).toBeGreaterThanOrEqual(6);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("fails at once on Slack credentials Slack rejects", async () => {
+  const originalFetch = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = (async () => {
+    requests++;
+    return Response.json({ ok: false, error: "invalid_auth" });
+  }) as unknown as typeof fetch;
+  try {
+    await expect(verifySlackIdentity(identity, noWait)).rejects.toThrow(
+      "auth.test failed: invalid_auth",
+    );
+    expect(requests).toBe(2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("fails on a rejected token while the other is still rate limited", async () => {
+  const originalFetch = globalThis.fetch;
+  let limited = 0;
+  globalThis.fetch = (async (_input, init) => {
+    const token = (init?.body as URLSearchParams).get("token");
+    if (token !== "xoxp-1")
+      return Response.json({ ok: false, error: "invalid_auth" });
+    // Limited until well after the other token was rejected.
+    return ++limited < 50
+      ? Response.json({ ok: false }, { status: 429 })
+      : Response.json({ ok: true, user_id: "UBOT" });
+  }) as typeof fetch;
+  try {
+    await expect(verifySlackIdentity(identity, noWait)).rejects.toThrow(
+      "auth.test failed: invalid_auth",
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("retries the first huddle connection until Slack answers", async () => {
+  const originalFetch = globalThis.fetch;
+  const outcomes: (() => Response)[] = [offline, offline];
+  let requests = 0;
+  globalThis.fetch = (async () => {
+    requests++;
+    const next = outcomes.shift();
+    return next
+      ? next()
+      : Response.json({ ok: false, error: "account_inactive" });
+  }) as unknown as typeof fetch;
+  const adapter = new SlackHuddleAdapter({
+    workspaceUrl: "https://slack.test",
+    xoxc: "token",
+    xoxd: "cookie",
+    mediaRegion: "us-east-1",
+  });
+  try {
+    // A rejected session still ends startup, once Slack can say so.
+    await expect(adapter.start(() => {}, noWait)).rejects.toThrow(
+      "Selfbot auth failed: account_inactive",
+    );
+    expect(requests).toBe(3);
+  } finally {
+    adapter.stop();
+    globalThis.fetch = originalFetch;
+  }
+});
 
 test("reads participants from the room info response envelope", async () => {
   const originalFetch = globalThis.fetch;
@@ -1264,18 +1369,36 @@ test("ignores frames that are not JSON objects, and reconnects a socket that goe
   }
 }, 20_000);
 
-test("fails a connect whose socket closes before hello, and reconnects once", async () => {
+test("starts through a first socket that closes before hello, connecting again once", async () => {
   const { adapter, gateway, close } = localGateway((socket, connection) => {
     if (connection === 1) socket.close(1000, "bye");
     else socket.send(JSON.stringify({ type: "hello" }));
   });
   try {
     const reconnected = connectedTimes(adapter, 1);
-    await expect(adapter.start(() => {})).rejects.toThrow("closed early");
+    await adapter.start(() => {}, { initialDelayMs: 10 });
     await reconnected;
-    await Bun.sleep(200);
+    // The failed socket's close schedules no second reconnect beside it.
+    await Bun.sleep(1_500);
     expect(gateway.connections).toBe(2);
   } finally {
     close();
   }
 }, 20_000);
+
+test("fails at once when the workspace URL answers with a page that is not Slack", async () => {
+  const originalFetch = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = (async () => {
+    requests++;
+    return new Response("<html>Not found</html>", { status: 404 });
+  }) as unknown as typeof fetch;
+  try {
+    await expect(
+      verifySlackIdentity(identity, { sleep: async () => {} }),
+    ).rejects.toThrow("auth.test answered HTTP 404 without JSON");
+    expect(requests).toBe(2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

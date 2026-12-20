@@ -6,594 +6,246 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.InputConnection;
+import java.lang.ref.WeakReference;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import dev.jason.gboardpatches.extension.core.input.GboardEditorActions;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardScriptUndoStack;
 
-import java.lang.ref.WeakReference;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
-
 /** Stable ownership runtime; version-private details enter only through {@link GboardGlobeDragPort}. */
 public final class GboardGlobeDragRuntime {
-    enum MarkerDownDisposition {
-        PASS_THROUGH,
-        CONSUME_ONLY,
-        ARM_SESSION
-    }
+    enum MarkerDownDisposition { PASS_THROUGH, CONSUME_ONLY, ARM_SESSION }
 
-    private static final String TAG = "GboardPatches";
-    private static final String LOG_PREFIX = "[gboard-globe-drag-18.5.4] ";
-    private static final String MARKER = "__gboard_patches_globe_drag__";
+    private static final String TAG = "GboardPatches", LOG_PREFIX = "[gboard-globe-drag-18.5.4] ", MARKER = "__gboard_patches_globe_drag__";
     private static final long RELEASE_EVENT_GRACE_MS = 2_000L;
-    private static final int LOG_LIMIT = 40;
-
     private static final Object LOCK = new Object();
-    private static final ThreadLocal<Boolean> DISPATCHING_NATIVE_ACTION =
-            ThreadLocal.withInitial(() -> Boolean.FALSE);
-    private static final Map<Object, Object> PATCHED_BY_ORIGINAL =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<Object, Boolean> PATCHED_MARKERS =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<Object, WeakReference<Object>> ORIGINAL_BY_PATCHED =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<ClassLoader, WeakReference<GboardGlobeDragPort>> PORTS =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    private static final AtomicInteger INFO_LOG_COUNT = new AtomicInteger();
-    private static final AtomicInteger ERROR_LOG_COUNT = new AtomicInteger();
-
+    private static final ThreadLocal<Boolean> DISPATCHING_NATIVE_ACTION = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static final Map<Object, Object> PATCHED_BY_ORIGINAL = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, Boolean> PATCHED_MARKERS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, WeakReference<Object>> ORIGINAL_BY_PATCHED = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<ClassLoader, WeakReference<GboardGlobeDragPort>> PORTS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final AtomicInteger INFO_LOG_COUNT = new AtomicInteger(), ERROR_LOG_COUNT = new AtomicInteger();
     private static GboardGlobeDragSession session;
     private static WeakReference<Object> latestGlobeTracker = new WeakReference<>(null);
     private static int nextSessionId;
 
-    private GboardGlobeDragRuntime() {
-    }
+    private GboardGlobeDragRuntime() {}
 
     public static Object maybePatchMetadata(Object metadata, View view) {
-        if (metadata == null || view == null) {
-            return metadata;
-        }
+        if (metadata == null || view == null) return metadata;
         try {
             GboardGlobeDragPort port = portFor(metadata);
             port.observeBoundKey(metadata, view);
-            if (!port.isGlobeView(view)) {
-                return metadata;
-            }
+            if (!port.isGlobeView(view)) return metadata;
             boolean enabled = isEnabled();
             metadata = metadataForBind(enabled, metadata);
-            if (!enabled) {
-                clearDisabledState();
-                return metadata;
-            }
-            if (isPatched(metadata)) {
-                return metadata;
-            }
+            if (!enabled) { synchronized (LOCK) { session = null; latestGlobeTracker = new WeakReference<>(null); } return metadata; }
+            if (isPatched(metadata)) return metadata;
             synchronized (PATCHED_BY_ORIGINAL) {
                 Object cached = PATCHED_BY_ORIGINAL.get(metadata);
-                if (cached != null) {
-                    return cached;
-                }
+                if (cached != null) return cached;
                 Object patched = port.patchGlobeMetadata(metadata, MARKER);
-                if (patched == null) {
-                    return metadata;
-                }
-                PATCHED_BY_ORIGINAL.put(metadata, patched);
-                PATCHED_MARKERS.put(patched, Boolean.TRUE);
+                if (patched == null) return metadata;
+                PATCHED_BY_ORIGINAL.put(metadata, patched); PATCHED_MARKERS.put(patched, Boolean.TRUE);
                 ORIGINAL_BY_PATCHED.put(patched, new WeakReference<>(metadata));
-                logInfo("patched stock globe metadata");
-                return patched;
+                logInfo("patched stock globe metadata"); return patched;
             }
-        } catch (Throwable throwable) {
-            logError("metadata patch failed", throwable);
-            return metadata;
-        }
+        } catch (Throwable t) { logError("metadata patch failed", t); return metadata; }
     }
 
-    public static boolean isDispatchingNativeAction() {
-        return Boolean.TRUE.equals(DISPATCHING_NATIVE_ACTION.get());
-    }
+    public static boolean isDispatchingNativeAction() { return Boolean.TRUE.equals(DISPATCHING_NATIVE_ACTION.get()); }
 
     public static boolean maybeHandleInputEvent(InputMethodService service, Object event) {
-        if (isDispatchingNativeAction() || service == null || event == null) {
-            return false;
-        }
+        if (isDispatchingNativeAction() || service == null || event == null) return false;
         try {
-            GboardGlobeDragPort port = portFor(service);
-            GboardGlobeDragPort.InputSignal signal = port.inspectInputEvent(event, MARKER);
+            GboardGlobeDragPort port = portFor(service); GboardGlobeDragPort.InputSignal sig = port.inspectInputEvent(event, MARKER);
             long now = SystemClock.uptimeMillis();
             synchronized (LOCK) {
                 expireSession(now);
-                boolean patchedMetadata = isPatched(signal.metadata);
-                MarkerDownDisposition markerDisposition = markerDownDisposition(
-                        signal.markerDown, patchedMetadata);
-                if (markerDisposition == MarkerDownDisposition.CONSUME_ONLY) {
-                    return true;
+                boolean patched = isPatched(sig.metadata);
+                MarkerDownDisposition disp = markerDownDisposition(sig.markerDown, patched);
+                if (disp == MarkerDownDisposition.CONSUME_ONLY) return true;
+                if (disp == MarkerDownDisposition.ARM_SESSION) {
+                    boolean admitted = isEnabled(); WeakReference<InputMethodService> ref = new WeakReference<>(service);
+                    session = new GboardGlobeDragSession(++nextSessionId, latestGlobeTracker.get(),
+                            s -> admitted && isEnabled() && performShortcut(port, ref, s), RELEASE_EVENT_GRACE_MS);
+                    logInfo("session=" + session.id + " armed"); return true;
                 }
-                if (markerDisposition == MarkerDownDisposition.ARM_SESSION) {
-                    boolean actionsAdmitted = isEnabled();
-                    Object tracker = latestGlobeTracker.get();
-                    WeakReference<InputMethodService> serviceReference =
-                            new WeakReference<>(service);
-                    session = new GboardGlobeDragSession(
-                            ++nextSessionId,
-                            tracker,
-                            shortcut -> actionsAdmitted && isEnabled()
-                                    && performShortcut(port, serviceReference, shortcut),
-                            RELEASE_EVENT_GRACE_MS);
-                    logInfo("session=" + session.id + " armed");
-                    return true;
+                if ((session == null && !patched) || (sig.markerUp && patched) || session == null) return false;
+                if ("LONG_PRESS".equals(sig.actionType)) {
+                    if (session.state.isFailedActive()) return true;
+                    if (patched) { session = null; return false; }
+                    if (session.state.isAwaitingTerminal(now)) return consumeTargetLocked(port, sig.metadata, sig.selectedCode, now);
+                    if (session.state.isActive()) { session.state.onTargetLongPress(); return true; }
                 }
-                if (session == null && !patchedMetadata) {
-                    return false;
-                }
-                if (signal.markerUp && patchedMetadata) {
-                    return false;
-                }
-                if (session == null) {
-                    return false;
-                }
-
-                if ("LONG_PRESS".equals(signal.actionType)) {
-                    if (session.state.isFailedActive()) {
-                        return true;
-                    }
-                    if (isPatched(signal.metadata)) {
-                        session = null;
-                        return false;
-                    }
-                    if (session.state.isAwaitingTerminal(now)) {
-                        return consumeTargetLocked(
-                                port, signal.metadata, signal.selectedCode, now);
-                    }
-                    if (session.state.isActive()) {
-                        session.state.onTargetLongPress();
-                        return true;
-                    }
-                }
-
-                if (!"PRESS".equals(signal.actionType)) {
-                    return false;
-                }
+                if (!"PRESS".equals(sig.actionType)) return false;
                 if (session.state.isFailedActive()) {
-                    if (signal.languageSwitch && isPatched(signal.metadata) && !signal.chord) {
-                        session.abort();
-                        session = null;
-                        return false;
-                    }
-                    return signal.chord;
+                    if (sig.languageSwitch && patched && !sig.chord) { session.abort(); session = null; return false; }
+                    return sig.chord;
                 }
-                if (signal.languageSwitch && isPatched(signal.metadata)) {
-                    if (signal.chord && (session.state.isAwaitingReplay(now)
-                            || session.state.isAwaitingTerminal(now))) {
-                        session.state.onReplayConsumed();
-                        session = null;
-                        return true;
-                    }
-                    session = null;
-                    return false;
+                if (sig.languageSwitch && patched) {
+                    if (sig.chord && (session.state.isAwaitingReplay(now) || session.state.isAwaitingTerminal(now))) { session.state.onReplayConsumed(); session = null; return true; }
+                    session = null; return false;
                 }
-                if (!signal.chord) {
-                    return false;
-                }
-                if (!session.state.canConsumeTerminal(now)) {
-                    return session.state.isAwaitingReplay(now);
-                }
-                return consumeTargetLocked(port, signal.metadata, signal.selectedCode, now);
+                return sig.chord && (session.state.canConsumeTerminal(now) ? consumeTargetLocked(port, sig.metadata, sig.selectedCode, now) : session.state.isAwaitingReplay(now));
             }
-        } catch (Throwable throwable) {
-            boolean consumed = failClosed(null, "input exception");
-            logError("input event failed", throwable);
-            return consumed;
-        }
+        } catch (Throwable t) { boolean c = failClosed(null, "input exception"); logError("input event failed", t); return c; }
     }
 
-    public static boolean maybeHandleGestureDispatch(Object tracker,
-            Object actionType, Object entry, Object metadata) {
-        if (actionType == null || entry == null || metadata == null) {
-            return false;
-        }
+    public static boolean maybeHandleGestureDispatch(Object tracker, Object actionType, Object entry, Object metadata) {
+        if (actionType == null || entry == null || metadata == null) return false;
         try {
-            GboardGlobeDragPort port = portFor(metadata);
-            GboardGlobeDragPort.GestureSignal signal =
-                    port.inspectGesture(actionType, entry, metadata);
+            GboardGlobeDragPort port = portFor(metadata); GboardGlobeDragPort.GestureSignal sig = port.inspectGesture(actionType, entry, metadata);
             long now = SystemClock.uptimeMillis();
             synchronized (LOCK) {
                 expireSession(now);
-                if (session == null || !"PRESS".equals(signal.actionType)) {
-                    return false;
-                }
-                if (session.tracker != null && tracker != null && session.tracker != tracker) {
-                    return false;
-                }
-                if (session.state.isFailedActive()) {
-                    return true;
-                }
-                if (!session.state.canConsumeTerminal(now)) {
-                    if (signal.languageSwitch && isPatched(signal.metadata)) {
-                        return false;
-                    }
-                    return session.state.isAwaitingReplay(now)
-                            && session.shouldConsumeGestureReplay(tracker, now);
-                }
-                if (signal.languageSwitch && isPatched(signal.metadata)) {
-                    return false;
-                }
-                return consumeTargetLocked(port, signal.metadata, signal.selectedCode, now);
+                if (session == null || !"PRESS".equals(sig.actionType) || (session.tracker != null && tracker != null && session.tracker != tracker)) return false;
+                if (session.state.isFailedActive()) return true;
+                boolean blockedLang = sig.languageSwitch && isPatched(sig.metadata);
+                if (!session.state.canConsumeTerminal(now)) return !blockedLang && session.state.isAwaitingReplay(now) && session.shouldConsumeGestureReplay(tracker, now);
+                return !blockedLang && consumeTargetLocked(port, sig.metadata, sig.selectedCode, now);
             }
-        } catch (Throwable throwable) {
-            boolean consumed = failClosed(tracker, "gesture exception");
-            logError("gesture dispatch failed", throwable);
-            return consumed;
-        }
+        } catch (Throwable t) { boolean c = failClosed(tracker, "gesture exception"); logError("gesture dispatch failed", t); return c; }
     }
 
-    private static boolean consumeTargetLocked(GboardGlobeDragPort port,
-            Object metadata, int selectedCode, long now) throws Throwable {
-        GboardGlobeDragPort.TargetSignal target =
-                port.inspectTerminalTarget(metadata, selectedCode);
-        if (!target.terminalCandidate) {
-            return true;
-        }
-        GboardEditingShortcutPolicy.Shortcut resolvedShortcut =
-                session.resolveTerminalShortcut(target);
-        int sessionId = session.id;
-        GboardGlobeDragSession.CommitResult result =
-                session.commitTarget(resolvedShortcut, now);
-        if (result.failure != null) {
-            logError("editor action failed", result.failure);
-        }
-        logInfo("session=" + sessionId + " consumed shortcut="
-                + (result.shortcut == null ? "none" : result.shortcut.debugName)
-                + " success=" + result.actionSucceeded);
+    private static boolean consumeTargetLocked(GboardGlobeDragPort port, Object md, int code, long now) throws Throwable {
+        GboardGlobeDragPort.TargetSignal target = port.inspectTerminalTarget(md, code);
+        if (!target.terminalCandidate) return true;
+        int sid = session.id; GboardGlobeDragSession.CommitResult res = session.commitTarget(session.resolveTerminalShortcut(target), now);
+        if (res.failure != null) logError("editor action failed", res.failure);
+        logInfo("session=" + sid + " consumed shortcut=" + (res.shortcut == null ? "none" : res.shortcut.debugName) + " success=" + res.actionSucceeded);
         return true;
     }
 
     public static void onPointerOwner(Object tracker, View softKeyView) {
-        if (tracker == null || softKeyView == null) {
-            return;
-        }
+        if (tracker == null || softKeyView == null) return;
         try {
-            GboardGlobeDragPort port = portFor(tracker);
-            Object metadata = port.extractSoftKeyMetadata(softKeyView);
-            int activeSessionId = 0;
-            String pressText = null;
+            GboardGlobeDragPort port = portFor(tracker); Object md = port.extractSoftKeyMetadata(softKeyView);
+            int sid; String pressText;
             synchronized (LOCK) {
-                long now = SystemClock.uptimeMillis();
-                expireSession(now);
-                if (isPatched(metadata)) {
+                long now = SystemClock.uptimeMillis(); expireSession(now);
+                if (isPatched(md)) {
                     latestGlobeTracker = new WeakReference<>(tracker);
-                    if (session != null && session.tracker == null) {
-                        session.tracker = tracker;
-                    }
-                    if (session != null
-                            && (session.tracker == null || session.tracker == tracker)) {
-                        session.onGlobeOwner();
-                    }
+                    if (session != null && session.tracker == null) session.tracker = tracker;
+                    if (session != null && (session.tracker == null || session.tracker == tracker)) session.onGlobeOwner();
                     return;
                 }
-                if (session == null || !session.state.canAcceptTargetOwner(now)
-                        || (session.tracker != null && session.tracker != tracker)) {
-                    return;
-                }
-                if (session.tracker == null) {
-                    session.tracker = tracker;
-                }
-                GboardGlobeDragPort.TargetSignal target =
-                        port.inspectPointerTarget(softKeyView, metadata);
-                session.claimTarget(target);
-                activeSessionId = session.id;
-                pressText = target.pressText;
+                if (session == null || !session.state.canAcceptTargetOwner(now) || (session.tracker != null && session.tracker != tracker)) return;
+                if (session.tracker == null) session.tracker = tracker;
+                GboardGlobeDragPort.TargetSignal target = port.inspectPointerTarget(softKeyView, md);
+                session.claimTarget(target); sid = session.id; pressText = target.pressText;
             }
-            postLongPressCancellation(port, tracker, softKeyView, activeSessionId, pressText);
-        } catch (Throwable throwable) {
-            failClosed(tracker, "pointer owner exception");
-            logError("pointer owner failed", throwable);
-        }
+            WeakReference<Object> ref = new WeakReference<>(tracker);
+            if (!softKeyView.post(() -> {
+                Object cur = ref.get(); if (cur == null) return;
+                try {
+                    synchronized (LOCK) {
+                        long now = SystemClock.uptimeMillis(); expireSession(now);
+                        if (session != null && session.id == sid && session.state.canAcceptTargetOwner(now)
+                                && (session.tracker == null || session.tracker == cur) && port.cancelScheduledLongPress(cur)) {
+                            logInfo("session=" + session.id + " cancelled target long press=" + pressText);
+                        }
+                    }
+                } catch (Throwable t) { failClosed(cur, "deferred long-press cancellation exception"); logError("deferred long-press cancellation failed", t); }
+            })) failClosed(tracker, "long-press cancellation post rejected");
+        } catch (Throwable t) { failClosed(tracker, "pointer owner exception"); logError("pointer owner failed", t); }
     }
 
-    private static void postLongPressCancellation(GboardGlobeDragPort port,
-            Object tracker, View view, int sessionId, String pressText) {
-        WeakReference<Object> trackerReference = new WeakReference<>(tracker);
-        boolean posted = view.post(() -> {
-            Object currentTracker = trackerReference.get();
-            if (currentTracker == null) {
-                return;
-            }
-            try {
-                synchronized (LOCK) {
-                    long now = SystemClock.uptimeMillis();
-                    expireSession(now);
-                    if (session == null || session.id != sessionId
-                            || !session.state.canAcceptTargetOwner(now)
-                            || (session.tracker != null && session.tracker != currentTracker)) {
-                        return;
-                    }
-                    if (port.cancelScheduledLongPress(currentTracker)) {
-                        logInfo("session=" + session.id
-                                + " cancelled target long press=" + pressText);
-                    }
-                }
-            } catch (Throwable throwable) {
-                failClosed(currentTracker, "deferred long-press cancellation exception");
-                logError("deferred long-press cancellation failed", throwable);
-            }
-        });
-        if (!posted) {
-            failClosed(tracker, "long-press cancellation post rejected");
-        }
-    }
+    public static void onPointerFinish(Object tracker) { handlePointerEnd(tracker, true); }
+    public static void onPointerCancel(Object tracker) { handlePointerEnd(tracker, false); }
 
-    public static void onPointerFinish(Object tracker) {
-        if (tracker == null) {
-            return;
-        }
+    private static void handlePointerEnd(Object tracker, boolean finish) {
+        if (tracker == null) return;
         try {
             synchronized (LOCK) {
-                if (latestGlobeTracker.get() == tracker) {
-                    latestGlobeTracker = new WeakReference<>(null);
-                }
-                if (session == null || (session.tracker != null && session.tracker != tracker)) {
-                    return;
-                }
+                if (latestGlobeTracker.get() == tracker) latestGlobeTracker = new WeakReference<>(null);
+                if (session == null || (session.tracker != null && session.tracker != tracker)) return;
                 long now = SystemClock.uptimeMillis();
-                if (session.hasActionableClaim()) {
-                    GboardGlobeDragSession.CommitResult result =
-                            session.commitClaimedTarget(now);
-                    if (result.failure != null) {
-                        logError("pointer-finish editor action failed", result.failure);
-                    }
-                    return;
-                }
-                session.onPointerFinish(tracker, now);
+                if (finish) {
+                    if (session.hasActionableClaim()) {
+                        GboardGlobeDragSession.CommitResult res = session.commitClaimedTarget(now);
+                        if (res.failure != null) logError("pointer-finish editor action failed", res.failure);
+                    } else session.onPointerFinish(tracker, now);
+                } else if (!session.retainAcrossPointerCleanup(tracker, now)) { session.abort(); session = null; }
             }
-        } catch (Throwable throwable) {
-            failClosed(tracker, "pointer finish exception");
-            logError("pointer finish failed", throwable);
-        }
+        } catch (Throwable t) { failClosed(tracker, finish ? "pointer finish exception" : "pointer cancel exception"); logError(finish ? "pointer finish failed" : "pointer cancel failed", t); }
     }
 
-    public static void onPointerCancel(Object tracker) {
-        if (tracker == null) {
-            return;
-        }
-        try {
-            synchronized (LOCK) {
-                if (latestGlobeTracker.get() == tracker) {
-                    latestGlobeTracker = new WeakReference<>(null);
-                }
-                if (session == null || (session.tracker != null && session.tracker != tracker)) {
-                    return;
-                }
-                if (session.retainAcrossPointerCleanup(
-                        tracker, SystemClock.uptimeMillis())) {
-                    return;
-                }
-                session.abort();
-                session = null;
-            }
-        } catch (Throwable throwable) {
-            failClosed(tracker, "pointer cancel exception");
-            logError("pointer cancel failed", throwable);
-        }
-    }
+    private static boolean performShortcut(WeakReference<InputMethodService> ref, GboardEditingShortcutPolicy.Shortcut sc) { return performShortcut(null, ref, sc); }
 
-    private static boolean performShortcut(WeakReference<InputMethodService> serviceReference,
-            GboardEditingShortcutPolicy.Shortcut shortcut) {
-        return performShortcut(null, serviceReference, shortcut);
-    }
-
-    static boolean performShortcut(GboardGlobeDragPort port,
-            WeakReference<InputMethodService> serviceReference,
-            GboardEditingShortcutPolicy.Shortcut shortcut) {
-        InputMethodService service = serviceReference == null ? null : serviceReference.get();
-        InputConnection connection = service == null
-                ? null : service.getCurrentInputConnection();
-        if (connection == null || shortcut == null) {
-            return false;
+    static boolean performShortcut(GboardGlobeDragPort port, WeakReference<InputMethodService> ref, GboardEditingShortcutPolicy.Shortcut sc) {
+        InputMethodService svc = ref == null ? null : ref.get(); InputConnection ic = svc == null ? null : svc.getCurrentInputConnection();
+        if (ic == null || sc == null) return false;
+        if (sc == GboardEditingShortcutPolicy.Shortcut.UNDO || sc == GboardEditingShortcutPolicy.Shortcut.REDO) {
+            boolean undo = sc == GboardEditingShortcutPolicy.Shortcut.UNDO;
+            return tryScriptHistorySafely(svc, undo) || dispatchNativeUndoRedoSafely(port, svc, sc)
+                    || sendControlChord(ic, undo ? KeyEvent.KEYCODE_Z : KeyEvent.KEYCODE_Y, SystemClock.uptimeMillis());
         }
-        if (shortcut == GboardEditingShortcutPolicy.Shortcut.UNDO) {
-            if (tryScriptUndoSafely(service)) {
-                return true;
-            }
-            if (dispatchNativeUndoRedoSafely(port, service, shortcut)) {
-                return true;
-            }
-            return sendControlChord(connection, KeyEvent.KEYCODE_Z);
-        }
-        if (shortcut == GboardEditingShortcutPolicy.Shortcut.REDO) {
-            if (tryScriptRedoSafely(service)) {
-                return true;
-            }
-            if (dispatchNativeUndoRedoSafely(port, service, shortcut)) {
-                return true;
-            }
-            return sendControlChord(connection, KeyEvent.KEYCODE_Y);
-        }
-        boolean selectAllWhenUnselected = (shortcut == GboardEditingShortcutPolicy.Shortcut.COPY
-                || shortcut == GboardEditingShortcutPolicy.Shortcut.CUT)
+        boolean selAll = (sc == GboardEditingShortcutPolicy.Shortcut.COPY || sc == GboardEditingShortcutPolicy.Shortcut.CUT)
                 && GboardLongPressQuickActionsRuntimeSettings.isSelectAllWhenUnselectedEnabled();
-        return GboardEditorActions.perform(service, shortcut.contextMenuActionId, selectAllWhenUnselected,
-                () -> serviceReference.get() == service);
+        return GboardEditorActions.perform(svc, sc.contextMenuActionId, selAll, () -> ref.get() == svc);
     }
 
-    private static boolean tryScriptUndoSafely(InputMethodService service) {
-        try {
-            return GboardScriptUndoStack.tryUndo(service);
-        } catch (Throwable throwable) {
-            logError("script undo failed", throwable);
-            return false;
-        }
+    private static boolean tryScriptHistorySafely(InputMethodService svc, boolean undo) {
+        try { return undo ? GboardScriptUndoStack.tryUndo(svc) : GboardScriptUndoStack.tryRedo(svc); }
+        catch (Throwable t) { logError(undo ? "script undo failed" : "script redo failed", t); return false; }
     }
 
-    private static boolean tryScriptRedoSafely(InputMethodService service) {
-        try {
-            return GboardScriptUndoStack.tryRedo(service);
-        } catch (Throwable throwable) {
-            logError("script redo failed", throwable);
-            return false;
-        }
+    private static boolean dispatchNativeUndoRedoSafely(GboardGlobeDragPort port, InputMethodService svc, GboardEditingShortcutPolicy.Shortcut sc) {
+        if (port == null || svc == null) return false;
+        boolean prev = isDispatchingNativeAction(); if (!prev) DISPATCHING_NATIVE_ACTION.set(Boolean.TRUE);
+        try { return port.dispatchNativeUndoRedo(svc, sc); } catch (Throwable t) { logError("native undo/redo dispatch failed", t); return false; }
+        finally { if (!prev) DISPATCHING_NATIVE_ACTION.remove(); }
     }
 
-    private static boolean dispatchNativeUndoRedoSafely(
-            GboardGlobeDragPort port,
-            InputMethodService service,
-            GboardEditingShortcutPolicy.Shortcut shortcut) {
-        if (port == null || service == null) {
-            return false;
-        }
-        boolean previous = isDispatchingNativeAction();
-        if (!previous) {
-            DISPATCHING_NATIVE_ACTION.set(Boolean.TRUE);
-        }
+    static boolean sendControlChord(InputConnection ic, int keyCode, long now) {
+        int meta = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+        boolean ctrlDown = false, keyDown = false, keyUp = false, ctrlUp = false;
         try {
-            return port.dispatchNativeUndoRedo(service, shortcut);
-        } catch (Throwable throwable) {
-            logError("native undo/redo dispatch failed", throwable);
-            return false;
+            ctrlDown = true; boolean ok = ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_CTRL_LEFT, 0));
+            keyDown = true; ok &= ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, meta));
+            ok &= ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, meta)); keyUp = true;
+            ok &= ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CTRL_LEFT, 0)); ctrlUp = true;
+            return ok;
         } finally {
-            if (!previous) {
-                DISPATCHING_NATIVE_ACTION.remove();
-            }
+            if (keyDown && !keyUp) trySendKey(ic, new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, meta));
+            if (ctrlDown && !ctrlUp) trySendKey(ic, new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CTRL_LEFT, 0));
         }
     }
 
-    private static boolean sendControlChord(InputConnection connection, int keyCode) {
-        return sendControlChord(connection, keyCode, SystemClock.uptimeMillis());
+    static MarkerDownDisposition markerDownDisposition(boolean down, boolean patched) {
+        return !down ? MarkerDownDisposition.PASS_THROUGH : (patched ? MarkerDownDisposition.ARM_SESSION : MarkerDownDisposition.CONSUME_ONLY);
     }
 
-    static boolean sendControlChord(InputConnection connection, int keyCode, long now) {
-        int ctrlMetaState = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
-        boolean ctrlDownAttempted = false;
-        boolean keyDownAttempted = false;
-        boolean keyUpCompleted = false;
-        boolean ctrlUpCompleted = false;
-        try {
-            ctrlDownAttempted = true;
-            boolean handled = connection.sendKeyEvent(new KeyEvent(
-                    now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_CTRL_LEFT, 0));
-            keyDownAttempted = true;
-            handled &= connection.sendKeyEvent(new KeyEvent(
-                    now, now, KeyEvent.ACTION_DOWN, keyCode, 0, ctrlMetaState));
-            handled &= connection.sendKeyEvent(new KeyEvent(
-                    now, now, KeyEvent.ACTION_UP, keyCode, 0, ctrlMetaState));
-            keyUpCompleted = true;
-            handled &= connection.sendKeyEvent(new KeyEvent(
-                    now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CTRL_LEFT, 0));
-            ctrlUpCompleted = true;
-            return handled;
-        } finally {
-            if (keyDownAttempted && !keyUpCompleted) {
-                sendKeyEventBestEffort(connection, new KeyEvent(
-                        now, now, KeyEvent.ACTION_UP, keyCode, 0, ctrlMetaState));
-            }
-            if (ctrlDownAttempted && !ctrlUpCompleted) {
-                sendKeyEventBestEffort(connection, new KeyEvent(
-                        now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CTRL_LEFT, 0));
-            }
-        }
-    }
+    private static void trySendKey(InputConnection ic, KeyEvent e) { try { ic.sendKeyEvent(e); } catch (Throwable ignored) {} }
 
-    static MarkerDownDisposition markerDownDisposition(
-            boolean markerDown, boolean patchedMetadata) {
-        if (!markerDown) {
-            return MarkerDownDisposition.PASS_THROUGH;
-        }
-        return patchedMetadata
-                ? MarkerDownDisposition.ARM_SESSION
-                : MarkerDownDisposition.CONSUME_ONLY;
-    }
-
-    private static void sendKeyEventBestEffort(InputConnection connection, KeyEvent event) {
-        try {
-            connection.sendKeyEvent(event);
-        } catch (Throwable ignored) {
-            // Modifier cleanup must not escape into the keyboard path.
-        }
-    }
-
-    private static GboardGlobeDragPort portFor(Object targetObject) throws Throwable {
-        if (targetObject == null) {
-            throw new IllegalArgumentException("Target object is required");
-        }
-        ClassLoader classLoader = targetObject.getClass().getClassLoader();
+    private static GboardGlobeDragPort portFor(Object target) throws Throwable {
+        if (target == null) throw new IllegalArgumentException("Target object is required");
+        ClassLoader cl = target.getClass().getClassLoader();
         synchronized (PORTS) {
-            WeakReference<GboardGlobeDragPort> reference = PORTS.get(classLoader);
-            GboardGlobeDragPort cached = reference == null ? null : reference.get();
-            if (cached != null) {
-                return cached;
-            }
-            GboardGlobeDragPort created = GboardGlobeDragPortFactory.create(classLoader);
-            PORTS.put(classLoader, new WeakReference<>(created));
-            return created;
+            WeakReference<GboardGlobeDragPort> ref = PORTS.get(cl); GboardGlobeDragPort c = ref == null ? null : ref.get();
+            if (c != null) return c;
+            GboardGlobeDragPort created = GboardGlobeDragPortFactory.create(cl);
+            PORTS.put(cl, new WeakReference<>(created)); return created;
         }
     }
 
     private static boolean failClosed(Object tracker, String reason) {
         synchronized (LOCK) {
-            if (session == null || (tracker != null
-                    && session.tracker != null && session.tracker != tracker)) {
-                return false;
-            }
-            session.failClosed(SystemClock.uptimeMillis());
-            logInfo("session=" + session.id + " consumed as no-op: " + reason);
-            return true;
+            if (session == null || (tracker != null && session.tracker != null && session.tracker != tracker)) return false;
+            session.failClosed(SystemClock.uptimeMillis()); logInfo("session=" + session.id + " consumed as no-op: " + reason); return true;
         }
     }
 
-    private static void expireSession(long now) {
-        if (session != null && session.state.expire(now)) {
-            session = null;
-        }
+    private static void expireSession(long now) { if (session != null && session.state.expire(now)) session = null; }
+    private static boolean isPatched(Object md) { return md != null && Boolean.TRUE.equals(PATCHED_MARKERS.get(md)); }
+    private static Object metadataForBind(boolean enabled, Object md) {
+        if (enabled || md == null) return md;
+        WeakReference<Object> ref = ORIGINAL_BY_PATCHED.get(md); Object orig = ref == null ? null : ref.get(); return orig == null ? md : orig;
     }
-
-    private static boolean isPatched(Object metadata) {
-        return metadata != null && Boolean.TRUE.equals(PATCHED_MARKERS.get(metadata));
-    }
-
-    private static Object metadataForBind(boolean enabled, Object metadata) {
-        if (enabled || metadata == null) {
-            return metadata;
-        }
-        WeakReference<Object> originalReference = ORIGINAL_BY_PATCHED.get(metadata);
-        Object original = originalReference == null ? null : originalReference.get();
-        return original == null ? metadata : original;
-    }
-
     private static boolean isEnabled() {
-        try {
-            return GboardLongPressQuickActionsRuntimeSettings.isGlobeDragEnabled();
-        } catch (Throwable throwable) {
-            logError("enablement check failed", throwable);
-            return false;
-        }
+        try { return GboardLongPressQuickActionsRuntimeSettings.isGlobeDragEnabled(); } catch (Throwable t) { logError("enablement check failed", t); return false; }
     }
-
-    private static void clearDisabledState() {
-        synchronized (LOCK) {
-            session = null;
-            latestGlobeTracker = new WeakReference<>(null);
-        }
-    }
-
-    private static void logInfo(String message) {
-        try {
-            if (INFO_LOG_COUNT.getAndIncrement() < LOG_LIMIT) {
-                Log.i(TAG, LOG_PREFIX + message);
-            }
-        } catch (Throwable ignored) {
-            // Logging must not alter owned gesture behavior.
-        }
-    }
-
-    private static void logError(String message, Throwable throwable) {
-        try {
-            if (ERROR_LOG_COUNT.getAndIncrement() < 8) {
-                Log.w(TAG, LOG_PREFIX + message, throwable);
-            }
-        } catch (Throwable ignored) {
-            // Error reporting must not alter fail-closed behavior.
-        }
-    }
-
+    private static void logInfo(String msg) { try { if (INFO_LOG_COUNT.getAndIncrement() < 40) Log.i(TAG, LOG_PREFIX + msg); } catch (Throwable ignored) {} }
+    private static void logError(String msg, Throwable t) { try { if (ERROR_LOG_COUNT.getAndIncrement() < 8) Log.w(TAG, LOG_PREFIX + msg, t); } catch (Throwable ignored) {} }
 }

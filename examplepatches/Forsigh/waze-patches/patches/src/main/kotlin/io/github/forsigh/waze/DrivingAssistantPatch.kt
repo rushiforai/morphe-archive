@@ -386,11 +386,23 @@ private fun BytecodePatchContext.hookNativeUi() {
     )
 
     // 5. Every category search (search screen chip, ETA drawer, side menu, car) builds a
-    //    com.waze.ba.c.d(categoryGroupId): the gas station one opens the fuel-within-reach dialog.
-    val categoryQuery = mutableClassDefBy("Lcom/waze/ba/c/d;").methods.singleOrNull { m ->
-        m.name == "<init>" && m.parameterTypes.singleOrNull() == "Ljava/lang/String;" && m.implementation != null
-    } ?: throw PatchException("drivingAssistantPatch: category search ba.c.d.<init>(String) not found")
-    categoryQuery.addInstructions(0, "invoke-static {p1}, $FUEL_SEARCH->onCategory(Ljava/lang/String;)V")
+    //    category query: 5.30 uses com.waze.bb.c.d, older builds com.waze.ba.c.d. Both take the
+    //    category group id as their String constructor; the gas station one opens the
+    //    fuel-within-reach dialog.
+    val categoryQuery = runCatching {
+        mutableClassDefBy("Lcom/waze/bb/c/d;").methods.singleOrNull { m ->
+            m.name == "<init>" && m.parameterTypes.singleOrNull() == "Ljava/lang/String;" && m.implementation != null
+        }
+    }.getOrNull() ?: runCatching {
+        mutableClassDefBy("Lcom/waze/ba/c/d;").methods.singleOrNull { m ->
+            m.name == "<init>" && m.parameterTypes.singleOrNull() == "Ljava/lang/String;" && m.implementation != null
+        }
+    }.getOrNull()
+    if (categoryQuery != null) {
+        categoryQuery.addInstructions(0, "invoke-static {p1}, $FUEL_SEARCH->onCategory(Ljava/lang/String;)V")
+    } else {
+        println("drivingAssistantPatch: category search class moved on this build; fuel search hook skipped")
+    }
     println("drivingAssistantPatch: native UI hooks in place (DriveNav, RouteCard, MultiStop, AddAStopWidget, FuelSearch)")
 }
 

@@ -51,6 +51,7 @@ public final class SfZoom {
             SfExtraKeys.apply(builder);
         } catch (Throwable ignored) {
         }
+        SfTele.onBuilder(builder);
         if (!enabled() || builder == null || key == null) {
             builder.set(key, value);
             return;

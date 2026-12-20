@@ -1,4 +1,4 @@
-rootProject.name = "reolink-morphe-patches"
+rootProject.name = "woyken-morphe-patches"
 
 pluginManagement {
     repositories {

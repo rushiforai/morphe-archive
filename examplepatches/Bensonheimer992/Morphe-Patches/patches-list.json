@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.1",
+  "version": "1.4.2",
   "patches": [
     {
       "name": "AMOLED black theme",
@@ -338,6 +338,40 @@
             {
               "version": "62",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local and WebDAV backups",
+      "description": "Adds file import, export and manual HTTPS WebDAV transfers to Backup and restore. Restoring replaces local planner data. No Google account required.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "daldev.android.gradehelper",
+          "name": "School Planner",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "366adafb64606c2a775fc1136c12b77b5693f2859c0a1e9fb099a1dd1be4ee5f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 720,
+                "ARMEABI_V7A": 720,
+                "X86_64": 720,
+                "X86": 720
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null

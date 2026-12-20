@@ -20,7 +20,8 @@ public class PlaylistTest {
                 .append("#EXT-X-MEDIA-SEQUENCE:").append(media).append('\n');
         if (live >= 0) out.append("#EXT-X-TWITCH-LIVE-SEQUENCE:").append(live).append('\n');
         out.append("#EXT-X-DATERANGE:ID=\"playlist-session-1\",CLASS=\"twitch-session\",START-DATE=\"2026-11-26T15:01:34.650Z\",X-TV-TWITCH-SESSIONID=\"1\"\n")
-                .append("#EXT-X-DATERANGE:ID=\"assignment\",CLASS=\"twitch-assignment\",START-DATE=\"2026-11-26T15:01:34.650Z\",X-TV-TWITCH-SERVING-ID=\"s\"\n");
+                .append("#EXT-X-DATERANGE:ID=\"assignment\",CLASS=\"twitch-assignment\",START-DATE=\"2026-11-26T15:01:34.650Z\",X-TV-TWITCH-SERVING-ID=\"s\"\n")
+                .append("#EXT-X-DATERANGE:ID=\"trigger-1\",CLASS=\"twitch-trigger\",START-DATE=\"2026-11-26T15:01:34.650Z\",X-TV-TWITCH-TRIGGER-URL=\"https://spade.twitch.tv/track\"\n");
         boolean ad = false;
         for (String title : titles) ad |= !title.startsWith("live");
         if (ad) {
@@ -81,6 +82,7 @@ public class PlaylistTest {
         assertTrue(served.contains("segment/live1001.ts"));
         assertFalse(served.contains("twitch-session"));
         assertFalse(served.contains("twitch-assignment"));
+        assertFalse("foreign backup session never overwrites viewer's signed-in trigger URL", served.contains("twitch-trigger"));
         assertTrue(served.contains("X-TV-TWITCH-STREAM-SOURCE=\"live\""));
         assertTrue(served.endsWith("#EXT-X-TWITCH-PREFETCH:https://edge.ttvnw.net/v1/segment/next.ts\n"));
         assertFalse(served.contains("DISCONTINUITY"));
@@ -92,11 +94,13 @@ public class PlaylistTest {
         String kept = ads.serve(0, new TreeSet<>(), Collections.emptySet(), false, false);
         assertTrue(kept.contains("twitch-stitched-ad"));
         assertTrue(kept.contains("twitch-session"));
+        assertTrue(kept.contains("twitch-trigger"));
         String gone = ads.serve(0, new TreeSet<>(), Collections.emptySet(), true, false);
         assertFalse(gone.contains("twitch-stitched-ad"));
         assertFalse(gone.contains("twitch-ad-quartile"));
         assertFalse(gone.contains("X-TV-TWITCH-STREAM-SOURCE=\"Amazon\""));
         assertTrue(gone.contains("twitch-assignment"));
+        assertTrue("viewer's own signed-in watch-time trigger URL stays intact on own session", gone.contains("twitch-trigger"));
         assertFalse(Playlist.dropped("#EXT-X-DATERANGE:ID=\"x\",START-DATE=\"2026\"", true, true));
         assertFalse(Playlist.dropped("#EXT-X-DATERANGE:ID=\"x\",CLASS=\"twitch-stream-source\"", true, false));
     }
@@ -225,7 +229,8 @@ public class PlaylistTest {
 
         Playlist breakJustEnded = Playlist.read(StitchedAdsTest.captured(13, "site"));
         assertTrue("numbered live segment 70386 after ad 70385 is ready immediately", breakJustEnded.cleanAfter(-1, -1));
-        assertFalse("already served 70386 needs a newer live segment", breakJustEnded.cleanAfter(70386, 70386));
+        assertFalse("already served 70386 needs a newer live segment when choosing a candidate", breakJustEnded.cleanAfter(70386, 70386));
+        assertTrue("an already-open backup reloading 1.3s later before 70387 is published stays clean", breakJustEnded.cleanReload(70386));
         // 013-site already has its own twitch-stream-source=live cue on segment 70386: liveCues does not duplicate it.
         String nativeBoundary = breakJustEnded.serve(70386, new TreeSet<>(Collections.singletonList(70386L)), Collections.singleton(70386L), true, true);
         assertEquals(nativeBoundary.indexOf("X-TV-TWITCH-STREAM-SOURCE=\"live\""),
@@ -257,6 +262,10 @@ public class PlaylistTest {
         Playlist ended = Playlist.read(media(10, 100, "live") + "#EXT-X-ENDLIST\n");
         assertTrue(ended.ended);
         assertFalse("ended backup playlist (#EXT-X-ENDLIST) is never accepted as clean", ended.cleanAfter(-1, -1));
+        assertFalse("cleanReload rejects empty, ended, unnumbered preroll, ongoing midroll, or stale playlists",
+                Playlist.read("#EXTM3U\n").cleanReload(0) || ended.cleanReload(0) || preroll.cleanReload(0)
+                        || enteringMidroll.cleanReload(100) || clean.cleanReload(105) || breakJustEnded.cleanReload(70387));
+        assertTrue("cleanReload accepts ad-free playlist with segments at/past first", clean.cleanReload(100));
 
         // Mid-roll fallback after backup loss: when first advances past the ad's start segment, the dropped segment's
         // twitch-stitched-ad DATERANGE is carried onto the first kept ad segment so A2 still mutes/covers the ad,

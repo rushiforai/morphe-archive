@@ -8,6 +8,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -16,9 +17,12 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
+import android.text.GetChars;
+import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextWatcher;
+import android.text.method.PasswordTransformationMethod;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
@@ -94,6 +98,11 @@ public final class SettingsActivity extends Activity {
     /** The way to start the ways to start's page opens at (a tile of the top's card). */
     private static final String EXTRA_START = "io.github.sabopura.violatv.start";
     private static final String SCROLLED = "scrolled";
+    private static final String STATE_ON_ONLY = "on_only";
+    private static final String STATE_PREVIEW_COLLAPSED = "preview_collapsed";
+    static final int PREVIEW_INLINE = 0;
+    static final int PREVIEW_PINNED_TOP = 1;
+    static final int PREVIEW_TWO_PANE = 2;
     /** How many red and yellow features the top of the settings lists before "more". */
     private static final int INLINE = 3;
     private static final int EXPORT = 1;
@@ -120,6 +129,11 @@ public final class SettingsActivity extends Activity {
     private LinearLayout page;
     private int scrollTo;
     private int focusFeature = -1;
+    int scrollAnchorFeature = -1;
+    int activeGroup = -1;
+    boolean onOnly;
+    boolean previewCollapsed;
+    String activeSearchNeedle = "";
     /** The band that offers a restart while a change waits for one, or null. */
     private View band;
     /**
@@ -148,6 +162,8 @@ public final class SettingsActivity extends Activity {
         }
         // Made again on a turn of the screen: the page opens where it was.
         scrollTo = state == null ? 0 : state.getInt(SCROLLED, 0);
+        onOnly = state != null && state.getBoolean(STATE_ON_ONLY, false);
+        previewCollapsed = state != null && state.getBoolean(STATE_PREVIEW_COLLAPSED, false);
         root = new FrameLayout(this);
         leftToRight(root);
         root.setBackgroundColor(palette.background);
@@ -243,6 +259,8 @@ public final class SettingsActivity extends Activity {
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putInt(SCROLLED, scroll == null ? 0 : scroll.getScrollY());
+        state.putBoolean(STATE_ON_ONLY, onOnly);
+        state.putBoolean(STATE_PREVIEW_COLLAPSED, previewCollapsed);
     }
 
     /** Closed: the left-out lists kept for Undo go (QA 1.1.0, Q13b). */
@@ -263,26 +281,50 @@ public final class SettingsActivity extends Activity {
 
     // region Screens
 
-    private void showTop() {
+    void showTop() {
+        activeGroup = -1;
         LinearLayout page = newPage();
         page.addView(bar("ViolaTV", v -> open(EXTRA_SEARCH, 1)));
         page.addView(masthead());
         Starts starts = new Starts(this, palette, style, japanese, patched);
-        if (starts.any()) page.addView(Presets.offerStarts(this) ? starts.card(this::openStart, v -> putOffStarts()) : starts.row(v -> openScreen(STARTS)));
-        if (patched.applied(Features.CORE_HEALTH)) page.addView(healthCard());
-        if (patched.applied(Features.CORE_NOTIFICATION_CHECK)) page.addView(notificationsRow());
+        if (!onOnly && starts.any()) page.addView(Presets.offerStarts(this) ? starts.card(this::openStart, v -> putOffStarts()) : starts.row(v -> openScreen(STARTS)));
+        if (!onOnly && patched.applied(Features.CORE_HEALTH)) page.addView(healthCard());
+        if (!onOnly && patched.applied(Features.CORE_NOTIFICATION_CHECK)) page.addView(notificationsRow());
         boolean notice = patched.applied(Features.CORE_UPDATE_NOTICE);
         shownNewer = notice ? Update.newer(this) : null;
-        if (shownNewer != null) page.addView(newVersionRow(shownNewer));
+        if (!onOnly && shownNewer != null) page.addView(newVersionRow(shownNewer));
         String totals = Totals.line(this, japanese);
-        if (totals != null) page.addView(infoRow(text("これまでに止めたもの", "Stopped so far"), totals));
-        for (int group = 0; group < Features.GROUP_COUNT; group++) {
-            if (group != Features.GROUP_CORE && switchesIn(group) > 0) page.addView(groupRow(group));
+        if (!onOnly && totals != null) page.addView(infoRow(text("これまでに止めたもの", "Stopped so far"), totals));
+        page.addView(controlStrip(this::showTop, null));
+        if (onOnly) {
+            addOnOnlyTopRows(page);
+        } else {
+            for (int group = 0; group < Features.GROUP_COUNT; group++) {
+                if (group != Features.GROUP_CORE && switchesIn(group) > 0) page.addView(groupRow(group));
+            }
+            page.addView(divider());
+            page.addView(groupRow(Features.GROUP_CORE));
         }
-        page.addView(divider());
-        page.addView(groupRow(Features.GROUP_CORE));
         if (notice) Update.listen(this::heard);
         if (notice) Update.check(this);
+    }
+
+    void addOnOnlyTopRows(LinearLayout page) {
+        int shown = 0;
+        for (int group = 0; group < Features.GROUP_COUNT; group++) {
+            boolean headed = false;
+            for (int feature = 0; feature < Features.COUNT; feature++) {
+                if (Features.GROUP[feature] != group || !patched.shown(feature) || !Features.SWITCH[feature] || !matchesFilter(feature, true)) continue;
+                if (!headed) {
+                    if (shown > 0) page.addView(divider());
+                    page.addView(sectionHeader(groupTitle(group)));
+                    headed = true;
+                }
+                page.addView(featureRow(feature));
+                shown++;
+            }
+        }
+        if (shown == 0) page.addView(emptyFilterNote());
     }
 
     /** A way to start tapped on the top's card: its page opens at it, to see what it turns on before it does (S23-13). */
@@ -376,20 +418,31 @@ public final class SettingsActivity extends Activity {
         }
     }
 
-    private void showGroup(int group) {
+    void showGroup(int group) {
+        activeGroup = group;
         int focused = getIntent().getIntExtra(EXTRA_FEATURE, -1);
         getIntent().removeExtra(EXTRA_FEATURE);
         PreviewFrame pinned = preview(group);
-        LinearLayout page = pinned == null ? newPage() : newPage(bar(groupTitle(group), null), pinned);
+        boolean hasSwitches = switchesIn(group) > 0;
+        LinearLayout page = pinned == null ? newPage() : newPage(bar(groupTitle(group), null), pinned, () -> showGroup(group));
         focusFeature = focused;
-        if (pinned == null) page.addView(bar(groupTitle(group), null));
-        for (int preset = 0; preset < Features.PRESET_COUNT; preset++) {
-            if (Features.PRESET_GROUP[preset] == group && Presets.features(patched, preset) > 0) page.addView(presetRow(preset, () -> showGroup(group)));
+        if (pinned == null) {
+            page.addView(bar(groupTitle(group), null));
+            if (hasSwitches) page.addView(controlStrip(() -> showGroup(group), null));
         }
+        if (!onOnly) {
+            for (int preset = 0; preset < Features.PRESET_COUNT; preset++) {
+                if (Features.PRESET_GROUP[preset] == group && Presets.features(patched, preset) > 0) page.addView(presetRow(preset, () -> showGroup(group)));
+            }
+        }
+        int shownSwitches = 0;
         Sections[] sections = Sections.of(group);
         if (sections == null) {
             for (int feature = 0; feature < Features.COUNT; feature++) {
-                if (Features.GROUP[feature] == group && patched.shown(feature) && Features.SWITCH[feature]) page.addView(featureRow(feature));
+                if (Features.GROUP[feature] == group && patched.shown(feature) && Features.SWITCH[feature] && matchesFilter(feature, onOnly)) {
+                    page.addView(featureRow(feature));
+                    shownSwitches++;
+                }
             }
         } else {
             // A long page under its headings (DESIGN-5); a heading with nothing patched under it doesn't show.
@@ -397,15 +450,18 @@ public final class SettingsActivity extends Activity {
             for (Sections section : sections) {
                 boolean headed = false;
                 for (int feature : section.features) {
-                    if (!patched.shown(feature)) continue;
+                    if (!patched.shown(feature) || !matchesFilter(feature, onOnly)) continue;
                     if (!headed && !first) page.addView(divider());
                     if (!headed) page.addView(sectionHeader(text(section.ja, section.en)));
                     headed = true;
                     first = false;
                     page.addView(featureRow(feature));
+                    shownSwitches++;
                 }
             }
         }
+        scrollAnchorFeature = -1;
+        if (onOnly && hasSwitches && shownSwitches == 0) page.addView(emptyFilterNote());
         if (group != Features.GROUP_CORE) return;
         page.addView(divider());
         page.addView(sectionHeader(text("パッチを当てたときに入れたもの", "Set when patching")));
@@ -458,23 +514,44 @@ public final class SettingsActivity extends Activity {
         page.addView(infoRow(text("ViolaTV の版", "ViolaTV version"), Features.VERSION));
     }
 
-    private void showSearch() {
+    void showSearch() {
+        activeGroup = -1;
         LinearLayout page = newPage();
         page.addView(bar(text("設定を検索", "Search settings"), null));
         LinearLayout results = vertical();
-        page.addView(searchField(results));
+        EditText field = searchField(results);
+        page.addView(field);
+        page.addView(controlStrip(() -> refreshSearch(field, results), null));
         page.addView(results);
+        if (onOnly) refreshSearch(field, results);
+    }
+
+    void refreshSearch(EditText field, LinearLayout results) {
+        CharSequence typed = field.getText();
+        found(results, typed == null ? "" : typed.toString().trim().toLowerCase(Locale.ROOT));
     }
 
     /**
-     * The preview pinned on [group]'s page, or null for a group without one. The player's shows only its buttons, which
-     * one feature of some thirty hides: it sits under that feature's switch instead (DESIGN-11).
+     * The preview pinned on [group]'s page, or null for a group without one. On the Playback page, CaptionPreview pins
+     * once Live Captions is turned on so scrolling its 14 styling options updates the preview live (and on wide 2-pane
+     * screens PlayerPreview also pins when Hide player buttons is on, while staying inline on phone portrait: DESIGN-11).
      */
-    private PreviewFrame preview(int group) {
+    PreviewFrame preview(int group) {
         if (group == Features.GROUP[Features.CHAT_LOOK]) return new ChatPreview(this, palette, style, japanese);
         if (group == Features.GROUP[Features.DANMAKU_CHAT]) return new DanmakuPreview(this, palette, style, japanese);
         if (group == Features.GROUP[Features.INTERFACE_AMOLED]) return new HomePreview(this, palette, style, japanese);
-        return group == Features.GROUP[Features.INTERFACE_NOCTURNE] ? new NocturnePreview(this, palette, style, japanese) : null;
+        if (group == Features.GROUP[Features.INTERFACE_NOCTURNE]) return new NocturnePreview(this, palette, style, japanese);
+        if (group == Features.GROUP[Features.PLAYBACK_LIVE_CAPTIONS]) {
+            if (patched != null && patched.applied(Features.PLAYBACK_LIVE_CAPTIONS) && Settings.switched(Features.PLAYBACK_LIVE_CAPTIONS)) {
+                return new CaptionPreview(this, palette, style, japanese);
+            }
+            int mode = previewLayoutMode(getResources().getConfiguration());
+            if (mode == PREVIEW_TWO_PANE && patched != null && patched.applied(Features.PLAYBACK_HIDE_BUTTONS)
+                    && Settings.switched(Features.PLAYBACK_HIDE_BUTTONS)) {
+                return new PlayerPreview(this, palette, style, japanese);
+            }
+        }
+        return null;
     }
 
     /** Redraws the preview, the preset rows and the band of a restart after a change. */
@@ -630,7 +707,7 @@ public final class SettingsActivity extends Activity {
 
     /** A new page, scrolled where the page it replaces was once laid out (built again on a return: S23-5). */
     private LinearLayout newPage() {
-        if (scroll != null) scrollTo = scroll.getScrollY();
+        if (scroll != null) scrollTo = scrollAnchorFeature >= 0 ? 0 : scroll.getScrollY();
         root.removeAllViews();
         scroll = new ScrollView(this);
         // Opened from a keyboard, the page itself takes focus first: Android's default highlight would tint all of it.
@@ -661,23 +738,48 @@ public final class SettingsActivity extends Activity {
     }
 
     /**
-     * A page whose [bar] and [pinned] preview stay at the top while the rest scrolls under them (the preview scrolls too
-     * on a short screen). The preview sits over the scroll view (which keeps its height and pads its top for the open
-     * preview) and folds in step with the scroll without relayouting, so scrolling never shifts the rows under the
-     * finger (Q22-1). Once rows pass under the folded preview, a line and fade into the page's colour show them passing
-     * under it (DESIGN-1).
+     * Chooses how a group page's live preview is laid out:
+     *  - [PREVIEW_INLINE] on short landscape screens (height < 560dp, git-13aad1f-D1),
+     *  - [PREVIEW_TWO_PANE] on wide screens (width >= 600dp and height >= 560dp: unfolded Fold7 / tablet),
+     *  - [PREVIEW_PINNED_TOP] on phone portrait (width < 600dp and height >= 560dp).
      */
-    private LinearLayout newPage(View bar, PreviewFrame pinned) {
+    static int previewLayoutMode(android.content.res.Configuration config) {
+        if (config == null || config.screenHeightDp < 560) return PREVIEW_INLINE;
+        return config.screenWidthDp >= 600 ? PREVIEW_TWO_PANE : PREVIEW_PINNED_TOP;
+    }
+
+    /**
+     * A page with a live [pinned] preview:
+     *  - 2-pane horizontal split (40% pinned preview / 60% scrolling rows) on wide screens,
+     *  - pinned above the scroll view with non-relayout scroll folding and a collapse toggle on phone portrait,
+     *  - inline inside the scroll view on short phone landscape screens.
+     */
+    LinearLayout newPage(View bar, PreviewFrame pinned, Runnable onFilterToggle) {
         LinearLayout page = newPage();
         root.removeView(scroll);
         LinearLayout frame = vertical();
         frame.addView(bar);
         preview = pinned;
-        // On a short screen (a phone on its side) the preview scrolls with the rows instead, so they keep room.
-        boolean tall = getResources().getConfiguration().screenHeightDp >= 560;
+        int mode = previewLayoutMode(getResources().getConfiguration());
+        ScrollView rows = scroll;
+        if (mode == PREVIEW_TWO_PANE) {
+            frame.addView(controlStrip(onFilterToggle, null));
+            LinearLayout panes = new LinearLayout(this);
+            panes.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout leftPane = vertical();
+            leftPane.setPadding(0, dp(4), 0, dp(12));
+            leftPane.addView(pinned, matchWidth());
+            panes.addView(leftPane, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.4f));
+            View splitLine = new View(this);
+            splitLine.setBackgroundColor(palette.line);
+            panes.addView(splitLine, new LinearLayout.LayoutParams(Math.max(1, dp(1)), ViewGroup.LayoutParams.MATCH_PARENT));
+            panes.addView(rows, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.6f));
+            frame.addView(panes, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+            root.addView(frame);
+            return page;
+        }
         FrameLayout under = new FrameLayout(this);
-        under.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        if (tall) under.addView(pinned, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP)); else page.addView(pinned, 0, matchWidth());
+        under.addView(rows, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout edge = vertical();
         View line = new View(this);
         line.setBackgroundColor(palette.line);
@@ -686,26 +788,38 @@ public final class SettingsActivity extends Activity {
         fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {palette.background, palette.background & 0x00FFFFFF}));
         edge.addView(fade, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(20)));
         edge.setAlpha(0);
-        under.addView(edge, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        if (mode == PREVIEW_PINNED_TOP) {
+            under.addView(pinned, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+            under.addView(edge, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+            Runnable sync = () -> syncPinnedPreview(page, rows, pinned, edge);
+            frame.addView(controlStrip(onFilterToggle, previewToggleChip(sync)));
+            sync.run();
+            pinned.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> sync.run());
+            rows.setOnScrollChangeListener((view, x, y, oldX, oldY) -> sync.run());
+        } else {
+            frame.addView(controlStrip(onFilterToggle, null));
+            page.addView(pinned, 0, matchWidth());
+        }
         frame.addView(under, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         root.addView(frame);
-        ScrollView rows = scroll;
-        if (tall) {
-            page.setPadding(0, pinned.openHeight(getResources().getDisplayMetrics().widthPixels), 0, page.getPaddingBottom());
-            Runnable sync = () -> {
-                int y = rows.getScrollY();
-                pinned.foldFor(y);
-                edge.setTranslationY(pinned.shownHeight());
-                edge.setAlpha(Math.min(1f, pinned.passedUnder(y) / (float) dp(12)));
-            };
-            pinned.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-                int open = pinned.open();
-                if (page.getPaddingTop() != open) page.setPadding(0, open, 0, page.getPaddingBottom());
-                sync.run();
-            });
-            rows.setOnScrollChangeListener((view, x, y, oldX, oldY) -> sync.run());
-        }
         return page;
+    }
+
+    void syncPinnedPreview(LinearLayout page, ScrollView rows, PreviewFrame pinned, View edge) {
+        if (previewCollapsed) {
+            pinned.setVisibility(View.GONE);
+            edge.setVisibility(View.GONE);
+            if (page.getPaddingTop() != 0) page.setPadding(0, 0, 0, page.getPaddingBottom());
+            return;
+        }
+        pinned.setVisibility(View.VISIBLE);
+        edge.setVisibility(View.VISIBLE);
+        int open = pinned.open() > 0 ? pinned.open() : pinned.openHeight(getResources().getDisplayMetrics().widthPixels);
+        if (page.getPaddingTop() != open) page.setPadding(0, open, 0, page.getPaddingBottom());
+        int y = rows.getScrollY();
+        pinned.foldFor(y);
+        edge.setTranslationY(pinned.shownHeight());
+        edge.setAlpha(Math.min(1f, pinned.passedUnder(y) / (float) Math.max(1, dp(12))));
     }
 
     /** Opens the page of [group] (from the player's danmaku button). */
@@ -940,35 +1054,52 @@ public final class SettingsActivity extends Activity {
         return row;
     }
 
-    private View featureRow(int feature) {
+    View featureRow(int feature) {
         boolean available = !patched.skipped(feature);
         LinearLayout block = vertical();
-        if (feature == focusFeature) {
-            block.setBackgroundColor(palette.mastTop);
-            scrollAfterLayout(block::getTop);
+        if (feature == focusFeature || feature == scrollAnchorFeature) {
+            if (feature == focusFeature) block.setBackgroundColor(palette.mastTop);
+            scrollAfterLayout(() -> anchorScrollY(block.getTop(), page.getPaddingTop()));
         }
         LinearLayout row = horizontal(dp(18), dp(12));
         block.addView(row);
         LinearLayout words = vertical();
-        words.addView(strong(title(feature), TwitchStyle.TITLE, available ? palette.text : palette.faint));
-        words.addView(label(available ? does(feature) : Health.why(patched, feature, japanese), TwitchStyle.BODY, available ? palette.secondary : palette.faint));
+        String featureTitle = title(feature);
+        String fullDoes = does(feature);
+        String summary = available ? firstSentence(fullDoes, japanese) : Health.why(patched, feature, japanese);
+        words.addView(strong(featureTitle, TwitchStyle.TITLE, available ? palette.text : palette.faint));
+        words.addView(label(summary, TwitchStyle.BODY, available ? palette.secondary : palette.faint));
         if (Features.NEEDS_RESTART[feature] && available) words.addView(restartTag());
         if (Health.of(patched, feature) == Health.STOPPED) words.addView(label(Health.why(patched, feature, japanese), TwitchStyle.BODY, palette.alertAction));
         row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        String extraDetails = available ? detailsText(feature, japanese) : "";
+        TextView detailsBody = null;
+        if (!extraDetails.isEmpty()) {
+            boolean startOpen = searchMatchesCollapsedDetails(feature, japanese, activeSearchNeedle);
+            detailsBody = label(extraDetails, TwitchStyle.BODY, palette.secondary);
+            detailsBody.setPadding(dp(18), 0, dp(18), dp(10));
+            detailsBody.setVisibility(startOpen ? View.VISIBLE : View.GONE);
+            row.addView(detailsInfoButton(featureTitle, detailsBody, startOpen));
+            block.addView(detailsBody);
+        }
         if (!Features.SWITCH[feature]) return block;
         // The feature's choices, checks and lists, shown while its switch is on; a list that belongs to one
-        // value of a choice shows only while the choice has it. They stand in from the switch's edge, a line at their
-        // side, so they read as the feature's own (DESIGN-4).
+        // value of a choice shows only while the choice has it. Features with >3 unconditional controls show
+        // their primary 2-3 controls first and fold styling/advanced controls under an expandable section.
         LinearLayout choices = vertical();
-        if (feature == Features.PLAYBACK_HIDE_BUTTONS && available) {
+        LinearLayout primaryControls = vertical();
+        LinearLayout advancedControls = vertical();
+        boolean foldAdvanced = available && foldsSubControls(feature);
+
+        if (feature == Features.PLAYBACK_HIDE_BUTTONS && available && !(preview instanceof PlayerPreview)) {
             PlayerPreview buttons = new PlayerPreview(this, palette, style, japanese);
-            choices.addView(buttons, matchWidth());
-            preview = buttons;
+            primaryControls.addView(buttons, matchWidth());
+            presetRows.add(buttons::invalidate);
         }
         CaptionPreview captionPreview = null;
-        if (feature == Features.PLAYBACK_LIVE_CAPTIONS && available) {
+        if (feature == Features.PLAYBACK_LIVE_CAPTIONS && available && !(preview instanceof CaptionPreview)) {
             captionPreview = new CaptionPreview(this, palette, style, japanese);
-            choices.addView(captionPreview, matchWidth());
+            primaryControls.addView(captionPreview, matchWidth());
         }
         java.util.List<Runnable> shows = new java.util.ArrayList<>();
         if (captionPreview != null) {
@@ -979,19 +1110,30 @@ public final class SettingsActivity extends Activity {
             for (Runnable show : shows) show.run();
             changed();
         };
+
+        // For interface.watch, place its 3 primary target lists (channels, games, words) first above advanced options.
+        boolean listsAddedFirst = foldAdvanced && feature == Features.INTERFACE_WATCH;
+        if (listsAddedFirst) {
+            addFeatureLists(feature, available, foldAdvanced, primaryControls, advancedControls, shows, showLists);
+        }
+
+        int unconditionalSeen = 0;
         for (int choice = 0; choice < Features.CHOICE_COUNT; choice++) {
             if (Features.CHOICE_FEATURE[choice] != feature || !available) continue;
-            View picker = choiceRow(choice, showLists);
-            choices.addView(picker);
             int by = Features.CHOICE_SHOWN_BY[choice];
+            boolean primary = !foldAdvanced || isPrimaryChoice(feature, choice, by, unconditionalSeen);
+            if (by < 0) unconditionalSeen++;
+            LinearLayout targetBox = primary ? primaryControls : advancedControls;
+            View picker = choiceRow(choice, showLists);
+            targetBox.addView(picker);
             String when = Features.CHOICE_SHOWN_WHEN[choice];
             if (by >= 0) shows.add(() -> picker.setVisibility(when.equals(Settings.choice(by)) ? View.VISIBLE : View.GONE));
-            if (choice == Features.CHOICE_CHAT_TRANSLATE_STYLE) choices.addView(translateSample(shows));
+            if (choice == Features.CHOICE_CHAT_TRANSLATE_STYLE) targetBox.addView(translateSample(shows));
             if (choice == Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_MODEL) {
                 // On-device model download/delete & cloud API key readiness right under model choice.
                 TextView status = label("", TwitchStyle.BODY, palette.secondary);
                 status.setPadding(dp(18), dp(2), dp(18), dp(8));
-                choices.addView(status);
+                targetBox.addView(status);
 
                 TextView action = label("", TwitchStyle.BODY, palette.text);
                 action.setTypeface(style.semibold);
@@ -1006,7 +1148,7 @@ public final class SettingsActivity extends Activity {
                 LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 actionLp.setMargins(dp(18), 0, dp(18), dp(12));
-                choices.addView(action, actionLp);
+                targetBox.addView(action, actionLp);
 
                 Runnable refreshStatus = () -> LiveCaptions.status(this, japanese, status, action);
                 shows.add(refreshStatus);
@@ -1025,30 +1167,35 @@ public final class SettingsActivity extends Activity {
             }
         }
         for (int check = 0; check < Features.CHECK_COUNT; check++) {
-            if (Features.CHECK_FEATURE[check] == feature && available) choices.addView(checkRow(check));
+            if (Features.CHECK_FEATURE[check] != feature || !available) continue;
+            boolean primary = !foldAdvanced || isPrimaryCheck(feature, unconditionalSeen);
+            unconditionalSeen++;
+            (primary ? primaryControls : advancedControls).addView(checkRow(check));
         }
-        for (int list = 0; list < Features.LIST_COUNT; list++) {
-            if (Features.LIST_FEATURE[list] != feature || !available) continue;
-            View field = listRow(list, showLists);
-            choices.addView(field);
-            int by = Features.LIST_SHOWN_BY[list];
-            String when = Features.LIST_SHOWN_WHEN[list];
-            if (by >= 0) shows.add(() -> field.setVisibility(when.equals(Settings.choice(by)) ? View.VISIBLE : View.GONE));
+        if (!listsAddedFirst) {
+            addFeatureLists(feature, available, foldAdvanced, primaryControls, advancedControls, shows, showLists);
         }
         if (feature == Features.ADS_PLAYLIST_PROXY && available) {
             TextView status = label("", TwitchStyle.BODY, palette.secondary);
             status.setPadding(dp(18), 0, dp(18), dp(12));
-            choices.addView(status);
+            primaryControls.addView(status);
             shows.add(() -> PlaylistProxy.status(japanese, status));
         }
         if (feature == Features.CHAT_TRANSLATE && available) {
             // Whether this phone translates by itself, and why not, read again after each change of its settings.
             TextView status = label("", TwitchStyle.BODY, palette.secondary);
             status.setPadding(dp(18), 0, dp(18), dp(12));
-            choices.addView(status);
+            primaryControls.addView(status);
             shows.add(() -> Translate.status(this, japanese, status));
         }
         showLists.run();
+        if (primaryControls.getChildCount() > 0) choices.addView(primaryControls);
+        if (advancedControls.getChildCount() > 0) {
+            boolean autoOpen = activeSearchNeedle != null && !activeSearchNeedle.isEmpty();
+            advancedControls.setVisibility(autoOpen ? View.VISIBLE : View.GONE);
+            choices.addView(advancedControlsToggle(advancedControls, autoOpen));
+            choices.addView(advancedControls);
+        }
         if (choices.getChildCount() > 0) {
             choices.setPadding(dp(14), 0, 0, dp(4));
             choices.setBackground(new SideLine(palette.line, dp(18), dp(2)));
@@ -1058,7 +1205,7 @@ public final class SettingsActivity extends Activity {
         Toggle toggle = new Toggle(this, palette);
         toggle.set(Settings.switched(feature), available);
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        gap.setMargins(dp(12), 0, 0, 0);
+        gap.setMargins(dp(extraDetails.isEmpty() ? 12 : 4), 0, 0, 0);
         row.addView(toggle, gap);
         row.setEnabled(available);
         row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -1076,13 +1223,33 @@ public final class SettingsActivity extends Activity {
             changed();
             if (on && feature == Features.INTERFACE_WATCH) Watch.askToNotify(this);
             if (on && feature == Features.PLAYBACK_LIVE_CAPTIONS) LiveCaptions.resumeFromSettings(this);
-            String what = quoted(title(feature)) + (on ? text("をオンにしました", " is on") : text("をオフにしました", " is off"));
+            if (shouldRefreshPinnedPreview(activeGroup, feature, previewLayoutMode(getResources().getConfiguration()))) {
+                scrollAnchorFeature = feature;
+                showGroup(activeGroup);
+            }
+            String what = quoted(featureTitle) + (on ? text("をオンにしました", " is on") : text("をオフにしました", " is off"));
             confirm(what, () -> {
                 Settings.set(this, feature, !on);
                 onResume();
             }, Features.NEEDS_RESTART[feature]);
         });
         return block;
+    }
+
+    private void addFeatureLists(int feature, boolean available, boolean foldAdvanced,
+                                 LinearLayout primaryControls, LinearLayout advancedControls,
+                                 java.util.List<Runnable> shows, Runnable showLists) {
+        int seen = 0;
+        for (int list = 0; list < Features.LIST_COUNT; list++) {
+            if (Features.LIST_FEATURE[list] != feature || !available) continue;
+            int by = Features.LIST_SHOWN_BY[list];
+            boolean primary = !foldAdvanced || isPrimaryList(feature, list, by, seen);
+            if (by < 0) seen++;
+            View field = listRow(list, showLists);
+            (primary ? primaryControls : advancedControls).addView(field);
+            String when = Features.LIST_SHOWN_WHEN[list];
+            if (by >= 0) shows.add(() -> field.setVisibility(when.equals(Settings.choice(by)) ? View.VISIBLE : View.GONE));
+        }
     }
 
     /**
@@ -1267,13 +1434,68 @@ public final class SettingsActivity extends Activity {
 
     /**
      * A list as a text field under its name: one entry per line, saved as it is typed; the hint says
-     * what goes in it.
+     * what goes in it. Secret lists (API keys and proxy addresses) start masked with bullets while keeping
+     * line breaks, with a Show / Hide toggle beside the title.
      */
-    private View listRow(int list, Runnable onChanged) {
+    View listRow(int list, Runnable onChanged) {
         LinearLayout block = vertical();
         block.setPadding(dp(18), 0, dp(18), dp(12));
-        block.addView(strong(japanese ? Features.LIST_TITLE_JA[list] : Features.LIST_TITLE_EN[list], TwitchStyle.BODY, palette.text));
+        String title = japanese ? Features.LIST_TITLE_JA[list] : Features.LIST_TITLE_EN[list];
+        boolean secret = Features.LIST_SECRET[list];
+        boolean[] toggling = {false};
         EditText field = new EditText(this);
+        if (secret) {
+            int baseType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+            int maskedType = baseType | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+            int visibleType = baseType | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
+            LinearLayout head = horizontal(0, 0);
+            head.addView(strong(title, TwitchStyle.BODY, palette.text),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            TextView toggle = strong(text("表示", "Show"), TwitchStyle.BODY, palette.accent);
+            toggle.setMinHeight(dp(48));
+            toggle.setMinWidth(dp(48));
+            toggle.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+            toggle.setPadding(dp(8), 0, 0, 0);
+            toggle.setContentDescription(text(title + "を表示", "Show " + title));
+            boolean[] shown = {false};
+            toggle.setOnClickListener(v -> {
+                int selStart = field.getSelectionStart(), selEnd = field.getSelectionEnd();
+                shown[0] = !shown[0];
+                toggling[0] = true;
+                try {
+                    field.setInputType(shown[0] ? visibleType : maskedType);
+                    field.setTypeface(style.regular);
+                    field.setTransformationMethod(shown[0] ? null : SecretMask.INSTANCE);
+                    if (selStart >= 0 && selEnd >= 0) {
+                        int len = field.length();
+                        field.setSelection(Math.min(selStart, len), Math.min(selEnd, len));
+                    }
+                } finally {
+                    toggling[0] = false;
+                }
+                toggle.setText(shown[0] ? text("隠す", "Hide") : text("表示", "Show"));
+                toggle.setContentDescription(shown[0] ? text(title + "を隠す", "Hide " + title) : text(title + "を表示", "Show " + title));
+            });
+            head.addView(toggle);
+            block.addView(head);
+            field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+            field.setInputType(maskedType);
+            field.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    if (!shown[0]) {
+                        info.setPassword(true);
+                        CharSequence current = field.getText();
+                        if (current != null && current.length() > 0) {
+                            info.setText(SecretMask.INSTANCE.getTransformation(current, field).toString());
+                        }
+                    }
+                }
+            });
+        } else {
+            block.addView(strong(title, TwitchStyle.BODY, palette.text));
+        }
         field.setHint(japanese ? Features.LIST_HINT_JA[list] : Features.LIST_HINT_EN[list]);
         field.setHintTextColor(palette.secondary);
         field.setTextColor(palette.text);
@@ -1282,24 +1504,76 @@ public final class SettingsActivity extends Activity {
         field.setMinLines(2);
         field.setGravity(Gravity.TOP | Gravity.START);
         field.setText(String.join("\n", Settings.words(list)));
+        if (secret) field.setTransformationMethod(SecretMask.INSTANCE);
         GradientDrawable back = new GradientDrawable();
         back.setColor(palette.choiceBox);
         back.setCornerRadius(dp(4));
         field.setBackground(back);
         field.setPadding(dp(8), dp(8), dp(8), dp(8));
         LinearLayout.LayoutParams place = matchWidth();
-        place.setMargins(0, dp(6), 0, 0);
+        place.setMargins(0, secret ? 0 : dp(6), 0, 0);
         field.setLayoutParams(place);
         field.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
             @Override public void afterTextChanged(Editable s) {
+                if (toggling[0]) return;
                 Settings.keep(SettingsActivity.this, list, s.toString());
                 onChanged.run();
             }
         });
         block.addView(field);
         return block;
+    }
+
+    /** Masks secret list entries with bullets while keeping line breaks visible for multi-line lists. */
+    static final class SecretMask extends PasswordTransformationMethod {
+        static final SecretMask INSTANCE = new SecretMask();
+
+        @Override
+        public CharSequence getTransformation(CharSequence source, View view) {
+            return source == null ? null : new Masked(source);
+        }
+
+        @Override
+        public void onFocusChanged(View view, CharSequence sourceText, boolean focused, int direction, Rect previouslyFocusedRect) {
+        }
+
+        static final class Masked implements CharSequence, GetChars {
+            private final CharSequence source;
+
+            Masked(CharSequence source) {
+                this.source = source;
+            }
+
+            @Override
+            public int length() {
+                return source.length();
+            }
+
+            @Override
+            public char charAt(int index) {
+                char c = source.charAt(index);
+                return c == '\n' || c == '\r' ? c : '•';
+            }
+
+            @Override
+            public CharSequence subSequence(int start, int end) {
+                return new Masked(source.subSequence(start, end));
+            }
+
+            @Override
+            public void getChars(int start, int end, char[] dest, int destoff) {
+                for (int i = start; i < end; i++) dest[destoff + i - start] = charAt(i);
+            }
+
+            @Override
+            public String toString() {
+                char[] chars = new char[length()];
+                getChars(0, chars.length, chars, 0);
+                return new String(chars);
+            }
+        }
     }
 
     /** The options of [choice] under [box]; picking one saves it, shows it in [picked] and tells [changed]. */
@@ -1344,7 +1618,7 @@ public final class SettingsActivity extends Activity {
         return (japanese ? Features.CHOICE_LABELS_JA : Features.CHOICE_LABELS_EN)[choice][at];
     }
 
-    private View searchField(LinearLayout results) {
+    private EditText searchField(LinearLayout results) {
         EditText field = new EditText(this);
         field.setHint(text("機能の名前や説明", "Feature name or description"));
         field.setHintTextColor(palette.secondary);
@@ -1359,7 +1633,7 @@ public final class SettingsActivity extends Activity {
         field.setBackground(back);
         field.setPadding(dp(12), dp(8), dp(12), dp(8));
         LinearLayout.LayoutParams margins = matchWidth();
-        margins.setMargins(dp(18), dp(2), dp(18), dp(10));
+        margins.setMargins(dp(18), dp(2), dp(18), dp(4));
         field.setLayoutParams(margins);
         field.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -1372,20 +1646,41 @@ public final class SettingsActivity extends Activity {
         return field;
     }
 
-    /** Fills [results] with the presets and features whose name or description holds [needle]. */
-    private void found(LinearLayout results, String needle) {
+    /** Fills [results] with the presets and features whose name or description holds [needle] (respecting [onOnly]). */
+    void found(LinearLayout results, String needle) {
         results.removeAllViews();
         presetRows.clear();
-        if (needle.isEmpty()) return;
-        for (int preset = 0; preset < Features.PRESET_COUNT; preset++) {
-            String words = (text(Features.PRESET_TITLE_JA[preset], Features.PRESET_TITLE_EN[preset]) + " "
-                    + text(Features.PRESET_DOES_JA[preset], Features.PRESET_DOES_EN[preset])).toLowerCase(Locale.ROOT);
-            if (Presets.features(patched, preset) > 0 && words.contains(needle)) results.addView(presetRow(preset, () -> found(results, needle)));
-        }
-        for (int feature = 0; feature < Features.COUNT; feature++) {
-            if (patched.shown(feature) && !Features.INTERNAL[feature] && searchable(feature).contains(needle)) {
-                results.addView(Features.SWITCH[feature] ? featureRow(feature) : patchRow(feature));
+        if (needle.isEmpty() && !onOnly) return;
+        activeSearchNeedle = needle;
+        try {
+            if (!onOnly && !needle.isEmpty()) {
+                for (int preset = 0; preset < Features.PRESET_COUNT; preset++) {
+                    String words = (text(Features.PRESET_TITLE_JA[preset], Features.PRESET_TITLE_EN[preset]) + " "
+                            + text(Features.PRESET_DOES_JA[preset], Features.PRESET_DOES_EN[preset])).toLowerCase(Locale.ROOT);
+                    if (Presets.features(patched, preset) > 0 && words.contains(needle)) results.addView(presetRow(preset, () -> found(results, needle)));
+                }
             }
+            int shown = 0;
+            for (int pass = 0; pass < (needle.isEmpty() ? 1 : 2); pass++) {
+                for (int feature = 0; feature < Features.COUNT; feature++) {
+                    if (!patched.shown(feature) || Features.INTERNAL[feature]) continue;
+                    if (onOnly && (!Features.SWITCH[feature] || !Settings.switched(feature))) continue;
+                    if (needle.isEmpty()) {
+                        results.addView(Features.SWITCH[feature] ? featureRow(feature) : patchRow(feature));
+                        shown++;
+                    } else if (searchable(feature).contains(needle)) {
+                        boolean titleHit = text(Features.TITLE_JA[feature], Features.TITLE_EN[feature])
+                                .toLowerCase(Locale.ROOT).contains(needle);
+                        if ((pass == 0) == titleHit) {
+                            results.addView(Features.SWITCH[feature] ? featureRow(feature) : patchRow(feature));
+                            shown++;
+                        }
+                    }
+                }
+            }
+            if (onOnly && shown == 0) results.addView(emptyFilterNote());
+        } finally {
+            activeSearchNeedle = "";
         }
     }
 
@@ -1548,21 +1843,35 @@ public final class SettingsActivity extends Activity {
     }
 
     /**
-     * A feature set when patching: its name and what it does, or why this Twitch can't have it, and at its end its state
-     * as a word, not an arrow or a switch: nothing here is tapped (DESIGN-10).
+     * A feature set when patching: its name and 1-line summary (with expandable ⓘ details), or why this Twitch can't
+     * have it, and at its end its state as a word, not an arrow or a switch (DESIGN-10).
      */
-    private View patchRow(int feature) {
+    View patchRow(int feature) {
+        LinearLayout block = vertical();
         LinearLayout row = horizontal(dp(18), dp(8));
-        row.setGravity(Gravity.TOP);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         boolean available = !patched.skipped(feature);
         LinearLayout words = vertical();
-        words.addView(label(title(feature), TwitchStyle.TITLE, available ? palette.text : palette.faint));
-        words.addView(label(available ? does(feature) : Health.why(patched, feature, japanese), TwitchStyle.BODY, available ? palette.secondary : palette.faint));
+        String featureTitle = title(feature);
+        words.addView(label(featureTitle, TwitchStyle.TITLE, available ? palette.text : palette.faint));
+        words.addView(label(available ? firstSentence(does(feature), japanese) : Health.why(patched, feature, japanese),
+                TwitchStyle.BODY, available ? palette.secondary : palette.faint));
         row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        String extra = available ? detailsText(feature, japanese) : "";
+        TextView detailsBody = null;
+        if (!extra.isEmpty()) {
+            boolean startOpen = searchMatchesCollapsedDetails(feature, japanese, activeSearchNeedle);
+            detailsBody = label(extra, TwitchStyle.BODY, palette.secondary);
+            detailsBody.setPadding(dp(18), 0, dp(18), dp(10));
+            detailsBody.setVisibility(startOpen ? View.VISIBLE : View.GONE);
+            row.addView(detailsInfoButton(featureTitle, detailsBody, startOpen));
+        }
         TextView state = label(available ? text("オン", "On") : text("使えない", "Not available"), TwitchStyle.BODY, available ? palette.secondary : palette.faint);
-        state.setPadding(dp(12), dp(2), 0, 0);
+        state.setPadding(dp(8), dp(2), 0, 0);
         row.addView(state);
-        return row;
+        block.addView(row);
+        if (detailsBody != null) block.addView(detailsBody);
+        return block;
     }
 
     /**
@@ -1688,6 +1997,272 @@ public final class SettingsActivity extends Activity {
         return action;
     }
 
+    // region Usability helpers (1-line summary, details toggle, On-only chip, 2-pane/pinned preview, folded controls)
+
+    /** Extracts the first sentence of [text], ignoring periods inside quotes or parentheses. */
+    static String firstSentence(String text, boolean japanese) {
+        if (text == null || text.isEmpty()) return "";
+        int parens = 0;
+        int jaQuotes = 0;
+        boolean enQuote = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '(' || c == '（') parens++;
+            else if ((c == ')' || c == '）') && parens > 0) parens--;
+            else if (c == '「') jaQuotes++;
+            else if (c == '」' && jaQuotes > 0) jaQuotes--;
+            else if (c == '"') enQuote = !enQuote;
+            else if (japanese && c == '。' && parens == 0 && jaQuotes == 0) {
+                return i + 1 < text.length() ? text.substring(0, i + 1) : text;
+            } else if (!japanese && c == '.' && parens == 0 && !enQuote && i + 1 < text.length() && text.charAt(i + 1) == ' ') {
+                return text.substring(0, i + 1);
+            }
+        }
+        return text;
+    }
+
+    static String remainderAfterFirstSentence(String full, String first) {
+        if (full == null || first == null || first.length() >= full.length()) return "";
+        return full.substring(first.length()).trim();
+    }
+
+    /** Full details shown when ⓘ is expanded: remaining sentences of does, doesNot, and network destinations. */
+    static String detailsText(int feature, boolean japanese) {
+        String fullDoes = japanese ? Features.DOES_JA[feature] : Features.DOES_EN[feature];
+        String rest = remainderAfterFirstSentence(fullDoes, firstSentence(fullDoes, japanese));
+        String not = japanese ? Features.DOES_NOT_JA[feature] : Features.DOES_NOT_EN[feature];
+        StringBuilder hosts = new StringBuilder();
+        for (int i = 0; i < Features.DESTINATION_FEATURE.length; i++) {
+            if (Features.DESTINATION_FEATURE[i] != feature) continue;
+            if (hosts.length() == 0) hosts.append(japanese ? "通信先：" : "Connects to:");
+            hosts.append("\n• ").append(Features.DESTINATION_HOST[i]).append(" — ")
+                    .append(japanese ? Features.DESTINATION_PURPOSE_JA[i] : Features.DESTINATION_PURPOSE_EN[i]);
+        }
+        StringBuilder out = new StringBuilder();
+        if (!rest.isEmpty()) out.append(rest);
+        if (not != null && !not.isEmpty()) {
+            if (out.length() > 0) out.append("\n\n");
+            out.append(japanese ? "補足・しないこと：" : "Notes & limits: ").append(not);
+        }
+        if (hosts.length() > 0) {
+            if (out.length() > 0) out.append("\n\n");
+            out.append(hosts);
+        }
+        return out.toString();
+    }
+
+    static boolean searchMatchesCollapsedDetails(int feature, boolean japanese, String needle) {
+        if (needle == null || needle.isEmpty()) return false;
+        String visibleTitle = japanese ? Features.TITLE_JA[feature] : Features.TITLE_EN[feature];
+        String visibleSummary = firstSentence(japanese ? Features.DOES_JA[feature] : Features.DOES_EN[feature], japanese);
+        if ((visibleTitle + " " + visibleSummary).toLowerCase(Locale.ROOT).contains(needle)) return false;
+        return detailsText(feature, japanese).toLowerCase(Locale.ROOT).contains(needle);
+    }
+
+    static boolean matchesFilter(int feature, boolean onOnly) {
+        return !onOnly || Settings.switched(feature);
+    }
+
+    /** Features with >3 unconditional controls (and at least one choice or list) fold styling/advanced sub-options. */
+    static boolean foldsSubControls(int feature) {
+        int choices = 0;
+        int lists = 0;
+        int checks = 0;
+        for (int c = 0; c < Features.CHOICE_COUNT; c++) {
+            if (Features.CHOICE_FEATURE[c] == feature && Features.CHOICE_SHOWN_BY[c] < 0) choices++;
+        }
+        for (int k = 0; k < Features.CHECK_COUNT; k++) {
+            if (Features.CHECK_FEATURE[k] == feature) checks++;
+        }
+        for (int l = 0; l < Features.LIST_COUNT; l++) {
+            if (Features.LIST_FEATURE[l] == feature && Features.LIST_SHOWN_BY[l] < 0) lists++;
+        }
+        if (choices == 0 && lists == 0) return false;
+        return choices + checks + lists > 3;
+    }
+
+    static boolean shouldRefreshPinnedPreview(int activeGroup, int feature, int layoutMode) {
+        if (activeGroup != Features.GROUP[Features.PLAYBACK_LIVE_CAPTIONS]) return false;
+        return feature == Features.PLAYBACK_LIVE_CAPTIONS
+                || (feature == Features.PLAYBACK_HIDE_BUTTONS && layoutMode == PREVIEW_TWO_PANE);
+    }
+
+    static int anchorScrollY(int rowTop, int pagePaddingTop) {
+        if (rowTop <= pagePaddingTop) return 0;
+        return rowTop - Math.round(pagePaddingTop * PreviewFrame.FOLDED);
+    }
+
+    static int unconditionalChoiceOrder(int feature, int targetChoice) {
+        int order = 0;
+        for (int c = 0; c < targetChoice && c < Features.CHOICE_COUNT; c++) {
+            if (Features.CHOICE_FEATURE[c] == feature && Features.CHOICE_SHOWN_BY[c] < 0) order++;
+        }
+        return order;
+    }
+
+    static boolean isPrimaryChoice(int feature, int choice, int shownBy, int unconditionalSeen) {
+        if (feature == Features.PLAYBACK_LIVE_CAPTIONS) {
+            return choice == Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_ASR_SERVICE
+                    || choice == Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_MODEL
+                    || choice == Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_LANGUAGE
+                    || choice == Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_TRANSLATE_LANGUAGE;
+        }
+        if (feature == Features.DANMAKU_CHAT) {
+            return choice == Features.CHOICE_DANMAKU_CHAT_SPEED
+                    || choice == Features.CHOICE_DANMAKU_CHAT_SIZE
+                    || choice == Features.CHOICE_DANMAKU_CHAT_OPACITY;
+        }
+        if (feature == Features.INTERFACE_WATCH) return false;
+        if (shownBy >= 0) {
+            return isPrimaryChoice(feature, shownBy, Features.CHOICE_SHOWN_BY[shownBy], unconditionalChoiceOrder(feature, shownBy));
+        }
+        return unconditionalSeen < 3;
+    }
+
+    static boolean isPrimaryCheck(int feature, int unconditionalSeen) {
+        if (feature == Features.INTERFACE_WATCH) return false;
+        return unconditionalSeen < 3;
+    }
+
+    static boolean isPrimaryList(int feature, int list, int shownBy, int unconditionalListSeen) {
+        if (feature == Features.PLAYBACK_LIVE_CAPTIONS) {
+            return list == Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPGRAM_KEY
+                    || list == Features.LIST_PLAYBACK_LIVE_CAPTIONS_OPENAI_KEY;
+        }
+        if (feature == Features.DANMAKU_CHAT) return false;
+        if (feature == Features.INTERFACE_WATCH) return unconditionalListSeen < 3;
+        if (shownBy >= 0) {
+            return isPrimaryChoice(feature, shownBy, Features.CHOICE_SHOWN_BY[shownBy], unconditionalChoiceOrder(feature, shownBy));
+        }
+        return feature != Features.DANMAKU_TRANSLATE && unconditionalListSeen < 3;
+    }
+
+    /** 48x48dp accessible ⓘ button that toggles [detailsBody] inline. */
+    TextView detailsInfoButton(String featureTitle, TextView detailsBody, boolean startOpen) {
+        boolean[] open = {startOpen};
+        TextView btn = strong("ⓘ", TwitchStyle.TITLE, open[0] ? palette.accent : palette.secondary);
+        btn.setGravity(Gravity.CENTER);
+        btn.setMinWidth(dp(48));
+        btn.setMinHeight(dp(48));
+        btn.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+        Runnable updateA11y = () -> {
+            btn.setTextColor(open[0] ? palette.accent : palette.secondary);
+            btn.setContentDescription(open[0]
+                    ? text(featureTitle + "の詳細を閉じる", "Hide details for " + featureTitle)
+                    : text(featureTitle + "の詳細を開く", "Show details for " + featureTitle));
+        };
+        updateA11y.run();
+        btn.setOnClickListener(v -> {
+            open[0] = !open[0];
+            detailsBody.setVisibility(open[0] ? View.VISIBLE : View.GONE);
+            updateA11y.run();
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        });
+        return btn;
+    }
+
+    /** Expandable 48dp toggle header for folded styling & advanced sub-options. */
+    TextView advancedControlsToggle(LinearLayout advancedControls, boolean startOpen) {
+        boolean[] open = {startOpen};
+        TextView toggle = strong("", TwitchStyle.BODY, palette.accent);
+        toggle.setMinHeight(dp(48));
+        toggle.setMinWidth(dp(48));
+        toggle.setGravity(Gravity.CENTER_VERTICAL);
+        toggle.setPadding(dp(18), dp(6), dp(18), dp(6));
+        Runnable refresh = () -> {
+            String label = open[0]
+                    ? text("▴ 見た目と詳細設定を閉じる", "▴ Hide appearance & advanced")
+                    : text("▾ 見た目と詳細設定", "▾ Appearance & advanced");
+            toggle.setText(label);
+            toggle.setContentDescription(label);
+        };
+        refresh.run();
+        toggle.setOnClickListener(v -> {
+            open[0] = !open[0];
+            advancedControls.setVisibility(open[0] ? View.VISIBLE : View.GONE);
+            refresh.run();
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        });
+        return toggle;
+    }
+
+    /** Horizontal header strip holding the "On only" filter chip and optional pinned-preview collapse toggle. */
+    View controlStrip(Runnable onFilterToggle, View trailingControl) {
+        LinearLayout strip = horizontal(dp(18), dp(4));
+        strip.addView(filterChip(onFilterToggle));
+        if (trailingControl != null) {
+            strip.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+            strip.addView(trailingControl);
+        }
+        return strip;
+    }
+
+    /** Nocturne-styled 48dp filter chip toggling [onOnly]. */
+    TextView filterChip(Runnable onToggled) {
+        TextView chip = strong("", TwitchStyle.BODY, palette.secondary);
+        chip.setMinHeight(dp(48));
+        chip.setMinWidth(dp(48));
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(dp(14), dp(10), dp(14), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(24));
+        chip.setBackground(bg);
+        Runnable refresh = () -> {
+            String label = onOnly ? text("✓ オンのみ", "✓ On only") : text("オンのみ", "On only");
+            chip.setText(label);
+            chip.setTextColor(onOnly ? palette.accent : palette.secondary);
+            bg.setColor(onOnly ? palette.switchTrack : palette.field);
+            bg.setStroke(Math.max(1, dp(1)), onOnly ? palette.accent : palette.line);
+            chip.setContentDescription(label);
+        };
+        refresh.run();
+        chip.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setCheckable(true);
+                info.setChecked(onOnly);
+            }
+        });
+        chip.setOnClickListener(v -> {
+            onOnly = !onOnly;
+            refresh.run();
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            onToggled.run();
+        });
+        return chip;
+    }
+
+    /** 48dp chip collapsing or expanding the pinned top preview on phone portrait screens. */
+    TextView previewToggleChip(Runnable syncPreview) {
+        TextView btn = strong("", TwitchStyle.BODY, palette.accent);
+        btn.setMinHeight(dp(48));
+        btn.setMinWidth(dp(48));
+        btn.setGravity(Gravity.CENTER);
+        btn.setPadding(dp(12), dp(10), dp(12), dp(10));
+        Runnable updateText = () -> {
+            String label = previewCollapsed ? text("▾ 見本を表示", "▾ Show preview") : text("▴ 見本を隠す", "▴ Hide preview");
+            btn.setText(label);
+            btn.setContentDescription(label);
+        };
+        updateText.run();
+        btn.setOnClickListener(v -> {
+            previewCollapsed = !previewCollapsed;
+            updateText.run();
+            syncPreview.run();
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        });
+        return btn;
+    }
+
+    private View emptyFilterNote() {
+        TextView empty = label(text("オンになっている機能はありません。", "No features are turned on."), TwitchStyle.BODY, palette.secondary);
+        empty.setPadding(dp(18), dp(12), dp(18), dp(12));
+        return empty;
+    }
+
+    // endregion
+
     // region Small helpers
 
     private String text(String ja, String en) {
@@ -1703,6 +2278,10 @@ public final class SettingsActivity extends Activity {
         return japanese ? Features.DOES_JA[feature] : Features.DOES_EN[feature];
     }
 
+    private String doesNot(int feature) {
+        return japanese ? Features.DOES_NOT_JA[feature] : Features.DOES_NOT_EN[feature];
+    }
+
     private String title(int feature) {
         return japanese ? Features.TITLE_JA[feature] : Features.TITLE_EN[feature];
     }
@@ -1712,14 +2291,21 @@ public final class SettingsActivity extends Activity {
     }
 
     /**
-     * What the search looks in for [feature]: its name and description, its checks' names, and the words Twitch's own
-     * screens use for what it changes (in both languages, as Twitch may show them in either) and its earlier names.
+     * What the search looks in for [feature]: its name, full description, doesNot, destinations, checks' names, and
+     * search terms in both languages.
      */
-    private String searchable(int feature) {
+    String searchable(int feature) {
         StringBuilder words = new StringBuilder(title(feature)).append(' ').append(does(feature))
+                .append(' ').append(doesNot(feature))
                 .append(' ').append(Features.SEARCH_EN[feature]).append(' ').append(Features.SEARCH_JA[feature]);
         for (int check = 0; check < Features.CHECK_COUNT; check++) {
             if (Features.CHECK_FEATURE[check] == feature) words.append(' ').append(japanese ? Features.CHECK_TITLE_JA[check] : Features.CHECK_TITLE_EN[check]);
+        }
+        for (int i = 0; i < Features.DESTINATION_FEATURE.length; i++) {
+            if (Features.DESTINATION_FEATURE[i] == feature) {
+                words.append(' ').append(Features.DESTINATION_HOST[i]).append(' ')
+                        .append(japanese ? Features.DESTINATION_PURPOSE_JA[i] : Features.DESTINATION_PURPOSE_EN[i]);
+            }
         }
         return words.toString().toLowerCase(Locale.ROOT);
     }

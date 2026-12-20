@@ -41,6 +41,15 @@ public final class SeekChoices90 {
         else return original;
         return new ArrayList<>(values);
     }
+    // Direct player context avoids depending on whether the appearance activity hook ran.
+    public static Iterator<Integer> forPlayer(Context c,int active){
+        List<Integer> original=defaults();
+        try{
+            if(c==null)return original.iterator();
+            return forNative(original,active,Preferences84.get(c,Option.SEEK_CHOICES_LOW),
+                Preferences84.get(c,Option.SEEK_CHOICES_HIGH)).iterator();
+        }catch(Throwable ignored){return original.iterator();}
+    }
     public static List<Integer> forNative(List<Integer> original,int active){
         try{return forNative(original,active,Appearance85.get(Option.SEEK_CHOICES_LOW),Appearance85.get(Option.SEEK_CHOICES_HIGH));}
         catch(Throwable ignored){return original;}

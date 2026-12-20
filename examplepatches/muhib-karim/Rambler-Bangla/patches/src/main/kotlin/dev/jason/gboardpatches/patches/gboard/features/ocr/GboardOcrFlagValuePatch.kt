@@ -1,9 +1,7 @@
 package dev.jason.gboardpatches.patches.gboard.features.ocr
 
-import dev.jason.gboardpatches.patches.gboard.shared.GboardFlagFamilyFeature
-import dev.jason.gboardpatches.patches.gboard.shared.gboardFlagFamilyFeaturePatch
-import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
-import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
+import dev.jason.gboardpatches.patches.gboard.shared.*
+import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.*
 
 internal val gboardOcrFlagValuePatch = gboardFlagFamilyFeaturePatch(
     description = "強制啟用 stock OCR 入口與所有語言 gate。",

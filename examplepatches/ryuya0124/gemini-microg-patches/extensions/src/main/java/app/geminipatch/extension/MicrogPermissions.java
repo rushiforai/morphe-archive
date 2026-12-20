@@ -2,6 +2,7 @@ package app.geminipatch.extension;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.DialogFragment;
@@ -44,6 +45,11 @@ public final class MicrogPermissions {
     }
 
     public static void onCreate(Activity activity) {
+        // The Google host owns this task. Some launchers use its task label instead of the activity label.
+        if ("com.google.android.apps.search.assistant.surfaces.voice.robin.main.MainActivity"
+                .equals(activity.getComponentName().getClassName())) {
+            activity.setTaskDescription(new ActivityManager.TaskDescription("Gemini (Morphe)"));
+        }
         MicrogUpdates.check(activity, TAG);
         AccountRefresh.install(activity);
         if (activity.isFinishing() || activity.isDestroyed()

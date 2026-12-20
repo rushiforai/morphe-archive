@@ -73,7 +73,7 @@ final class DetailsLayout {
                 changed |= tabs.reveal();
                 changed |= tabs.reserve(dp(48 + fontExtra));
             }
-            changed |= pager.reserve(dp(266 + fontExtra * 2));
+            changed |= pager.reserve(dp(266 + fontExtra * 2 + Math.max(0,Appearance85.scale(152,Preferences84.Option.EPISODE)-152)));
         } else {
             changed |= SeasonSelector.restore(root);
             changed |= heading.restore();

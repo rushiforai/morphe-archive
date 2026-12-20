@@ -1,127 +1,52 @@
 package dev.jason.gboardpatches.extension.bluetoothmicrophone;
 
-import android.content.Context;
-import android.content.SharedPreferences;
+import android.content.*;
 import android.util.Log;
-
 import java.util.Collections;
-
 import dev.jason.gboardpatches.extension.R;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
-import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
+import dev.jason.gboardpatches.extension.settings.*;
+import static dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.*;
 
-public final class GboardBluetoothMicrophoneSettingsFeature
-        implements GboardPatchesSettingsContract.Feature {
+public final class GboardBluetoothMicrophoneSettingsFeature implements Feature {
     private static final String TAG = "GboardPatches";
+    private final String entryTitle, entrySummary, headerBadge, errorTitle, errorSummary, sectionTitle;
 
-    private final String entryTitle;
-    private final String entrySummary;
-    private final String headerBadge;
-    private final String errorTitle;
-    private final String errorSummary;
-    private final String sectionTitle;
-
-    public GboardBluetoothMicrophoneSettingsFeature(Context context) {
-        this(
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_bluetooth_microphone_title),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_bluetooth_microphone_summary),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_header_badge),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_bluetooth_microphone_error_title),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_bluetooth_microphone_error_summary),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_bluetooth_microphone_section_behavior));
+    public GboardBluetoothMicrophoneSettingsFeature(Context ctx) {
+        this(GboardSettingsText.get(ctx, R.string.gboard_patches_bluetooth_microphone_title),
+                GboardSettingsText.get(ctx, R.string.gboard_patches_bluetooth_microphone_summary),
+                GboardSettingsText.get(ctx, R.string.gboard_patches_header_badge),
+                GboardSettingsText.get(ctx, R.string.gboard_patches_bluetooth_microphone_error_title),
+                GboardSettingsText.get(ctx, R.string.gboard_patches_bluetooth_microphone_error_summary),
+                GboardSettingsText.get(ctx, R.string.gboard_patches_bluetooth_microphone_section_behavior));
+    }
+    GboardBluetoothMicrophoneSettingsFeature(String t, String s, String b, String et, String es, String st) {
+        this.entryTitle = t; this.entrySummary = s; this.headerBadge = b; this.errorTitle = et; this.errorSummary = es; this.sectionTitle = st;
     }
 
-    GboardBluetoothMicrophoneSettingsFeature(
-            String entryTitle,
-            String entrySummary,
-            String headerBadge,
-            String errorTitle,
-            String errorSummary,
-            String sectionTitle) {
-        this.entryTitle = entryTitle;
-        this.entrySummary = entrySummary;
-        this.headerBadge = headerBadge;
-        this.errorTitle = errorTitle;
-        this.errorSummary = errorSummary;
-        this.sectionTitle = sectionTitle;
+    @Override public String getEntryTitle() { return entryTitle; }
+    @Override public String getEntrySummary() { return entrySummary; }
+    @Override public boolean isAvailable(Context ctx) {
+        return GboardPatchesFeatureAvailability.hasFeature(ctx, GboardPatchesFeatureAvailability.FEATURE_BLUETOOTH_MICROPHONE);
     }
 
-    @Override
-    public String getEntryTitle() {
-        return entryTitle;
-    }
-
-    @Override
-    public String getEntrySummary() {
-        return entrySummary;
-    }
-
-    @Override
-    public boolean isAvailable(Context context) {
-        return GboardPatchesFeatureAvailability.hasFeature(
-                context,
-                GboardPatchesFeatureAvailability.FEATURE_BLUETOOTH_MICROPHONE);
-    }
-
-    @Override
-    public GboardPatchesSettingsContract.Screen buildScreen(
-            GboardPatchesSettingsContract.FeatureHost host) {
+    @Override public Screen buildScreen(FeatureHost host) {
         try {
-            if (host == null || host.getContext() == null) {
-                return buildErrorScreen();
-            }
-            SharedPreferences preferences = GboardPatchesSettings.preferences(host.getContext());
-            GboardBluetoothMicrophoneSettings.ensureDefault(preferences);
-            return buildScreenForState(
-                    GboardBluetoothMicrophoneSettings.readEnabled(preferences),
-                    value -> GboardBluetoothMicrophoneSettings.writeEnabled(
-                            preferences,
-                            value));
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to render Bluetooth microphone settings", throwable);
-            return buildErrorScreen();
-        }
+            if (host == null || host.getContext() == null) return errScreen();
+            SharedPreferences p = GboardPatchesSettings.preferences(host.getContext());
+            GboardBluetoothMicrophoneSettings.ensureDefault(p);
+            return buildScreenForState(GboardBluetoothMicrophoneSettings.readEnabled(p), v -> GboardBluetoothMicrophoneSettings.writeEnabled(p, v));
+        } catch (Throwable t) { Log.w(TAG, "Failed to render Bluetooth microphone settings", t); return errScreen(); }
     }
 
-    GboardPatchesSettingsContract.Screen buildScreenForState(
-            boolean enabled,
-            GboardPatchesSettingsContract.ToggleAction toggleAction) {
-        return new GboardPatchesSettingsContract.Screen(
-                entryTitle,
-                headerBadge,
-                entryTitle,
-                "",
-                Collections.emptyList(),
-                Collections.singletonList(new GboardPatchesSettingsContract.Section(
-                        sectionTitle,
-                        Collections.singletonList(new GboardPatchesSettingsContract.ToggleRow(
-                                entryTitle,
-                                entrySummary,
-                                true,
-                                enabled,
-                                toggleAction)))),
-                GboardPatchesSettingsContract.RefreshPolicy.none(),
-                GboardPatchesSettingsContract.PanelStyle.FLAT);
+    Screen buildScreenForState(boolean enabled, ToggleAction action) {
+        return new Screen(entryTitle, headerBadge, entryTitle, "", Collections.emptyList(),
+                Collections.singletonList(new Section(sectionTitle, Collections.singletonList(
+                        new ToggleRow(entryTitle, entrySummary, true, enabled, action)))),
+                RefreshPolicy.none(), PanelStyle.FLAT);
     }
 
-    private GboardPatchesSettingsContract.Screen buildErrorScreen() {
-        return new GboardPatchesSettingsContract.Screen(
-                entryTitle,
-                headerBadge,
-                entryTitle,
-                "",
-                Collections.singletonList(new GboardPatchesSettingsContract.StatusBlock(
-                        errorTitle,
-                        errorSummary,
-                        GboardPatchesSettingsContract.StatusTone.WARNING)),
-                Collections.emptyList());
+    private Screen errScreen() {
+        return new Screen(entryTitle, headerBadge, entryTitle, "",
+                Collections.singletonList(new StatusBlock(errorTitle, errorSummary, StatusTone.WARNING)), Collections.emptyList());
     }
 }

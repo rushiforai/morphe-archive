@@ -529,9 +529,14 @@
         <!-- SETTINGS: DISABLE_LAYOUT_UPDATES
         <SwitchPreference android:title="@string/revanced_disable_layout_updates_title" android:key="revanced_disable_layout_updates" android:summaryOn="@string/revanced_disable_layout_updates_summary_on" android:summaryOff="@string/revanced_disable_layout_updates_summary_off" />SETTINGS: DISABLE_LAYOUT_UPDATES -->
 
-        <!-- modified by lavinhoque33, 2026-10-15: Force system font preference. -->
         <!-- SETTINGS: FORCE_SYSTEM_FONT
-        <SwitchPreference android:title="@string/revanced_force_system_font_title" android:key="revanced_force_system_font" android:summary="@string/revanced_force_system_font_summary" />SETTINGS: FORCE_SYSTEM_FONT -->
+        <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:title="@string/revanced_font_source_title" android:key="revanced_font_source" android:entries="@array/revanced_font_source_entries" android:entryValues="@array/revanced_font_source_entry_values" android:defaultValue="DEFAULT" />SETTINGS: FORCE_SYSTEM_FONT -->
+
+        <!-- SETTINGS: CUSTOM_FONT_FILE
+        <app.morphe.extension.shared.settings.preference.CustomFontFilePreference android:title="@string/revanced_custom_font_file_title" android:key="revanced_custom_font_file" />SETTINGS: CUSTOM_FONT_FILE -->
+
+        <!-- SETTINGS: CUSTOM_FONT_RESET
+        <Preference android:title="@string/revanced_custom_font_reset_title" android:key="revanced_custom_font_reset" android:summary="@string/revanced_custom_font_reset_summary" android:persistent="false" />SETTINGS: CUSTOM_FONT_RESET -->
 
         <!-- SETTINGS: FORCE_ANIMATIONS
         <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:title="@string/morphe_force_animations_title" android:key="morphe_force_animations" android:entries="@array/morphe_force_animations_entries" android:entryValues="@array/morphe_force_animations_entry_values" android:defaultValue="DEFAULT" />SETTINGS: FORCE_ANIMATIONS -->
@@ -739,7 +744,8 @@
         <!-- SETTINGS: FEED_CARD_LAYOUT
         <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:title="@string/morphe_feed_card_layout_title" android:key="morphe_feed_card_layout" android:entries="@array/morphe_feed_card_layout_entries" android:entryValues="@array/morphe_feed_card_layout_entry_values" />
         <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_feed_card_layout_corner_radius_title" android:key="morphe_feed_card_layout_corner_radius" android:summary="@string/morphe_feed_card_layout_corner_radius_summary" android:inputType="number" />
-        <SwitchPreference android:title="@string/revanced_feed_card_layout_dynamic_colors_title" android:key="revanced_feed_card_layout_dynamic_colors" android:summary="@string/revanced_feed_card_layout_dynamic_colors_summary" />SETTINGS: FEED_CARD_LAYOUT -->
+        <SwitchPreference android:title="@string/revanced_feed_card_layout_dynamic_colors_title" android:key="revanced_feed_card_layout_dynamic_colors" android:summary="@string/revanced_feed_card_layout_dynamic_colors_summary" />
+        <SwitchPreference android:title="@string/revanced_disable_avatar_zoom_transition_title" android:key="revanced_disable_avatar_zoom_transition" android:summary="@string/revanced_disable_avatar_zoom_transition_summary" />SETTINGS: FEED_CARD_LAYOUT -->
 
         <!-- SETTINGS: GLASS_THUMBNAIL_BADGES
         <SwitchPreference android:key="morphe_feed_glass_badges"
@@ -1549,6 +1555,8 @@
             <SwitchPreference android:title="@string/revanced_shorts_description_button_title" android:key="revanced_shorts_description_button" android:summaryOn="@string/revanced_shorts_description_button_summary_on" android:summaryOff="@string/revanced_shorts_description_button_summary_off" />SETTINGS: SHORTS_DESCRIPTION_BUTTON -->
             <!-- SETTINGS: SHORTS_QUALITY_BUTTON
             <SwitchPreference android:title="@string/revanced_shorts_quality_button_title" android:key="revanced_shorts_quality_button" android:summaryOn="@string/revanced_shorts_quality_button_summary_on" android:summaryOff="@string/revanced_shorts_quality_button_summary_off" />SETTINGS: SHORTS_QUALITY_BUTTON -->
+            <!-- SETTINGS: SHORTS_VIEW_COUNT
+            <SwitchPreference android:title="@string/revanced_shorts_view_count_title" android:key="revanced_shorts_view_count" android:summaryOn="@string/revanced_shorts_view_count_summary_on" android:summaryOff="@string/revanced_shorts_view_count_summary_off" />SETTINGS: SHORTS_VIEW_COUNT -->
 
             <!-- SETTINGS: SHORTS_MENU_ITEMS
             <PreferenceCategory android:title="@string/revanced_preference_category_shorts_menu_items" android:layout="@layout/revanced_settings_preferences_category"/>
@@ -2050,7 +2058,8 @@
         <Preference android:title="@string/gms_core_settings_title" android:key="gms_core_settings" android:summary="@string/gms_core_settings_summary">
             <intent android:targetPackage="app.revanced.android.gms" android:targetClass="org.microg.gms.ui.SettingsActivity" />
         </Preference>
-        <SwitchPreference android:title="@string/revanced_gms_show_dialog_title" android:key="revanced_gms_show_dialog" android:summary="@string/revanced_gms_show_dialog_summary" />PREFERENCE: GMS_CORE_SETTINGS -->
+        <SwitchPreference android:title="@string/revanced_gms_show_dialog_title" android:key="revanced_gms_show_dialog" android:summary="@string/revanced_gms_show_dialog_summary" />
+        <app.morphe.extension.shared.settings.preference.GmsCoreRemoteAuthSwitchPreference android:title="@string/morphe_gms_core_remote_auth_title" android:key="morphe_gms_core_remote_auth" android:summary="@string/morphe_gms_core_remote_auth_summary" />PREFERENCE: GMS_CORE_SETTINGS -->
 
         <app.morphe.extension.shared.settings.preference.SortedListPreference android:entries="@array/revanced_language_entries" android:title="@string/revanced_language_title" android:key="revanced_language" android:entryValues="@array/revanced_language_entry_values" />
 
@@ -2058,6 +2067,8 @@
         <app.morphe.extension.youtube.settings.preference.TranslationsPreference android:title="@string/revanced_translations_title" android:key="revanced_translations" />PREFERENCE_SCREEN: TRANSLATIONS -->
 
         <app.morphe.extension.shared.settings.preference.SeekBarPreference android:title="@string/morphe_settings_new_indicator_days_title" android:key="morphe_settings_new_indicator_days" android:summary="@string/morphe_settings_new_indicator_days_summary" />
+
+        <app.morphe.extension.shared.settings.preference.ClearNewSettingsIndicatorPreference android:title="@string/morphe_settings_new_indicator_clear_title" android:key="morphe_settings_new_indicator_clear" android:summary="@string/morphe_settings_new_indicator_clear_summary" />
 
         <PreferenceCategory android:title="@string/revanced_search_settings_category_title">
             <SwitchPreference android:title="@string/revanced_settings_search_history_title" android:key="revanced_settings_search_history" android:summaryOn="@string/revanced_settings_search_history_summary_on" android:summaryOff="@string/revanced_settings_search_history_summary_off" />

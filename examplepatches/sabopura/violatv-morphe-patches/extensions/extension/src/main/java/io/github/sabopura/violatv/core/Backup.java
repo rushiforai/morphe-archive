@@ -24,17 +24,18 @@ import java.util.function.BiConsumer;
 
 /**
  * ViolaTV's settings as one JSON file the viewer keeps, to carry them to a reinstall or another phone: every
- * switch, choice, check and list, and whether ViolaTV is paused. An address typed for the playlist proxy is
- * left out, as it may hold a token, and so is the DeepL key typed for chat translation. Restoring takes only keys this version knows and values it offers, so a
- * file from an older or newer ViolaTV restores what still fits and leaves the rest as it is.
+ * switch, choice, check and non-secret list, and whether ViolaTV is paused. Every secret list (Features.LIST_SECRET:
+ * proxy addresses that may hold tokens and API keys) is left out of exported files and kept in memory only for Undo.
+ * Restoring takes only keys this version knows and values it offers, so a file from an older or newer ViolaTV
+ * restores what still fits and leaves the rest as it is.
  */
 public final class Backup {
     static final String APP = "ViolaTV";
     static final int VERSION = 1;
     /** The most bytes of a backup read: one with every setting is about 20 kB. */
     static final int MOST = 1 << 20;
-    /** Lists a backup never carries. */
-    static final int[] LEFT_OUT = {Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS, Features.LIST_CHAT_TRANSLATE_DEEPL_KEY};
+    /** Lists a backup never carries (every secret or token list in the registry). */
+    static final int[] LEFT_OUT = secretLists();
     /**
      * The left-out lists as they were at each of the last [UNDOS] snapshots taken for Undo, by the snapshot's mark:
      * kept in memory only, never in a file, and put back when that snapshot is (QA 1.1.0, Q6-R3-6: Reset everything,
@@ -202,8 +203,16 @@ public final class Backup {
         return set;
     }
 
+    private static int[] secretLists() {
+        int count = 0;
+        for (boolean secret : Features.LIST_SECRET) if (secret) count++;
+        int[] out = new int[count];
+        int at = 0;
+        for (int i = 0; i < Features.LIST_SECRET.length; i++) if (Features.LIST_SECRET[i]) out[at++] = i;
+        return out;
+    }
+
     static boolean leftOut(int list) {
-        for (int left : LEFT_OUT) if (left == list) return true;
-        return false;
+        return Features.LIST_SECRET[list];
     }
 }

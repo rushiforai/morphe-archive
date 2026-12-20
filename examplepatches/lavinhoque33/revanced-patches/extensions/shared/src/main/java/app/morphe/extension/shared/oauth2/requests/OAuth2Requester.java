@@ -1,7 +1,8 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches
- * Modified by lavinhoque33, 2026-11-13
+ * https://github.com/MorpheApp/morphe-patches/commit/138ad5412db205c2a7945dc672e230909e208e78
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.extension.shared.oauth2.requests;
@@ -83,9 +84,12 @@ public class OAuth2Requester {
      */
     private static final String GRANT_TYPE_REFRESH = "refresh_token";
 
+    /**
+     * Set with the class lock held. Volatile, so the main thread reads it without the lock,
+     * which the requests hold while they wait for the network.
+     */
     @Nullable
-    @GuardedBy("OAuth2Requester.class")
-    private static ActivationCodeData lastFetchedActivationCodeData;
+    private static volatile ActivationCodeData lastFetchedActivationCodeData;
 
     @Nullable
     @GuardedBy("OAuth2Requester.class")
@@ -139,9 +143,7 @@ public class OAuth2Requester {
     }
 
     public static boolean isActivationCodeDataAvailable() {
-        synchronized (OAuth2Requester.class) {
-            return isActivationCodeDataAvailable(lastFetchedActivationCodeData);
-        }
+        return isActivationCodeDataAvailable(lastFetchedActivationCodeData);
     }
 
     /**

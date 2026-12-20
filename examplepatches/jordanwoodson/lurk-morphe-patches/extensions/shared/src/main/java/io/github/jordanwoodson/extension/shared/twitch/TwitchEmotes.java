@@ -457,7 +457,8 @@ public final class TwitchEmotes {
 
     /**
      * Injection point (chat input autocomplete): replaces the filter's call to its current source and makes
-     * that call. When the source is Twitch's emote one and "Emotes in the picker" is on, the third-party emotes
+     * that call. For Twitch's emote source, the picker enables colon matches and bare autocomplete enables
+     * plain-word matches independently. When either applies, the third-party emotes
      * of the channel whose chat connected last are merged in, in Twitch's order: codes that start with the
      * typed text (after an optional ':'), then codes that contain it, Twitch's own first in each group. Codes
      * Twitch already has are left out. Everything else is the source's own answer.
@@ -479,7 +480,7 @@ public final class TwitchEmotes {
             String lower = text.toLowerCase(Locale.ROOT);
             if (startOnly) found = startingWith(found, lower);
             Object channel = chatChannel;
-            if (!picker || channel == null) return found;
+            if (channel == null) return found;
             Picked picked = picked(channel);
             if (picked == null) return found;
             ArrayList<Object> ownStart = new ArrayList<>();

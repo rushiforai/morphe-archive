@@ -96,12 +96,16 @@
       "fieldType": null,
       "anchorStrings": [],
       "methodSignatures": [],
-      "expectedMatches": 26,
+      "expectedMatches": 31,
       "integers": {
         "45835592": 2
       },
       "values": {
         "45753285": "Lxtr;->mm()Z",
+        "45711848": "Lxtr;->mb()Z",
+        "45716822": "Lxsv;->je()Z",
+        "45752743": "Licfw;->c()Z",
+        "45755069": "Lxtr;->mh()Z",
         "45755070": "Lxtr;->mg()Z",
         "45755071": "Lxtr;->mj()Z",
         "45756089": "Lxtr;->lx()Z",
@@ -115,6 +119,7 @@
         "45808993": "Lxww;->l()Lcbsp;",
         "45819415": "Lxtr;->lB()Z",
         "45828457": "Licfq;->af(Lxrh;)Z",
+        "45827031": "Lxtq;->dx()Z",
         "45832874": "Lxtq;->dQ()Z",
         "45835592": "Lxsu;->p()Ljava/lang/Object;",
         "45843081": "Licfq;->aP(Lxrh;)Z",
@@ -167,6 +172,7 @@
         "serviceField": "c",
         "serviceClass": "Lawlw;",
         "goalsMethod": "morpheListTaskGoals",
+        "combinedHistoryField": "h",
         "historyPageClass": "Larao;",
         "rowsField": "a",
         "chatTokenField": "b",
@@ -222,7 +228,11 @@
       ],
       "expectedMatches": 2,
       "integers": {},
-      "values": {},
+      "values": {
+        "photoMethod": "Lfdeh;->j(Lfdeb;Ljava/lang/String;I)Lhjsr;",
+        "primary": "Lfdeh;->d:Lfdfa;",
+        "backup": "Lfdeh;->b:Lfddm;"
+      },
       "enabled": true,
       "description": "Scope account menu and toolbar avatar fragments to the active local account."
     },

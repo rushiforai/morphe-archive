@@ -21,6 +21,7 @@ const modules={react:React,native:{NativeModules:{TwitchRNFeedSettings:{getLurkC
 function ChatLine(p){const {type,...message}=p.line;return React.createElement(modules.row.ChatMessageRow,{message,openURL:action,onPressEmote:action,onReply:action,onOpenThread:action,...p.rowContext,...('channelID'in p?{channelID:p.channelID}:{}),...('chatStore'in p?{chatStore:p.chatStore}:{})});}
 modules.classicColumn={ClassicChatColumn:()=>null};modules.chatArea={ChatArea:()=>null};
 const originalHost=modules.overlayHost.OneChatOverlayHost,originalStore=modules.theatreStore.useTheatreChatStore;
+modules.chatData={useChatData:()=>null};modules.completion={createEmoteProvider:()=>null};
 const global={console,__r:id=>modules[id],RN$registerCallableModule:()=>{},setTimeout:()=>1,clearTimeout:()=>{}};global.globalThis=global;
 vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),global);
 const contract=JSON.stringify(Object.fromEntries(Object.keys(modules).map(k=>[k,k])));global.LurkTwitchChat.configure(contract);

@@ -24,7 +24,7 @@ jobs:
       - name: Install pinned tools
         run: scripts/setup-tools.sh
       - name: Ensure Android API library
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
       - name: Build and verify Morphe bundle
         run: scripts/build-mpp.sh
       - name: Verify version-specific hook records

@@ -5,6 +5,7 @@ import org.json.JSONArray;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -15,6 +16,8 @@ import java.util.concurrent.TimeoutException;
 
 import app.variablenine.archive.core.Log;
 import app.variablenine.archive.core.Notice;
+import app.variablenine.archive.core.Switches;
+import app.variablenine.archive.core.Switches.Switch;
 import app.variablenine.archive.core.Viewer;
 import app.variablenine.archive.gql.Forest;
 import app.variablenine.archive.gql.PostText;
@@ -71,9 +74,13 @@ final class PostPage {
             MARKS.clear();
         }
         waitNs = WAIT_NS;
+        Unlisted.reset();
     }
 
     static Response load(Interceptor.Chain chain, Request request, String operation) throws IOException {
+        // A question of our own on its way out, sent by a copy of a call for comments.
+        Request ours = Profile.ours();
+        if (ours != null) return chain.proceed(ours);
         Response live = chain.proceed(request);
         if (!live.isSuccessful() || Profile.isMultipart(live)) return live;
         String text;
@@ -120,18 +127,34 @@ final class PostPage {
         Forest forest = Forest.read(text);
         if (forest == null) return null;
         Set<String> wanted = forest.wanted();
-        if (wanted.isEmpty() && !forest.marks()) return null;
+        Asked asked = Forest.POST.equals(operation) && Switches.on(Switch.UNLISTED) ? asked(request) : null;
+        if (wanted.isEmpty() && !forest.marks() && asked == null) return null;
+        boolean shown = (!wanted.isEmpty() || asked != null) && shown(forest, asked, request, operation);
+
+        // What Reddit lists no more is looked for behind the app's back, and put in from
+        // the next time on.
+        List<Forest.Leaf> leaves = Collections.emptyList();
+        if (asked != null && shown) {
+            String post = forest.post != null ? forest.post : asked.post;
+            leaves = Unlisted.known(post);
+            Unlisted.look(post, forest, asked.first, asked.gql, chain.call());
+        }
 
         Map<String, Thing> things = Collections.emptyMap();
-        if (!wanted.isEmpty() && shown(forest, request, operation)) {
+        boolean answered = false;
+        if (!wanted.isEmpty() && shown) {
             Records.Found found = ask(wanted, chain, forest.gaps() > 0);
             if (found != null) {
                 things = found.things;
+                answered = found.trouble == null;
                 // Said only where something is missing that can be seen to be missing.
                 if (found.trouble != null && forest.gaps() > 0) Notice.show(said(found.trouble, true));
             }
         }
-        return forest.write(things).text;
+        Forest.Written written = forest.write(things, leaves, asked != null && asked.first);
+        // Comments are gone, the archive answered, and not one of them is in it.
+        if (answered && forest.gaps() > 0 && written.restored == 0) nothingThere(true);
+        return written.text;
     }
 
     /** Whether a request for posts by their ids asks about exactly one. Never throws. */
@@ -147,7 +170,9 @@ final class PostPage {
     }
 
     /**
-     * The post itself, where Reddit shows it without its text.
+     * The post itself, where Reddit shows it without its text, with a text that was
+     * edited, or without the name of an author whose account is deleted. Something is
+     * said only about a text that is gone and stays gone: nothing else is missing.
      *
      * @return the answer for the app. Null: Reddit's answer as it is.
      */
@@ -159,9 +184,12 @@ final class PostPage {
                 MARKS.put(post.id, post.mature);
             }
         }
+        // Without the archive there is still what Reddit says itself: that the author's
+        // account is suspended. That is all write(null) puts in.
+        if (!post.asks()) return post.write(null);
         // The same rule as for the comments under it: without Reddit's word that the post
         // is not marked, nothing is added where the app shows no mature content.
-        if (!Viewer.mature() && !Boolean.FALSE.equals(post.mature)) return null;
+        if (!Viewer.mature() && !Boolean.FALSE.equals(post.mature)) return post.write(null);
 
         final String id = post.id;
         final ArcticShift.Call call = new ArcticShift.Call();
@@ -170,15 +198,40 @@ final class PostPage {
             public Records.Post call() {
                 return Records.post(call, id);
             }
-        }, chain, Messages.POST_LATE);
-        if (found == null) return null;
+        }, chain, post.gone() ? Messages.POST_LATE : null);
+        if (found == null) return post.write(null);
         if (found.thing == null) {
-            if (found.trouble != null) Notice.show(said(found.trouble, false));
-            return null;
+            // Only a text that is gone is missing. An earlier text or a name is not.
+            if (post.gone()) {
+                if (found.trouble != null) Notice.show(said(found.trouble, false));
+                else nothingThere(false);
+            }
+            return post.write(null);
         }
         // What the archive saw marked stays out as well, whatever Reddit says today.
-        if (found.thing.over18 && !Viewer.mature()) return null;
-        return post.write(found.thing);
+        if (found.thing.over18 && !Viewer.mature()) return post.write(null);
+        String out = post.write(found.thing);
+        // The archive knows the post and has no text of it: gone before it looked, or never there.
+        if (post.gone() && !post.filled()) Notice.show(Messages.nothingThere(false, -1));
+        return out;
+    }
+
+    /**
+     * Says that the archive has nothing of what is gone here, and how far behind it is
+     * if it is. Finding that out is a question of its own, which nothing waits for.
+     */
+    private static void nothingThere(final boolean comments) {
+        try {
+            Profile.Pool.THREADS.execute(new Runnable() {
+                @Override
+                public void run() {
+                    Notice.show(Messages.nothingThere(comments, ArcticShift.behind()));
+                }
+            });
+        } catch (Throwable t) {
+            // No thread is free.
+            Notice.show(Messages.nothingThere(comments, -1));
+        }
     }
 
     /**
@@ -188,7 +241,7 @@ final class PostPage {
      * marked: the first comments of a post come with that word, and for the ones loaded
      * later it is remembered.
      */
-    private static boolean shown(Forest forest, Request request, String operation) {
+    private static boolean shown(Forest forest, Asked asked, Request request, String operation) {
         if (forest.post != null && forest.mature != null) {
             synchronized (MARKS) {
                 MARKS.put(forest.post, forest.mature);
@@ -197,7 +250,12 @@ final class PostPage {
         if (Viewer.mature()) return true;
         Boolean marked = forest.mature;
         if (marked == null) {
-            String post = forest.post != null ? forest.post : asked(request, operation);
+            String post = forest.post;
+            if (post == null && asked != null) post = asked.post;
+            if (post == null && asked == null && Forest.POST.equals(operation)) {
+                Asked now = asked(request);
+                if (now != null) post = now.post;
+            }
             if (post != null) {
                 synchronized (MARKS) {
                     marked = MARKS.get(post);
@@ -207,16 +265,36 @@ final class PostPage {
         return Boolean.FALSE.equals(marked);
     }
 
-    /** The post a request asks for the comments of, without t3_. Null: it does not name one. */
-    private static String asked(Request request, String operation) {
-        if (!Forest.POST.equals(operation)) return null;
+    /** What a request for the comments of a post asks for. */
+    private static final class Asked {
+        /** The post, without t3_. */
+        final String post;
+        /**
+         * Whether it asks for the comments the post begins with: not for the ones that
+         * follow others, not for the ones around one comment, and not for some kinds only.
+         */
+        final boolean first;
+        final GqlRequest gql;
+
+        Asked(String post, boolean first, GqlRequest gql) {
+            this.post = post;
+            this.first = first;
+            this.gql = gql;
+        }
+    }
+
+    /** @return null if the request does not name a post. Never throws. */
+    private static Asked asked(Request request) {
         try {
-            GqlRequest gql = GqlRequest.parse(request, operation);
+            GqlRequest gql = GqlRequest.parse(request, Forest.POST);
             if (gql == null) return null;
             Object id = gql.variables.opt("id");
             if (!(id instanceof String) || !((String) id).startsWith("t3_")) return null;
             String bare = ((String) id).substring(3);
-            return Thing.isNumber(bare) ? bare : null;
+            if (!Thing.isNumber(bare)) return null;
+            boolean first = gql.variables.isNull("after") && gql.variables.isNull("filter")
+                    && gql.variables.isNull("focusedCommentContext");
+            return new Asked(bare, first, gql);
         } catch (Throwable t) {
             return null;
         }

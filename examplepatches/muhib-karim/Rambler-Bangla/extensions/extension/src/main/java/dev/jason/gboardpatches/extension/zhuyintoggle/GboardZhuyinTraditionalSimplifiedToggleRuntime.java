@@ -1,239 +1,127 @@
 package dev.jason.gboardpatches.extension.zhuyintoggle;
 
-import android.content.Context;
-import android.content.ContextWrapper;
+import android.content.*;
 import android.inputmethodservice.InputMethodService;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
-
 import dev.jason.gboardpatches.extension.zhuyinslide.GboardZhuyinSlideRuntime;
-
-import java.lang.ref.ReferenceQueue;
-import java.lang.ref.WeakReference;
+import java.lang.ref.*;
 import java.lang.reflect.Method;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.*;
 
 @SuppressWarnings("unused")
 public final class GboardZhuyinTraditionalSimplifiedToggleRuntime {
     private static final Map<ClassLoader, GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport>
-            HANDLES_BY_CLASS_LOADER = Collections.synchronizedMap(
-                    new WeakHashMap<ClassLoader,
-                            GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport>());
-    private static final WeakIdentityMap<Object, Boolean> PATCHED_METADATA_MARKERS =
-            new WeakIdentityMap<Object, Boolean>();
-    private static final WeakIdentityMap<Object, Object> BASE_METADATA_BY_PATCHED =
-            new WeakIdentityMap<Object, Object>();
-    static final Map<View, Object> VISIBLE_TOGGLE_KEYS = Collections.synchronizedMap(
-            new WeakHashMap<View, Object>());
+            HANDLES_BY_CLASS_LOADER = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final WeakIdentityMap<Object, Boolean> PATCHED_METADATA_MARKERS = new WeakIdentityMap<>();
+    private static final WeakIdentityMap<Object, Object> BASE_METADATA_BY_PATCHED = new WeakIdentityMap<>();
+    static final Map<View, Object> VISIBLE_TOGGLE_KEYS = Collections.synchronizedMap(new WeakHashMap<>());
 
-    private GboardZhuyinTraditionalSimplifiedToggleRuntime() {
-    }
+    private GboardZhuyinTraditionalSimplifiedToggleRuntime() {}
 
     public static Object patchIncomingSoftKeyMetadata(Object receiver, Object metadata) {
-        if (!(receiver instanceof View) || metadata == null
-                || Boolean.TRUE.equals(PATCHED_METADATA_MARKERS.get(metadata))) {
-            return metadata;
-        }
+        if (!(receiver instanceof View view) || metadata == null
+                || Boolean.TRUE.equals(PATCHED_METADATA_MARKERS.get(metadata))) return metadata;
         try {
-            GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport handles = handles(receiver);
-            if (!GboardZhuyinTraditionalSimplifiedTogglePolicy.shouldHandleKey(
-                    handles.keyId(metadata))) {
-                return metadata;
-            }
-            Boolean simplifiedEnabled = handles.readSimplifiedEnabled(
-                    ((View) receiver).getContext());
-            if (simplifiedEnabled == null) {
-                return metadata;
-            }
-            Object patched = handles.buildToggleMetadata(
-                    metadata,
-                    GboardZhuyinTraditionalSimplifiedTogglePolicy.nextLabel(
-                            simplifiedEnabled.booleanValue()));
-            if (patched == null || patched == metadata) {
-                return metadata;
-            }
+            GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport h = handles(receiver);
+            if (!GboardZhuyinTraditionalSimplifiedTogglePolicy.shouldHandleKey(h.keyId(metadata))) return metadata;
+            Boolean enabled = h.readSimplifiedEnabled(view.getContext());
+            if (enabled == null) return metadata;
+            Object patched = h.buildToggleMetadata(metadata, GboardZhuyinTraditionalSimplifiedTogglePolicy.nextLabel(enabled));
+            if (patched == null || patched == metadata) return metadata;
             markPatchedMetadata(patched, resolveBaseMetadata(metadata));
             return patched;
-        } catch (Throwable ignored) {
-            return metadata;
-        }
+        } catch (Throwable ignored) { return metadata; }
     }
 
     public static void afterSoftKeyBound(Object receiver) {
-        if (!(receiver instanceof View)) {
-            return;
-        }
-        View view = (View) receiver;
+        if (!(receiver instanceof View view)) return;
         try {
-            GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport handles = handles(receiver);
-            Object metadata = handles.currentMetadata(receiver);
-            if (metadata == null
-                    || !GboardZhuyinTraditionalSimplifiedTogglePolicy.shouldHandleKey(
-                            handles.keyId(metadata))) {
-                VISIBLE_TOGGLE_KEYS.remove(view);
-                return;
+            GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport h = handles(receiver);
+            Object metadata = h.currentMetadata(receiver);
+            if (metadata == null || !GboardZhuyinTraditionalSimplifiedTogglePolicy.shouldHandleKey(h.keyId(metadata))) {
+                VISIBLE_TOGGLE_KEYS.remove(view); return;
             }
             VISIBLE_TOGGLE_KEYS.put(view, resolveBaseMetadata(metadata));
-        } catch (Throwable ignored) {
-            VISIBLE_TOGGLE_KEYS.remove(view);
-        }
+        } catch (Throwable ignored) { VISIBLE_TOGGLE_KEYS.remove(view); }
     }
 
     public static Object patchPopupAction(Object sourceView, Object actionDef) {
-        if (sourceView == null || actionDef == null) {
-            return actionDef;
-        }
+        if (!(sourceView instanceof View) || actionDef == null) return actionDef;
         Object metadata = VISIBLE_TOGGLE_KEYS.get(sourceView);
-        if (metadata == null) {
-            return actionDef;
-        }
-        if (!(sourceView instanceof View)) {
-            return actionDef;
-        }
+        if (metadata == null) return actionDef;
         try {
             GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport handles = handles(sourceView);
             if (!GboardZhuyinTraditionalSimplifiedTogglePolicy.shouldConsume(
                     handles.keyId(metadata), handles.actionDefinitionName(actionDef))
-                    || !handles.isExactPlaceholderAction(actionDef)) {
-                return actionDef;
-            }
-            Boolean simplifiedEnabled = handles.readSimplifiedEnabled(
-                    ((View) sourceView).getContext());
-            if (simplifiedEnabled == null) {
-                return actionDef;
-            }
-            return handles.copyPopupActionWithLabel(
-                    actionDef,
-                    GboardZhuyinTraditionalSimplifiedTogglePolicy.nextLabel(
-                            simplifiedEnabled.booleanValue()));
-        } catch (Throwable ignored) {
-            return actionDef;
-        }
+                    || !handles.isExactPlaceholderAction(actionDef)) return actionDef;
+            Boolean enabled = handles.readSimplifiedEnabled(((View) sourceView).getContext());
+            return enabled == null ? actionDef : handles.copyPopupActionWithLabel(
+                    actionDef, GboardZhuyinTraditionalSimplifiedTogglePolicy.nextLabel(enabled));
+        } catch (Throwable ignored) { return actionDef; }
     }
 
     public static boolean maybeToggle(Object dispatcher, Object action, Object metadata) {
-        if (dispatcher == null || action == null || metadata == null) {
-            return false;
-        }
+        if (dispatcher == null || action == null || metadata == null) return false;
         try {
             GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport handles = handles(dispatcher);
             if (!GboardZhuyinTraditionalSimplifiedTogglePolicy.shouldConsume(
                     handles.keyId(metadata), handles.actionName(action))
-                    || !handles.isExactPlaceholderMetadata(metadata)) {
-                return false;
-            }
+                    || !handles.isExactPlaceholderMetadata(metadata)) return false;
             Context context = handles.dispatcherContext(dispatcher);
             Object preferences = handles.dispatcherPreferences(dispatcher);
-            if (context == null || preferences == null) {
-                return false;
-            }
-            Boolean simplifiedEnabled = handles.readSimplifiedEnabled(preferences);
-            if (simplifiedEnabled == null) {
-                return false;
-            }
-            boolean nextEnabled = !simplifiedEnabled.booleanValue();
-            if (!handles.writeSimplifiedEnabled(preferences, nextEnabled)) {
-                return false;
-            }
-            try {
-                refreshVisibleKeys(handles, nextEnabled);
-            } catch (Throwable ignored) {
-                // The placeholder was already handled after a successful official write.
-            }
-            try {
-                refreshCurrentInputView(context);
-            } catch (Throwable ignored) {
-                // Refresh failure must not dispatch the empty placeholder to stock.
-            }
+            Boolean enabled = context == null || preferences == null ? null : handles.readSimplifiedEnabled(preferences);
+            if (enabled == null) return false;
+            boolean nextEnabled = !enabled;
+            if (!handles.writeSimplifiedEnabled(preferences, nextEnabled)) return false;
+            try { refreshVisibleKeys(handles, nextEnabled); } catch (Throwable ignored) {}
+            try { refreshCurrentInputView(context); } catch (Throwable ignored) {}
             return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        } catch (Throwable ignored) { return false; }
     }
 
-    private static void refreshVisibleKeys(
-            GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport handles,
-            boolean simplifiedEnabled) {
+    private static void refreshVisibleKeys(GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport handles, boolean simplified) {
         Map<View, Object> snapshot = new HashMap<View, Object>();
-        synchronized (VISIBLE_TOGGLE_KEYS) {
-            snapshot.putAll(VISIBLE_TOGGLE_KEYS);
-        }
+        synchronized (VISIBLE_TOGGLE_KEYS) { snapshot.putAll(VISIBLE_TOGGLE_KEYS); }
+        String label = GboardZhuyinTraditionalSimplifiedTogglePolicy.nextLabel(simplified);
         for (Map.Entry<View, Object> entry : snapshot.entrySet()) {
-            if (entry.getKey() == null || entry.getValue() == null) {
-                continue;
-            }
+            if (entry.getKey() == null || entry.getValue() == null) continue;
             try {
-                Object patched = handles.buildToggleMetadata(entry.getValue(),
-                        GboardZhuyinTraditionalSimplifiedTogglePolicy.nextLabel(
-                                simplifiedEnabled));
-                if (patched == null) {
-                    continue;
-                }
+                Object patched = handles.buildToggleMetadata(entry.getValue(), label);
+                if (patched == null) continue;
                 markPatchedMetadata(patched, entry.getValue());
                 handles.rebind(entry.getKey(), patched);
-            } catch (Throwable ignored) {
-                // Continue refreshing the remaining visible toggle keys.
-            }
+            } catch (Throwable ignored) {}
         }
     }
 
     private static void refreshCurrentInputView(Context context) {
-        InputMethodService inputMethodService = unwrapInputMethodService(context);
-        if (inputMethodService == null) {
-            return;
-        }
-        EditorInfo editorInfo = inputMethodService.getCurrentInputEditorInfo();
-        if (editorInfo == null) {
-            return;
-        }
+        InputMethodService ims = unwrapInputMethodService(context);
+        EditorInfo info = ims == null ? null : ims.getCurrentInputEditorInfo();
+        if (info == null) return;
         try {
-            Method resetMethod = inputMethodService.getClass().getMethod("at", boolean.class);
-            resetMethod.setAccessible(true);
-            resetMethod.invoke(inputMethodService, Boolean.TRUE);
-            inputMethodService.onStartInput(editorInfo, true);
-            inputMethodService.onStartInputView(editorInfo, true);
-        } catch (Throwable ignored) {
-            // A completed preference write remains consumed even when refresh is unavailable.
-        }
+            Method m = ims.getClass().getMethod("at", boolean.class);
+            m.setAccessible(true); m.invoke(ims, Boolean.TRUE);
+            ims.onStartInput(info, true); ims.onStartInputView(info, true);
+        } catch (Throwable ignored) {}
     }
 
-    private static InputMethodService unwrapInputMethodService(Context context) {
-        Context current = context;
-        for (int depth = 0; current != null && depth < 12; depth++) {
-            if (current instanceof InputMethodService) {
-                return (InputMethodService) current;
-            }
-            if (!(current instanceof ContextWrapper)) {
-                return null;
-            }
-            Context baseContext = ((ContextWrapper) current).getBaseContext();
-            if (baseContext == current) {
-                return null;
-            }
-            current = baseContext;
+    private static InputMethodService unwrapInputMethodService(Context ctx) {
+        for (int i = 0; ctx != null && i < 12; i++) {
+            if (ctx instanceof InputMethodService ims) return ims;
+            if (!(ctx instanceof ContextWrapper w) || w.getBaseContext() == ctx) return null;
+            ctx = w.getBaseContext();
         }
         return null;
     }
 
-    private static GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport handles(Object receiver)
-            throws ReflectiveOperationException {
-        ClassLoader classLoader = receiver.getClass().getClassLoader();
-        if (classLoader == null) {
-            throw new ClassNotFoundException("Zhuyin toggle receiver has no class loader");
-        }
+    private static GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport handles(Object receiver) throws ReflectiveOperationException {
+        ClassLoader cl = receiver.getClass().getClassLoader();
+        if (cl == null) throw new ClassNotFoundException("Zhuyin toggle receiver has no class loader");
         synchronized (HANDLES_BY_CLASS_LOADER) {
-            GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport cached =
-                    HANDLES_BY_CLASS_LOADER.get(classLoader);
-            if (cached != null) {
-                return cached;
-            }
-            GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport created =
-                    new GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport(classLoader);
-            HANDLES_BY_CLASS_LOADER.put(classLoader, created);
-            return created;
+            GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport cached = HANDLES_BY_CLASS_LOADER.get(cl);
+            if (cached == null) HANDLES_BY_CLASS_LOADER.put(cl, cached = new GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport(cl));
+            return cached;
         }
     }
 
@@ -249,63 +137,21 @@ public final class GboardZhuyinTraditionalSimplifiedToggleRuntime {
     }
 
     private static final class WeakIdentityMap<K, V> {
-        private final ReferenceQueue<K> referenceQueue = new ReferenceQueue<K>();
-        private final Map<IdentityWeakReference<K>, V> values =
-                new HashMap<IdentityWeakReference<K>, V>();
-
-        synchronized V get(K key) {
-            if (key == null) {
-                return null;
-            }
-            removeCollectedKeys();
-            return values.get(new IdentityWeakReference<K>(key));
-        }
-
-        synchronized void put(K key, V value) {
-            if (key == null) {
-                return;
-            }
-            removeCollectedKeys();
-            values.put(new IdentityWeakReference<K>(key, referenceQueue), value);
-        }
-
+        private final ReferenceQueue<K> referenceQueue = new ReferenceQueue<>();
+        private final Map<IdentityWeakReference<K>, V> values = new HashMap<>();
+        synchronized V get(K key) { purge(); return key == null ? null : values.get(new IdentityWeakReference<>(key)); }
+        synchronized void put(K key, V value) { purge(); if (key != null) values.put(new IdentityWeakReference<>(key, referenceQueue), value); }
         @SuppressWarnings("unchecked")
-        private void removeCollectedKeys() {
-            IdentityWeakReference<K> reference;
-            while ((reference = (IdentityWeakReference<K>) referenceQueue.poll()) != null) {
-                values.remove(reference);
-            }
-        }
+        private void purge() { IdentityWeakReference<K> r; while ((r = (IdentityWeakReference<K>) referenceQueue.poll()) != null) values.remove(r); }
     }
 
     private static final class IdentityWeakReference<T> extends WeakReference<T> {
-        private final int identityHashCode;
-
-        IdentityWeakReference(T referent) {
-            super(referent);
-            identityHashCode = System.identityHashCode(referent);
-        }
-
-        IdentityWeakReference(T referent, ReferenceQueue<T> referenceQueue) {
-            super(referent, referenceQueue);
-            identityHashCode = System.identityHashCode(referent);
-        }
-
-        @Override
-        public int hashCode() {
-            return identityHashCode;
-        }
-
-        @Override
-        public boolean equals(Object other) {
-            if (this == other) {
-                return true;
-            }
-            if (!(other instanceof IdentityWeakReference<?>)) {
-                return false;
-            }
-            Object value = get();
-            return value != null && value == ((IdentityWeakReference<?>) other).get();
+        private final int hash;
+        IdentityWeakReference(T r) { super(r); hash = System.identityHashCode(r); }
+        IdentityWeakReference(T r, ReferenceQueue<T> q) { super(r, q); hash = System.identityHashCode(r); }
+        @Override public int hashCode() { return hash; }
+        @Override public boolean equals(Object o) {
+            return this == o || (o instanceof IdentityWeakReference<?> r && get() != null && get() == r.get());
         }
     }
 }

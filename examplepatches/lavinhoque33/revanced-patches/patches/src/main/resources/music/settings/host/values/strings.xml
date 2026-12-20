@@ -6,6 +6,15 @@
     <string name="morphe_glass_menus_opacity_title">Glass opacity</string>
     <string name="morphe_glass_menus_blur_title">Background blur</string>
     <string name="morphe_glass_menus_dim_title">Dim behind the menu</string>
+    <string name="revanced_custom_font_failed_to_load">The custom font could not be loaded, so the app font is used</string>
+    <string name="revanced_custom_font_file_invalid">The selected file is not a TTF or OTF font that can be used</string>
+    <string name="revanced_custom_font_file_summary">Select a TTF or OTF font file from device storage</string>
+    <string name="revanced_custom_font_file_title">Font file</string>
+    <string name="revanced_custom_font_reset_summary">Shows the YouTube Music font again and removes the stored font file</string>
+    <string name="revanced_custom_font_reset_title">Reset font</string>
+    <string name="revanced_font_source_entry_custom">Custom font file</string>
+    <string name="revanced_font_source_entry_default">YouTube Music font</string>
+    <string name="revanced_font_source_title">Font</string>
     <string name="revanced_settings_shortcut_title">Show settings shortcut</string>
     <string name="revanced_settings_shortcut_summary">Show a settings button next to your profile. Tap for YouTube Music settings; touch and hold for RVX settings.</string>
     <string name="revanced_settings_shortcut_long_click">Open RVX settings</string>
@@ -79,6 +88,59 @@ Tap the continue button and allow optimization changes"</string>
     <string name="morphe_dark_theme_custom_color_summary">Used when Custom is selected</string>
     <string name="morphe_dark_theme_custom_color_title">Custom theme color</string>
     <string name="morphe_dark_theme_title">App theme</string>
+    <string name="morphe_debug_feature_flags_manager_action_force_off">Block</string>
+    <string name="morphe_debug_feature_flags_manager_action_force_on">Force on</string>
+    <string name="morphe_debug_feature_flags_manager_action_remove">Remove</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_absent">Behavior is not present</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_cancel">Cancel binary search</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_canceled">Binary search canceled</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_exhausted">"Could not find a feature flag.
+
+The app behavior does not appear to be controlled by a feature flag"</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_exhausted_multiple">"Could not find a single feature flag.
+
+The behavior went away earlier in the search, so more than one flag may be involved or one of the answers was wrong"</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_found">"Feature flag %s causes the behavior.
+
+It is now blocked"</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_in_progress">Feature flag search in progress</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_no_candidates">"No feature flags to search.
+
+Only flags that the app has hit and are not currently forced on can be used in a binary search"</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_present">Behavior is present</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_start_button">Start</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_start_message">"Finds which feature flag causes an app behavior.
+
+Half of the %s flags are blocked, and after each restart you tell if the behavior is still present.
+
+Reproduce the behavior once before starting, otherwise flags the app has not asked for yet are missing from the search"</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_status">"Step %1$s
+
+%2$s flags left, %3$s of them blocked for this step.
+
+Restart the app, check if the behavior is present, then answer below"</string>
+    <string name="morphe_debug_feature_flags_manager_bisect_title">Binary search</string>
+    <string name="morphe_debug_feature_flags_manager_export_file_failed">Failed to export feature flags</string>
+    <string name="morphe_debug_feature_flags_manager_export_file_success">Feature flags exported successfully</string>
+    <string name="morphe_debug_feature_flags_manager_filter_active">Active (%s)</string>
+    <string name="morphe_debug_feature_flags_manager_filter_blocked">Blocked (%s)</string>
+    <string name="morphe_debug_feature_flags_manager_filter_forced">Forced (%s)</string>
+    <string name="morphe_debug_feature_flags_manager_filter_inactive">Not active (%s)</string>
+    <string name="morphe_debug_feature_flags_manager_import_export_title">Export and import</string>
+    <string name="morphe_debug_feature_flags_manager_import_failed">No feature flags found</string>
+    <string name="morphe_debug_feature_flags_manager_import_file_failed">Failed to read the file</string>
+    <string name="morphe_debug_feature_flags_manager_import_file_success">Feature flags loaded, tap Save to apply</string>
+    <string name="morphe_debug_feature_flags_manager_import_success">Imported %s feature flags</string>
+    <string name="morphe_debug_feature_flags_manager_search_hint">Search feature flags…</string>
+    <string name="morphe_debug_feature_flags_manager_startup_reset">
+        Feature flag overrides were reset because the app failed to start. Any binary search was canceled
+    </string>
+    <string name="morphe_debug_feature_flags_manager_summary">Manage boolean feature flags</string>
+    <string name="morphe_debug_feature_flags_manager_title">Feature flags manager</string>
+    <string name="morphe_debug_feature_flags_manager_toast_copied">Feature flags copied to clipboard</string>
+    <string name="morphe_debug_feature_flags_manager_toast_no_flags">Restart the app to use this setting</string>
+    <string name="morphe_debug_feature_flags_manager_toast_reset">Feature flags reset</string>
+    <string name="morphe_debug_feature_flags_manager_toast_saved">Feature flags saved</string>
     <string name="morphe_disable_drc_audio_summary_off">DRC audio is enabled</string>
     <string name="morphe_disable_drc_audio_summary_on">DRC audio is disabled</string>
     <string name="morphe_disable_quic_protocol_summary_off">QUIC protocol is enabled</string>
@@ -876,6 +938,8 @@ To use this feature, turn off \'Spoof video streams\'"</string>
     <string name="morphe_sb_new_segment_confirm_submit">Submit</string>
     <string name="morphe_sb_new_segment_start_is_before_end">Start must be before the end</string>
     <string name="morphe_sb_new_segment_title">New SponsorBlock segment</string>
+    <string name="morphe_settings_export_file">Export to file</string>
+    <string name="morphe_settings_import_file">Import from file</string>
     <string name="morphe_settings_menu_copy_path">Copied: %s</string>
     <string name="morphe_settings_menu_filter_picker_empty">Open the standard app settings screen once to populate the list</string>
     <string name="morphe_settings_menu_filter_screen_summary">Hide items on the standard app settings screen by their visible name</string>
@@ -890,6 +954,10 @@ To use this feature, turn off \'Spoof video streams\'"</string>
     <string name="morphe_settings_name_entry_3" translatable="false">Tweaks</string>
     <string name="morphe_settings_name_entry_4" translatable="false">Premium</string>
     <string name="morphe_settings_name_title">RVX settings name</string>
+    <string name="morphe_settings_new_indicator_clear_dialog_message">The dot is removed from all new settings and options. Settings added by future updates are still highlighted.</string>
+    <string name="morphe_settings_new_indicator_clear_dialog_title">Mark all settings as seen?</string>
+    <string name="morphe_settings_new_indicator_clear_summary">Remove the dot from all new settings and options</string>
+    <string name="morphe_settings_new_indicator_clear_title">Mark all settings as seen</string>
     <string name="morphe_settings_new_indicator_days_summary">Maximum number of days new settings and options are highlighted. Dots fade after viewing</string>
     <string name="morphe_settings_new_indicator_days_title">Highlight new settings</string>
     <string name="morphe_settings_save">Save</string>

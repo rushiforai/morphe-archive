@@ -45,6 +45,10 @@ class LocketCloneAppPatchTest {
                 "com..app",
                 "com.2",
                 "bad.id!",
+                "com.locket.class",
+                "com.new.app",
+                "com.locket.true",
+                "com.locket.null",
                 "a." + "x".repeat(222)
             )) {
                 assertFailsWith<OptionException.ValueValidationException> { id.value = invalid }
@@ -194,25 +198,25 @@ class LocketCloneAppPatchTest {
         )
         assertTrue(
             isFirebaseRegistrationValidator(
-                classType = "Ltu5;",
+                classType = "Lqt6;",
                 isStatic = false,
                 parameterTypes = listOf("Ljava/lang/String;"),
-                returnType = "Ltu5;",
+                returnType = "Lqt6;",
                 instructions = validatorBody,
             )
         )
         assertFalse(
             isFirebaseRegistrationValidator(
-                classType = "Ltu5;",
+                classType = "Lqt6;",
                 isStatic = true,
                 parameterTypes = listOf("Ljava/lang/String;"),
-                returnType = "Ltu5;",
+                returnType = "Lqt6;",
                 instructions = validatorBody,
             )
         )
         assertFalse(
             isFirebaseRegistrationValidator(
-                classType = "Ltu5;",
+                classType = "Lqt6;",
                 isStatic = false,
                 parameterTypes = listOf("Ljava/lang/String;"),
                 returnType = "V",
@@ -221,10 +225,10 @@ class LocketCloneAppPatchTest {
         )
         assertFalse(
             isFirebaseRegistrationValidator(
-                classType = "Ltu5;",
+                classType = "Lqt6;",
                 isStatic = false,
                 parameterTypes = listOf("Ljava/lang/String;"),
-                returnType = "Ltu5;",
+                returnType = "Lqt6;",
                 instructions = validatorBody.dropLast(1),
             )
         )

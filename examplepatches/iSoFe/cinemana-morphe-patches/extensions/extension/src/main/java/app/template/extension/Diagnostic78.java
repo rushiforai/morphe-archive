@@ -22,6 +22,7 @@ final class Diagnostic78 {
     private static volatile Journal78 journal;
     private static volatile java.io.File crashFile;
     private static final AtomicBoolean EXPORTING=new AtomicBoolean();
+    private static final AtomicBoolean FLUSH_SCHEDULED=new AtomicBoolean();
     private static final ScheduledExecutorService IO=Executors.newSingleThreadScheduledExecutor(r->{
         Thread t=new Thread(r,"morphe-diagnostics78");t.setDaemon(true);return t;
     });
@@ -37,7 +38,6 @@ final class Diagnostic78 {
         try{
             crashFile=new java.io.File(app.getFilesDir(),"morphe-diagnostics78.crash");
             journal=new Journal78(app.getFilesDir());
-            IO.scheduleWithFixedDelay(Diagnostic78::flush,0,1,TimeUnit.SECONDS);
             note("SESSION","Stage 78 start API="+Build.VERSION.SDK_INT+" "+config(app));
             try{
                 android.content.pm.PackageInfo info=app.getPackageManager().getPackageInfo(app.getPackageName(),0);
@@ -48,7 +48,7 @@ final class Diagnostic78 {
                 public void onActivityStarted(Activity a){lifecycle(a,"started");}
                 public void onActivityResumed(Activity a){lifecycle(a,"resumed");}
                 public void onActivityPaused(Activity a){lifecycle(a,"paused");}
-                public void onActivityStopped(Activity a){lifecycle(a,"stopped");try{IO.execute(Diagnostic78::flush);}catch(Throwable ignored){}}
+                public void onActivityStopped(Activity a){lifecycle(a,"stopped");try{IO.execute(Diagnostic78::flush);}catch(Throwable ignored){}ProcessLog.persistSoon(app);}
                 public void onActivitySaveInstanceState(Activity a,Bundle b){}
                 public void onActivityDestroyed(Activity a){lifecycle(a,"destroyed");}
             });
@@ -68,6 +68,7 @@ final class Diagnostic78 {
             if(line!=null && line.startsWith("TMDb34: resolve "))line="TMDb34: resolve completed";
             if(line!=null && line.startsWith("TMDb34: logo absent:"))line="TMDb34: logo absent";
             j.add(System.currentTimeMillis()+" pid="+android.os.Process.myPid()+" "+category+" "+Journal78.clean(line));
+            scheduleFlush();
         }catch(Throwable ignored){}
     }
     // Preserve native error classes, tags and stack frames, not arbitrary SDK
@@ -102,6 +103,21 @@ final class Diagnostic78 {
         try{java.io.File f=crashFile;if(f==null||!f.isFile())return "";
             try(java.io.FileInputStream in=new java.io.FileInputStream(f)){byte[] b=new byte[8192];int n=in.read(b);return n>0?new String(b,0,n,StandardCharsets.UTF_8)+"\n":"";}
         }catch(Throwable ignored){return "";}
+    }
+    // One pending batch at a time, at most the previous one-second delay.
+    // Recheck after releasing the flag to avoid losing events arriving during IO.
+    private static void scheduleFlush(){
+        if(!FLUSH_SCHEDULED.compareAndSet(false,true))return;
+        try{
+            IO.schedule(()->{
+                try{flush();}
+                finally{
+                    FLUSH_SCHEDULED.set(false);
+                    Journal78 j=journal;
+                    if(j!=null&&j.hasPending())scheduleFlush();
+                }
+            },1,TimeUnit.SECONDS);
+        }catch(Throwable ignored){FLUSH_SCHEDULED.set(false);}
     }
     private static void flush(){
         try{Journal78 j=journal;if(j!=null){j.flush();diskError=false;}}catch(Throwable ignored){diskError=true;}

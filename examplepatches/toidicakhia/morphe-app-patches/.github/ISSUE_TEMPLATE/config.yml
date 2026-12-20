@@ -3,3 +3,6 @@ contact_links:
   - name: Supported apps and versions
     url: https://github.com/toidicakhia/morphe-app-patches#whats-inside
     about: Check whether the app or app version is already supported (and pick the matching template) before opening an issue.
+  - name: Known limitations
+    url: https://github.com/toidicakhia/morphe-app-patches#known-limitations
+    about: Check documented limitations (Claude sign-in, Locket Camera Styles, W3Schools Quiz study helper) before opening a bug report.

@@ -2,6 +2,7 @@
  * Copyright 2026 Morphe.
  * Copyright (C) 2026 lavinhoque33
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavin33, 2026-12-04
  * https://github.com/MorpheApp/morphe-patches
  *
  * Original hard forked code:
@@ -14,33 +15,10 @@ package app.morphe.patches.youtube.misc.debugging
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.parametersMatch
-import app.morphe.patcher.string
+import app.morphe.patches.shared.misc.debugging.ExperimentFlagUtilFingerprint
 import app.morphe.patches.youtube.utils.playservice.is_21_35_or_greater
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
-
-internal object ExperimentFlagUtilFingerprint : Fingerprint(
-    returnType = "L",
-    filters = listOf(
-        string("Unable to parse proto typed experiment flag: ")
-    ),
-    custom = { method, _ ->
-        AccessFlags.PUBLIC.isSet(method.accessFlags) &&
-                (parametersMatch(
-                    method.parameters,
-                    listOf("L", "J", "[B")
-                ) || parametersMatch(
-                    method.parameters,
-                    listOf("L", "J")
-                ) || parametersMatch( // 21.35+
-                    method.parameters,
-                    listOf("J", "[B")
-                ) || parametersMatch( // 21.41+ indexed store.
-                    method.parameters,
-                    listOf("I", "J", "[B")
-                ))
-    }
-)
 
 internal object ExperimentalBooleanFeatureFlagFingerprint : Fingerprint(
     classFingerprint = ExperimentFlagUtilFingerprint,
@@ -145,24 +123,4 @@ internal object ExperimentalHotStringFeatureFlagFingerprint : Fingerprint(
     classFingerprint = ExperimentFlagUtilFingerprint,
     returnType = "Ljava/lang/String;",
     custom = { method, _ -> isHotFeatureFlagAccessor(method) }
-)
-
-/**
- * Bootstrap store. Bit packed flags saved to disk and read on startup,
- * before the server config is loaded. Server flags are copied to it when a config is applied.
- */
-internal object BootstrapStoreSerializeFingerprint : Fingerprint(
-    filters = listOf(
-        string("!serialize")
-    )
-)
-
-/**
- * All bootstrap store reads use this method. The parameter is the packed flag id.
- */
-internal object BootstrapStoreReadFingerprint : Fingerprint(
-    classFingerprint = BootstrapStoreSerializeFingerprint,
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "J",
-    parameters = listOf("I")
 )

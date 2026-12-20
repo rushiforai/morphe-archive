@@ -13,7 +13,7 @@ private const val BOOTSTRAP_CLASS = "Lcom/sarp/tiktokliquidglass/LiquidGlassBoot
 @Suppress("unused")
 val mergenV1Patch = patch(
     name = "MergenV1 UI Enhancer",
-    description = "Modern UI & interaction enhancer for stock TikTok and TikTok You (Android 13+): 120Hz spring animations with selectable profiles, swipe gestures, radial action menu, creator peek drawer, quick control sheet, camera-notch alerts, kinetic seekbar, 1:1 scrubbed Danmaku comments, and switchable Obsidian & Liquid Glass themes.",
+    description = "Modern UI & interaction enhancer for stock TikTok and TikTok You (47.9.3 / 47.4.3, Android 13+): 120Hz spring animations, customizable 6-slot radial menu, swipe gestures, quick controls, camera-notch alerts, kinetic seekbar, Danmaku comments, Mergen Studio Cloud Sync, 6-char Preset Hub, and switchable Obsidian & Liquid Glass themes.",
     default = true
 ) {
     compatibleWith(
@@ -51,6 +51,32 @@ val mergenV1Patch = patch(
                 index + 1,
                 "invoke-static/range { p0 .. p0 }, $BOOTSTRAP_CLASS->init(Landroid/app/Application;)V"
             )
+        }
+
+        // Best-effort compile-time resolution of TikTok's obfuscated player singleton (survives 47.4.3 -> 47.9.3 -> 48.x)
+        try {
+            val playerClassDef = PlayerControllerGetPositionFingerprint.classDef
+            val iface = playerClassDef.interfaces.firstOrNull()
+            val getterMethod = playerClassDef.methods.firstOrNull { m ->
+                (m.accessFlags and 0x0008) != 0 &&
+                    m.parameterTypes.isEmpty() &&
+                    (m.returnType == playerClassDef.type || (iface != null && m.returnType == iface))
+            }
+            if (getterMethod != null) {
+                val className = playerClassDef.type
+                    .removePrefix("L")
+                    .removeSuffix(";")
+                    .replace('/', '.')
+                val holderBridge = BootstrapPlayerHolderFingerprint.method
+                holderBridge.addInstruction(0, "return-object v0")
+                holderBridge.addInstruction(0, "const-string v0, \"$className\"")
+
+                val getterBridge = BootstrapPlayerGetterFingerprint.method
+                getterBridge.addInstruction(0, "return-object v0")
+                getterBridge.addInstruction(0, "const-string v0, \"${getterMethod.name}\"")
+            }
+        } catch (_: Throwable) {
+            // Falls back gracefully to defaults or native seekbar telemetry
         }
     }
 }

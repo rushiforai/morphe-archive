@@ -12,6 +12,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.polishapps.patches.shared.Constants.COMPATIBILITY_YANOSIK
 import app.polishapps.patches.shared.Constants.YANOSIK_26_10_0
 import app.polishapps.patches.shared.Constants.YANOSIK_26_11_0
+import app.polishapps.patches.shared.Constants.YANOSIK_26_8_1
 import app.polishapps.patches.shared.Constants.YANOSIK_26_9_0
 import app.polishapps.patches.shared.MethodTarget
 import app.polishapps.patches.shared.forceInstanceOfTrue
@@ -95,14 +96,57 @@ private data class AdsTargets(
     /** Methods that use the entitlement check to decide whether an advert is shown. */
     val premiumGates: List<MethodTarget>,
     val mapStyle: MapStyleTarget? = null,
+    /** The settings' "buy PRO" upsell, stubbed out: the banner's setup, or what reveals the row. */
+    val settingsUpsell: MethodTarget = proAlertSetup,
     /** Mapped from 26.10.0 on. */
     val upsells: UpsellTargets? = null,
 )
+
+private const val APP_PREFERENCES = "Lpl/neptis/features/settings/AppPreferenceActivity;"
+
+private val proAlertSetup = MethodTarget(APP_PREFERENCES, "setupProAlert", returnType = "V")
 
 private fun suspendLambda(definingClass: String) =
     MethodTarget(definingClass, "invokeSuspend", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;")
 
 private val targetsByVersion = mapOf(
+    YANOSIK_26_8_1 to AdsTargets(
+        entitlement = "Llbe;",
+        bannerService = AndroidBannerService(
+            clearedEvents = listOf("Lro;", "Lto;", "Lso;", "Lwo;", "Lxo;"),
+            advertsDisabledEvent = "Luo;",
+            eventBus = "Lxgl;",
+        ),
+        premiumGates = listOf(
+            MethodTarget(
+                START_APP_ADVERT_SERVICE,
+                "refresh\$lambda\$0",
+                listOf(START_APP_ADVERT_SERVICE),
+                "Ljava/lang/Object;",
+            ),
+            MethodTarget(LAUNCHER_ACTIVITY, "E0", listOf(LAUNCHER_ACTIVITY, "J", "L"), "Ljava/lang/Object;"),
+            MethodTarget(MAIN_REPORT_ACTIVITY, "onCreate", listOf("Landroid/os/Bundle;"), "V"),
+            suspendLambda("Lrja;"),
+            suspendLambda("Lv4j;"),
+            suspendLambda("Lhn;"),
+            MethodTarget("Luy7;", "invoke", listOf("L", "L", "L", "L"), "Ljava/lang/Object;"),
+            // Voice adverts.
+            MethodTarget("Lkq;", "J"),
+            MethodTarget("Lq2c;", "f"),
+            MethodTarget("Lfq;", "w", listOf("L", "L")),
+            MethodTarget("Lfq;", "x", listOf("L")),
+            MethodTarget(AUDIO_ALERTS_SERVICE, "tryToPlay"),
+            // "More comfort, no ads" alert: the premium check that decides whether it is built.
+            MethodTarget("Ljjj;", "h", returnType = "Z"),
+        ),
+        // No `setupProAlert` yet: the "Turn off ads" row starts hidden and this is what shows it.
+        settingsUpsell = MethodTarget(
+            APP_PREFERENCES,
+            "G0",
+            listOf("Landroid/widget/RelativeLayout;", "Landroid/view/View;", "L"),
+            "V",
+        ),
+    ),
     YANOSIK_26_9_0 to AdsTargets(
         entitlement = "Ld6f;",
         bannerService = AndroidBannerService(
@@ -465,12 +509,8 @@ val removeAdsPatch = bytecodePatch(
             )
         }
 
-        // Settings: never set up the "buy PRO" upsell alert banner.
-        methodFingerprint(
-            "Lpl/neptis/features/settings/AppPreferenceActivity;",
-            "setupProAlert",
-            returnType = "V",
-        ).method.replaceBody(
+        // Settings: never show the "buy PRO" upsell.
+        targets.settingsUpsell.fingerprint().method.replaceBody(
             """
                 return-void
             """,

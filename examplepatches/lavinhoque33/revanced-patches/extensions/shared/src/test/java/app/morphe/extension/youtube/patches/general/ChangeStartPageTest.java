@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-11-18.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.youtube.patches.general;
 
@@ -12,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.pm.PackageInfo;
 
 import org.json.JSONObject;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -48,6 +50,8 @@ public class ChangeStartPageTest {
     private static final String STRING_NAME = ARRAY_NAME + "entry_";
     private static final List<String> REMOVED_OPTIONS = List.of("EXPLORE", "HYPE", "PODCASTS", "TRENDING");
 
+    private List<Setting<?>> allSettings;
+
     @Before
     public void setUp() throws Exception {
         var context = RuntimeEnvironment.getApplication();
@@ -60,6 +64,38 @@ public class ChangeStartPageTest {
         Field contextField = Utils.class.getDeclaredField("context");
         contextField.setAccessible(true);
         contextField.set(null, context);
+    }
+
+    /**
+     * Robolectric shares one sandbox between test classes, so the YouTube Music settings that other tests loaded
+     * share the registry with the YouTube settings. The two apps never run together; an export needs only one.
+     */
+    @After
+    public void restoreSettingsRegistry() throws Exception {
+        if (allSettings == null) return;
+
+        List<Setting<?>> registry = settingsRegistry();
+        registry.clear();
+        registry.addAll(allSettings);
+        allSettings = null;
+    }
+
+    private void keepOnlyYouTubeSettings() throws Exception {
+        List<Setting<?>> registry = settingsRegistry();
+        allSettings = new ArrayList<>(registry);
+
+        List<Setting<?>> youTubeSettings = new ArrayList<>();
+        for (Field field : Settings.class.getFields()) {
+            if (Setting.class.isAssignableFrom(field.getType())) youTubeSettings.add((Setting<?>) field.get(null));
+        }
+        registry.retainAll(youTubeSettings);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Setting<?>> settingsRegistry() throws Exception {
+        Field registry = Setting.class.getDeclaredField("SETTINGS");
+        registry.setAccessible(true);
+        return (List<Setting<?>>) registry.get(null);
     }
 
     @Test
@@ -82,6 +118,7 @@ public class ChangeStartPageTest {
     public void importedSelectionsKeepLibraryAndDropRemovedOptions() throws Exception {
         var context = RuntimeEnvironment.getApplication();
         var setting = Settings.CHANGE_START_PAGE;
+        keepOnlyYouTubeSettings();
         for (String removed : REMOVED_OPTIONS) {
             Setting.importFromJSON(context, "\"change_start_page\":\"library\"");
             assertEquals(StartPage.LIBRARY, setting.get());

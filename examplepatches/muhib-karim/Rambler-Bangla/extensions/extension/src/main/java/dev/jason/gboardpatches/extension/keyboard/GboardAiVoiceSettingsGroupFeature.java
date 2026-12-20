@@ -14,8 +14,7 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 import dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsSettingsFeature;
 
-public final class GboardAiVoiceSettingsGroupFeature
-        implements GboardPatchesSettingsContract.Feature {
+public final class GboardAiVoiceSettingsGroupFeature implements GboardPatchesSettingsContract.Feature {
     private final GboardFeatureGroup delegate;
 
     public GboardAiVoiceSettingsGroupFeature(Context context) {
@@ -23,12 +22,9 @@ public final class GboardAiVoiceSettingsGroupFeature
                 GboardSettingsText.get(context, R.string.gboard_patches_group_ai_voice_title),
                 GboardSettingsText.get(context, R.string.gboard_patches_group_ai_voice_summary),
                 GboardSettingsText.get(context, R.string.gboard_patches_header_badge),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_group_keyboard_header_summary),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_group_ai_voice_empty_title),
-                GboardSettingsText.get(context,
-                        R.string.gboard_patches_group_ai_voice_empty_summary),
+                GboardSettingsText.get(context, R.string.gboard_patches_group_keyboard_header_summary),
+                GboardSettingsText.get(context, R.string.gboard_patches_group_ai_voice_empty_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_group_ai_voice_empty_summary),
                 Arrays.asList(
                         new GboardAiWritingToolsSettingsFeature(context),
                         new GboardAdvancedVoiceSettingsFeature(context),
@@ -36,49 +32,13 @@ public final class GboardAiVoiceSettingsGroupFeature
                         new GboardBluetoothAudioLatencySettingsFeature(context)));
     }
 
-    @Override
-    public String getEntryBadge(Context context) {
-        return delegate.getEntryBadge(context);
-    }
-
-    @Override
-    public String getEntryTitle() {
-        return delegate.getEntryTitle();
-    }
-
-    @Override
-    public String getEntrySummary() {
-        return delegate.getEntrySummary();
-    }
-
-    @Override
-    public int getEntryIcon() {
-        return GboardPatchesIcons.SPARKLE;
-    }
-
-    @Override
-    public String getEntryTone() {
-        return "violet";
-    }
-
-    @Override
-    public String getRootSectionKey() {
-        return GboardPatchesSettingsContract.ROOT_SECTION_VOICE_INPUT;
-    }
-
-    @Override
-    public boolean isAvailable(Context context) {
-        return delegate.isAvailable(context);
-    }
-
-    @Override
-    public List<GboardPatchesSettingsContract.Feature> getNavigationChildren() {
-        return delegate.getNavigationChildren();
-    }
-
-    @Override
-    public GboardPatchesSettingsContract.Screen buildScreen(
-            GboardPatchesSettingsContract.FeatureHost host) {
-        return delegate.buildScreen(host);
-    }
+    @Override public String getEntryBadge(Context context) { return delegate.getEntryBadge(context); }
+    @Override public String getEntryTitle() { return delegate.getEntryTitle(); }
+    @Override public String getEntrySummary() { return delegate.getEntrySummary(); }
+    @Override public int getEntryIcon() { return GboardPatchesIcons.SPARKLE; }
+    @Override public String getEntryTone() { return "violet"; }
+    @Override public String getRootSectionKey() { return GboardPatchesSettingsContract.ROOT_SECTION_VOICE_INPUT; }
+    @Override public boolean isAvailable(Context context) { return delegate.isAvailable(context); }
+    @Override public List<GboardPatchesSettingsContract.Feature> getNavigationChildren() { return delegate.getNavigationChildren(); }
+    @Override public GboardPatchesSettingsContract.Screen buildScreen(GboardPatchesSettingsContract.FeatureHost host) { return delegate.buildScreen(host); }
 }

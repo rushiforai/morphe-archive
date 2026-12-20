@@ -1,42 +1,22 @@
 package dev.jason.gboardpatches.extension.lanftp.android;
-
-import org.junit.Assert;
-import org.junit.Test;
-
+import static dev.jason.gboardpatches.extension.GboardExtensionTestHarness.assertContainsAll;
+import static dev.jason.gboardpatches.extension.GboardExtensionTestHarness.assertContainsNone;
+import org.junit.*;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-
+import java.nio.file.*;
+import static org.junit.Assert.*;
 public final class LanFtpAllFilesAccessSourceTest {
-    @Test
-    public void permissionsAreCheckedAtStartupWithoutPeriodicRuntimeRevalidation()
-            throws Exception {
-        String access = read("src/main/java/dev/jason/gboardpatches/extension/"
-                + "lanftp/android/LanFtpAllFilesAccess.java");
-        String service = read("src/main/java/dev/jason/gboardpatches/extension/"
-                + "lanftp/android/LanFtpService.java");
-        String controller = read("src/main/java/dev/jason/gboardpatches/extension/"
-                + "lanftp/android/LanFtpServerController.java");
-
-        Assert.assertTrue(access.contains("Build.VERSION.SDK_INT < Build.VERSION_CODES.R"));
-        Assert.assertTrue(access.contains("return false;"));
-        Assert.assertTrue(access.contains("Environment.isExternalStorageManager()"));
-        Assert.assertTrue(service.contains("!LanFtpAllFilesAccess.isGranted(appContext)"));
-        Assert.assertTrue(service.contains("!LanFtpAllFilesAccess.isGranted(this)"));
-        Assert.assertFalse(service.contains("SHARED_STORAGE_ACCESS_CHECK_INTERVAL_MS"));
-        Assert.assertFalse(service.contains("nextRootAccessCheckIntervalMs()"));
-        Assert.assertFalse(service.contains("scheduleImmediateRootAccessCheck()"));
-        Assert.assertFalse(service.contains("hasCurrentRootAccess()"));
-        Assert.assertTrue(service.contains(
-                "mainHandler.postDelayed(idleCheck, IDLE_TIMEOUT_CHECK_INTERVAL_MS)"));
-        Assert.assertTrue(service.contains("mainHandler.removeCallbacks(idleCheck);"));
-        Assert.assertTrue(controller.contains(
-                "boolean localNetworkAccess = runtime.active || hasLocalNetworkAccess();"));
-        Assert.assertTrue(controller.contains(
-                "boolean allFilesAccess = runtime.active || hasAllFilesAccess();"));
+    @Test public void permissionsAreCheckedAtStartupWithoutPeriodicRuntimeRevalidation() throws Exception {
+        String access = read("src/main/java/dev/jason/gboardpatches/extension/" + "lanftp/android/LanFtpAllFilesAccess.java");
+        String service = read("src/main/java/dev/jason/gboardpatches/extension/" + "lanftp/android/LanFtpService.java");
+        String controller = read("src/main/java/dev/jason/gboardpatches/extension/" + "lanftp/android/LanFtpServerController.java");
+        assertContainsAll(access, "Build.VERSION.SDK_INT < Build.VERSION_CODES.R", "return false;", "Environment.isExternalStorageManager()");
+        assertContainsAll(service, "!LanFtpAllFilesAccess.isGranted(appContext)", "!LanFtpAllFilesAccess.isGranted(this)");
+        assertContainsNone(service, "SHARED_STORAGE_ACCESS_CHECK_INTERVAL_MS", "nextRootAccessCheckIntervalMs()", "scheduleImmediateRootAccessCheck()");
+        assertContainsNone(service, "hasCurrentRootAccess()");
+        assertContainsAll(service, "mainHandler.postDelayed(idleCheck, IDLE_TIMEOUT_CHECK_INTERVAL_MS)", "mainHandler.removeCallbacks(idleCheck);");
+        assertContainsAll(controller, "boolean localNetworkAccess = runtime.active || hasLocalNetworkAccess();");
+        assertContainsAll(controller, "boolean allFilesAccess = runtime.active || hasAllFilesAccess();");
     }
-
-    private static String read(String path) throws Exception {
-        return new String(Files.readAllBytes(Path.of(path)), StandardCharsets.UTF_8);
-    }
+    private static String read(String path) throws Exception { return new String(Files.readAllBytes(Path.of(path)), StandardCharsets.UTF_8); }
 }

@@ -139,6 +139,7 @@ final class DateSheet {
         scrim = new FrameLayout(context);
         scrim.setBackgroundColor(Color.argb(0x66, 0, 0, 0));
         scrim.setClickable(true);
+        if (Diagnostics.RECORDING) Diagnostics.watch(scrim, "date.dismiss");
         scrim.setOnClickListener(v -> {
             dismiss();
             callback.onDateDismissed();
@@ -286,6 +287,7 @@ final class DateSheet {
             clearBtn.setMinHeight(dp(context, 44));
             clearBtn.setPaddingRelative(dp(context, 12), 0, dp(context, 12), 0);
             clearBtn.setBackgroundResource(attribute(context, android.R.attr.selectableItemBackground));
+            if (Diagnostics.RECORDING) Diagnostics.watch(clearBtn, "date.clear");
             clearBtn.setOnClickListener(v -> {
                 dismiss();
                 callback.onDateApplied(null);
@@ -303,6 +305,7 @@ final class DateSheet {
         cancelBtn.setMinHeight(dp(context, 44));
         cancelBtn.setPaddingRelative(dp(context, 16), 0, dp(context, 16), 0);
         cancelBtn.setBackgroundResource(attribute(context, android.R.attr.selectableItemBackground));
+        if (Diagnostics.RECORDING) Diagnostics.watch(cancelBtn, "date.cancel");
         cancelBtn.setOnClickListener(v -> {
             dismiss();
             callback.onDateDismissed();
@@ -390,6 +393,7 @@ final class DateSheet {
             screen[0] = Screen.CALENDAR;
             render[0].run();
         };
+        if (Diagnostics.RECORDING) Diagnostics.watch(backBtn, "date.back");
         backBtn.setOnClickListener(v -> returnToCalendar.run());
 
         onBackAction = () -> {
@@ -435,6 +439,7 @@ final class DateSheet {
                             : target.getMonth().getDisplayName(TextStyle.SHORT_STANDALONE, locale),
                             chosen, outside, brand, fg, field);
                     if (!outside) {
+                        if (Diagnostics.RECORDING) Diagnostics.watch(cell, "date.day");
                         cell.setOnClickListener(v -> {
                             shownMonth[0] = clamp(target, first, last);
                             screen[0] = Screen.CALENDAR;
@@ -557,6 +562,7 @@ final class DateSheet {
 
                         if (!outside) {
                             cell.setBackgroundResource(attribute(context, android.R.attr.selectableItemBackgroundBorderless));
+                            if (Diagnostics.RECORDING) Diagnostics.watch(cell, "date.period");
                             cell.setOnClickListener(v -> {
                                 if (mode[0] == Mode.ON) {
                                     if (!picked.add(cellDate)) picked.remove(cellDate);
@@ -592,6 +598,7 @@ final class DateSheet {
             btn.setTypeface(btn.getTypeface(), Typeface.BOLD);
             btn.setGravity(Gravity.CENTER);
             btn.setSingleLine(true);
+            if (Diagnostics.RECORDING) Diagnostics.watch(btn, "date.shortcut");
             btn.setOnClickListener(v -> {
                 if (target == Mode.ON && mode[0] != Mode.ON) {
                     if (picked.isEmpty() && primary[0] != null) picked.add(primary[0]);
@@ -622,32 +629,39 @@ final class DateSheet {
             callback.onDateApplied(Choice.between(today.minusDays(29), today));
         });
 
+        if (Diagnostics.RECORDING) Diagnostics.watch(monthChip, "date.month");
         monthChip.setOnClickListener(v -> {
             screen[0] = Screen.MONTHS;
             render[0].run();
         });
+        if (Diagnostics.RECORDING) Diagnostics.watch(yearChip, "date.year");
         yearChip.setOnClickListener(v -> {
             screen[0] = Screen.YEARS;
             render[0].run();
         });
 
+        if (Diagnostics.RECORDING) Diagnostics.watch(prevMonthBtn, "date.previous");
         prevMonthBtn.setOnClickListener(v -> {
             shownMonth[0] = clamp(shownMonth[0].minusMonths(1), first, last);
             render[0].run();
         });
+        if (Diagnostics.RECORDING) Diagnostics.watch(nextMonthBtn, "date.next");
         nextMonthBtn.setOnClickListener(v -> {
             shownMonth[0] = clamp(shownMonth[0].plusMonths(1), first, last);
             render[0].run();
         });
+        if (Diagnostics.RECORDING) Diagnostics.watch(subPrevBtn, "date.periodPrevious");
         subPrevBtn.setOnClickListener(v -> {
             shownMonth[0] = clamp(shownMonth[0].minusYears(1), first, last);
             render[0].run();
         });
+        if (Diagnostics.RECORDING) Diagnostics.watch(subNextBtn, "date.periodNext");
         subNextBtn.setOnClickListener(v -> {
             shownMonth[0] = clamp(shownMonth[0].plusYears(1), first, last);
             render[0].run();
         });
 
+        if (Diagnostics.RECORDING) Diagnostics.watch(applyBtn, "date.apply");
         applyBtn.setOnClickListener(v -> {
             if (primary[0] == null) return;
             Choice choice = mode[0] == Mode.BEFORE ? Choice.before(primary[0])
@@ -737,6 +751,7 @@ final class DateSheet {
         bg.setCornerRadius(dp(context, 17));
         chip.setBackground(bg);
         chip.setForeground(context.getDrawable(attribute(context, android.R.attr.selectableItemBackground)));
+        if (Diagnostics.RECORDING) Diagnostics.watch(chip, "date.chip");
         chip.setOnClickListener(v -> onClick.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(context, 34), 1f);
         if (parent.getChildCount() > 0) lp.setMarginStart(dp(context, 6));

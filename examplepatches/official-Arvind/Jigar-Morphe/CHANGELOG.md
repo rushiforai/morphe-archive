@@ -1,3 +1,11 @@
+## 1.10.6 (2026-12-19)
+
+### Fixes
+- **Voidcaller:** Escape quotes in BypassVoidcallerPlayCheckPatch const-string.
+- **Voidcaller:** Hook real AppPreferences isPremium/lifetime tier and fix LicenseActivity names.
+
+**92 patches for 16 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.10.5 (2026-12-18)
 
 ### Fixes

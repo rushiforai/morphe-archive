@@ -1,0 +1,29 @@
+--- NicolivePlayerFrame.smali
++++ NicolivePlayerFrame.smali
+@@ -4,6 +4,8 @@
+ 
+ 
+ # instance fields
++.field private resizeMatrix254:Landroid/graphics/Matrix;
++
+ .field final bottom:Landroid/widget/LinearLayout;
+ 
+ .field cc:Landroid/widget/ImageButton;
+@@ -1709,9 +1711,17 @@
+ 
+     div-float v2, v0, v1
+ 
++    iget-object v3, p0, Le/e/a/NicolivePlayerFrame;->resizeMatrix254:Landroid/graphics/Matrix;
++
++    if-nez v3, :scale
++
+     new-instance v3, Landroid/graphics/Matrix;
+ 
+     invoke-direct {v3}, Landroid/graphics/Matrix;-><init>()V
++
++    iput-object v3, p0, Le/e/a/NicolivePlayerFrame;->resizeMatrix254:Landroid/graphics/Matrix;
++
++    :scale
+ 
+     iget v4, p0, Le/e/a/NicolivePlayerFrame;->ratio:F
+ 

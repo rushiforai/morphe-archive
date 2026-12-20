@@ -22,7 +22,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.11.0](https://github.com/WZSE/aapam-patches/releases/tag/v1.11.0)** · `main` · 31 patches across 10 apps
+> **[v1.12.0](https://github.com/WZSE/aapam-patches/releases/tag/v1.12.0)** · `main` · 33 patches across 11 apps
 
 | App | Supported Versions | Patches |
 | :--- | :--- | :---: |
@@ -35,6 +35,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | **CRED** | `6.2.1.214`, `6.1.9.205`, `6.1.6.170`, `6.1.4.157`, `6.1.2.144` | 2 |
 | **Coloring and Learn** | `2.28` | 2 |
 | **ZEE5 Android TV** | `5.83.2`, `5.92.4` | 3 |
+| **Airtel Xstream Play (Android TV)** | `1.43.0` | 2 |
 | **Monect PC Link TV** | `8.3.4` | 1 |
 
 <details open>
@@ -147,6 +148,17 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | **Disable ads** | Removes Google IMA ad insertion (client-side and server-side DAI) from the ZEE5 player. The media source factory is returned DRM-configured but with ad-insertion components never attached, so content and DRM playback are unaffected. | All |
 | **Disable analytics** | Disables third-party analytics (CleverTap, Firebase, Mixpanel, and videoanalytics) by short-circuiting central event dispatch and preventing CleverTap and Firebase Analytics SDKs from initializing. No tracking data or advertising ID (GAID) is sent. | All |
 | **Fix Next Episode timing** | Delays the Up Next / Next Episode overlay so it only appears during the last 10 seconds of an episode, preventing bad end-credit markers or UP_NEXT_TIMER_MILLI values from showing the button early, stealing remote focus, and auto-skipping episodes. | `5.92.4` |
+
+</details>
+
+<details open>
+<summary><b>Airtel Xstream Play (Android TV)</b> — 2 patches (<code>1.43.0</code>)</summary>
+<br>
+
+| Patch | Description |
+| :--- | :--- |
+| **Disable tracking and telemetry** | Disables Wynk/Xstream analytics events, tracking pixels, Wi-Fi SSID/scan harvesting, and Firebase Analytics/Crashlytics telemetry. |
+| **Disable video and banner ads** | Disables Airtel Ads SDK initialization, Live TV/DTH ad eligibility, and in-stream VAST/VMAP/IMA/DAI ad playback in Airtel Xstream Play. |
 
 </details>
 

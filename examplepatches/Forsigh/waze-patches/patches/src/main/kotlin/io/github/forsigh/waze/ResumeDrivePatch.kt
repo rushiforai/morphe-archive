@@ -26,8 +26,8 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 @Suppress("unused")
 val resumeDrivePromptPatch = bytecodePatch(
     name = "Resume drive prompt",
-    description = "Stops Waze asking to resume the last trip.",
-    default = false,
+    description = "Adds a switch to hide Waze's offer to resume the last trip.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)
     category("Driving & Voice")
@@ -44,7 +44,7 @@ val resumeDrivePromptPatch = bytecodePatch(
             "Leave it alone (stock)" to "stock",
         ),
         title = "When Waze offers to resume the last trip",
-        description = "Hide: the resume card never appears. Stock: Waze behaves as shipped.",
+        description = "Hide: installs the switch (prompt stays until you turn it off). Stock: no switch.",
     )
 
     execute {
@@ -72,21 +72,23 @@ val resumeDrivePromptPatch = bytecodePatch(
                     "refusing to gate it"
             )
         }
-        // Hide by default, as the row always has; the settings switch can let the prompt back in
-        // without re-patching, and it is read on every callback, so no restart.
+        // The switch starts ON (prompt offered, stock Waze) and is read on every callback, so a
+        // change applies right away without a restart. Hiding resolves the flow as "nothing to
+        // resume" through the no-result hook instead of returning silently.
         method.addInstructions(
             0,
             """
                 invoke-static {}, Lio/github/forsigh/waze/extension/audioapps/settings/ForsighSettings;->resumeDrivePromptHidden()Z
                 move-result v0
                 if-eqz v0, :keep_resume
+                invoke-virtual {p0}, Lcom/waze/resume_drive/ResumeDriveNativeManagerBase;->handleNoResumeDriveResultJNI()V
                 return-void
                 :keep_resume
             """.trimIndent(),
         )
                 println(
-            "resumeDrivePromptPatch: resume callback gated on the Forsigh Waze Settings switch " +
-                "at ${method.definingClass}->${method.name}"
+            "resumeDrivePromptPatch: resume callback gated on the Forsigh Waze Settings switch, " +
+                "answering no-result while hidden at ${method.definingClass}->${method.name}"
         )
     }
 }

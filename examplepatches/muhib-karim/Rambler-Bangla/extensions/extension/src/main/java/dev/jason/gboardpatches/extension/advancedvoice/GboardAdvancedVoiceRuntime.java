@@ -2,608 +2,211 @@ package dev.jason.gboardpatches.extension.advancedvoice;
 
 import android.content.Context;
 import android.util.Log;
-
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.Locale;
-import java.util.LinkedHashSet;
-import java.util.Set;
-import java.util.Map;
-import java.util.WeakHashMap;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import dev.jason.gboardpatches.extension.rambler.GboardRamblerOfficialSelectionRuntime;
-import dev.jason.gboardpatches.extension.rambler.GboardRamblerStockPolicy;
+import java.lang.reflect.*;
+import java.util.*;
+import java.util.concurrent.atomic.*;
+import dev.jason.gboardpatches.extension.core.GboardReflect;
+import dev.jason.gboardpatches.extension.rambler.*;
 
 public final class GboardAdvancedVoiceRuntime {
-    private static final String TAG = "GboardPatches";
-    private static final String LOG_PREFIX = "[gboard-advanced-voice] ";
-    private static final int ADVANCED_VOICE_PREFERENCE_KEY = 0x7f140971;
-    private static final int AUTO_PUNCTUATION_PREFERENCE_KEY = 0x7f140972;
+    private static final String TAG = "GboardPatches", LOG_PREFIX = "[gboard-advanced-voice] ";
+    private static final int ADV_KEY = 0x7f140971, PUNC_KEY = 0x7f140972;
+    private static final AtomicBoolean ZH_TW_MDD_REQUESTED = new AtomicBoolean(), MDD_REQUESTED = new AtomicBoolean();
+    private static final AtomicInteger INFO_LOG_COUNT = new AtomicInteger(), ERROR_LOG_COUNT = new AtomicInteger();
+    private static final Map<ClassLoader, WeakReference<Handles>> HANDLES_BY_LOADER = new WeakHashMap<>();
 
-    private static final AtomicBoolean ZH_TW_MDD_REQUESTED = new AtomicBoolean(false);
-    private static final AtomicInteger INFO_LOG_COUNT = new AtomicInteger();
-    private static final AtomicInteger ERROR_LOG_COUNT = new AtomicInteger();
-    private static final ConcurrentHashMap<Class<?>, Field> FLAG_NAME_FIELDS =
-            new ConcurrentHashMap<Class<?>, Field>();
-    private static final Map<ClassLoader, WeakReference<Handles>> HANDLES_BY_LOADER =
-            new WeakHashMap<ClassLoader, WeakReference<Handles>>();
+    private GboardAdvancedVoiceRuntime() {}
 
-    private GboardAdvancedVoiceRuntime() {
-    }
-
-    public static void seedApplicationContext(Context context) {
-        try {
-            GboardAdvancedVoiceRuntimeSettings.seedApplicationContext(context);
-        } catch (Throwable failure) {
-            logError("constructor context seed failed", failure);
-        }
+    public static void seedApplicationContext(Context ctx) {
+        try { GboardAdvancedVoiceRuntimeSettings.seedApplicationContext(ctx); }
+        catch (Throwable f) { logError("constructor context seed failed", f); }
     }
 
     public static Object afterFlagValue(Object receiver, Object stockResult) {
-        if (!GboardAdvancedVoiceRuntimeSettings.isEnabled()) {
-            return stockResult;
-        }
+        if (!GboardAdvancedVoiceRuntimeSettings.isEnabled()) return stockResult;
         try {
             String flagName = readFlagName(receiver);
-            boolean ramblerSelected = GboardAdvancedVoiceStockPolicy.isTargetFlagName(flagName)
+            boolean rambler = GboardAdvancedVoiceStockPolicy.isTargetFlagName(flagName)
                     && GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess();
-            Object result = GboardAdvancedVoiceStockPolicy.maybeForceStockFlag(
-                    flagName, stockResult, ramblerSelected);
-            result = GboardRamblerStockPolicy.maybeForceStockRouteValue(flagName, result);
-            if (Boolean.FALSE.equals(stockResult) && Boolean.TRUE.equals(result)) {
-                logInfo("forced " + flagName + " via nxw#g()");
-            }
-            return result;
-        } catch (Throwable failure) {
-            logError("flag override failed", failure);
-            return stockResult;
-        }
+            Object res = GboardRamblerStockPolicy.maybeForceStockRouteValue(
+                    flagName, GboardAdvancedVoiceStockPolicy.maybeForceStockFlag(flagName, stockResult, rambler));
+            if (Boolean.FALSE.equals(stockResult) && Boolean.TRUE.equals(res)) logInfo("forced " + flagName + " via nxw#g()");
+            return res;
+        } catch (Throwable f) { logError("flag override failed", f); return stockResult; }
     }
 
-    public static boolean afterNativeReadiness(boolean stockResult) {
-        if (stockResult || !GboardAdvancedVoiceRuntimeSettings.isEnabled()) {
-            return stockResult;
-        }
+    public static boolean afterNativeReadiness(boolean stock) {
+        return checkNativeReadiness(stock, "promoted ric#a() after memoized dictation_jni readiness succeeded", "native readiness check failed");
+    }
+
+    public static boolean after1803NativeSplitReadiness(boolean stock) {
+        return checkNativeReadiness(stock, "promoted scn#a() after dictation_jni load succeeded", "18.0.3 native split readiness check failed");
+    }
+
+    private static boolean checkNativeReadiness(boolean stock, String infoMsg, String errMsg) {
+        if (stock || !GboardAdvancedVoiceRuntimeSettings.isEnabled()) return stock;
         try {
-            Handles handles = handles(runtimeClassLoader());
-            boolean nativeLoaded = readMemoizedNativeReadiness(
-                    handles.nativeReadinessSupplierField,
-                    handles.nativeReadinessSupplierMethod);
+            Handles h = handles(runtimeClassLoader());
             boolean promoted = GboardAdvancedVoicePolicy.shouldPromoteNativeReadiness(
-                    Boolean.valueOf(stockResult), nativeLoaded);
-            if (promoted) {
-                logInfo("promoted ric#a() after memoized dictation_jni readiness succeeded");
-            }
+                    Boolean.valueOf(stock), readMemoizedNativeReadiness(h.nativeField, h.nativeMethod));
+            if (promoted) logInfo(infoMsg);
             return promoted;
-        } catch (Throwable failure) {
-            logError("native readiness check failed", failure);
-            return stockResult;
-        }
+        } catch (Throwable f) { logError(errMsg, f); return stock; }
     }
 
-    public static void afterInitialVoiceSettings(Context context, Object controller) {
-        if (!GboardAdvancedVoiceRuntimeSettings.isEnabled()
-                || context == null
-                || controller == null) {
-            return;
-        }
-        try {
-            Handles handles = handles(controller.getClass().getClassLoader());
-            Object currentState = handles.ngaStateProviderMethod.invoke(null);
-            Object initialState = handles.ngaInitialStateField.get(null);
-            if (maybeRestoreInitialVoiceSettings(
-                    true,
-                    null,
-                    currentState,
-                    initialState,
-                    context,
-                    controller,
-                    handles.stockPreferenceFactoryMethod,
-                    handles.stockPreferenceReadBooleanMethod,
-                    handles.preferenceAvailabilityMethod,
-                    handles.preferenceCheckedMethod)) {
-                logInfo("restored official rows while NgaState=INITIAL");
-            }
-        } catch (Throwable failure) {
-            logError("INITIAL voice settings restore failed", failure);
-        }
-    }
+    public static void afterInitialVoiceSettings(Context context, Object controller) {}
 
     public static void afterMddProviderConstructed(Object provider) {
-        if (!GboardAdvancedVoiceRuntimeSettings
-                .isZhTwPunctuationInterventionEnabled()
-                || provider == null) {
-            return;
-        }
+        if (!GboardAdvancedVoiceRuntimeSettings.isZhTwPunctuationInterventionEnabled() || provider == null) return;
         try {
-            Handles handles = handles(provider.getClass().getClassLoader());
-            if (maybeRequestExactZhTwMdd(
-                    true,
-                    null,
-                    ZH_TW_MDD_REQUESTED,
-                    provider,
-                    handles.mddScopeField,
-                    handles.mddRequestDownloadConstructor,
-                    handles.mddCoroutineLaunchMethod)) {
+            Handles h = handles(provider.getClass().getClassLoader());
+            if (maybeRequestExactZhTwMdd(true, null, ZH_TW_MDD_REQUESTED, provider, h.mddScopeField, h.mddRequestCtor, h.mddLaunchMethod)) {
                 logInfo("requested stock zh-TW MDD provisioning group=mdd.zh");
             }
-        } catch (Throwable failure) {
-            logError("zh-TW MDD request failed", failure);
-        }
-    }
-
-    /**
-     * Reconciles Gboard 18.0.3's install-time feature-split check with a Morphe fused APK.
-     * The readiness bit is promoted only when the stock NativeLibHelper can really load the
-     * dictation JNI library that was merged into the base APK.
-     */
-    public static boolean after1803NativeSplitReadiness(boolean stockResult) {
-        if (stockResult || !GboardAdvancedVoiceRuntimeSettings.isEnabled()) {
-            return stockResult;
-        }
-        try {
-            Handles handles = handles(runtimeClassLoader());
-            boolean nativeLoaded = readMemoizedNativeReadiness(
-                    handles.nativeReadinessSupplierField,
-                    handles.nativeReadinessSupplierMethod);
-            boolean promoted = GboardAdvancedVoicePolicy.shouldPromoteNativeReadiness(
-                    Boolean.valueOf(stockResult), nativeLoaded);
-            if (promoted) {
-                logInfo("promoted scn#a() after dictation_jni load succeeded");
-            }
-            return promoted;
-        } catch (Throwable failure) {
-            logError("18.0.3 native split readiness check failed", failure);
-            return stockResult;
-        }
+        } catch (Throwable f) { logError("zh-TW MDD request failed", f); }
     }
 
     public static Object includeExactZhTwSupportedLocale(Object stockLocales) {
-        if (!GboardAdvancedVoiceRuntimeSettings
-                .isZhTwPunctuationInterventionEnabled()
-                || !(stockLocales instanceof Set<?>)) {
-            return stockLocales;
-        }
+        if (!GboardAdvancedVoiceRuntimeSettings.isZhTwPunctuationInterventionEnabled() || !(stockLocales instanceof Set<?> stock)) return stockLocales;
         Locale zhTw = Locale.forLanguageTag("zh-TW");
-        Set<?> stock = (Set<?>) stockLocales;
-        if (stock.contains(zhTw)) {
-            return stockLocales;
-        }
-        LinkedHashSet<Object> expanded = new LinkedHashSet<Object>(stock);
+        if (stock.contains(zhTw)) return stockLocales;
+        LinkedHashSet<Object> expanded = new LinkedHashSet<>(stock);
         expanded.add(zhTw);
         return expanded;
     }
 
-    public static boolean beforeFormatterConstructed(
-            Locale locale,
-            Object orationContext,
-            boolean formatterDisabled) {
-        if (!formatterDisabled
-                || !GboardAdvancedVoiceRuntimeSettings
-                        .isZhTwPunctuationInterventionEnabled()) {
-            return formatterDisabled;
-        }
+    public static boolean beforeFormatterConstructed(Locale locale, Object orationContext, boolean formatterDisabled) {
+        if (!formatterDisabled || !GboardAdvancedVoiceRuntimeSettings.isZhTwPunctuationInterventionEnabled()) return formatterDisabled;
         try {
-            Handles handles = handles(orationContext == null
-                    ? runtimeClassLoader()
-                    : orationContext.getClass().getClassLoader());
-            Object[] args = new Object[] {
-                    locale, orationContext, null, null, Boolean.valueOf(formatterDisabled)
-            };
-            if (maybeEnableExactZhTwFormatter(
-                    args,
-                    handles.orationConfigurationField,
-                    handles.defaultConfigurationField,
-                    handles.disableAdvancedFeaturesField)) {
-                logInfo("enabled stock formatter locale=zh-TW");
-            }
-            return ((Boolean) args[4]).booleanValue();
-        } catch (Throwable failure) {
-            logError("zh-TW formatter gate failed", failure);
-            return formatterDisabled;
-        }
+            Handles h = handles(orationContext == null ? runtimeClassLoader() : orationContext.getClass().getClassLoader());
+            Object[] args = {locale, orationContext, null, null, formatterDisabled};
+            if (maybeEnableExactZhTwFormatter(args, h.orationConfigField, h.defaultConfigField, h.disableAdvField)) logInfo("enabled stock formatter locale=zh-TW");
+            return (Boolean) args[4];
+        } catch (Throwable f) { logError("zh-TW formatter gate failed", f); return formatterDisabled; }
     }
 
     static String readFlagName(Object receiver) throws ReflectiveOperationException {
-        if (receiver == null) {
-            return null;
-        }
-        Field nameField = resolveFlagNameField(receiver.getClass());
-        return nameField == null ? null : (String) nameField.get(receiver);
+        if (receiver == null) return null;
+        Field f = GboardReflect.findField(receiver.getClass(), "a");
+        if (f == null) throw new NoSuchFieldException("a");
+        return f.getType() == String.class ? (String) f.get(receiver) : null;
     }
 
-    private static Field resolveFlagNameField(Class<?> receiverClass)
-            throws NoSuchFieldException {
-        Field cached = FLAG_NAME_FIELDS.get(receiverClass);
-        if (cached != null) {
-            return cached;
-        }
-        Field resolved = receiverClass.getDeclaredField("a");
-        if (resolved.getType() != String.class) {
-            return null;
-        }
-        resolved.setAccessible(true);
-        Field existing = FLAG_NAME_FIELDS.putIfAbsent(receiverClass, resolved);
-        return existing != null ? existing : resolved;
+    static boolean readMemoizedNativeReadiness(Field sf, Method sm) throws ReflectiveOperationException {
+        Object sup = sf == null || sm == null ? null : sf.get(null);
+        return sup != null && Boolean.TRUE.equals(sm.invoke(sup));
     }
 
-    static boolean readMemoizedNativeReadiness(
-            Field nativeReadinessSupplierField,
-            Method nativeReadinessSupplierMethod)
-            throws ReflectiveOperationException {
-        if (nativeReadinessSupplierField == null
-                || nativeReadinessSupplierMethod == null) {
-            return false;
-        }
-        Object supplier = nativeReadinessSupplierField.get(null);
-        if (supplier == null) {
-            return false;
-        }
-        Object result = nativeReadinessSupplierMethod.invoke(supplier);
-        return Boolean.TRUE.equals(result);
-    }
-
-    static boolean maybeRequestExactZhTwMdd(
-            boolean enabled,
-            Throwable constructorFailure,
-            AtomicBoolean requestGuard,
-            Object dataProvider,
-            Field scopeField,
-            Constructor<?> requestDownloadConstructor,
-            Method coroutineLaunchMethod) throws Throwable {
-        if (!enabled
-                || constructorFailure != null
-                || requestGuard == null
-                || dataProvider == null
-                || scopeField == null
-                || requestDownloadConstructor == null
-                || coroutineLaunchMethod == null
-                || !requestGuard.compareAndSet(false, true)) {
-            return false;
-        }
+    static boolean maybeRequestExactZhTwMdd(boolean enabled, Throwable fail, AtomicBoolean guard,
+            Object provider, Field scopeField, Constructor<?> reqCtor, Method launch) throws Throwable {
+        if (!enabled || fail != null || guard == null || provider == null || scopeField == null
+                || reqCtor == null || launch == null || !guard.compareAndSet(false, true)) return false;
         try {
-            Object scope = scopeField.get(dataProvider);
-            if (scope == null) {
-                throw new IllegalStateException("qzh.d MDD scope is null");
-            }
-            Object request = requestDownloadConstructor.newInstance(
-                    dataProvider,
-                    Locale.forLanguageTag("zh-TW"),
-                    null);
-            Object future = coroutineLaunchMethod.invoke(
-                    null,
-                    scope,
-                    null,
-                    request,
-                    3);
-            if (future == null) {
-                throw new IllegalStateException(
-                        "aavi.aq returned null for zh-TW MDD request");
-            }
+            Object scope = scopeField.get(provider);
+            if (scope == null) throw new IllegalStateException("qzh.d MDD scope is null");
+            Object req = reqCtor.newInstance(provider, Locale.forLanguageTag("zh-TW"), null);
+            if (launch.invoke(null, scope, null, req, 3) == null) throw new IllegalStateException("aavi.aq returned null for zh-TW MDD request");
             return true;
-        } catch (Throwable throwable) {
-            requestGuard.set(false);
-            throw throwable;
-        }
+        } catch (Throwable t) { guard.set(false); throw t; }
     }
 
-    static boolean maybeEnableExactZhTwFormatter(
-            Object[] args,
-            Field orationConfigurationField,
-            Field defaultConfigurationField,
-            Field disableAdvancedFeaturesField)
-            throws ReflectiveOperationException {
-        if (args == null
-                || args.length <= 4
-                || !(args[0] instanceof Locale)
-                || args[1] == null
-                || orationConfigurationField == null
-                || defaultConfigurationField == null
-                || disableAdvancedFeaturesField == null) {
-            return false;
-        }
-        Locale locale = (Locale) args[0];
-        Object configurationData = orationConfigurationField.get(args[1]);
-        if (configurationData == null) {
-            configurationData = defaultConfigurationField.get(null);
-        }
-        if (configurationData == null) {
-            return false;
-        }
-        boolean stockAdvancedFeaturesDisabled =
-                disableAdvancedFeaturesField.getBoolean(configurationData);
-        Object originalFormatterDisabled = args[4];
-        Object enforcedFormatterDisabled =
-                GboardAdvancedVoicePolicy.maybeEnableExactZhTwFormatter(
-                        locale,
-                        stockAdvancedFeaturesDisabled,
-                        originalFormatterDisabled);
-        if (!Boolean.TRUE.equals(originalFormatterDisabled)
-                || !Boolean.FALSE.equals(enforcedFormatterDisabled)) {
-            return false;
-        }
+    static boolean maybeEnableExactZhTwFormatter(Object[] args, Field orationCfg, Field defCfg, Field disAdv) throws ReflectiveOperationException {
+        if (args == null || args.length <= 4 || !(args[0] instanceof Locale loc) || args[1] == null
+                || orationCfg == null || defCfg == null || disAdv == null) return false;
+        Object cfg = orationCfg.get(args[1]);
+        if (cfg == null && (cfg = defCfg.get(null)) == null) return false;
+        Object orig = args[4];
+        Object enf = GboardAdvancedVoicePolicy.maybeEnableExactZhTwFormatter(loc, disAdv.getBoolean(cfg), orig);
+        if (!Boolean.TRUE.equals(orig) || !Boolean.FALSE.equals(enf)) return false;
         args[4] = Boolean.FALSE;
         return true;
     }
 
-    static boolean maybeRestoreInitialVoiceSettings(
-            boolean enabled,
-            Throwable initializerFailure,
-            Object currentState,
-            Object initialState,
-            Object context,
-            Object preferenceController,
-            Method preferenceFactoryMethod,
-            Method preferenceReadBooleanMethod,
-            Method preferenceAvailabilityMethod,
-            Method preferenceCheckedMethod) throws ReflectiveOperationException {
-        if (!enabled
-                || initializerFailure != null
-                || currentState == null
-                || currentState != initialState
-                || context == null
-                || preferenceController == null
-                || preferenceFactoryMethod == null
-                || preferenceReadBooleanMethod == null
-                || preferenceAvailabilityMethod == null
-                || preferenceCheckedMethod == null) {
-            return false;
-        }
-        Object preferences = preferenceFactoryMethod.invoke(null, context);
-        if (preferences == null) {
-            return false;
-        }
-        Object advancedVoiceValue = preferenceReadBooleanMethod.invoke(
-                preferences,
-                ADVANCED_VOICE_PREFERENCE_KEY,
-                true);
-        Object autoPunctuationValue = preferenceReadBooleanMethod.invoke(
-                preferences,
-                AUTO_PUNCTUATION_PREFERENCE_KEY,
-                true);
-        if (!(advancedVoiceValue instanceof Boolean)
-                || !(autoPunctuationValue instanceof Boolean)) {
-            return false;
-        }
+    static boolean maybeRestoreInitialVoiceSettings(boolean enabled, Throwable fail, Object cur, Object init,
+            Object ctx, Object ctrl, Method prefFactory, Method readBool, Method avail, Method checked)
+            throws ReflectiveOperationException {
+        if (!enabled || fail != null || cur == null || cur != init || ctx == null || ctrl == null
+                || prefFactory == null || readBool == null || avail == null || checked == null) return false;
+        Object prefs = prefFactory.invoke(null, ctx);
+        if (prefs == null) return false;
+        Object adv = readBool.invoke(prefs, ADV_KEY, true), punc = readBool.invoke(prefs, PUNC_KEY, true);
+        if (!(adv instanceof Boolean) || !(punc instanceof Boolean)) return false;
         try {
-            preferenceCheckedMethod.invoke(
-                    preferenceController,
-                    ADVANCED_VOICE_PREFERENCE_KEY,
-                    advancedVoiceValue);
-            preferenceCheckedMethod.invoke(
-                    preferenceController,
-                    AUTO_PUNCTUATION_PREFERENCE_KEY,
-                    autoPunctuationValue);
-            preferenceAvailabilityMethod.invoke(
-                    preferenceController,
-                    ADVANCED_VOICE_PREFERENCE_KEY,
-                    true);
-            preferenceAvailabilityMethod.invoke(
-                    preferenceController,
-                    AUTO_PUNCTUATION_PREFERENCE_KEY,
-                    true);
+            checked.invoke(ctrl, ADV_KEY, adv); checked.invoke(ctrl, PUNC_KEY, punc);
+            avail.invoke(ctrl, ADV_KEY, true); avail.invoke(ctrl, PUNC_KEY, true);
             return true;
-        } catch (Throwable failure) {
-            rollbackInitialVoiceSettings(
-                    preferenceController,
-                    preferenceAvailabilityMethod,
-                    preferenceCheckedMethod);
-            logError("INITIAL voice settings apply failed", failure);
+        } catch (Throwable f) {
+            for (Method m : new Method[]{avail, checked}) for (int k : new int[]{ADV_KEY, PUNC_KEY})
+                try { m.invoke(ctrl, k, false); } catch (Throwable ignored) {}
+            logError("INITIAL voice settings apply failed", f);
             return false;
         }
     }
 
-    private static void rollbackInitialVoiceSettings(
-            Object preferenceController,
-            Method preferenceAvailabilityMethod,
-            Method preferenceCheckedMethod) {
-        invokePreferenceBooleanSafely(
-                preferenceAvailabilityMethod,
-                preferenceController,
-                ADVANCED_VOICE_PREFERENCE_KEY,
-                false);
-        invokePreferenceBooleanSafely(
-                preferenceAvailabilityMethod,
-                preferenceController,
-                AUTO_PUNCTUATION_PREFERENCE_KEY,
-                false);
-        invokePreferenceBooleanSafely(
-                preferenceCheckedMethod,
-                preferenceController,
-                ADVANCED_VOICE_PREFERENCE_KEY,
-                false);
-        invokePreferenceBooleanSafely(
-                preferenceCheckedMethod,
-                preferenceController,
-                AUTO_PUNCTUATION_PREFERENCE_KEY,
-                false);
-    }
-
-    private static void invokePreferenceBooleanSafely(
-            Method method,
-            Object receiver,
-            int preferenceKey,
-            boolean value) {
-        try {
-            method.invoke(receiver, preferenceKey, value);
-        } catch (Throwable ignored) {
-            // Rollback must never affect Gboard's settings initialization path.
-        }
-    }
-
-    private static Handles handles(ClassLoader classLoader) throws Exception {
-        ClassLoader resolvedLoader = classLoader != null ? classLoader : runtimeClassLoader();
+    private static Handles handles(ClassLoader cl) throws Exception {
+        ClassLoader res = cl != null ? cl : runtimeClassLoader();
         synchronized (HANDLES_BY_LOADER) {
-            WeakReference<Handles> reference = HANDLES_BY_LOADER.get(resolvedLoader);
-            Handles cached = reference == null ? null : reference.get();
-            if (cached != null) {
-                return cached;
-            }
-            Handles created = new Handles(resolvedLoader);
-            HANDLES_BY_LOADER.put(resolvedLoader, new WeakReference<Handles>(created));
-            return created;
+            WeakReference<Handles> ref = HANDLES_BY_LOADER.get(res);
+            Handles c = ref == null ? null : ref.get();
+            if (c != null) return c;
+            c = new Handles(res);
+            HANDLES_BY_LOADER.put(res, new WeakReference<>(c));
+            return c;
         }
     }
 
     private static ClassLoader runtimeClassLoader() {
-        ClassLoader classLoader = GboardAdvancedVoiceRuntime.class.getClassLoader();
-        if (classLoader == null) {
-            throw new IllegalStateException("Advanced Voice runtime has no ClassLoader");
-        }
-        return classLoader;
+        ClassLoader cl = GboardAdvancedVoiceRuntime.class.getClassLoader();
+        if (cl == null) throw new IllegalStateException("Advanced Voice runtime has no ClassLoader");
+        return cl;
     }
 
-    private static void logInfo(String message) {
-        try {
-            if (INFO_LOG_COUNT.getAndIncrement() >= 30) {
-                return;
-            }
-            Log.i(TAG, LOG_PREFIX + message);
-        } catch (Throwable ignored) {
-            // Logging must not affect Gboard.
-        }
+    private static void logInfo(String msg) {
+        if (INFO_LOG_COUNT.getAndIncrement() < 30) try { Log.i(TAG, LOG_PREFIX + msg); } catch (Throwable ignored) {}
     }
 
-    private static void logError(String message, Throwable throwable) {
-        try {
-            if (ERROR_LOG_COUNT.getAndIncrement() >= 8) {
-                return;
-            }
-            Log.w(TAG, LOG_PREFIX + message, throwable);
-        } catch (Throwable ignored) {
-            // Logging must not affect Gboard.
-        }
+    private static void logError(String msg, Throwable t) {
+        if (ERROR_LOG_COUNT.getAndIncrement() < 8) try { Log.w(TAG, LOG_PREFIX + msg, t); } catch (Throwable ignored) {}
     }
 
     private static final class Handles {
-        final Field nativeReadinessSupplierField;
-        final Method nativeReadinessSupplierMethod;
-        final Field orationConfigurationField;
-        final Field defaultConfigurationField;
-        final Field disableAdvancedFeaturesField;
-        final Field mddScopeField;
-        final Constructor<?> mddRequestDownloadConstructor;
-        final Method mddCoroutineLaunchMethod;
-        final Method ngaStateProviderMethod;
-        final Field ngaInitialStateField;
-        final Method stockPreferenceFactoryMethod;
-        final Method stockPreferenceReadBooleanMethod;
-        final Method preferenceAvailabilityMethod;
-        final Method preferenceCheckedMethod;
+        final Field nativeField, orationConfigField, defaultConfigField, disableAdvField, mddScopeField;
+        final Method nativeMethod, mddLaunchMethod;
+        final Constructor<?> mddRequestCtor;
 
-        Handles(ClassLoader classLoader) throws Exception {
-            nativeReadinessSupplierField = resolve(classLoader, "scn").getDeclaredField("b");
-            nativeReadinessSupplierMethod = resolve(classLoader, "vpu").getDeclaredMethod("iM");
-
-            Class<?> orationContextClass = resolve(classLoader, "enl");
-            Class<?> configurationDataClass = resolve(classLoader, "enf");
-            orationConfigurationField = orationContextClass.getDeclaredField("c");
-            requireAssignable(
-                    configurationDataClass,
-                    orationConfigurationField.getType(),
-                    "enl.c is not enf configuration data");
-            defaultConfigurationField = configurationDataClass.getDeclaredField("a");
-            if (!java.lang.reflect.Modifier.isStatic(defaultConfigurationField.getModifiers())
-                    || defaultConfigurationField.getType() != configurationDataClass) {
-                throw new NoSuchFieldException("enf.a is not the static enf default");
-            }
-            disableAdvancedFeaturesField = configurationDataClass.getDeclaredField("H");
-            if (disableAdvancedFeaturesField.getType() != boolean.class) {
-                throw new NoSuchFieldException("enf.H is not boolean");
-            }
-
-            ngaStateProviderMethod = null;
-            ngaInitialStateField = null;
-            stockPreferenceFactoryMethod = null;
-            stockPreferenceReadBooleanMethod = null;
-            preferenceAvailabilityMethod = null;
-            preferenceCheckedMethod = null;
-
-            Class<?> mddProviderClass = resolve(classLoader, "rtu");
-            Class<?> mddScopeClass = resolve(classLoader, "absf");
-            mddScopeField = mddProviderClass.getDeclaredField("d");
-            requireAssignable(
-                    mddScopeClass,
-                    mddScopeField.getType(),
-                    "rtu.d is not an absf scope");
-            Class<?> mddRequestClass = resolve(classLoader, "rtt");
-            Class<?> continuationClass = resolve(classLoader, "ablu");
-            mddRequestDownloadConstructor = mddRequestClass.getDeclaredConstructor(
-                    mddProviderClass,
-                    Locale.class,
-                    continuationClass);
-            mddCoroutineLaunchMethod = resolve(classLoader, "absj").getDeclaredMethod(
-                    "L",
-                    mddScopeClass,
-                    resolve(classLoader, "absg"),
-                    resolve(classLoader, "abnt"),
-                    int.class);
-
-            setAccessible(
-                    nativeReadinessSupplierField,
-                    nativeReadinessSupplierMethod,
-                    orationConfigurationField,
-                    defaultConfigurationField,
-                    disableAdvancedFeaturesField,
-                    mddScopeField,
-                    mddRequestDownloadConstructor,
-                    mddCoroutineLaunchMethod,
-                    ngaStateProviderMethod,
-                    ngaInitialStateField,
-                    stockPreferenceFactoryMethod,
-                    stockPreferenceReadBooleanMethod,
-                    preferenceAvailabilityMethod,
-                    preferenceCheckedMethod);
+        Handles(ClassLoader cl) throws Exception {
+            nativeField = f(c(cl, "scn"), "b"); nativeMethod = m(c(cl, "vpu"), "iM");
+            Class<?> orCls = c(cl, "enl"), cfgCls = c(cl, "enf");
+            orationConfigField = f(orCls, "c");
+            if (!cfgCls.isAssignableFrom(orationConfigField.getType())) throw new NoSuchFieldException("enl.c is not enf configuration data");
+            defaultConfigField = f(cfgCls, "a");
+            if (!Modifier.isStatic(defaultConfigField.getModifiers()) || defaultConfigField.getType() != cfgCls) throw new NoSuchFieldException("enf.a is not the static enf default");
+            if ((disableAdvField = f(cfgCls, "H")).getType() != boolean.class) throw new NoSuchFieldException("enf.H is not boolean");
+            Class<?> prov = c(cl, "rtu"), scope = c(cl, "absf");
+            mddScopeField = f(prov, "d");
+            if (!scope.isAssignableFrom(mddScopeField.getType())) throw new NoSuchFieldException("rtu.d is not an absf scope");
+            (mddRequestCtor = c(cl, "rtt").getDeclaredConstructor(prov, Locale.class, c(cl, "ablu"))).setAccessible(true);
+            mddLaunchMethod = m(c(cl, "absj"), "L", scope, c(cl, "absg"), c(cl, "abnt"), int.class);
         }
 
-        private static Class<?> resolve(ClassLoader classLoader, String name)
-                throws ClassNotFoundException {
-            return Class.forName(name, false, classLoader);
+        private static Class<?> c(ClassLoader cl, String n) throws ClassNotFoundException {
+            Class<?> cls = GboardReflect.classOrNull(n, cl); if (cls == null) throw new ClassNotFoundException(n); return cls;
         }
-
-        private static void requireAssignable(
-                Class<?> expected,
-                Class<?> actual,
-                String message) throws NoSuchFieldException {
-            if (!expected.isAssignableFrom(actual)) {
-                throw new NoSuchFieldException(message);
-            }
+        private static Field f(Class<?> cls, String n) throws NoSuchFieldException {
+            Field fld = GboardReflect.findField(cls, n); if (fld == null) throw new NoSuchFieldException(n); return fld;
         }
-
-        private static void setAccessible(Object... members) {
-            for (Object member : members) {
-                if (member instanceof Field) {
-                    ((Field) member).setAccessible(true);
-                } else if (member instanceof Method) {
-                    ((Method) member).setAccessible(true);
-                } else if (member instanceof Constructor<?>) {
-                    ((Constructor<?>) member).setAccessible(true);
-                }
-            }
+        private static Method m(Class<?> cls, String n, Class<?>... p) throws NoSuchMethodException {
+            Method mth = GboardReflect.findMethod(cls, n, p); if (mth == null) throw new NoSuchMethodException(n); return mth;
         }
     }
 
-    private static final AtomicBoolean MDD_REQUESTED = new AtomicBoolean();
-
-    public static boolean shouldCheckNative(boolean stock) {
-        return !stock && GboardAdvancedVoiceRuntimeSettings.isEnabled();
-    }
-
-    public static boolean claimMddRequest() {
-        return GboardAdvancedVoiceRuntimeSettings.isZhTwPunctuationInterventionEnabled()
-                && MDD_REQUESTED.compareAndSet(false, true);
-    }
-
+    public static boolean shouldCheckNative(boolean stock) { return !stock && GboardAdvancedVoiceRuntimeSettings.isEnabled(); }
+    public static boolean claimMddRequest() { return GboardAdvancedVoiceRuntimeSettings.isZhTwPunctuationInterventionEnabled() && MDD_REQUESTED.compareAndSet(false, true); }
     public static void resetMddRequest() { MDD_REQUESTED.set(false); }
-
-    public static boolean formatterGate(Locale locale, boolean configDisabled, boolean stockDisabled) {
-        if (!GboardAdvancedVoiceRuntimeSettings.isZhTwPunctuationInterventionEnabled()) return stockDisabled;
-        return Boolean.TRUE.equals(GboardAdvancedVoicePolicy.maybeEnableExactZhTwFormatter(
-                locale, configDisabled, Boolean.valueOf(stockDisabled)));
+    public static boolean formatterGate(Locale loc, boolean cfgDisabled, boolean stockDisabled) {
+        return GboardAdvancedVoiceRuntimeSettings.isZhTwPunctuationInterventionEnabled()
+                ? Boolean.TRUE.equals(GboardAdvancedVoicePolicy.maybeEnableExactZhTwFormatter(loc, cfgDisabled, Boolean.valueOf(stockDisabled)))
+                : stockDisabled;
     }
 }

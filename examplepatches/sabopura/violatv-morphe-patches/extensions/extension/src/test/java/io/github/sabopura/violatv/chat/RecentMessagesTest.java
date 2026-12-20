@@ -164,6 +164,10 @@ public class RecentMessagesTest {
         RecentMessages.STATES.clear();
         RecentMessages.repeats = null;
         RecentMessages.PARTS.clear();
+        RecentMessages.consecutiveFailures = 0;
+        RecentMessages.cooldownUntil = 0;
+        RecentMessages.clock = android.os.SystemClock::elapsedRealtime;
+        io.github.sabopura.violatv.core.Retry.ready = () -> true;
     }
 
     private void runLater() {
@@ -804,5 +808,121 @@ public class RecentMessagesTest {
         assertNull(RecentMessages.eventChannelOf("e"));
         assertNull(RecentMessages.messagesOf("e"));
         assertFalse(RecentMessages.onMainThread());
+    }
+
+    @Test
+    public void hostCircuitBreakerTripsAfterTwoConsecutiveOutagesAndResetsOn200Or404() {
+        Switches.set(FEATURE, true);
+        long[] mono = {10_000L};
+        RecentMessages.clock = () -> mono[0];
+
+        // 1st network failure does not open the circuit breaker yet.
+        answer = null;
+        RecentMessages.join("Nightowl");
+        runLater();
+        assertEquals(1, RecentMessages.consecutiveFailures);
+        assertEquals(0L, RecentMessages.cooldownUntil);
+
+        // HTTP 404 resets failure count back to 0 (host is reachable).
+        bridges.when(() -> RecentMessages.fetchText(anyString(), anyLong())).thenAnswer(call -> {
+            asked.add(call.getArgument(0));
+            throw new RecentMessages.StatusException(404, "answered 404");
+        });
+        RecentMessages.visit = null;
+        RecentMessages.join("Nightowl");
+        runLater();
+        assertEquals(0, RecentMessages.consecutiveFailures);
+
+        // Non-outage 400 and oversized response do not trip the host outage circuit breaker.
+        bridges.when(() -> RecentMessages.fetchText(anyString(), anyLong())).thenAnswer(call -> {
+            throw new RecentMessages.StatusException(400, "answered 400");
+        });
+        RecentMessages.visit = null;
+        RecentMessages.join("Nightowl");
+        runLater();
+        assertEquals(0, RecentMessages.consecutiveFailures);
+
+        bridges.when(() -> RecentMessages.fetchText(anyString(), anyLong())).thenAnswer(call -> {
+            throw new IOException("answered more than " + RecentMessages.MOST + " bytes");
+        });
+        RecentMessages.visit = null;
+        RecentMessages.join("Nightowl");
+        runLater();
+        assertEquals(0, RecentMessages.consecutiveFailures);
+
+        // Offline / airplane mode before fetchText skips network without counting as a host outage.
+        asked.clear();
+        io.github.sabopura.violatv.core.Retry.ready = () -> false;
+        RecentMessages.visit = null;
+        RecentMessages.join("Nightowl");
+        runLater();
+        assertTrue("offline device never contacts service", asked.isEmpty());
+        assertEquals(0, RecentMessages.consecutiveFailures);
+
+        // Wi-Fi-to-5G handoff dropping connectivity mid-flight (IOException while Retry.ready turns false) also never trips host cooldown.
+        boolean[] onlineNow = {true};
+        io.github.sabopura.violatv.core.Retry.ready = () -> onlineNow[0];
+        bridges.when(() -> RecentMessages.fetchText(anyString(), anyLong())).thenAnswer(call -> {
+            asked.add(call.getArgument(0));
+            onlineNow[0] = false;
+            throw new IOException("network unreachable during handoff");
+        });
+        RecentMessages.visit = null;
+        RecentMessages.join("Nightowl");
+        runLater();
+        assertEquals(1, asked.size());
+        assertEquals("client offline mid-request does not blame remote host", 0, RecentMessages.consecutiveFailures);
+        io.github.sabopura.violatv.core.Retry.ready = () -> true;
+
+        // Null-message IOException + 503 failure = 2 consecutive host failures -> opens 60s cooldown!
+        asked.clear();
+        bridges.when(() -> RecentMessages.fetchText(anyString(), anyLong())).thenAnswer(call -> {
+            asked.add(call.getArgument(0));
+            throw new IOException();
+        });
+        RecentMessages.visit = null;
+        RecentMessages.join("Nightowl");
+        // Also queue a second channel before the 2nd failure trips so fetch()'s inCooldown check runs too!
+        bridges.when(() -> RecentMessages.tuidOf(any())).thenReturn("room2");
+        bridges.when(() -> RecentMessages.fetchText(anyString(), anyLong())).thenAnswer(call -> {
+            asked.add(call.getArgument(0));
+            throw new RecentMessages.StatusException(503, "answered 503");
+        });
+        RecentMessages.join("Alpha");
+        // First failure via direct noteHostFailure + second via fetch(Alpha) -> cooldownUntil = 70_000L.
+        RecentMessages.noteHostFailure();
+        runLater();
+        assertEquals(2, RecentMessages.consecutiveFailures);
+        assertEquals(10_000L + RecentMessages.COOLDOWN_MS, RecentMessages.cooldownUntil);
+
+        // Also cover fetch() exiting immediately when cooldown trips while a fetch task is queued.
+        RecentMessages.Visit queuedDuringTrip = new RecentMessages.Visit("room3", "alpha");
+        asked.clear();
+        RecentMessages.fetch(queuedDuringTrip);
+        assertTrue(asked.isEmpty());
+        assertTrue(queuedDuringTrip.read);
+
+        // During the 60s cooldown, join() skips immediately: visit is null, no worker task queued, history() returns at once.
+        later.clear();
+        RecentMessages.visit = new RecentMessages.Visit("room2", "alpha");
+        mono[0] = 35_000L;
+        bridges.when(() -> RecentMessages.tuidOf(any())).thenReturn(ROOM);
+        assertFalse(RecentMessages.join("Nightowl"));
+        assertNull(RecentMessages.visit);
+        assertTrue("no background task spawned during cooldown", later.isEmpty());
+        Object theirs = twitchs("1=");
+        assertSame(theirs, RecentMessages.history(theirs, "history"));
+
+        // After 60s cooldown expires, next join probes the service; HTTP 200 restores history and resets failures to 0.
+        mono[0] = 10_000L + RecentMessages.COOLDOWN_MS;
+        answer = answerOf(line("1", "nightowl", "back online"));
+        bridges.when(() -> RecentMessages.fetchText(anyString(), anyLong())).thenAnswer(call -> {
+            asked.add(call.getArgument(0));
+            return answer;
+        });
+        joinedAndAnswered();
+        assertEquals(0, RecentMessages.consecutiveFailures);
+        assertEquals(0L, RecentMessages.cooldownUntil);
+        assertEquals(List.of("1=nightowl:back online"), messagesIn(RecentMessages.history(twitchs(), "history")));
     }
 }

@@ -18,6 +18,7 @@ The patched app is signed differently, so **uninstall the original first**.
 | **Doctolib** | `fr.doctolib.www` | 5.21.0 | [APKMirror](https://www.apkmirror.com/apk/doctolib/doctolib-prise-de-rendez-vous-en-ligne/doctolib-your-health-partner-5-21-0-release/) `.apkm` |
 | **WeatherPro** (MeteoGroup) | `com.mg.android` | 5.6.14 | APKMirror `.apkm` |
 | **Le Monde** | `com.lemonde.androidapp` | 9.30 (arm64-v8a) | APKMirror `.apkm` |
+| **Balatro** ⚠️ cracked AN1 build only | `com.playstack.balatro.android` | 1.9 (AN1 repack) | [pirated build](https://an1.com/7388-balatro-apk.html), see the warnings below. Patches make apk safe, see [security audit](docs/balatro-security-audit.md) |
 
 Newer versions can be patched as experimental. A patch that can't find its target stops with
 the reason instead of changing the wrong code.
@@ -129,19 +130,60 @@ Details: [docs/lemonde.md](docs/lemonde.md)
 
 </details>
 
+<details>
+<summary><img src=".github/assets/icons/balatro.png" alt="" height="36" align="center">&nbsp; <b>Balatro</b> (⚠️ AN1 cracked build only) · 5 patches</summary>
+
+> [!CAUTION]
+> **These patches only apply to the [cracked AN1 repack](https://an1.com/7388-balatro-apk.html) of Balatro**, not to the Play Store app:
+> `balatro_1.9-an1.com.apk`, version 1.9 (build 48), signed `CN=A1, L=Lazyland, C=RU`,
+> sha256 `1069415b3c419eff2593734df2ed4368979ff6c54298c77e12fcdc01edc819df`.
+> No other file has been checked.
+
+> [!WARNING]
+> - **The AN1 build is pirated.** AN1 removed Google's anti-piracy protection (PairIP) and
+>   re-signed the game. These patches don't undo that. Balatro is a paid game: buy it from
+>   Playstack on Google Play.
+> - The patches remove any trace of pirated source, and sandboxes the app from anything else 
+>   (no internet acces, no permissions).
+> - **It comes from an anonymous source.** The [security audit](docs/balatro-security-audit.md)
+>   covers this exact file only. Any other download, even with the same name, may contain
+>   something else.
+> - **Your progress doesn't carry over.** The patched game never uses Google sign-in or cloud
+>   saves. Saves exist only on the phone, and uninstalling the Play Store version to install
+>   this one deletes its local data.
+> - **No support.** These patches are not part of any release and won't be.
+
+| Patch | What it does |
+|---|---|
+| Remove AN1 additions | Removes AN1's update checker, pop-up and string encryption. |
+| Play offline without Google sign-in | No Play Games sign-in or cloud saves; saves stay on the phone. |
+| Skip intro animation | Opens straight on the main menu. |
+| Fast-forward scoring | A button that skips to the end of the scoring animation. |
+| Sandbox (no network, no permissions) | Removes every permission but vibration, so the app cannot connect to anything. |
+
+Details: [docs/balatro.md](docs/balatro.md) · Security audit: [docs/balatro-security-audit.md](docs/balatro-security-audit.md)
+
+</details>
+
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.10.1](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.10.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**25 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.11.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**30 patches** across **6 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Belote.com**](PATCHES.md#belotecom-comgameduellmobilebelote) | 9 | `2.12.9` | [`com.gameduell.mobile.belote`](https://play.google.com/store/apps/details?id=com.gameduell.mobile.belote) |
-| 2 | [**Doctolib**](PATCHES.md#doctolib-frdoctolibwww) | 6 | `5.21.0` | [`fr.doctolib.www`](https://play.google.com/store/apps/details?id=fr.doctolib.www) |
-| 3 | [**French Tarot**](PATCHES.md#french-tarot-comeryodsoftandroidcardstarotlite) | 2 | `3.3.2` | [`com.eryodsoft.android.cards.tarot.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.tarot.lite) |
-| 4 | [**Le Monde**](PATCHES.md#le-monde-comlemondeandroidapp) | 4 | `9.30` | [`com.lemonde.androidapp`](https://play.google.com/store/apps/details?id=com.lemonde.androidapp) |
-| 5 | [**WeatherPro**](PATCHES.md#weatherpro-commgandroid) | 4 | `5.6.14` | [`com.mg.android`](https://play.google.com/store/apps/details?id=com.mg.android) |
+| 1 | [**Balatro (AN1 build)**](PATCHES.md#balatro-an1-build-complaystackbalatroandroid) | 5 | `1.9` | [`com.playstack.balatro.android`](https://play.google.com/store/apps/details?id=com.playstack.balatro.android) |
+| 2 | [**Belote.com**](PATCHES.md#belotecom-comgameduellmobilebelote) | 9 | `2.12.9` | [`com.gameduell.mobile.belote`](https://play.google.com/store/apps/details?id=com.gameduell.mobile.belote) |
+| 3 | [**Doctolib**](PATCHES.md#doctolib-frdoctolibwww) | 6 | `5.21.0` | [`fr.doctolib.www`](https://play.google.com/store/apps/details?id=fr.doctolib.www) |
+| 4 | [**French Tarot**](PATCHES.md#french-tarot-comeryodsoftandroidcardstarotlite) | 2 | `3.3.2` | [`com.eryodsoft.android.cards.tarot.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.tarot.lite) |
+| 5 | [**Le Monde**](PATCHES.md#le-monde-comlemondeandroidapp) | 4 | `9.30` | [`com.lemonde.androidapp`](https://play.google.com/store/apps/details?id=com.lemonde.androidapp) |
+| 6 | [**WeatherPro**](PATCHES.md#weatherpro-commgandroid) | 4 | `5.6.14` | [`com.mg.android`](https://play.google.com/store/apps/details?id=com.mg.android) |
 <!-- PATCHES_END -->
+
+> [!CAUTION]
+> **Balatro: only the cracked AN1 repack** (`balatro_1.9-an1.com.apk`, sha256 `1069415b…c0df`), not
+> the Play Store app the package link points to. The AN1 build is pirated and comes from an
+> anonymous source: read the [warnings](#-patched-apps) in the Balatro section first.
 
 <details>
 <summary><b>🛠️ Building and releases</b></summary>

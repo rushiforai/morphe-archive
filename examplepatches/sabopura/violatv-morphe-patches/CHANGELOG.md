@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.6.0 (2026-12-20)
+
+### New Features
+
+- **Live captions and caption history:** Added "Caption history" to the player menu to view, copy, or clear recent lines and their translations. On-device captions now skip silence and music, pause as soon as the screen turns off or the app goes to the background, and update less often when the phone gets warm, using less memory and battery.
+- **Player controls, audio-only, and media notification:** Added an "Audio only" switch to the player menu, and you can now pin "Audio only" and "Live captions" beside the chat message box. From the player menu, you can reset saved volume and speed for the current channel or exclude it from per-channel memory. Android's media notification uses a dark gradient based on the channel's icon color, keeps the icon sharp, and drops Twitch's all-caps category prefix (this styling can be turned off in Player settings).
+- **Simpler settings, battery prompt, and masked keys:** ViolaTV Settings now includes a short summary per feature (tap `ⓘ` for details), an "On only" filter, search that lists title matches first, and pinned live previews on Player, Chat, Danmaku, and Appearance pages (shown side by side on wide screens). The Notifications check at the top of ViolaTV Settings opens Android's prompt to allow unrestricted battery usage in one tap. API keys and custom proxy URLs are masked in settings (with a Show/Hide toggle) and excluded from exported backups. A DeepL key entered in one translation feature is also shared across the others.
+
+### Bug Fixes
+
+- **Playback smoothness, translation cache, and stream ads:** Reduced frame drops on 120 Hz screens when captions, danmaku translation, or third-party emotes are enabled, and shared recent translations between chat and danmaku so the same line isn't translated twice. Fixed mid-stream audio and side-banner ads still being blocked on channels in your support list. Cloud caption connections also check certificate hostnames strictly.
+
+## 1.5.3 (2026-12-19)
+
+### New Features
+
+- **Faster ad avoidance and automatic quality recovery:** Check ad-free stream sources at the same time instead of one by one, without sending Android device details on fallback requests. If a lower-resolution stream takes over first to skip an ad right away, playback switches up to full quality automatically during the break as soon as a full-resolution stream is ready.
+- **Audio and side-banner ads over live streams:** Block audio ads and shrunk-video banner ads that play over live streams while "Cover ads in the stream" is on, except on channels you support.
+
+### Bug Fixes
+
+- **Stream ads:** Fixed ads still showing up right after opening a stream when an ad-free stream became ready a moment later, fixed ad-free streams dropping back to the ad mid-break, and kept optional ad-free proxies from being skipped after a slow check.
+
 ## 1.5.2 (2026-12-18)
 
 ### Bug Fixes

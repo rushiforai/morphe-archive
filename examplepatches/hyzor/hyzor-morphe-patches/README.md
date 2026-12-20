@@ -21,7 +21,7 @@ Bundle index. The full description of every patch, its options and its supported
 is in [PATCHES.md](PATCHES.md).
 
 <!-- PATCHES_START -->
-> **[v1.22.3](https://github.com/hyzor/hyzor-morphe-patches/releases/tag/v1.22.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**57 patches** across **15 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.22.4](https://github.com/hyzor/hyzor-morphe-patches/releases/tag/v1.22.4)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**57 patches** across **15 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -168,7 +168,7 @@ permissions. APK only.
 
 ### SnoreLab
 
-2.34.0 restructured the premium decision, so the patch now stores the `remotePremiumActive`
+The premium decision was restructured, so the patch now stores the `remotePremiumActive`
 flag, fakes the expiry date and forces the merged `SnoreLabPremiumStatus` object — every
 premium surface reports Premium while the backend still sees the real account. *Disable
 tracking* stops AppsFlyer, Google Analytics for Firebase, Crashlytics, Performance/Sessions and
@@ -251,6 +251,24 @@ For a new app version, scaffold the version directory first with
 (APKMirror does not always carry a plain APK); put it in the printed `in/` path. See
 [AGENTS.md](AGENTS.md#supporting-a-new-app-version).
 
+To see which apps have newer versions than the supported targets, run
+`python3 tools/check_updates.py`; it compares the versions in each app's `Constants.kt`
+against APKMirror, APKPure and Uptodown. Source results are cached for 120 minutes in
+`.tmp/_shared/check_updates-cache.json` (`--refresh` forces a live check); the table
+itself always reflects the current `Constants.kt`, so bumping a target removes that app
+from the list automatically.
+
+To fetch a new version once you pick an app, run
+`python3 tools/download_app.py <app> [<version>]`. It reads the last accepted file in
+`.tmp/<app>/` and picks the APKMirror variant with the same APK/APKM/XAPK container and
+arm64/universal, DPI and language-split layout, then saves it in
+`.tmp/<app>/<version>/in/`, falling back to Uptodown or APKPure (and GitHub for Projectivy)
+when a source is missing, stale or rate-limited. Requests are paced per host; if every
+source fails it prints manual download links, the expected variant and the target folder.
+`--links` prints those directly, and `--dry-run` resolves the variant without downloading.
+Before downloading, it checks the requested version against the latest known one and
+refuses an older build unless `--allow-older` is passed.
+
 - Make changes on `dev`. `fix:` / `feat:` / `bump:` commits produce pre-releases;
   `chore:`, `docs:` and `ci:` commits do not.
 - Merge `dev` into `main` (merge, don't squash) for a stable release. Documentation-only
@@ -300,7 +318,7 @@ attribution:
 - **FolderSync:** port of
   [arandomhooman/hoomans-morphe-patches](https://github.com/arandomhooman/hoomans-morphe-patches)
   (GPLv3).
-- **Projectivy Launcher:** port of the 4.71 "Unlock Premium" patch in
+- **Projectivy Launcher:** port of the "Unlock Premium" patch in
   [Entree3k/Morning-Entree-Patches](https://github.com/Entree3k/Morning-Entree-Patches)
   (GPLv3); the "Disable tracking" patch is ported from
   [hxreborn/revanced-patches](https://gitlab.com/hxreborn/revanced-patches) (GPL-3.0-only)

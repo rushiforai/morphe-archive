@@ -2,6 +2,9 @@ package dev.vortexnode.sbrowserx.patches.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import dev.vortexnode.sbrowserx.patches.core.sbrowserXCorePatch
 import app.morphe.patcher.patch.bytecodePatch
 import dev.vortexnode.sbrowserx.shared.Constants.COMPATIBILITY_SBROWSER
@@ -200,38 +203,54 @@ val removeTelemetryAndPromotionsPatch = bytecodePatch(
             returnType = "Z",
         ).returnConstantBoolean(false)
 
-        // 10c. Add "+ Add" button directly in native EditSearchEngineFragment toolbar
-        val editSeMenu = findMethodOrThrow(
-            classType = "Lcom/sec/android/app/sbrowser/settings/edit_search_engine/EditSearchEngineFragment;",
-            methodName = "onCreateOptionsMenu",
-            parameterTypes = listOf("Landroid/view/Menu;", "Landroid/view/MenuInflater;"),
+        // 10c. Inject native Chinese-style Custom Search Engine row in SearchEnginePreferenceFragment
+        val seResume = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/settings/SearchEnginePreferenceFragment;",
+            methodName = "onResume",
+            parameterTypes = emptyList(),
             returnType = "V",
         )
-        val editSeMenuInsns = editSeMenu.implementation?.instructions?.toList()
-            ?: error("Missing instructions in EditSearchEngineFragment.onCreateOptionsMenu")
-        val editSeRet = editSeMenuInsns.indexOfLast { it.opcode == com.android.tools.smali.dexlib2.Opcode.RETURN_VOID }
-        editSeMenu.addInstructions(
-            editSeRet,
-            "invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onEditSearchEngineMenuCreated(Ljava/lang/Object;Landroid/view/Menu;)V",
+        val seResumeInsns = seResume.implementation?.instructions?.toList()
+            ?: error("Missing instructions in SearchEnginePreferenceFragment.onResume")
+        val seResumeRet = seResumeInsns.indexOfLast { it.opcode == com.android.tools.smali.dexlib2.Opcode.RETURN_VOID }
+        seResume.addInstructions(
+            seResumeRet,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onSearchEngineScreenResumed(Ljava/lang/Object;)V",
         )
 
+        // 10d. Clamp EditSearchEngineFragment.onOffsetChanged bottom padding >= navBar + 120dp
         findMethodOrThrow(
             classType = "Lcom/sec/android/app/sbrowser/settings/edit_search_engine/EditSearchEngineFragment;",
-            methodName = "onOptionsItemSelected",
-            parameterTypes = listOf("Landroid/view/MenuItem;"),
-            returnType = "Z",
-        ).addInstructions(
-            0,
-            """
-                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onEditSearchEngineMenuItemSelected(Ljava/lang/Object;Landroid/view/MenuItem;)Z
-                move-result v0
-                if-eqz v0, :sbrowserx_edit_se_stock
-                const/4 v0, 0x1
-                return v0
-                :sbrowserx_edit_se_stock
-                nop
-            """.trimIndent(),
-        )
+            methodName = "onOffsetChanged",
+            parameterTypes = listOf("Lcom/google/android/material/appbar/AppBarLayout;", "I"),
+            returnType = "V",
+        ).let { m ->
+            val insns = m.implementation?.instructions?.toList()
+                ?: error("Missing instructions in EditSearchEngineFragment.onOffsetChanged")
+            var patched = false
+            for (i in insns.indices) {
+                val insn = insns[i]
+                val ref = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+                if (ref is com.android.tools.smali.dexlib2.iface.reference.MethodReference &&
+                    ref.definingClass == "Landroid/view/View;" &&
+                    ref.name == "setPadding" &&
+                    insn is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+                ) {
+                    val rvReg = insn.registerC
+                    val bottomReg = insn.registerG
+                    m.addInstructions(
+                        i,
+                        """
+                            invoke-static {v$rvReg, v$bottomReg}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->fixEditSearchEngineBottomPadding(Landroid/view/View;I)I
+                            move-result v$bottomReg
+                        """.trimIndent(),
+                    )
+                    patched = true
+                    break
+                }
+            }
+            check(patched) { "Failed to patch setPadding in EditSearchEngineFragment.onOffsetChanged" }
+        }
 
         // 11. Disable Samsung Internet activation ping (terms.internet.apps.samsung.com/activated)
         findMethodOrThrow(
@@ -244,13 +263,49 @@ val removeTelemetryAndPromotionsPatch = bytecodePatch(
             returnType = "V",
         ).returnVoidEarly()
 
-        // 12. Kill residual Samsung Marketing Push background JobService (keeps WebPush intact)
-        findMethodOrThrow(
-            classType = "Lcom/samsung/android/sdk/smp/SmpJobService;",
-            methodName = "onStartJob",
-            parameterTypes = listOf("Landroid/app/job/JobParameters;"),
-            returnType = "Z",
-        ).returnConstantBoolean(false)
+        // 12. Kill residual Samsung Marketing Push background JobService (keeps WebPush intact; removed in 31.0.2.62+)
+        runCatching {
+            findMethodOrThrow(
+                classType = "Lcom/samsung/android/sdk/smp/SmpJobService;",
+                methodName = "onStartJob",
+                parameterTypes = listOf("Landroid/app/job/JobParameters;"),
+                returnType = "Z",
+            )
+        }.getOrNull()?.returnConstantBoolean(false)
+
+        // 12b. Kill Samsung Marketing Push WorkManager scheduler (replaces SmpJobService in 31.0.2.62+)
+        runCatching {
+            findMethodOrThrow(
+                classType = "Lcom/samsung/android/sdk/smp/SmpWorkManager;",
+                methodName = "enqueueTask",
+                parameterTypes = listOf(
+                    "Landroid/content/Context;",
+                    "Lcom/samsung/android/sdk/smp/task/STask;",
+                ),
+                returnType = "V",
+            )
+        }.getOrNull()?.returnVoidEarly()
+
+        // 12c. Block SMP CustomContent/Nudge marketing requests safely with CustomContentResult.fail(...)
+        runCatching {
+            findMethodOrThrow(
+                classType = "Lcom/samsung/android/sdk/smp/marketing/CustomContentManager;",
+                methodName = "requestCustomContent",
+                parameterTypes = listOf(
+                    "Landroid/content/Context;",
+                    "Lcom/samsung/android/sdk/smp/marketing/customcontent/entity/CustomContentEntity;",
+                ),
+                returnType = "Lcom/samsung/android/sdk/smp/marketing/customcontent/CustomContentResult;",
+            )
+        }.getOrNull()?.addInstructions(
+            0,
+            """
+                const-string v0, "disabled"
+                invoke-static {v0}, Lcom/samsung/android/sdk/smp/marketing/customcontent/CustomContentResult;->fail(Ljava/lang/String;)Lcom/samsung/android/sdk/smp/marketing/customcontent/CustomContentResult;
+                move-result-object v0
+                return-object v0
+            """.trimIndent(),
+        )
 
         // 13. Disable remote GlobalConfig A/B & JSON fetches (config-api.internet.apps.samsung.com)
         findMethodOrThrow(
@@ -337,28 +392,30 @@ val removeTelemetryAndPromotionsPatch = bytecodePatch(
 
         // 19. Kill residual SILogClient network uploads (sia.internet.apps.samsung.com) & SILoggingScheduler
         val siLogClientClass = "Lcom/sec/android/app/sbrowser/si_log/model/client/SILogClient;"
-        findMethodOrThrow(
+        val siLogSendMethod = findMethodOrThrow(
             classType = siLogClientClass,
             methodName = "send",
             returnType = "Ljava/lang/Object;",
-        ).addInstructions(
-            0,
-            """
-                sget-object v0, Lnc/C;->a:Lnc/C;
-                return-object v0
-            """.trimIndent(),
         )
-        findMethodOrThrow(
+        val siLogSendBatchMethod = findMethodOrThrow(
             classType = siLogClientClass,
             methodName = "sendBatch",
             returnType = "Ljava/lang/Object;",
-        ).addInstructions(
-            0,
-            """
-                sget-object v0, Lnc/C;->a:Lnc/C;
-                return-object v0
-            """.trimIndent(),
         )
+        // Dynamically resolve obfuscated Kotlin Unit singleton (Lnc/C; on .41, Lbc/C; on .62)
+        val unitFieldRef = sequenceOf(siLogSendMethod, siLogSendBatchMethod)
+            .flatMap { it.implementation?.instructions?.asSequence() ?: emptySequence() }
+            .filter { it.opcode == Opcode.SGET_OBJECT }
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+            .firstOrNull { it.definingClass == it.type && it.name == "a" }
+            ?.toString()
+            ?: error("Could not resolve Kotlin Unit singleton field in $siLogClientClass")
+        val earlyReturnUnit = """
+            sget-object v0, $unitFieldRef
+            return-object v0
+        """.trimIndent()
+        siLogSendMethod.addInstructions(0, earlyReturnUnit)
+        siLogSendBatchMethod.addInstructions(0, earlyReturnUnit)
 
         val siSchedulerClass = "Lcom/sec/android/app/sbrowser/si_log/scheduler/SILoggingScheduler;"
         findMethodOrThrow(

@@ -26,18 +26,41 @@ import android.os.Looper;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @SuppressWarnings("unused")
 public final class LocketCelebFinder {
 
-    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final AtomicInteger THREAD_ID = new AtomicInteger(1);
+    private static final ExecutorService EXECUTOR = createExecutor();
+
+    private static ExecutorService createExecutor() {
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(
+                2,
+                2,
+                30L,
+                TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(),
+                runnable -> {
+                    Thread thread = new Thread(
+                            runnable, "LocketCelebFinder-" + THREAD_ID.getAndIncrement());
+                    thread.setDaemon(true);
+                    return thread;
+                });
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
+    }
+    private static volatile Handler mainHandler;
     private static final Pattern TITLE = Pattern.compile("Add ([^<\\\"]+?) on Locket");
     private static final Pattern INVITE = Pattern.compile(
             "https://locket\\.(?:page\\.link|locketcamera\\.com|camera)/[^\\\"'<> ]+"
@@ -75,16 +98,48 @@ public final class LocketCelebFinder {
     }
 
     public static void search(String rawUsername, Callback callback) {
+        searchCancellable(rawUsername, callback);
+    }
+
+    public static Future<?> searchCancellable(String rawUsername, Callback callback) {
         String username = rawUsername == null ? "" : rawUsername.trim().replaceFirst("^@", "");
         if (!HANDLE.matcher(username).matches()) {
             callback.onResult(Result.error(username, "Enter a valid Locket username."));
-            return;
+            return null;
         }
-        EXECUTOR.execute(() -> {
+        return EXECUTOR.submit(() -> {
             // 🐉 celeb-finder-36c698
             Result result = fetch(username);
-            MAIN.post(() -> callback.onResult(result));
+            if (!Thread.currentThread().isInterrupted()) {
+                postMain(() -> callback.onResult(result));
+            }
         });
+    }
+
+    private static void postMain(Runnable runnable) {
+        Handler handler = mainHandler;
+        if (handler == null) {
+            handler = new Handler(Looper.getMainLooper());
+            mainHandler = handler;
+        }
+        handler.post(runnable);
+    }
+
+    public static String formatHttpError(String username, int status) {
+        if (status == 404) {
+            return "No public page for @" + username + ".";
+        }
+        if (status == 429) {
+            return "Too many requests. Please wait a moment and try again.";
+        }
+        if (status >= 500) {
+            return "Locket is temporarily unavailable. Please try again later.";
+        }
+        return "Couldn't load @" + username + " right now. Please try again.";
+    }
+
+    public static String unescapeHtmlEntities(String text) {
+        return LocketUsernameLookup.unescapeHtmlEntities(text);
     }
 
     private static Result fetch(String username) {
@@ -99,9 +154,7 @@ public final class LocketCelebFinder {
             connection.setRequestProperty("User-Agent", "Mozilla/5.0");
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) {
-                return Result.error(username, status == 404
-                        ? "No public page for @" + username + "."
-                        : "Locket returned HTTP " + status + ".");
+                return Result.error(username, formatHttpError(username, status));
             }
 
             StringBuilder html = new StringBuilder();
@@ -110,6 +163,9 @@ public final class LocketCelebFinder {
                 char[] buffer = new char[4096];
                 int read;
                 while ((read = reader.read(buffer)) >= 0 && html.length() < 512_000) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        return Result.error(username, "Search cancelled.");
+                    }
                     html.append(buffer, 0, read);
                 }
             }
@@ -117,12 +173,16 @@ public final class LocketCelebFinder {
             String page = html.toString();
             boolean celebrity = page.contains("locket-public/celebrity/");
             Matcher title = TITLE.matcher(page);
-            String name = title.find() ? title.group(1).trim() : username;
+            String rawName = title.find() ? title.group(1).trim() : username;
+            String name = unescapeHtmlEntities(rawName).trim();
+            if (name.isEmpty()) {
+                name = username;
+            }
 
             Matcher invite = INVITE.matcher(page);
             String inviteUrl = null;
             while (invite.find()) {
-                String candidate = invite.group().replace("&amp;", "&");
+                String candidate = unescapeHtmlEntities(invite.group());
                 if (candidate.contains("/invites/") || candidate.contains("locket.page.link")) {
                     inviteUrl = candidate;
                     break;
@@ -135,6 +195,8 @@ public final class LocketCelebFinder {
                 return Result.error(username, "This celebrity page has no invite link yet.");
             }
             return new Result(username, true, true, name, inviteUrl, null);
+        } catch (SocketTimeoutException timeout) {
+            return Result.error(username, "Request timed out. Check your connection and try again.");
         } catch (Exception exception) {
             return Result.error(username, "Couldn't reach locket.cam. Check your connection.");
         } finally {

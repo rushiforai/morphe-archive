@@ -7,6 +7,7 @@ import android.net.Uri;
 
 import app.variablenine.archive.core.Notice;
 import app.variablenine.archive.core.Own;
+import app.variablenine.archive.core.Switches;
 
 /**
  * Serves no data. Android creates every provider of an app when the app starts and
@@ -21,6 +22,7 @@ public final class ArchiveProvider extends ContentProvider {
         try {
             Notice.attach(getContext());
             Own.attach(getContext());
+            Switches.attach(getContext());
         } catch (Throwable ignored) {
             // Whatever goes wrong here, the host app must still start.
         }

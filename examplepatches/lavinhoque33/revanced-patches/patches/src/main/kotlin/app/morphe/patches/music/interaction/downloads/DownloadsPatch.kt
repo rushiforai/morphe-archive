@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/1881
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-11-26.
@@ -142,14 +143,49 @@ private fun groupDownloadPreferences() {
     }
 }
 
+private val CATCH_DIRECTIVE = Regex("""^\.catch(all)?(?:\s+(L\S+;))?\s*\{:(\S+)\s+\.\.\s+:(\S+)}\s+:(\S+)$""")
+
+/**
+ * Adds a method built from smali text. The inline smali compiler used by [addInstructionsWithLabels] keeps only the
+ * instructions and silently drops `.catch` / `.catchall`, so those directives are taken out of the text here and
+ * installed as try blocks. Labels in the text are indexed by instruction, so the text must not contain payload
+ * directives (`.packed-switch`, `.array-data`).
+ */
 internal fun MutableClass.addDownloadsBridge(
     name: String, parameters: List<String>, returnType: String, registers: Int, instructions: String,
 ) {
+    val lines = instructions.lines().map { it.trim() }
+    val catches = lines.mapNotNull { CATCH_DIRECTIVE.matchEntire(it) }
+    val body = lines.filterNot { CATCH_DIRECTIVE.matches(it) }.joinToString("\n")
+
     methods.add(
         ImmutableMethod(type, name, parameters.map { ImmutableMethodParameter(it, null, null) },
             returnType, AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(registers)
-        ).toMutable().apply { addInstructionsWithLabels(0, instructions) }
+        ).toMutable().apply {
+            addInstructionsWithLabels(0, body)
+            if (catches.isNotEmpty()) addCatchBlocks(implementation!!, body, catches)
+        }
     )
+}
+
+private fun addCatchBlocks(
+    implementation: MutableMethodImplementation, body: String, catches: List<MatchResult>,
+) {
+    val labels = mutableMapOf<String, Int>()
+    var count = 0
+    body.lines().filter { it.isNotEmpty() }.forEach { line ->
+        check(!line.startsWith(".")) { "unsupported directive in bridge: $line" }
+        if (line.startsWith(":")) labels[line.substring(1)] = count else count++
+    }
+    check(count == implementation.instructions.size) { "bridge instruction count mismatch" }
+
+    fun label(name: String) = implementation.newLabelForIndex(checkNotNull(labels[name]) { "unknown label $name" })
+    catches.forEach { match ->
+        val (all, type, start, end, handler) = match.destructured
+        val (from, to, target) = listOf(start, end, handler).map(::label)
+        if (all.isNotEmpty()) implementation.addCatch(from, to, target)
+        else implementation.addCatch(type, from, to, target)
+    }
 }
 
 private fun Method.hasString(value: String): Boolean =

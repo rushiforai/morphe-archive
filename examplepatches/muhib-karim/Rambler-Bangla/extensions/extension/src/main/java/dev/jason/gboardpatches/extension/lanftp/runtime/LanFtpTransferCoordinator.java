@@ -11,7 +11,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Two-lane transfer executor whose active data socket can be cancelled by ABOR. */
 final class LanFtpTransferCoordinator implements AutoCloseable {
     private static final Logger LOG = Logger.getLogger(LanFtpTransferCoordinator.class.getName());
     private static final long PROGRESS_PUBLISH_NANOS = 500_000_000L;
@@ -20,74 +19,37 @@ final class LanFtpTransferCoordinator implements AutoCloseable {
     private final ThreadPoolExecutor executor;
     private volatile boolean closed;
 
-    @FunctionalInterface
-    interface TransferTask {
-        TransferReply run() throws Throwable;
-    }
+    @FunctionalInterface interface TransferTask { TransferReply run() throws Throwable; }
 
     static final class TransferReply {
-        final int code;
-        final String message;
-
-        TransferReply(int code, String message) {
-            this.code = code;
-            this.message = message;
-        }
+        final int code; final String message;
+        TransferReply(int code, String message) { this.code = code; this.message = message; }
     }
 
     LanFtpTransferCoordinator(LanFtpActivityObserver observer, int maxTransfers) {
         this.observer = observer == null ? LanFtpActivityObserver.NONE : observer;
         int lanes = Math.max(1, maxTransfers);
-        executor = new ThreadPoolExecutor(
-                lanes,
-                lanes,
-                0L,
-                TimeUnit.MILLISECONDS,
-                new SynchronousQueue<>(),
-                runnable -> {
-                    Thread thread = new Thread(runnable, "LanFtpTransfer");
-                    thread.setDaemon(true);
-                    return thread;
-                },
-                new ThreadPoolExecutor.AbortPolicy());
+        executor = new ThreadPoolExecutor(lanes, lanes, 0L, TimeUnit.MILLISECONDS, new SynchronousQueue<>(),
+                r -> { Thread t = new Thread(r, "LanFtpTransfer"); t.setDaemon(true); return t; }, new ThreadPoolExecutor.AbortPolicy());
     }
 
-    boolean submit(LanFtpSession session, String command, String path, String direction,
-            long totalBytes, TransferTask transfer) {
-        ActiveTransfer state = new ActiveTransfer(session);
-        if (active.putIfAbsent(session.getSessionId(), state) != null) {
-            return false;
-        }
-        markTransfer(session, command, path, direction, totalBytes);
-        notifyTransferCount();
+    boolean submit(LanFtpSession s, String cmd, String path, String dir, long totalBytes, TransferTask task) {
+        ActiveTransfer state = new ActiveTransfer(s);
+        if (active.putIfAbsent(s.getSessionId(), state) != null) return false;
+        try { s.beginTransferState(cmd, path, dir, totalBytes, new ProgressPublisher(s)); } catch (Throwable ignored) {}
+        notifyCount();
         try {
             executor.execute(() -> {
                 TransferReply reply = null;
-                try {
-                    reply = transfer.run();
-                } catch (Throwable throwable) {
-                    LOG.log(Level.WARNING,
-                            "Contained unexpected LAN FTP transfer task failure", throwable);
-                    reply = new TransferReply(451, "Transfer task failed safely.");
-                } finally {
-                    try {
-                        LanFtpDataCommandSupport.finish(session);
-                    } finally {
-                        try {
-                            markIdle(session);
-                        } finally {
-                            active.remove(session.getSessionId(), state);
-                            notifyTransferCount();
-                            notifySessionActivity();
-                            if (reply != null) {
-                                try {
-                                    LanFtpDataCommandSupport.reply(
-                                            session, reply.code, reply.message);
-                                } catch (Throwable replyFailure) {
-                                    LOG.log(Level.FINE,
-                                            "Could not publish transfer reply", replyFailure);
-                                }
-                            }
+                try { reply = task.run(); }
+                catch (Throwable t) { LOG.log(Level.WARNING, "Contained LAN FTP transfer failure", t); reply = new TransferReply(451, "Transfer task failed safely."); }
+                finally {
+                    try { LanFtpDataCommandSupport.finish(s); }
+                    finally {
+                        try { s.markIdleState(); } catch (Throwable ignored) {}
+                        finally {
+                            active.remove(s.getSessionId(), state); notifyCount(); notifyActivity();
+                            if (reply != null) try { LanFtpDataCommandSupport.reply(s, reply.code, reply.message); } catch (Throwable ignored) {}
                             state.completed.countDown();
                         }
                     }
@@ -95,171 +57,71 @@ final class LanFtpTransferCoordinator implements AutoCloseable {
             });
             return true;
         } catch (RejectedExecutionException rejected) {
-            try {
-                markIdle(session);
-            } finally {
-                active.remove(session.getSessionId(), state);
-                state.completed.countDown();
-                notifyTransferCount();
-            }
+            try { s.markIdleState(); } catch (Throwable ignored) {}
+            finally { active.remove(s.getSessionId(), state); state.completed.countDown(); notifyCount(); }
             return false;
         }
     }
 
-    boolean hasActiveTransfer(UUID sessionId) {
-        return sessionId != null && active.containsKey(sessionId);
+    boolean hasActiveTransfer(UUID id) { return id != null && active.containsKey(id); }
+    boolean cancelAndAwait(LanFtpSession s, long ms) { return cancelAndAwait(s.getSessionId(), ms); }
+
+    boolean cancelAndAwait(UUID id, long ms) {
+        ActiveTransfer st = active.get(id);
+        if (st == null) return true;
+        st.cancelRequested = true; st.cancelSignal.countDown();
+        try { st.session.closeDataConnection(); } catch (Throwable ignored) {}
+        try { return st.completed.await(Math.max(1L, ms), TimeUnit.MILLISECONDS); }
+        catch (InterruptedException e) { Thread.currentThread().interrupt(); return false; }
     }
 
-    boolean cancelAndAwait(LanFtpSession session, long timeoutMillis) {
-        return cancelAndAwait(session.getSessionId(), timeoutMillis);
+    boolean isCancellationRequested(LanFtpSession s) { ActiveTransfer st = active.get(s.getSessionId()); return st != null && st.cancelRequested; }
+
+    boolean awaitCancellationRequest(LanFtpSession s, long ms) {
+        ActiveTransfer st = active.get(s.getSessionId());
+        if (st == null || st.cancelRequested) return st != null && st.cancelRequested;
+        try { st.cancelSignal.await(Math.max(1L, ms), TimeUnit.MILLISECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        return st.cancelRequested;
     }
 
-    boolean cancelAndAwait(UUID sessionId, long timeoutMillis) {
-        ActiveTransfer state = active.get(sessionId);
-        if (state == null) {
-            return true;
-        }
-        state.cancelRequested = true;
-        state.cancelSignal.countDown();
-        closeDataConnection(state.session);
-        try {
-            return state.completed.await(
-                    Math.max(1L, timeoutMillis), TimeUnit.MILLISECONDS);
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            return false;
-        }
-    }
-
-    boolean isCancellationRequested(LanFtpSession session) {
-        ActiveTransfer state = active.get(session.getSessionId());
-        return state != null && state.cancelRequested;
-    }
-
-    boolean awaitCancellationRequest(LanFtpSession session, long timeoutMillis) {
-        ActiveTransfer state = active.get(session.getSessionId());
-        if (state == null || state.cancelRequested) {
-            return state != null && state.cancelRequested;
-        }
-        try {
-            state.cancelSignal.await(Math.max(1L, timeoutMillis), TimeUnit.MILLISECONDS);
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-        }
-        return state.cancelRequested;
-    }
-
-    @Override
-    public void close() {
+    @Override public void close() {
         quiesce();
-        try {
-            executor.awaitTermination(5L, TimeUnit.SECONDS);
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-        }
-        notifyTransferCount();
+        try { executor.awaitTermination(5L, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        notifyCount();
     }
 
     void quiesce() {
         closed = true;
-        for (ActiveTransfer state : active.values()) {
-            state.cancelRequested = true;
-            state.cancelSignal.countDown();
-            closeDataConnection(state.session);
+        for (ActiveTransfer st : active.values()) {
+            st.cancelRequested = true; st.cancelSignal.countDown();
+            try { st.session.closeDataConnection(); } catch (Throwable ignored) {}
         }
         executor.shutdownNow();
     }
 
-    private void markTransfer(LanFtpSession session, String command, String path,
-            String direction, long totalBytes) {
-        try {
-            session.beginTransferState(
-                    command, path, direction, totalBytes, new ProgressPublisher(session));
-        } catch (Throwable throwable) {
-            LOG.log(Level.FINE, "Could not publish initial FTP transfer state", throwable);
-        }
-    }
-
-    private static void markIdle(LanFtpSession session) {
-        try {
-            session.markIdleState();
-        } catch (Throwable throwable) {
-            LOG.log(Level.FINE, "Could not publish idle FTP transfer state", throwable);
-        }
-    }
-
-    private void notifyTransferCount() {
-        if (closed) {
-            return;
-        }
-        try {
-            observer.onTransferCountChanged(active.size());
-        } catch (Throwable ignored) {
-            // Management observers cannot break a data task.
-        }
-    }
-
-    private void notifySessionActivity() {
-        if (closed) {
-            return;
-        }
-        try {
-            observer.onSessionActivityChanged();
-        } catch (Throwable ignored) {
-            // Management observers cannot break a data task.
-        }
-    }
-
-    private static void closeDataConnection(LanFtpSession session) {
-        try {
-            session.closeDataConnection();
-        } catch (Throwable ignored) {
-            // The transfer worker also closes its descriptor and stream in finally paths.
-        }
-    }
-
-    static boolean shouldPublishProgress(long lastProgressNanos, long nowNanos) {
-        return nowNanos - lastProgressNanos >= PROGRESS_PUBLISH_NANOS;
-    }
+    private void notifyCount() { if (!closed) try { observer.onTransferCountChanged(active.size()); } catch (Throwable ignored) {} }
+    private void notifyActivity() { if (!closed) try { observer.onSessionActivityChanged(); } catch (Throwable ignored) {} }
+    static boolean shouldPublishProgress(long last, long now) { return now - last >= PROGRESS_PUBLISH_NANOS; }
 
     private static final class ActiveTransfer {
-        private final LanFtpSession session;
-        private final CountDownLatch cancelSignal = new CountDownLatch(1);
-        private final CountDownLatch completed = new CountDownLatch(1);
-        private volatile boolean cancelRequested;
-
-        private ActiveTransfer(LanFtpSession session) {
-            this.session = session;
-        }
+        final LanFtpSession session;
+        final CountDownLatch cancelSignal = new CountDownLatch(1), completed = new CountDownLatch(1);
+        volatile boolean cancelRequested;
+        ActiveTransfer(LanFtpSession s) { session = s; }
     }
 
     private final class ProgressPublisher implements java.util.function.LongConsumer {
-        private final LanFtpSession session;
-        private final long startedNanos = System.nanoTime();
-        private final LanFtpTransferSpeedSampler speedSampler =
-                new LanFtpTransferSpeedSampler(startedNanos);
-        private long lastProgressNanos = startedNanos;
+        final LanFtpSession session;
+        final LanFtpTransferSpeedSampler sampler = new LanFtpTransferSpeedSampler(System.nanoTime());
+        long lastProgressNanos = System.nanoTime();
+        ProgressPublisher(LanFtpSession s) { session = s; }
 
-        private ProgressPublisher(LanFtpSession session) {
-            this.session = session;
-        }
-
-        @Override
-        public void accept(long bytes) {
+        @Override public void accept(long bytes) {
             try {
-                long now = System.nanoTime();
-                if (!shouldPublishProgress(lastProgressNanos, now)) {
-                    return;
-                }
-                long bytesPerSecond = speedSampler.sample(bytes, now);
-                if (bytesPerSecond != LanFtpTransferSpeedSampler.NO_SAMPLE) {
-                    session.publishSpeed(bytesPerSecond, now);
-                }
-                lastProgressNanos = now;
-                notifySessionActivity();
-            } catch (Throwable throwable) {
-                LOG.log(Level.FINE, "Could not publish FTP transfer speed", throwable);
-            }
+                long now = System.nanoTime(); if (!shouldPublishProgress(lastProgressNanos, now)) return;
+                long bps = sampler.sample(bytes, now); if (bps != LanFtpTransferSpeedSampler.NO_SAMPLE) session.publishSpeed(bps, now);
+                lastProgressNanos = now; notifyActivity();
+            } catch (Throwable ignored) {}
         }
     }
 }

@@ -1,0 +1,296 @@
+--- a/com/sauzask/nicoid/NicoidPopupViewService.smali
++++ b/com/sauzask/nicoid/NicoidPopupViewService.smali
+@@ -82,6 +82,12 @@
+ 
+ .field public P:I
+ 
++.field private dragScratch256:Landroid/graphics/Rect;
++
++.field private dragPending256:Landroid/view/WindowManager$LayoutParams;
++
++.field private dragSubmitted256:Landroid/view/WindowManager$LayoutParams;
++
+ .field public Q:Landroid/content/SharedPreferences;
+ 
+ .field public R:Landroid/content/SharedPreferences$Editor;
+@@ -1785,6 +1791,8 @@
+ .method public onDestroy()V
+     .registers 4
+ 
++    invoke-virtual {p0}, Lcom/sauzask/nicoid/NicoidPopupViewService;->flushDragPosition256()V
++
+     invoke-static {p0}, Le/e/a/RetainedPlayback137;->serviceDestroyed(Landroid/app/Service;)V
+ 
+     invoke-static {p0}, Le/e/a/DirectBackground235;->terminated(Ljava/lang/Object;)V
+@@ -1870,6 +1878,8 @@
+ 
+ .method public onStartCommand(Landroid/content/Intent;II)I
+     .registers 16
++
++    invoke-virtual {p0}, Lcom/sauzask/nicoid/NicoidPopupViewService;->flushDragPosition256()V
+ 
+     invoke-static/range {p0 .. p1}, Le/e/a/RetainedPlayback137;->serviceStart(Landroid/app/Service;Landroid/content/Intent;)Z
+ 
+@@ -3448,6 +3458,17 @@
+ .method public onTouch(Landroid/view/View;Landroid/view/MotionEvent;)Z
+     .registers 16
+ 
++    invoke-virtual {p2}, Landroid/view/MotionEvent;->getActionMasked()I
++    move-result v0
++
++    const/4 v1, 0x2
++
++    if-eq v0, v1, :drag_continue
++
++    invoke-virtual {p0}, Lcom/sauzask/nicoid/NicoidPopupViewService;->flushDragPosition256()V
++
++    :drag_continue
++
+     invoke-static {p0, p1, p2}, Le/e/a/PopupResize236;->touch(Ljava/lang/Object;Landroid/view/View;Landroid/view/MotionEvent;)Z
+ 
+     move-result v0
+@@ -3912,6 +3933,10 @@
+ 
+     iget-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->U:Landroid/view/WindowManager$LayoutParams;
+ 
++    iget v6, v0, Landroid/view/WindowManager$LayoutParams;->x:I
++
++    iget v7, v0, Landroid/view/WindowManager$LayoutParams;->y:I
++
+     iput v5, v0, Landroid/view/WindowManager$LayoutParams;->x:I
+ 
+     sub-int/2addr p2, v5
+@@ -3924,7 +3949,7 @@
+ 
+     iput p2, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->n:F
+ 
+-    invoke-static {p0}, Le/e/a/FloatingInertia;->videoPopupHeight(Ljava/lang/Object;)I
++    invoke-direct {p0}, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragVisibleHeight256()I
+ 
+     move-result v1
+ 
+@@ -3950,35 +3975,19 @@
+ 
+     sput v5, Lcom/sauzask/nicoid/NicoidPopupViewService;->v0:I
+ 
+-    iget-object p1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->R:Landroid/content/SharedPreferences$Editor;
+-
+-    sget p2, Lcom/sauzask/nicoid/NicoidPopupViewService;->u0:I
+-
+-    invoke-interface {p1, v12, p2}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+-
+-    iget-object p1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->R:Landroid/content/SharedPreferences$Editor;
+-
+-    sget p2, Lcom/sauzask/nicoid/NicoidPopupViewService;->v0:I
+-
+-    invoke-interface {p1, v11, p2}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+-
+-    iget-object p1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->R:Landroid/content/SharedPreferences$Editor;
+-
+-    invoke-interface {p1}, Landroid/content/SharedPreferences$Editor;->apply()V
+-
+-    sget-boolean p1, Lcom/sauzask/nicoid/NicoidPopupViewService;->o0:Z
+-
+-    if-eqz p1, :cond_14
+-
+-    iget-object p1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->b:Landroid/view/WindowManager;
+-
+-    iget-object p2, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->a:Landroid/view/View;
+-
+-    iget-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->U:Landroid/view/WindowManager$LayoutParams;
++    if-ne p2, v6, :drag_dirty
++
++    if-eq v5, v7, :drag_submit
++
++    :drag_dirty
++    iput-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragPending256:Landroid/view/WindowManager$LayoutParams;
++
++    :drag_submit
++    invoke-direct {p0, v0, v6, v7}, Lcom/sauzask/nicoid/NicoidPopupViewService;->submitDragLayout256(Landroid/view/WindowManager$LayoutParams;II)V
+     :try_end_1
+     .catch Ljava/lang/Exception; {:try_start_1 .. :try_end_1} :catch_0
+ 
+-    goto/16 :goto_9
++    goto/16 :goto_b
+ 
+     :catch_0
+     move-exception p1
+@@ -3999,9 +4008,8 @@
+     goto/16 :goto_b
+ 
+     :cond_f
+-    new-instance v0, Landroid/graphics/Rect;
+-
+-    invoke-direct {v0}, Landroid/graphics/Rect;-><init>()V
++    invoke-direct {p0}, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragScratch256()Landroid/graphics/Rect;
++    move-result-object v0
+ 
+     iget-object v5, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->a:Landroid/view/View;
+ 
+@@ -4188,3 +4196,166 @@
+     :goto_b
+     return v4
+ .end method
++
++# Use a service-local scratch Rect, but read the current viewport at every MOVE.
++.method private dragScratch256()Landroid/graphics/Rect;
++    .registers 2
++
++    iget-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragScratch256:Landroid/graphics/Rect;
++
++    if-nez v0, :done
++
++    new-instance v0, Landroid/graphics/Rect;
++
++    invoke-direct {v0}, Landroid/graphics/Rect;-><init>()V
++
++    iput-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragScratch256:Landroid/graphics/Rect;
++
++    :done
++    return-object v0
++.end method
++
++.method private dragVisibleHeight256()I
++    .registers 4
++
++    iget-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->a:Landroid/view/View;
++
++    if-eqz v0, :fallback
++
++    invoke-virtual {v0}, Landroid/view/View;->isAttachedToWindow()Z
++    move-result v1
++
++    if-eqz v1, :fallback
++
++    invoke-direct {p0}, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragScratch256()Landroid/graphics/Rect;
++    move-result-object v1
++
++    invoke-virtual {v0, v1}, Landroid/view/View;->getWindowVisibleDisplayFrame(Landroid/graphics/Rect;)V
++
++    invoke-virtual {v1}, Landroid/graphics/Rect;->height()I
++    move-result v0
++
++    if-lez v0, :fallback
++
++    return v0
++
++    :fallback
++    iget v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->p:I
++
++    iget v1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->l:I
++
++    const/4 v2, 0x0
++
++    invoke-static {v2, v1}, Ljava/lang/Math;->max(II)I
++    move-result v1
++
++    sub-int/2addr v0, v1
++
++    invoke-static {v2, v0}, Ljava/lang/Math;->max(II)I
++    move-result v0
++
++    return v0
++.end method
++
++# Do not delay moving on an actual changed pixel; only skip an already
++# submitted position of this gesture and exact current layout instance.
++.method private submitDragLayout256(Landroid/view/WindowManager$LayoutParams;II)V
++    .registers 6
++
++    sget-boolean v0, Lcom/sauzask/nicoid/NicoidPopupViewService;->o0:Z
++
++    if-eqz v0, :hidden
++
++    iget-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragSubmitted256:Landroid/view/WindowManager$LayoutParams;
++
++    if-ne p1, v0, :submit
++
++    iget v0, p1, Landroid/view/WindowManager$LayoutParams;->x:I
++
++    if-ne v0, p2, :submit
++
++    iget v0, p1, Landroid/view/WindowManager$LayoutParams;->y:I
++
++    if-eq v0, p3, :done
++
++    :submit
++    const/4 v0, 0x0
++
++    iput-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragSubmitted256:Landroid/view/WindowManager$LayoutParams;
++
++    iget-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->b:Landroid/view/WindowManager;
++
++    iget-object v1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->a:Landroid/view/View;
++
++    invoke-interface {v0, v1, p1}, Landroid/view/WindowManager;->updateViewLayout(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
++
++    iput-object p1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragSubmitted256:Landroid/view/WindowManager$LayoutParams;
++
++    return-void
++
++    :hidden
++    const/4 v0, 0x0
++
++    iput-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragSubmitted256:Landroid/view/WindowManager$LayoutParams;
++
++    :done
++    return-void
++.end method
++
++# One asynchronous preference transaction per completed/cancelled drag
++# segment, never for a layout replaced by another window.
++.method public final flushDragPosition256()V
++    .registers 5
++
++    const/4 v0, 0x0
++
++    iput-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragSubmitted256:Landroid/view/WindowManager$LayoutParams;
++
++    iget-object v1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragPending256:Landroid/view/WindowManager$LayoutParams;
++
++    if-eqz v1, :done
++
++    iput-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->dragPending256:Landroid/view/WindowManager$LayoutParams;
++
++    iget-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->U:Landroid/view/WindowManager$LayoutParams;
++
++    if-ne v1, v0, :done
++
++    iget-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->Q:Landroid/content/SharedPreferences;
++
++    if-eqz v0, :done
++
++    :try_start_save
++    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
++    move-result-object v0
++
++    const-string v2, "pop_pox"
++
++    iget v3, v1, Landroid/view/WindowManager$LayoutParams;->x:I
++
++    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
++
++    const-string v2, "pop_poy"
++
++    iget v3, v1, Landroid/view/WindowManager$LayoutParams;->y:I
++
++    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
++
++    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
++    :try_end_save
++    .catch Ljava/lang/RuntimeException; {:try_start_save .. :try_end_save} :fail
++
++    :done
++    return-void
++
++    :fail
++    move-exception v0
++
++    const-string v1, "nicoid-popup"
++
++    const-string v2, "Cannot save popup drag position"
++
++    invoke-static {v1, v2, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    return-void
++.end method

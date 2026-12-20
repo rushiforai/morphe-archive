@@ -98,6 +98,13 @@ public final class XPostPreviewTouch {
             if(view instanceof TextView)XPostPreview.toggle((TextView)view,id);
         }
     }
+    static final class RetryLink extends PostLink {
+        final String id;
+        RetryLink(String id) { super("https://x.com/i/status/" + id); this.id = id; }
+        @Override public void onClick(View view) {
+            if (view instanceof TextView) XPostPreview.retry((TextView) view, id);
+        }
+    }
     private static final class GigaLink extends PostLink {
         GigaLink(String url) { super(url); }
     }

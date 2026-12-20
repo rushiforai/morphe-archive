@@ -97,7 +97,7 @@ You can customize the app name, launcher icon, and Android TV banner directly in
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.8.0](https://github.com/BIRDY141/Birdy-Patches/releases/tag/v2.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
+> **[v2.9.0](https://github.com/BIRDY141/Birdy-Patches/releases/tag/v2.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>📦 YouTube for Android TV&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T19:17:10",
-  "description": "## [1.7.97](https://github.com/henry10100/Fujifilm-app/compare/v1.7.96...v1.7.97) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* 取消隱藏手機時間 ([4c06671](https://github.com/henry10100/Fujifilm-app/commit/4c066710a5d7b11d728f2f189744a7a316c5e960))",
-  "download_url": "https://github.com/henry10100/Fujifilm-app/releases/download/v1.7.97/patches-1.7.97.mpp",
+  "created_at": "2026-12-20T03:45:02",
+  "description": "## [1.7.126](https://github.com/henry10100/Fujifilm-app/compare/v1.7.125...v1.7.126) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* 入口app修改 ([db95d87](https://github.com/henry10100/Fujifilm-app/commit/db95d87c4d4b61c10b36e5cc61a21ccc185db2ef))",
+  "download_url": "https://github.com/henry10100/Fujifilm-app/releases/download/v1.7.126/patches-1.7.126.mpp",
   "signature_download_url": "",
-  "version": "1.7.97"
+  "version": "1.7.126"
 }

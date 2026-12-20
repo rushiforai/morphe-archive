@@ -369,7 +369,7 @@ public final class ChatArtProbe {
                         "Unexpected chatAuthOptions edit");
                 } else if (edit.getString("key").equals("chat_ignore_clears")) {
                     clears++;
-                    check(edit.getBoolean("default") && original.startsWith("3400003b0200004501020") &&
+                    check(edit.getBoolean("default") && original.startsWith("3400003b0200014501020") &&
                         replacement.matches("93(..)76\\1(00)+"), "Unexpected clearchat handler edit");
                 }
             }

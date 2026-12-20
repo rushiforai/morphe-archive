@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.layout.collapseall
 
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsChoice
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.COMMENTS_COLLAPSING
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -22,7 +23,7 @@ val collapseAllCommentsPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
-        category(PatchCategory.POSTS)
+        category(PatchCategory.COMMENTS)
         dependsOn(binocularsModsSettingsPatch)
         extendWith("extensions/extension.mpe")
 
@@ -30,17 +31,18 @@ val collapseAllCommentsPatch =
             addBinocularsModsSetting(
                 BinocularsModsSetting(
                     key = "collapse_all_button",
-                    section = BinocularsModsSection.POSTS,
+                    section = BinocularsModsSection.COMMENTS,
                     title = "Collapse all button",
                     summary = "Adds a button next to the comment count on a post. Tap it to collapse comments, tap it again to expand them.",
                     aiHint = "Quickly fold or unfold an entire discussion thread with one tap",
                     default = true,
+                    group = COMMENTS_COLLAPSING,
                 ),
             )
             addBinocularsModsSetting(
                 BinocularsModsSetting(
                     key = "collapse_all_scope",
-                    section = BinocularsModsSection.POSTS,
+                    section = BinocularsModsSection.COMMENTS,
                     parentKey = "collapse_all_button",
                     title = "What the button collapses",
                     summary = "All comments folds every thread to its top comment. Replies only keeps top-level comments open and folds their replies. Deep replies also keeps direct replies open.",
@@ -51,6 +53,7 @@ val collapseAllCommentsPatch =
                         BinocularsModsChoice("deep", "Deep replies"),
                     ),
                     defaultChoice = "all",
+                    group = COMMENTS_COLLAPSING,
                 ),
             )
 

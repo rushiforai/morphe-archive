@@ -15,6 +15,7 @@ function data(q){
 const modules={react:R,native:{NativeModules:{TwitchRNFeedSettings:{getLurkChatData:raw=>JSON.stringify(data(JSON.parse(raw)))}}},row:{ChatMessageRow:{type:p=>{rowProps=p;return null;}}},body:{MessageBody:()=>{}},time:{TimestampPart:()=>{},formatTimestamp:()=>{}},store:{useChatStore:()=>{},useChatSelector:()=>{}},metrics:{ChatTextMetricsContext:{},ChatFontScaleContext:{}},badges:{badgeKey:(set,version)=>set+'/'+version},stage:{useClassicStagePresentation:()=>{}},column:{useColumnTrackWidth:()=>{}}};
 modules.overlayHost={OneChatOverlayHost:()=>null};modules.theatreStore={useTheatreChatStore:()=>null};
 modules.classicColumn={ClassicChatColumn:()=>null};modules.chatArea={ChatArea:()=>null};
+modules.chatData={useChatData:()=>null};modules.completion={createEmoteProvider:()=>null};
 const global={console,__r:id=>modules[id],RN$registerCallableModule:()=>{},setTimeout:()=>1,clearTimeout:()=>{}};global.globalThis=global;
 vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),global);
 global.LurkTwitchChat.configure(JSON.stringify(Object.fromEntries(Object.keys(modules).map(k=>[k,k]))));

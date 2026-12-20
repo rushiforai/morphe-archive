@@ -138,54 +138,6 @@ final class NativeSearchReplay {
         return String.valueOf(val).trim();
     }
 
-    static String diagnose(JSONObject unscopedReply, RequestSpec spec) {
-        if (unscopedReply == null) return "null";
-        if (unscopedReply.has("errors")) return "errors";
-        JSONObject layout = componentsOf(unscopedReply);
-        if (layout == null) return "no-layout:" + ReplyShape.of(unscopedReply.optJSONObject("data"));
-        JSONObject main = layout.optJSONObject("main");
-        JSONArray edges = main == null ? null : main.optJSONArray("edges");
-        if (edges == null) return "no-edges";
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < edges.length(); i++) {
-            JSONObject node = edges.optJSONObject(i) == null ? null : edges.optJSONObject(i).optJSONObject("node");
-            if (node == null) continue;
-            if (sb.length() > 0) sb.append(',');
-            sb.append(node.optString("__typename", "?"));
-            JSONObject pres = node.optJSONObject("presentation");
-            if (pres != null) sb.append('[').append(pres.optString("__typename", "")).append(']');
-            JSONArray ch = node.optJSONArray("children");
-            if (ch != null) {
-                sb.append('(').append(ch.length());
-                if (ch.length() > 0) {
-                    JSONObject c0 = ch.optJSONObject(0);
-                    if (c0 != null) {
-                        sb.append(':').append(c0.optString("__typename", "?"));
-                        JSONObject e0 = c0.optJSONObject(spec.comments() ? "comment" : "post");
-                        JSONObject a0 = e0 == null ? null : e0.optJSONObject("authorInfo");
-                        sb.append(" auth=").append(a0 != null && !a0.optString("name", "").isEmpty());
-                    }
-                }
-                sb.append(')');
-            }
-        }
-        return sb.toString();
-    }
-
-    static String filterKeys(JSONObject payload) {
-        JSONObject vars = payload == null ? null : payload.optJSONObject("variables");
-        JSONArray filters = vars == null ? null : vars.optJSONArray("filters");
-        if (filters == null) return "none";
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < filters.length(); i++) {
-            JSONObject f = filters.optJSONObject(i);
-            if (f == null) continue;
-            if (out.length() > 0) out.append(',');
-            out.append(f.optString("key", "?"));
-        }
-        return out.toString();
-    }
-
     static String normalizeAuthor(String raw) {
         if (raw == null) return "";
         String value = raw.trim();

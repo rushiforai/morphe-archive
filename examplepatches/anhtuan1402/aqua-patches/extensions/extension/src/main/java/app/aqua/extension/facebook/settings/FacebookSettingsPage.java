@@ -134,39 +134,39 @@ public final class FacebookSettingsPage {
 
             LinearLayout root = new LinearLayout(activity);
             root.setOrientation(LinearLayout.VERTICAL);
-            root.setBackgroundColor(dark ? 0xFF18191A : 0xFFF0F2F5);
+            root.setBackgroundColor(dark ? 0xFF000000 : 0xFFF0F1F2);
 
-            // Top Header Bar
+            // Top Header Bar (seamless ColorOS 17 style)
             LinearLayout header = new LinearLayout(activity);
             header.setOrientation(LinearLayout.HORIZONTAL);
             header.setGravity(Gravity.CENTER_VERTICAL);
-            header.setBackgroundColor(dark ? 0xFF242526 : 0xFFFFFFFF);
+            header.setBackgroundColor(dark ? 0xFF000000 : 0xFFF0F1F2);
             int padH = FacebookUi.dp(activity, 18);
-            int padV = FacebookUi.dp(activity, 14);
-            header.setPadding(padH, padV, padV, padV);
+            int padV = FacebookUi.dp(activity, 12);
+            header.setPadding(padH, padV, padH, padV);
             header.setOnApplyWindowInsetsListener((v, insets) -> {
                 int topInset = insets.getSystemWindowInsetTop();
-                v.setPadding(padH, padV + topInset, padV, padV);
+                v.setPadding(padH, padV + topInset, padH, padV);
                 return insets;
             });
-            header.setElevation(FacebookUi.dpF(activity, 3f));
 
             LinearLayout titleCol = new LinearLayout(activity);
             titleCol.setOrientation(LinearLayout.VERTICAL);
             titleCol.addView(FacebookUi.label(
                 activity,
                 vi ? "Cài đặt Aqua" : "Aqua Settings",
-                18.5f,
-                dark ? 0xFFE4E6EB : 0xFF050505,
+                22f,
+                dark ? 0xE6FFFFFF : 0xE6000000,
                 true
             ));
             String ver = FacebookPatchUpdateChecker.currentVersion();
             String subtitle = "Aqua Patches" + (ver != null && !ver.isEmpty() ? " v" + ver : "");
-            titleCol.addView(FacebookUi.label(activity, subtitle, 12f, dark ? 0xFFB0B3B8 : 0xFF65676B, false));
+            titleCol.addView(FacebookUi.label(activity, subtitle, 12.5f, dark ? 0x80FFFFFF : 0x80000000, false));
             header.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            TextView closeBtn = FacebookUi.label(activity, vi ? "Xong" : "Done", 15f, FacebookUi.accent(dark), true);
-            closeBtn.setPadding(FacebookUi.dp(activity, 12), FacebookUi.dp(activity, 8), FacebookUi.dp(activity, 12), FacebookUi.dp(activity, 8));
+            TextView closeBtn = FacebookUi.label(activity, vi ? "Xong" : "Done", 14f, FacebookUi.accent(dark), true);
+            closeBtn.setBackground(FacebookUi.roundedRect(dark ? 0xFF202022 : 0xFFFFFFFF, FacebookUi.dpF(activity, 999f)));
+            closeBtn.setPadding(FacebookUi.dp(activity, 16), FacebookUi.dp(activity, 8), FacebookUi.dp(activity, 16), FacebookUi.dp(activity, 8));
             closeBtn.setOnClickListener(v -> dialog.dismiss());
             header.addView(closeBtn);
             root.addView(header);

@@ -157,4 +157,116 @@ object Constants {
             ),
         ),
     )
+
+    val COMPATIBILITY_RUMMIKUB = Compatibility(
+        name = "Rummikub",
+        packageName = "com.rummikubfree",
+        // Rummikub ships as a split APK archive (.apks).
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xA4C639,
+        signatures = setOf(
+            // CN=Roy Sharon, O=Kimaia
+            "a9c3ee740157819f972cf69d0bbd12fa923627ae3eef7a332088c297e5a02161",
+        ),
+        targets = listOf(
+            // The native byte patches are verified at runtime against the exact
+            // libil2cpp.so of the confirmed build below, so any other build fails
+            // fast with a clear error instead of corrupting the library.
+            AppTarget(
+                version = null,
+                minSdk = 32,
+                isExperimental = true,
+            ),
+            // Confirmed working version.
+            AppTarget(
+                version = "4.14.18",
+                versionCode = 20261202,
+                minSdk = 32,
+            ),
+        ),
+        formFactor = FormFactor.MOBILE,
+    )
+
+    val COMPATIBILITY_FLYFISH = Compatibility(
+        name = "Fly Fish",
+        packageName = "com.vm.shadowsocks.sockhome",
+        // Fly Fish ships as a single APK.
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x00BCD4,
+        signatures = setOf(
+            // Fly Fish 86.0 release certificate (SHA-256 of the signing cert).
+            "19afd3f9c4fd68a5b0212a3bd51fd370b1a5e7c9e0c647f533f79db19d0c2cfa",
+        ),
+        targets = listOf(
+            // Any newer release is accepted experimentally: the patched classes and
+            // method names are not obfuscated, so fingerprints should survive updates.
+            AppTarget(
+                version = null,
+                minSdk = 24,
+                isExperimental = true,
+            ),
+            // Confirmed working version.
+            AppTarget(
+                version = "86.0",
+                minSdk = 24,
+            ),
+        ),
+        formFactor = FormFactor.MOBILE,
+    )
+
+    val COMPATIBILITY_VPNCATMASTER = Compatibility(
+        name = "VPN Cat Master",
+        packageName = "com.vpncat.master.safesecure",
+        // VPN Cat Master ships as a split APK archive (.apks).
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x22C55E,
+        signatures = setOf(
+            // Certificate of the .apks bundle used for development (bundletool re-sign).
+            "d624b564d47e3cc9ede0745977555756019e19ae20280ae60bd18e7fba234cab",
+        ),
+        targets = listOf(
+            // Any newer release is accepted experimentally: the patched classes and
+            // method names are not obfuscated, so fingerprints should survive updates.
+            AppTarget(
+                version = null,
+                minSdk = 24,
+                isExperimental = true,
+            ),
+            // Confirmed working version.
+            AppTarget(
+                version = "1.0",
+                minSdk = 24,
+            ),
+        ),
+        formFactor = FormFactor.MOBILE,
+    )
+
+    val COMPATIBILITY_ULTRASURF = Compatibility(
+        name = "Ultrasurf VPN",
+        packageName = "us.ultrasurf.mobile.ultrasurf",
+        // Ultrasurf ships as a split APK archive (.apks).
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xFF9800,
+        signatures = setOf(
+            // CN=O=Ultrareach (Ultrasurf release certificate)
+            "7933b12808c6079f9f8d6a3e3ebf84351d4a639815d4b7bd42d166dc7e156ded",
+        ),
+        targets = listOf(
+            // Any newer release is accepted experimentally: the patch locates the premium
+            // flag by its field reference, so method and class obfuscation changes do not
+            // matter, but an R8 field rename would need the new name.
+            AppTarget(
+                version = null,
+                minSdk = 32,
+                isExperimental = true,
+            ),
+            // Confirmed working version.
+            AppTarget(
+                version = "3.3.6",
+                versionCode = 336,
+                minSdk = 32,
+            ),
+        ),
+        formFactor = FormFactor.MOBILE,
+    )
 }

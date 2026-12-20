@@ -42,6 +42,7 @@ public final class Dock {
             if (arranged.isEmpty()) return;
             tabs.clear();
             tabs.addAll(arranged);
+            if (Diagnostics.RECORDING) Diagnostics.event("navigation delegated tabs=" + arranged.size());
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             Log.w(TAG, "Could not arrange the navigation bar", failure);
         }

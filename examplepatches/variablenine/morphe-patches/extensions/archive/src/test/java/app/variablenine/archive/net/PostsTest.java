@@ -314,6 +314,10 @@ public class PostsTest {
                 "Removed by Reddit's filters", "Filtered by AutoModerator", "Removed by Reddit",
                 "Removed or deleted", "Deleted by author", "Removed"};
         boolean[] removed = {false, true, false, true, true, true, false, false, true};
+        // One sign for each, in the line where the app draws its own: see-no-evil, a shield, a bin, a broom,
+        // a robot, a no-entry sign, a question mark, a bin, a cross.
+        String[] marks = {"\uD83D\uDE48", "\uD83D\uDEE1\uFE0F", "\uD83D\uDDD1\uFE0F", "\uD83E\uDDF9", "\uD83E\uDD16",
+                "\u26D4", "\u2754", "\uD83D\uDDD1\uFE0F", "\u274C"};
         // Whether Reddit returned the post itself. Only then can the app's menu and share button do anything.
         boolean[] there = {true, true, false, true, true, true, false, true, true};
         assertEquals(range(0, 9), ids(rows));
@@ -323,6 +327,9 @@ public class PostsTest {
             JSONObject metadata = row.cell("MetadataCell");
             assertEquals(removed[i] ? "[\"REMOVED\"]" : "[]", metadata.getJSONArray("statusIndicators").toString());
             assertEquals("p" + i, !there[i], metadata.getBoolean("isOverflowButtonHidden"));
+            assertEquals("p" + i, marks[i], metadata.getString("mediaDomain"));
+            // A tap on it leads to the post itself, on Reddit.
+            assertEquals("https://www.reddit.com/r/test/comments/p" + i + "/words/", metadata.getString("mediaPath"));
             JSONObject action = row.cell("ActionCell");
             assertEquals("p" + i, !there[i], action.getBoolean("isShareButtonHidden"));
             // Counts and the person's own vote are Reddit's of today where Reddit returned the post.

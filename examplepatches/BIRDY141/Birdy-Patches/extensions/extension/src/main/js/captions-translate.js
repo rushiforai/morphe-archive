@@ -492,10 +492,27 @@
             Object.defineProperty(xhr, "readyState", { value: 4, configurable: true });
             Object.defineProperty(xhr, "responseText", { value: body, configurable: true });
             var respVal = body;
+            var xmlDoc = null;
             if (xhr.responseType === "json") {
                 try { respVal = JSON.parse(body); } catch (e) { respVal = null; }
+            } else if (xhr.responseType === "arraybuffer") {
+                try {
+                    if (typeof TextEncoder === "function") {
+                        respVal = new TextEncoder().encode(body).buffer;
+                    }
+                } catch (e) {}
+            } else if (xhr.responseType === "document" || (contentType && contentType.indexOf("xml") !== -1)) {
+                try {
+                    if (typeof DOMParser === "function") {
+                        xmlDoc = new DOMParser().parseFromString(body, "text/xml");
+                        if (xhr.responseType === "document") respVal = xmlDoc;
+                    }
+                } catch (e) {}
             }
             Object.defineProperty(xhr, "response", { value: respVal, configurable: true });
+            if (xmlDoc) {
+                try { Object.defineProperty(xhr, "responseXML", { value: xmlDoc, configurable: true }); } catch (e) {}
+            }
             xhr.getResponseHeader = function (name) {
                 if (name && name.toLowerCase() === "content-type") return contentType;
                 return null;
@@ -527,6 +544,111 @@
         fire("loadend");
     }
 
+    var CHUNK_CAPTIONS_KEY = "yt.leanback.default::YOUTV_CAPTIONS_GROUP_CHUNKS";
+
+    function isChunkCaptionsEnabled() {
+        try {
+            var raw = localStorage.getItem(CHUNK_CAPTIONS_KEY);
+            if (!raw) return false;
+            var p = youtv.rawParse ? youtv.rawParse(raw) : JSON.parse(raw);
+            return p === true || (p && p.data === true);
+        } catch (e) {}
+        return false;
+    }
+
+    function groupAutoCaptionsBody(body, fmt) {
+        if (!isChunkCaptionsEnabled() || typeof body !== "string" || body.length < 10) return body;
+        var trimmed = body.trim();
+        // JSON3 timedtext: strip word-by-word tOffsetMs / aAppend and group into clean phrase chunks
+        if (trimmed.charAt(0) === "{") {
+            try {
+                var data = youtv.rawParse ? youtv.rawParse(body) : JSON.parse(body);
+                if (!data || !Array.isArray(data.events) || !data.events.length) return body;
+                var hasAsrTiming = false;
+                for (var i = 0; i < data.events.length && !hasAsrTiming; i++) {
+                    var ev = data.events[i];
+                    if (!ev) continue;
+                    if (ev.aAppend) { hasAsrTiming = true; break; }
+                    if (Array.isArray(ev.segs)) {
+                        for (var j = 0; j < ev.segs.length; j++) {
+                            if (ev.segs[j] && typeof ev.segs[j].tOffsetMs === "number" && ev.segs[j].tOffsetMs > 0) {
+                                hasAsrTiming = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!hasAsrTiming) return body;
+
+                var setupEvents = [];
+                var chunks = [];
+                for (var eIdx = 0; eIdx < data.events.length; eIdx++) {
+                    var e = data.events[eIdx];
+                    if (!e) continue;
+                    // Preserve window-definition / style-only events (no segs) so wWinId references stay valid!
+                    if (!Array.isArray(e.segs)) {
+                        setupEvents.push(e);
+                        continue;
+                    }
+                    if (typeof e.tStartMs !== "number") continue;
+                    var text = "";
+                    for (var sIdx = 0; sIdx < e.segs.length; sIdx++) {
+                        if (e.segs[sIdx] && typeof e.segs[sIdx].utf8 === "string") {
+                            text += e.segs[sIdx].utf8;
+                        }
+                    }
+                    text = text.replace(/\r?\n/g, " ").replace(/\s+/g, " ").trim();
+                    if (!text) continue;
+                    var startMs = e.tStartMs;
+                    var durMs = typeof e.dDurationMs === "number" && e.dDurationMs > 0 ? e.dDurationMs : 2500;
+                    var prev = chunks.length ? chunks[chunks.length - 1] : null;
+                    if (prev && prev.wWinId === e.wWinId && prev.text.length < 38 && (prev.text.length + 1 + text.length) <= 80 &&
+                        (startMs - prev.tStartMs) < 3800 && (startMs - (prev.tStartMs + prev.dDurationMs)) < 800) {
+                        prev.text = prev.text + " " + text;
+                        prev.dDurationMs = Math.max(prev.dDurationMs, (startMs + durMs) - prev.tStartMs);
+                    } else {
+                        chunks.push({
+                            tStartMs: startMs,
+                            dDurationMs: durMs,
+                            wWinId: e.wWinId,
+                            wpWinPosId: e.wpWinPosId,
+                            wsWinStyleId: e.wsWinStyleId,
+                            text: text
+                        });
+                    }
+                }
+                if (!chunks.length) return body;
+                var newEvents = setupEvents.slice();
+                for (var cIdx = 0; cIdx < chunks.length; cIdx++) {
+                    var c = chunks[cIdx];
+                    var next = chunks[cIdx + 1];
+                    var d = c.dDurationMs;
+                    if (next && c.tStartMs + d > next.tStartMs) {
+                        d = Math.max(200, next.tStartMs - c.tStartMs);
+                    }
+                    var outEv = {
+                        tStartMs: c.tStartMs,
+                        dDurationMs: d,
+                        segs: [{ utf8: c.text }]
+                    };
+                    if (typeof c.wWinId === "number") outEv.wWinId = c.wWinId;
+                    if (typeof c.wpWinPosId === "number") outEv.wpWinPosId = c.wpWinPosId;
+                    if (typeof c.wsWinStyleId === "number") outEv.wsWinStyleId = c.wsWinStyleId;
+                    newEvents.push(outEv);
+                }
+                data.events = newEvents;
+                return JSON.stringify(data);
+            } catch (err) {
+                return body;
+            }
+        }
+        // SRV3 / XML timedtext: remove word-by-word <s t="..."> timing wrappers inside <p>
+        if ((trimmed.indexOf("<timedtext") === 0 || trimmed.indexOf("<?xml") === 0) && body.indexOf("<s") !== -1) {
+            return body.replace(/<s\b[^>]*>/g, "").replace(/<\/s>/g, "");
+        }
+        return body;
+    }
+
     // Hook XMLHttpRequest
     if (OrigXHR && origOpen && origSend) {
         OrigXHR.prototype.open = function (method, url) {
@@ -556,7 +678,19 @@
                 var tlang = getParam(url, "tlang");
                 if (tlang) {
                     resolveTranslatedTimedtext(url, function (status, body, contentType) {
-                        fulfillXhr(self, status, body, contentType);
+                        var out = status === 200 ? groupAutoCaptionsBody(body, getParam(url, "fmt") || "json3") : body;
+                        fulfillXhr(self, status, out, contentType);
+                    });
+                    return;
+                } else if (isChunkCaptionsEnabled() && (!getParam(url, "fmt") || /^(json3|srv1|srv2|srv3|vtt)$/i.test(getParam(url, "fmt")))) {
+                    fetchRawInternal(url, function (status, body) {
+                        var fmt = getParam(url, "fmt") || "json3";
+                        if (status === 200 && isValidTimedtext(body)) {
+                            var vid = getParam(url, "v");
+                            if (vid) putBounded(baseCache, baseOrder, MAX_BASE_CACHE, vid, { raw: body, fmt: fmt });
+                            body = groupAutoCaptionsBody(body, fmt);
+                        }
+                        fulfillXhr(self, status, body, detectContentType(body, fmt));
                     });
                     return;
                 } else {
@@ -587,11 +721,29 @@
                 if (tlang) {
                     return new Promise(function (resolve) {
                         resolveTranslatedTimedtext(url, function (status, body, contentType) {
-                            resolve(new Response(body, {
+                            var out = status === 200 ? groupAutoCaptionsBody(body, getParam(url, "fmt") || "json3") : body;
+                            resolve(new Response(out, {
                                 status: status,
                                 statusText: status === 200 ? "OK" : "Error",
                                 headers: { "Content-Type": contentType }
                             }));
+                        });
+                    });
+                } else if (isChunkCaptionsEnabled() && (!getParam(url, "fmt") || /^(json3|srv1|srv2|srv3|vtt)$/i.test(getParam(url, "fmt")))) {
+                    return origFetch.apply(this, arguments).then(function (res) {
+                        if (!res || !res.ok) return res;
+                        var fmt = getParam(url, "fmt") || "json3";
+                        return res.text().then(function (txt) {
+                            if (isValidTimedtext(txt)) {
+                                var vid = getParam(url, "v");
+                                if (vid) putBounded(baseCache, baseOrder, MAX_BASE_CACHE, vid, { raw: txt, fmt: fmt });
+                                txt = groupAutoCaptionsBody(txt, fmt);
+                            }
+                            return new Response(txt, {
+                                status: res.status,
+                                statusText: res.statusText,
+                                headers: { "Content-Type": detectContentType(txt, fmt) }
+                            });
                         });
                     });
                 } else {

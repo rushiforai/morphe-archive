@@ -13,6 +13,11 @@ object Constants {
         appIconColor = 0x010101,
         targets = listOf(
             AppTarget(
+                version = "47.9.3",
+                minSdk = 33,
+                description = "Supported target for stock TikTok 47.9.3 & TikTok You v5.2 (Android 13+)"
+            ),
+            AppTarget(
                 version = "47.4.3",
                 minSdk = 33,
                 description = "Verified on stock TikTok & TikTok You 47.4.3 (Android 13+)"

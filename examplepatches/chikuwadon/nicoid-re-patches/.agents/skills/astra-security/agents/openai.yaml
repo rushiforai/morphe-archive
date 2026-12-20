@@ -1,0 +1,3 @@
+interface:
+  display_name: "Astra: security"
+  short_description: "Find security holes and keep secrets away from the agent"

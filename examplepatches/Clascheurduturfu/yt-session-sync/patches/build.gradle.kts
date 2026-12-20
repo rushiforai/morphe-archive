@@ -15,10 +15,10 @@ patches {
     about {
         name = "YouTube Session Sync"
         description = "Self-hosted cross-device HTTP/WebDAV playback session sync add-on for YouTube (compatible with Morphe)."
-        source = "https://github.com/Clascheurduturfu/yt-session-sync"
-        author = "Clascheurduturfu"
+        source = "https://github.com/barnabe-jouanard/yt-session-sync"
+        author = "barnabe-jouanard"
         contact = "na"
-        website = "https://github.com/Clascheurduturfu/yt-session-sync"
+        website = "https://github.com/barnabe-jouanard/yt-session-sync"
         license = "GPLv3"
     }
 }

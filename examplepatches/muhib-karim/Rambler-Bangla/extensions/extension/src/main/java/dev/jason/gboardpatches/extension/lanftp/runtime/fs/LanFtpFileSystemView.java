@@ -17,46 +17,24 @@ public final class LanFtpFileSystemView implements FtpFileSystemView {
         this.readOnly = readOnly;
     }
 
-    @Override
-    public FtpFile getHomeDirectory() {
-        return file("/");
-    }
-
-    @Override
-    public FtpFile getWorkingDirectory() {
-        return file(workingDirectory);
-    }
+    @Override public FtpFile getHomeDirectory() { return file("/"); }
+    @Override public FtpFile getWorkingDirectory() { return file(workingDirectory); }
 
     @Override
     public boolean changeWorkingDirectory(String requestedPath) throws IOException {
         FtpFile target = getFile(requestedPath);
-        if (!target.doesExist() || !target.isDirectory() || !target.isReadable()) {
-            return false;
-        }
+        if (!target.doesExist() || !target.isDirectory() || !target.isReadable()) return false;
         workingDirectory = target.getAbsolutePath();
         return true;
     }
 
     @Override
     public FtpFile getFile(String requestedPath) throws IOException {
-        try {
-            return file(LanFtpPath.resolve(workingDirectory, requestedPath));
-        } catch (IllegalArgumentException exception) {
-            throw new IOException("Unsafe FTP path", exception);
-        }
+        try { return file(LanFtpPath.resolve(workingDirectory, requestedPath)); }
+        catch (IllegalArgumentException e) { throw new IOException("Unsafe FTP path", e); }
     }
 
-    @Override
-    public boolean isRandomAccessible() {
-        return store.supportsRandomAccess();
-    }
-
-    @Override
-    public void dispose() {
-        // The store belongs to the service, not to an individual FTP session.
-    }
-
-    private LanFtpFile file(String absolutePath) {
-        return new LanFtpFile(store, absolutePath, ownerName, readOnly);
-    }
+    @Override public boolean isRandomAccessible() { return store.supportsRandomAccess(); }
+    @Override public void dispose() {}
+    private LanFtpFile file(String absolutePath) { return new LanFtpFile(store, absolutePath, ownerName, readOnly); }
 }

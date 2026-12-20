@@ -49,9 +49,12 @@ final class ChatSpeedSettings {
                     update.run();
                 }).setNegativeButton(android.R.string.cancel, null).create();
         page.onFinish(dialog::dismiss);
-        row.setOnClickListener(v -> dialog.show());
+        if (Diagnostics.RECORDING) Diagnostics.watch(row, "speed.timeout");
+        row.setOnClickListener(v -> {
+            dialog.show();
+            if (Diagnostics.RECORDING) Diagnostics.dialog(dialog);
+        });
         list.addView(row, new LinearLayout.LayoutParams(-1, -2));
-        list.addView(page.toggle(ChatSpeed.LOG, ChatSpeed.LOG));
     }
 
     private static int selected() {

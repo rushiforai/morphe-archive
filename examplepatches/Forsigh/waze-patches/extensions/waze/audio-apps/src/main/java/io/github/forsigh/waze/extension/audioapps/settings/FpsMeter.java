@@ -42,6 +42,8 @@ public final class FpsMeter {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private static volatile boolean started, broken;
+    /** Mirrors the panel switch, refreshed once a second by {@link #tick()}; off means the hooks do nothing. */
+    private static volatile boolean enabled;
     private static volatile boolean visible;
     private static boolean tickScheduled;
     private static Field usage;
@@ -65,13 +67,14 @@ public final class FpsMeter {
     /** Hook, first thing in {@code WazeMapRenderer.l()}: this thread renders [renderer] now. */
     public static void begin(Object renderer) {
         if (broken) return;
-        CURRENT.set(renderer);
         if (!started) start();
+        if (!enabled) return;
+        CURRENT.set(renderer);
     }
 
     /** Hook, before {@code l()} returns: [drawn] is whether the frame was drawn. */
     public static void end(boolean drawn) {
-        if (broken || !drawn) return;
+        if (broken || !enabled || !drawn) return;
         Object renderer = CURRENT.get();
         if (renderer == null) return;
         try {
@@ -167,7 +170,9 @@ public final class FpsMeter {
             FRAMES[CAR] = 0;
         }
         try {
-            if (ConfigGate.isOn(KEY)) {
+            boolean on = ConfigGate.isOn(KEY);
+            enabled = on;
+            if (on) {
                 // with a car screen up the phone shows Waze's step list, not a map: its 0 fps is no map, not a stall
                 show(car > 0 && phone == 0 ? "Car " + car + " fps"
                         : (car > 0 ? "Phone " : "Map ") + phone + " fps" + (car > 0 ? "  ·  Car " + car + " fps" : ""));

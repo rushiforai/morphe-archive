@@ -1797,3 +1797,117 @@ Repo version at this update: 1.24.7 plus stage 19 (CI sets the next number).
   import atomicity, current-value preservation, backup round-trip, native
   preference isolation, Stage86/89 regression. Java syntax checked; actual
   Android build and device UI/seek test still needed. No service changes.
+
+## Stage 91 — synchronize native and modern player seek lists
+
+- User's Stage90 v1.54.0 APK and screenshots confirm custom choices are stored
+  but player seek submenu still uses original constants. APK disassembly proves
+  jb.Z already uses SeekChoices90; ld3.invoke independently builds eight native
+  rows via ed3.e. Replace only that verified block, with the existing bounded
+  choice policy and direct player's context. Both native fallback and modern
+  menu consume the same native rows. Retain user's chosen interval until
+  changed; for 3/5/10 with active 15, show 3/5/10/15 until selecting another.
+- Keep original labels, callbacks (ed3$e -> u10 -> n24.m), and selection
+  persistence. CinemanaPlayerView.m uses q10.n() * 1000 for actual seeking.
+  Mark selected row (stock ed3.e sets pl4.e=false unconditionally) via native
+  q10.n(). No new seek or database implementation.
+- Audit related options: all visible player/appearance/download/artwork
+  preference paths have consumers; legacy PLAYER_ACCENT intentionally ignored
+  since Stage89. Correct player menu/shortcut/HUD locale lookup to activity
+  locales, not system defaults; clear menu keepalive on detach. Clarify seek
+  editor help text and RTL range. Autoplay default and callbacks verified
+  against original native getter; no change. No server/deployment required.
+- Original and provided modified APK register/instruction checks passed,
+  Java syntax checks and stub JVM tests passed; full patch/Android build and
+  actual tablet tests still required. No download, quality, cache, or UI
+  redesign changes.
+
+## Stage 92 — modern subtitles and isolated player overlays
+
+- Direct CC and player settings use a compact bottom-left, scrollable panel with
+  native language/font-size choices, toggle, native informational note and
+  From File callback. Selected row follows native parent label. Reuse existing
+  modern menu styling and accent, radius, locale, original fallback. No
+  hardcoded language choices or subtitle preference/renderer changes.
+- Guard native A(I) at its setSeekString call. Separate non-touchable HUD uses
+  native configured interval, local 1s burst accumulation, physical side,
+  outward chevron transition, no circle; honor animation speed preference.
+  Keep original A(I) animation and its playback start/end callbacks intact.
+  Signed count represents requested seek increments (native player clamps
+  actual position at media boundaries).
+- Guard native B()/j() episode panel open/toggle. Hide overlapping stock
+  controls and added shortcuts while native q10.D is true; restore saved
+  presentation/interaction state on close or detach. Keep season selection,
+  list and original episode actions; no changes to playback/download state.
+- Original and user modified APK instruction/register checks and JVM visual
+  burst tests passed; changed Java syntax parsed. CI compilation and physical
+  device testing still needed. No service, cache, artwork, download, or
+  theme engine changes.
+
+## Stage 100: individual direct downloads, optional automatic quality, waiting queue
+- See [DOWNLOAD_STAGE100.md](DOWNLOAD_STAGE100.md). Reuse Stage 98 native
+  repository and scheduler for verified clicked episode arrows. Optional
+  exact preferred quality without menu (off by default), and local waiting
+  intents restored paused per authenticated account. Native record/file
+  protection preserved; explicit resume, no long-press actions or new services.
+  Source and local policy tests only; Android/device verification pending.
+
+## Stage 101: native download states and subtitle download settings
+
+- Shared native queue snapshot, real waiting labels, active-first presentation,
+  and native-aware patch scheduling; recovered journal intents yield to
+  exact native IDs without deleting files or tasks.
+- Download subtitle language (all / Arabic / English) and separate subtitle
+  completion notification switch; original default behavior retained.
+- No playback, artwork, identity/theme, server, or build-workflow changes.
+  Local policy and source syntax checks passed; Android verification pending.
+  See [DOWNLOAD_STAGE101.md](DOWNLOAD_STAGE101.md).
+
+## Stage 102: custom download wait and one-tap subtitle visibility
+
+- Native subtitle switch reads real SubtitleView visibility and calls the
+  original handler once, then refreshes asynchronously saved labels without
+  replaying the command.
+- Download queue interval switch and editable 1–60 second choices; default
+  5s, disabled = no extra timer. Native readiness, slot cap, queue journal,
+  direct downloads and downloaded subtitle preferences unchanged.
+- Local JVM and regression checks passed; Android APK/device verification
+  pending. See [DOWNLOAD_PLAYER_STAGE102.md](DOWNLOAD_PLAYER_STAGE102.md).
+
+## Stage 103: tablet landscape queue dashboard
+
+- Recycled split queue panels, live read-only native byte-rate/ETA estimates,
+  grouped states, stale-data notice, dynamic batch controls and themed cancel.
+- Existing transfers, queue journal, wait settings and subtitle policies are
+  unchanged. See [DOWNLOAD_QUEUE_STAGE103.md](DOWNLOAD_QUEUE_STAGE103.md).
+
+## Stage 104: fix queue-wide pause/resume action
+
+- Stage 103 screenshot showed Pause all disabled with three active transfers
+  and one waiting. Both button availability and bulk dispatch selected the
+  inverse target (paused == pause). Use the same corrected predicate
+  (paused != pause) in both locations: pause unpaused items, resume held items.
+- Existing freshness, command cooldown, account/identity, pending/cancelling
+  guards and per-item native calls remain unchanged. No layout, scheduler,
+  data, playback, artwork, or theme changes. Local truth-table and patch
+  application checks; on-device pause/resume confirmation still required.
+
+## Stage 105: Astra identity
+
+- Original name and icon stay intact. Theme-colored Astra/أسترا suffix only
+  on exact native branded main toolbar titles, with a full-width capsule.
+- Preserve raw native navigation title, other destination titles and Stage 95
+  foreground visibility ownership. Existing hidden Home toolbar remains hidden.
+- See [ASTRA_IDENTITY_STAGE105.md](ASTRA_IDENTITY_STAGE105.md). Settings,
+  portrait/phone and TV support remain deferred; no service or other changes.
+
+## Stage 106: Astra toolbar rounded to match the account cards
+
+- Device screenshot of v1.59.0 confirms the Astra text/accent, but the bar's
+  outline is rectangular. Match the profile panel's 16dp sides and 18dp
+  preference-scaled radius with an explicit themed page-color gutter.
+- Keep existing native branded-title scope, height, original logo and Stage 95
+  visibility ownership. Restore native backgrounds, padding and tint on other
+  titles. No playback, queue, images, settings, theme engine or service changes.
+- See [ASTRA_TOOLBAR_STAGE106.md](ASTRA_TOOLBAR_STAGE106.md). Physical device
+  validation of the corrected corners remains pending.

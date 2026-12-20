@@ -11,7 +11,9 @@ NR==1 {
         print "    final String " wanted[i] ";"
     }
     print "    " className "(android.content.Context context) {"
-    print "        java.util.Locale l = context.getResources().getConfiguration().getLocales().get(0);"
+    print "        this(context.getResources().getConfiguration().getLocales().get(0));"
+    print "    }"
+    print "    " className "(java.util.Locale l) {"
     print "        String language = l.getLanguage();"
     print "        if (language.equals(\"zh\") && (l.getScript().equals(\"Hant\") || (l.getScript().isEmpty() && l.getCountry().matches(\"TW|HK|MO\")))) language = \"zh-Hant\";"
     print "        if (language.equals(\"in\")) language = \"id\";"

@@ -39,8 +39,8 @@ public final class NotificationCheck {
     static final int FEATURE = Features.CORE_NOTIFICATION_CHECK;
     /** How a line went, worst first; the settings colour it as the health list colours its states (red, yellow, green, grey). */
     public static final int BAD = 0, WARN = 1, GOOD = 2, NOTE = 3;
-    /** What a tap on a line opens: nothing, the app's notifications in Android, one kind of them, the app's info page, a problem report. */
-    public static final int NONE = 0, APP_NOTIFICATIONS = 1, CHANNEL = 2, APP_DETAILS = 3, REPORT = 4;
+    /** What a tap on a line opens: nothing, the app's notifications in Android, one kind of them, the app's info page, a problem report, the 1-tap unrestricted battery prompt. */
+    public static final int NONE = 0, APP_NOTIFICATIONS = 1, CHANNEL = 2, APP_DETAILS = 3, REPORT = 4, UNRESTRICT_BATTERY = 5;
     /** Firebase Installations' record of the app (PersistedInstallation's Status: REGISTERED, REGISTER_ERROR). */
     static final int REGISTERED = 3, REGISTER_ERROR = 4;
     static final String GOOGLE_SERVICES = "com.google.android.gms";
@@ -325,12 +325,16 @@ public final class NotificationCheck {
     static Line battery(Phone phone, boolean japanese) {
         String title = japanese ? "電池" : "Battery";
         if (phone.restricted) {
-            return new Line(BAD, title, japanese ? "制限されています。Android が裏で ViolaTV を止めるので、通知が届きません。押して、電池の使い方を「制限なし」か「最適化」にしてください。"
-                    : "Restricted: Android stops ViolaTV in the background, so notifications don't arrive. Tap, then set its battery use to Unrestricted or Optimized.", APP_DETAILS, null);
+            return new Line(BAD, title, japanese
+                    ? "制限されています。Android が裏で ViolaTV を止めるので通知が届きません。押して電池の使い方を「制限なし」にし、それでも止まるときは端末の「バッテリー > バックグラウンドでの使用を制限（スリープ状態のアプリ）」に入っていないかも確かめてください。"
+                    : "Restricted: Android stops ViolaTV in the background, so notifications don't arrive. Tap to set battery use to Unrestricted; if notifications still stop, also check Device care > Battery > Background usage limits (Sleeping apps).",
+                    APP_DETAILS, null);
         }
         if (phone.optimized) {
-            return new Line(NOTE, title, japanese ? "最適化されています。端末が眠っているあいだ、Android が通知を少し遅らせることがあります。遅れるときは、押して「制限なし」にしてください。"
-                    : "Optimized: while the phone sleeps, Android may hold notifications back a little. If they come late, tap and set it to Unrestricted.", APP_DETAILS, null);
+            return new Line(NOTE, title, japanese
+                    ? "最適化されています。端末が眠っているあいだ、通知が少し遅れることがあります。押すとその場で電池の「制限なし」を許可できます（それでも止まるときは、端末の「バッテリー > バックグラウンドでの使用を制限（スリープ状態のアプリ）」に入っていないかも確かめてください）。"
+                    : "Optimized: while the phone sleeps, notifications may arrive a little late. Tap to allow unrestricted battery use in one step (if notifications still stop, also check Device care > Battery > Background usage limits (Sleeping apps)).",
+                    UNRESTRICT_BATTERY, null);
         }
         return new Line(GOOD, title, japanese ? "制限なしです。" : "Unrestricted.", APP_DETAILS, null);
     }
@@ -342,8 +346,9 @@ public final class NotificationCheck {
             if (page == null) return false;
             try {
                 context.startActivity(page);
-            } catch (android.content.ActivityNotFoundException missing) {
-                // A phone without that page still has the app's info page, which leads to the rest.
+            } catch (android.content.ActivityNotFoundException | SecurityException missing) {
+                if (line.fix == APP_DETAILS) throw missing;
+                // A phone without that page (or blocking a 1-tap prompt) still has the app's info page, which leads to the rest.
                 context.startActivity(page(context.getPackageName(), new Line(line.state, line.title, line.detail, APP_DETAILS, null)));
             }
             return true;
@@ -367,6 +372,8 @@ public final class NotificationCheck {
                 break;
             case APP_DETAILS:
                 return new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app, null));
+            case UNRESTRICT_BATTERY:
+                return new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", app, null));
             default:
                 return null;
         }

@@ -1171,7 +1171,7 @@ public final class FilmCraftSettingsDialog {
             NeoFilmPrefs.remindOnce(),
             value -> NeoFilmPrefs.setRemindOnce(ctx, value)
         );
-        String repo = "https://github.com/Idoatelunch/NeoFilm-patches";
+        String repo = "https://github.com/Idoatelunch/Craft";
         addWebLink(ctx, d, card, "NeoFilm on Google Play", "https://play.google.com/store/apps/details?id=com.zerodev.neofilm");
         addWebLink(ctx, d, card, "FilmCraft releases", repo + "/releases");
         addWebLink(ctx, d, card, "Compatibility documentation", repo + "/blob/dev/docs/COMPATIBILITY.md");

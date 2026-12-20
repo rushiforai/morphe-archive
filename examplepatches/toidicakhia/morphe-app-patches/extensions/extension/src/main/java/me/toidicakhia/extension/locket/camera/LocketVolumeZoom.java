@@ -204,9 +204,16 @@ public final class LocketVolumeZoom {
 
     private static float nextStop(float current, boolean front) {
         float[] range = rangeFor(front);
+        return nextStop(current, range[0], range[1], LocketZoomPicker.tapStops());
+    }
+
+    public static float nextStop(float current, float min, float max, float[] stops) {
+        if (stops == null || stops.length == 0) {
+            return Float.NaN;
+        }
         float first = Float.NaN;
-        for (float stop : LocketZoomPicker.tapStops()) {
-            if (!inRange(stop, range[0], range[1])) {
+        for (float stop : stops) {
+            if (!inRange(stop, min, max)) {
                 continue;
             }
             if (Float.isNaN(first)) {
@@ -221,11 +228,17 @@ public final class LocketVolumeZoom {
 
     private static float prevStop(float current, boolean front) {
         float[] range = rangeFor(front);
-        float[] stops = LocketZoomPicker.tapStops();
+        return prevStop(current, range[0], range[1], LocketZoomPicker.tapStops());
+    }
+
+    public static float prevStop(float current, float min, float max, float[] stops) {
+        if (stops == null || stops.length == 0) {
+            return Float.NaN;
+        }
         float last = Float.NaN;
         for (int i = stops.length - 1; i >= 0; i--) {
             float stop = stops[i];
-            if (!inRange(stop, range[0], range[1])) {
+            if (!inRange(stop, min, max)) {
                 continue;
             }
             if (Float.isNaN(last)) {

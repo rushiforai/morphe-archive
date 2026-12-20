@@ -1,7 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.features.longpressquickactions
 
-import dev.jason.gboardpatches.patches.gboard.shared.GboardSoftKeyFamilyFeature
-import dev.jason.gboardpatches.patches.gboard.shared.gboardSoftKeyFamilyFeaturePatch
+import dev.jason.gboardpatches.patches.gboard.shared.*
 
 internal val gboardLongPressQuickActionsSoftKeyPatch = gboardSoftKeyFamilyFeaturePatch(
     description = "在 18.0.3 SoftKeyView bind 前套用或回復 long-press shortcut metadata。",

@@ -1,9 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.features.toprowswipe
 
-import dev.jason.gboardpatches.patches.gboard.shared.GboardSoftKeyFamilyFeature
-import dev.jason.gboardpatches.patches.gboard.shared.afterDelegate
-import dev.jason.gboardpatches.patches.gboard.shared.beforeDelegate
-import dev.jason.gboardpatches.patches.gboard.shared.gboardSoftKeyFamilyFeaturePatch
+import dev.jason.gboardpatches.patches.gboard.shared.*
 
 internal val TOP_ROW_SWIPE_PATCH_INCOMING_METADATA_DELEGATE by lazy {
     GboardSoftKeyFamilyFeature.TOP_ROW_SWIPE.beforeDelegate()

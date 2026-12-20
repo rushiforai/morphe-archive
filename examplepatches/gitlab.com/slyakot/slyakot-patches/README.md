@@ -11,12 +11,12 @@ A personal [Morphe](https://morphe.software/) patch bundle covering several Andr
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v1.3.0](https://gitlab.com/slyakot/slyakot-patches/-/releases/v1.3.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**8 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.5.0](https://gitlab.com/slyakot/slyakot-patches/-/releases/v1.5.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**10 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Child Growth Tracker**](PATCHES.md#child-growth-tracker-comabqappsourcechildgrowthtracker) | 3 | `A.2026.11.12`, `A.2026.11.07` | [`com.abqappsource.childgrowthtracker`](https://play.google.com/store/apps/details?id=com.abqappsource.childgrowthtracker) |
-| 2 | [**TuneIn Radio: Music &amp; Sports**](PATCHES.md#tunein-radio-music--sports-tuneinplayer) | 4 | `40.0` | [`tunein.player`](https://play.google.com/store/apps/details?id=tunein.player) |
+| 2 | [**TuneIn Radio: Music &amp; Sports**](PATCHES.md#tunein-radio-music--sports-tuneinplayer) | 6 | `40.0` | [`tunein.player`](https://play.google.com/store/apps/details?id=tunein.player) |
 | 3 | [**Unolingo**](PATCHES.md#unolingo-comequaziunolingo) | 1 | `1.9.8` | [`com.equazi.unolingo`](https://play.google.com/store/apps/details?id=com.equazi.unolingo) |
 <!-- PATCHES_END -->
 
@@ -66,6 +66,8 @@ Supported versions: `40.0`
 - **`True black OLED`** — pure-black (`#000000`) dark-theme background, toolbar, bottom navigation, surfaces and splash screen instead of TuneIn's dark navy.
 - **`Station home shortcuts`** — adds "Add to Home screen" to the Now Playing overflow menu; it pins a home-screen shortcut (Android 8+) with the station's artwork icon that opens TuneIn already tuned to the playing station.
 - **`Skip walls & prompts`** — skips the sign-in registration wall (straight to Home), disables TuneIn's in-app update prompts so this older version keeps working, never shows the rate-this-app prompt, removes the splash delay, and auto-plays the last station immediately in the background on launch with no continue-listening card (respects the Autoplay toggle in Settings).
+- **`Block telemetry & tracking`** — disables TuneIn's own event, metric, listening-time, stream-status, and attribution reporting; disables third-party analytics, crash, attribution, and ad SDKs (Comscore, Bugsnag, Crashlytics, Firebase Analytics, Braze, Branch.io, Lotame, AdSwizz, Amazon APS, AppLovin MAX, Google Mobile Ads, Facebook Ad ID); disables ad/crash auto-init providers in the manifest; and strips Advertising ID and ad-targeting parameters (`gaid`, `is_lat=1`, `paln`, `ppid`, `ads.targeting.idl`) while keeping location (`latlon`) intact for Local Radio.
+- **`Unlock developer settings`** (optional, off by default) — exposes TuneIn's hidden Developer Settings section at the bottom of Settings (AB Test Settings, Scrollable Now Playing toggle, on-device HTTP API monitor, partner-setting overrides, and stream/device diagnostics) without changing production endpoints or debug crash behaviour.
 
 > ⚠️ **Newer TuneIn versions (41+) are not supported.** From 41.0 on, TuneIn's native PairIP component (`libpairipcore.so`) prevents re-signed builds from starting at all, so patching them does not produce a working app — we don't offer a patch for them. Only 40.0 (the last pre-PairIP release) is supported; note TuneIn's servers may still refuse the older client, and premium streams that the servers verify (e.g. some commercial-free sports/audiobook streams) may be refused regardless.
 

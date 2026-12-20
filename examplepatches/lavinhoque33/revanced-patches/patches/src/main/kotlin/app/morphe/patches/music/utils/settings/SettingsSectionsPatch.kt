@@ -87,6 +87,7 @@ internal fun arrangeMusicSettings(root: Element) {
     misc?.movePreferencesTo(
         backup,
         "revanced_settings_import_export", "morphe_settings_new_indicator_days",
+        "morphe_settings_new_indicator_clear",
         "revanced_settings_show_slider_summaries",
         "revanced_translations", "revanced_patches_update_notice", "revanced_patches_update_check",
         "revanced_default_app_settings", "revanced_app_info",

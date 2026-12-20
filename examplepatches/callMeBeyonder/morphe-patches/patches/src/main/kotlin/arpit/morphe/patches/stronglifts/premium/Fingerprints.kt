@@ -1,58 +1,98 @@
 package arpit.morphe.patches.stronglifts.premium
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
- * Matches `FeatureRepository.hasProSubscription()`.
+ * Matches `DeveloperSettings.applyTo(PurchaseStatus)`.
  *
- * The primary premium gate. Every premium UI surface funnels through this method
- * (17 app classes: screens, ViewModels and services). The log string is an R8 literal
- * and survives name obfuscation.
+ * 4.4.2 moved the entitlement model to `PurchaseStatus`. `PurchaseStatus$Companion.resolve`
+ * builds the status from the RevenueCat `CustomerInfo`, then passes it through this method
+ * and returns the result. The shipped body is a debug no-op (`return-object p1`); forcing
+ * it to a Pro status therefore covers every `resolve()` caller (sign-in sync, purchase
+ * activation, app entry routing, ...) from a single choke point.
+ *
+ * The method name and the "status" parameter check are R8-stable Kotlin debug strings;
+ * `applyTo` itself is not obfuscated. The signature makes the match unique.
  */
-object FeatureRepositoryHasProSubscriptionFingerprint : Fingerprint(
+object DeveloperSettingsApplyToFingerprint : Fingerprint(
+    name = "applyTo",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Z",
-    parameters = listOf(),
-    strings = listOf("hasProSubscription(): ")
+    returnType = "Lcom/stronglifts/app/stronglifts3/purchases/PurchaseStatus;",
+    parameters = listOf("Lcom/stronglifts/app/stronglifts3/purchases/PurchaseStatus;"),
+    strings = listOf("status")
 )
 
 /**
- * Matches `FeatureRepository.hasPowerPack()`.
+ * Matches `PremiumStatusRepoImpl.status()`.
  *
- * Returns `storedPro || storedPowerPack`, so PowerPack implies Pro level access.
- * All three log strings belong to this single method.
- */
-object FeatureRepositoryHasPowerPackFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Z",
-    parameters = listOf(),
-    strings = listOf("hasPowerPack(): ", " (hasProSubscription=", ", storedPowerPack=")
-)
-
-/**
- * Matches `RevenueCatRepository.hasProSubscription(CustomerInfo)`.
+ * The second entitlement choke point. `status()` is called by `cachedStatus()`,
+ * `refresh()` and `hasActiveSubscription()`. It returns `null` when `ownerId()` is null
+ * or when the RevenueCat `CustomerInfo` state is null; `WorkoutStartGate.canStart` then
+ * throws "Unable to load subscription status". `DeveloperSettings.applyTo` cannot cover
+ * those early returns (it only runs inside `PurchaseStatus$Companion.resolve`), so this
+ * method is forced as well.
  *
- * Secondary belt-and-suspenders gate: `PurchaseCoordinator` maps the RevenueCat
- * entitlement state into shared prefs through this method, so forcing it keeps the
- * stored flags consistent with the forced gates. Not `final` (interface implementation).
+ * Anchored on the exact signature plus the body calls to `ownerId()` and
+ * `getCustomerInfoUserId()`; the abstract interface declaration matches none of them.
  */
-object RevenueCatHasProSubscriptionFingerprint : Fingerprint(
+object PremiumStatusRepoStatusFingerprint : Fingerprint(
+    name = "status",
     accessFlags = listOf(AccessFlags.PUBLIC),
-    returnType = "Z",
-    parameters = listOf("Lcom/revenuecat/purchases/CustomerInfo;"),
-    strings = listOf("SL Pro")
+    returnType = "Lcom/stronglifts/app/stronglifts3/purchases/PurchaseStatus;",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lcom/stronglifts/app/stronglifts3/repos/premium_status/PremiumStatusRepoImpl;",
+            name = "ownerId",
+            parameters = listOf(),
+            returnType = "Ljava/lang/String;"
+        ),
+        methodCall(
+            name = "getCustomerInfoUserId",
+            parameters = listOf(),
+            returnType = "Ljava/lang/String;"
+        )
+    )
 )
 
 /**
- * Matches `RevenueCatRepository.hasPowerPack(CustomerInfo)`.
+ * Matches `PremiumStatusRepoImpl.refresh(Continuation)`.
  *
- * Same secondary role as [RevenueCatHasProSubscriptionFingerprint], for the
- * "SL PowerPack" entitlement.
+ * `refresh()` is the suspend counterpart of `status()` and has its own
+ * `ownerId() == null` early return *before* it delegates to `status()`, so forcing
+ * `status()` alone leaves that path returning `null`. Consumers then throw
+ * "Unable to load subscription status." (`GoProViewModel.canFinish`) or
+ * "Unable to load purchase history. Please retry." (`AppEntryRouter`).
+ *
+ * Anchored on the exact signature plus the ordered body calls
+ * `ownerId() → getCustomerInfoFreshOrCached(Continuation) → status()`; `cachedStatus()`
+ * uses `getCustomerInfoCached` instead and therefore does not match.
  */
-object RevenueCatHasPowerPackFingerprint : Fingerprint(
+object PremiumStatusRepoRefreshFingerprint : Fingerprint(
+    name = "refresh",
     accessFlags = listOf(AccessFlags.PUBLIC),
-    returnType = "Z",
-    parameters = listOf("Lcom/revenuecat/purchases/CustomerInfo;"),
-    strings = listOf("SL PowerPack")
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Lkotlin/coroutines/Continuation;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lcom/stronglifts/app/stronglifts3/repos/premium_status/PremiumStatusRepoImpl;",
+            name = "ownerId",
+            parameters = listOf(),
+            returnType = "Ljava/lang/String;"
+        ),
+        methodCall(
+            definingClass = "Lcom/stronglifts/app/stronglifts3/purchases/RevenueCatRepository;",
+            name = "getCustomerInfoFreshOrCached",
+            parameters = listOf("Lkotlin/coroutines/Continuation;"),
+            returnType = "Ljava/lang/Object;"
+        ),
+        methodCall(
+            definingClass = "Lcom/stronglifts/app/stronglifts3/repos/premium_status/PremiumStatusRepoImpl;",
+            name = "status",
+            parameters = listOf(),
+            returnType = "Lcom/stronglifts/app/stronglifts3/purchases/PurchaseStatus;"
+        )
+    )
 )

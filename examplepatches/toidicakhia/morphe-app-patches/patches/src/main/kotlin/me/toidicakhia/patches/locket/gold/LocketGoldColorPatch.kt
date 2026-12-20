@@ -51,7 +51,6 @@ val locketGoldColorPatch = bytecodePatch(
     execute {
         // 🐉 gold-color-patch-4712af
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markGoldColorPatchApplied()V")
         }
 
@@ -59,7 +58,7 @@ val locketGoldColorPatch = bytecodePatch(
         val body = method.instructions.toList()
         val index = body.indexOfFirst { instruction ->
             instruction.opcode == Opcode.SPUT_WIDE &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Lhi9;->b:J"
+                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Lej9;->b:J"
         }
         if (index < 0) {
             throw PatchException("Could not locate the Gold accent initialization.")
@@ -70,9 +69,9 @@ val locketGoldColorPatch = bytecodePatch(
             """
                 invoke-static {}, $SETTINGS->goldAccentArgb()J
                 move-result-wide v0
-                invoke-static {v0, v1}, Ljs2;->d(J)J
+                invoke-static {v0, v1}, Lzs2;->d(J)J
                 move-result-wide v0
-                sput-wide v0, Lhi9;->b:J
+                sput-wide v0, Lej9;->b:J
             """.trimIndent()
         )
     }

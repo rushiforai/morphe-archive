@@ -1,3 +1,10 @@
+## [1.9.3](https://github.com/Piracola/Pixiv-Patched/compare/v1.9.2...v1.9.3) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **downloader:** resolve artwork downloads from the detail response ([6b925ac](https://github.com/Piracola/Pixiv-Patched/commit/6b925aceb3eda23b09bb9b2b235076b19bd5cecb))
+* **search:** keep the filtered works button tied to its search screen ([c026bd7](https://github.com/Piracola/Pixiv-Patched/commit/c026bd7059961bd210a520e24bf43a2d7579090a))
+
 ## [1.9.2](https://github.com/Piracola/Pixiv-Patched/compare/v1.9.1...v1.9.2) (2026-12-12)
 
 ### 🐛 Bug Fixes

@@ -64,6 +64,18 @@ jobs:
           python-version: '3.12'
       - name: Install Python dependencies
         run: python -m pip install --no-user numpy fonttools opencv-python-headless pillow
+      - name: Static gates
+        run: |
+          python -I gates/hosts.py extensions/extension/src/main/java registry/src/main/kotlin/io/github/sabopura/violatv/registry/Registry.kt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -I gates/retry.py extensions/extension/src/main/java
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -I gates/predraw.py extensions/extension/src/main/java
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -I gates/sites.py --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -I gates/targets.py sources patches/src/main/kotlin
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Tests
         working-directory: gates
         run: python -I -m unittest discover -s tests

@@ -216,6 +216,7 @@ final class DetailsBackdrop {
         private final ViewTreeObserver.OnPreDrawListener follower = new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() {
+                if (!VisibleWork96.visible(coordinator)) return true;
                 try {
                     follow();
                 } catch (Throwable ignored) {

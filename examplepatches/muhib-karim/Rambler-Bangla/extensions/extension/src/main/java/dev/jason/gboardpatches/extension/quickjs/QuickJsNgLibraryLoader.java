@@ -25,9 +25,7 @@ final class QuickJsNgLibraryLoader {
     }
 
     static synchronized void load() {
-        if (loaded) {
-            return;
-        }
+        if (loaded) return;
         verifySupportedAbi();
         try {
             System.loadLibrary("gboardpatches_quickjs");
@@ -40,92 +38,70 @@ final class QuickJsNgLibraryLoader {
         if (context == null) {
             throw new UnsatisfiedLinkError("Application context unavailable for QuickJS payload");
         }
-        File payloadFile = materializePayload(context);
-        System.load(payloadFile.getAbsolutePath());
+        System.load(materializePayload(context).getAbsolutePath());
         loaded = true;
     }
 
     private static void verifySupportedAbi() {
         String[] supportedAbis = Build.SUPPORTED_ABIS;
-        if (supportedAbis == null) {
-            throw new UnsatisfiedLinkError("SUPPORTED_ABIS unavailable");
-        }
+        if (supportedAbis == null) throw new UnsatisfiedLinkError("SUPPORTED_ABIS unavailable");
         for (String abi : supportedAbis) {
-            if (SUPPORTED_ABI.equals(abi)) {
-                return;
-            }
+            if (SUPPORTED_ABI.equals(abi)) return;
         }
         throw new UnsatisfiedLinkError("QuickJS payload only supports " + SUPPORTED_ABI);
     }
 
     private static Context applicationContext() {
-        Context context = reflectedApplicationContext(
-                "android.app.ActivityThread",
-                "currentApplication");
-        if (context != null) {
-            return context.getApplicationContext() != null
-                    ? context.getApplicationContext() : context;
-        }
-        context = reflectedApplicationContext(
-                "android.app.AppGlobals",
-                "getInitialApplication");
-        if (context != null) {
-            return context.getApplicationContext() != null
-                    ? context.getApplicationContext() : context;
+        String[][] lookups = {
+                {"android.app.ActivityThread", "currentApplication"},
+                {"android.app.AppGlobals", "getInitialApplication"}
+        };
+        for (String[] pair : lookups) {
+            try {
+                Method method = Class.forName(pair[0]).getDeclaredMethod(pair[1]);
+                if (method.invoke(null) instanceof Context context) {
+                    Context app = context.getApplicationContext();
+                    return app != null ? app : context;
+                }
+            } catch (Throwable ignored) {
+            }
         }
         return null;
     }
 
-    private static Context reflectedApplicationContext(String className, String methodName) {
-        try {
-            Class<?> owner = Class.forName(className);
-            Method method = owner.getDeclaredMethod(methodName);
-            Object application = method.invoke(null);
-            return application instanceof Context context ? context : null;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
     private static File materializePayload(Context context) {
-        File payloadDirectory = new File(context.getDir(PAYLOAD_DIR, Context.MODE_PRIVATE),
-                QuickJsNgNativePayload.abi());
-        if (!payloadDirectory.exists() && !payloadDirectory.mkdirs()) {
+        File payloadDir = new File(context.getDir(PAYLOAD_DIR, Context.MODE_PRIVATE), QuickJsNgNativePayload.abi());
+        if (!payloadDir.exists() && !payloadDir.mkdirs()) {
             throw new UnsatisfiedLinkError("Failed to create QuickJS payload directory");
         }
-        File targetFile = new File(payloadDirectory, QuickJsNgNativePayload.libraryName());
+        File targetFile = new File(payloadDir, QuickJsNgNativePayload.libraryName());
         if (targetFile.isFile() && QuickJsNgNativePayload.sha256().equals(sha256(targetFile))) {
             return requireReadOnly(targetFile);
         }
 
-        File tempFile = new File(payloadDirectory,
-                QuickJsNgNativePayload.libraryName() + ".tmp");
+        File tempFile = new File(payloadDir, QuickJsNgNativePayload.libraryName() + ".tmp");
         deleteForReplacement(tempFile, "stale QuickJS temporary payload");
-        try (InputStream rawStream = openPayloadStream(context);
-                GZIPInputStream gzipStream = new GZIPInputStream(rawStream, IO_BUFFER_BYTES);
-                FileOutputStream outputStream = new FileOutputStream(tempFile, false)) {
+        try (InputStream raw = openPayloadStream(context);
+                GZIPInputStream gzip = new GZIPInputStream(raw, IO_BUFFER_BYTES);
+                FileOutputStream out = new FileOutputStream(tempFile, false)) {
             requireReadOnly(tempFile);
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] buffer = new byte[IO_BUFFER_BYTES];
             int read;
-            while ((read = gzipStream.read(buffer)) != -1) {
+            while ((read = gzip.read(buffer)) != -1) {
                 if (read > 0) {
                     digest.update(buffer, 0, read);
-                    outputStream.write(buffer, 0, read);
+                    out.write(buffer, 0, read);
                 }
             }
-            outputStream.flush();
-            String actualSha256 = toHex(digest.digest());
-            if (!QuickJsNgNativePayload.sha256().equals(actualSha256)) {
+            out.flush();
+            if (!QuickJsNgNativePayload.sha256().equals(toHex(digest.digest()))) {
                 throw new UnsatisfiedLinkError("QuickJS payload SHA-256 mismatch");
             }
         } catch (Throwable throwable) {
             deleteQuietly(tempFile);
-            if (throwable instanceof UnsatisfiedLinkError error) {
-                throw error;
-            }
-            throw new UnsatisfiedLinkError("Failed to write QuickJS payload: "
-                    + throwable.getMessage());
+            if (throwable instanceof UnsatisfiedLinkError error) throw error;
+            throw new UnsatisfiedLinkError("Failed to write QuickJS payload: " + throwable.getMessage());
         }
         deleteForReplacement(targetFile, "existing QuickJS payload");
         if (!tempFile.renameTo(targetFile)) {
@@ -140,9 +116,7 @@ final class QuickJsNgLibraryLoader {
         if (context != null) {
             try {
                 InputStream assetStream = context.getAssets().open(assetPath);
-                if (assetStream != null) {
-                    return assetStream;
-                }
+                if (assetStream != null) return assetStream;
             } catch (Throwable ignored) {
                 // Fall back to classpath resource in unit tests or bundled environments.
             }
@@ -165,9 +139,7 @@ final class QuickJsNgLibraryLoader {
     }
 
     private static void deleteForReplacement(File file, String description) {
-        if (!file.exists()) {
-            return;
-        }
+        if (!file.exists()) return;
         if (!file.setWritable(true) || !file.delete()) {
             throw new UnsatisfiedLinkError("Failed to replace " + description);
         }
@@ -181,14 +153,12 @@ final class QuickJsNgLibraryLoader {
     }
 
     private static String sha256(File file) {
-        try (InputStream inputStream = new FileInputStream(file)) {
+        try (InputStream in = new FileInputStream(file)) {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] buffer = new byte[IO_BUFFER_BYTES];
             int read;
-            while ((read = inputStream.read(buffer)) != -1) {
-                if (read > 0) {
-                    digest.update(buffer, 0, read);
-                }
+            while ((read = in.read(buffer)) != -1) {
+                if (read > 0) digest.update(buffer, 0, read);
             }
             return toHex(digest.digest());
         } catch (Throwable ignored) {
@@ -196,7 +166,7 @@ final class QuickJsNgLibraryLoader {
         }
     }
 
-    private static String toHex(byte[] digest) {
+    static String toHex(byte[] digest) {
         char[] out = new char[digest.length * 2];
         for (int index = 0; index < digest.length; index++) {
             int value = digest[index] & 0xFF;

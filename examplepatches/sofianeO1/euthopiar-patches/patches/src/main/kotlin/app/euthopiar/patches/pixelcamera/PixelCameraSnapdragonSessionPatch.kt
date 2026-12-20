@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val SESSION_CONFIG = "Landroid/hardware/camera2/params/SessionConfiguration;"
 private const val HELPER = "Lapp/euthopiar/extension/pixelcamera/SfSession;->operationMode(I)I"
+private const val OUTPUTS = "Lapp/euthopiar/extension/pixelcamera/SfTele;->outputs(Ljava/util/List;)Ljava/util/List;"
 
 private fun Instruction.isSessionConfigInit(): Boolean {
     if (opcode != Opcode.INVOKE_DIRECT) return false
@@ -43,14 +44,19 @@ val pixelCameraSnapdragonSessionPatch = patch(
         targets.forEach { type ->
             mutableClassDefBy(type).methods.forEach { method ->
                 val found = method.implementation?.instructions?.withIndex()
-                    ?.filter { it.value.isSessionConfigInit() }?.map { it.index to (it.value as FiveRegisterInstruction).registerD }
+                    ?.filter { it.value.isSessionConfigInit() }
+                    ?.map { it.index to (it.value as FiveRegisterInstruction).let { f -> f.registerD to f.registerE } }
                     ?.reversed() ?: return@forEach
-                found.forEach { (i, reg) ->
+                found.forEach { (i, regs) ->
+                    val (reg, outs) = regs
+                    // Modalità del driver e, per la tele a piena risoluzione, l'uscita RAW della camera fisica 4.
                     method.addInstructions(
                         i,
                         """
-                        invoke-static { v$reg }, $HELPER
+                        invoke-static/range { v$reg .. v$reg }, $HELPER
                         move-result v$reg
+                        invoke-static/range { v$outs .. v$outs }, $OUTPUTS
+                        move-result-object v$outs
                         """,
                     )
                     count++

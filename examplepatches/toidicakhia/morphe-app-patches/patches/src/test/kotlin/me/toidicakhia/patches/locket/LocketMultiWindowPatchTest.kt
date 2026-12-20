@@ -20,7 +20,7 @@ class LocketMultiWindowPatchTest {
             .map { doc.getElementsByTagName(tag).item(it) as Element }
 
     @Test
-    fun `unlocks MainActivity for multi-window and preserves existing configChanges`() {
+    fun `configures MainActivity for multi-window while keeping portrait and preserving existing configChanges`() {
         val manifest = parseXml(
             """<manifest package="com.locket.Locket">
                 <application android:resizeableActivity="false">
@@ -35,18 +35,18 @@ class LocketMultiWindowPatchTest {
             </manifest>""".trimIndent(),
         )
 
-        assertTrue(applyMultiWindowToManifest(manifest, "unspecified"))
+        assertTrue(applyMultiWindowToManifest(manifest, "portrait"))
 
         val app = manifest.getElementsByTagName("application").item(0) as Element
         assertEquals("true", app.getAttribute("android:resizeableActivity"))
 
         val (main, share) = activities(manifest)
         assertEquals("true", main.getAttribute("android:resizeableActivity"))
-        assertEquals("unspecified", main.getAttribute("android:screenOrientation"))
+        assertEquals("portrait", main.getAttribute("android:screenOrientation"))
         assertEquals("", main.getAttribute("android:maxAspectRatio"))
         assertEquals("", main.getAttribute("android:minAspectRatio"))
         assertEquals(
-            "keyboardHidden|uiMode|screenSize|smallestScreenSize|screenLayout|orientation",
+            "keyboardHidden|uiMode|screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
             main.getAttribute("android:configChanges"),
         )
         // Picture-in-Picture stays untouched: this patch is split-screen/freeform only.
@@ -57,32 +57,49 @@ class LocketMultiWindowPatchTest {
         assertEquals("portrait", share.getAttribute("android:screenOrientation"))
 
         // Re-applying is idempotent: no duplicated configChanges flags.
-        assertTrue(applyMultiWindowToManifest(manifest, "unspecified"))
+        assertTrue(applyMultiWindowToManifest(manifest, "portrait"))
         assertEquals(
-            "keyboardHidden|uiMode|screenSize|smallestScreenSize|screenLayout|orientation",
+            "keyboardHidden|uiMode|screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
             main.getAttribute("android:configChanges"),
         )
     }
 
     @Test
-    fun `sensorPortrait keeps the portrait lock while still allowing split-screen`() {
+    fun `supports all three orientation modes portrait sensorPortrait and unspecified`() {
+        for (mode in listOf("portrait", "sensorPortrait", "unspecified")) {
+            val manifest = parseXml(
+                """<manifest><application>
+                    <activity android:name=".MainActivity" android:screenOrientation="portrait"/>
+                </application></manifest>""",
+            )
+
+            assertTrue(applyMultiWindowToManifest(manifest, mode))
+            val main = activities(manifest).single()
+            assertEquals(mode, main.getAttribute("android:screenOrientation"))
+            assertEquals("true", main.getAttribute("android:resizeableActivity"))
+            assertEquals(
+                "screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
+                main.getAttribute("android:configChanges"),
+            )
+        }
+    }
+
+    @Test
+    fun `trims padded orientation passed to applyMultiWindowToManifest`() {
         val manifest = parseXml(
             """<manifest><application>
-                <activity android:name=".MainActivity" android:screenOrientation="portrait"/>
+                <activity android:name=".MainActivity" android:screenOrientation="locked"/>
             </application></manifest>""",
         )
 
-        assertTrue(applyMultiWindowToManifest(manifest, "sensorPortrait"))
+        assertTrue(applyMultiWindowToManifest(manifest, " portrait "))
         val main = activities(manifest).single()
-        assertEquals("sensorPortrait", main.getAttribute("android:screenOrientation"))
-        assertEquals(
-            "screenSize|smallestScreenSize|screenLayout|orientation",
-            main.getAttribute("android:configChanges"),
-        )
+        assertEquals("portrait", main.getAttribute("android:screenOrientation"))
+        assertEquals("true", main.getAttribute("android:resizeableActivity"))
     }
 
     @Test
-    fun `activity-alias targeting MainActivity is unlocked too`() {
+    fun `activity-alias targeting MainActivity is updated too`() {
         val manifest = parseXml(
             """<manifest><application>
                 <activity android:name=".OtherActivity"/>
@@ -92,10 +109,14 @@ class LocketMultiWindowPatchTest {
             </application></manifest>""",
         )
 
-        assertTrue(applyMultiWindowToManifest(manifest, "unspecified"))
+        assertTrue(applyMultiWindowToManifest(manifest, "portrait"))
         val alias = activities(manifest, "activity-alias").single()
         assertEquals("true", alias.getAttribute("android:resizeableActivity"))
-        assertEquals("unspecified", alias.getAttribute("android:screenOrientation"))
+        assertEquals("portrait", alias.getAttribute("android:screenOrientation"))
+        assertEquals(
+            "screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
+            alias.getAttribute("android:configChanges"),
+        )
     }
 
     @Test
@@ -103,30 +124,30 @@ class LocketMultiWindowPatchTest {
         val manifest = parseXml(
             """<manifest><application><activity android:name=".OtherActivity"/></application></manifest>""",
         )
-        assertFalse(applyMultiWindowToManifest(manifest, "unspecified"))
+        assertFalse(applyMultiWindowToManifest(manifest, "portrait"))
         assertFailsWith<IllegalArgumentException> {
             applyMultiWindowToManifest(manifest, "landscape")
         }
     }
 
     @Test
-    fun `mergeMultiWindowConfigChanges unions flags and deduplicates`() {
+    fun `mergeMultiWindowConfigChanges unions flags including density and fontScale and deduplicates`() {
         assertEquals(
-            "screenSize|smallestScreenSize|screenLayout|orientation",
+            "screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
             mergeMultiWindowConfigChanges(null),
         )
         assertEquals(
-            "screenSize|smallestScreenSize|screenLayout|orientation",
+            "screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
             mergeMultiWindowConfigChanges(""),
         )
         assertEquals(
-            "orientation|screenSize|smallestScreenSize|screenLayout",
-            mergeMultiWindowConfigChanges(" orientation | screenSize "),
+            "orientation|screenSize|density|smallestScreenSize|screenLayout|fontScale",
+            mergeMultiWindowConfigChanges(" orientation | screenSize | density "),
         )
     }
 
     @Test
-    fun `patch metadata exposes the orientation option with a safe default`() {
+    fun `patch metadata exposes the orientation option with portrait default and all three valid modes`() {
         assertEquals("Allow multi-window mode", locketMultiWindowPatch.name)
         assertEquals(LocketCategories.SYSTEM, locketMultiWindowPatch.category)
         assertTrue(
@@ -136,14 +157,26 @@ class LocketMultiWindowPatchTest {
         @Suppress("UNCHECKED_CAST")
         val option = locketMultiWindowPatch.options["orientationMode"]
                 as app.morphe.patcher.patch.Option<String>
-        assertEquals("unspecified", option.default)
+        assertEquals("portrait", option.default)
+        assertEquals(
+            mapOf(
+                "Keep portrait (Recommended)" to "portrait",
+                "Sensor portrait (allows upside-down)" to "sensorPortrait",
+                "Follow system Auto-Rotate (landscape)" to "unspecified",
+            ),
+            option.values,
+        )
+        assertTrue(isValidMultiWindowOrientation("portrait"))
+        assertTrue(isValidMultiWindowOrientation(" portrait "))
         assertTrue(isValidMultiWindowOrientation("sensorPortrait"))
         assertTrue(isValidMultiWindowOrientation(" unspecified "))
         assertFalse(isValidMultiWindowOrientation("landscape"))
         assertFalse(isValidMultiWindowOrientation(null))
         try {
-            option.value = "sensorPortrait"
-            assertEquals("sensorPortrait", option.value)
+            for (mode in listOf("portrait", "sensorPortrait", "unspecified")) {
+                option.value = mode
+                assertEquals(mode, option.value)
+            }
             assertFailsWith<app.morphe.patcher.patch.OptionException.ValueValidationException> {
                 option.value = "landscape"
             }

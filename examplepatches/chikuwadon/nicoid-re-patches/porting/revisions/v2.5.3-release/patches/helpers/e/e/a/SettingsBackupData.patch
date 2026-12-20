@@ -1,0 +1,13 @@
+--- a/e/e/a/SettingsBackupData.smali
++++ b/e/e/a/SettingsBackupData.smali
+@@ -164,6 +164,10 @@
+     invoke-static {v0}, Le/e/a/FlatUi191;->seekBackup240(Ljava/util/Map;)V
+ 
+     sget-object v0, Le/e/a/SettingsBackupData;->TYPES:Ljava/util/Map;
++
++    const-string v1, "nicoid_glass_normal_controls"
++    const-string v2, "boolean"
++    invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ 
+     const-string v1, "nicoid_glass_fullscreen_controls"
+ 

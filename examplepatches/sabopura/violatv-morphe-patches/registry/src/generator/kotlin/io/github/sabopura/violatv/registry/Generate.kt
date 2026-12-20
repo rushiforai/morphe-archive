@@ -52,6 +52,8 @@ fun featuresJava(features: List<Feature>, version: String = "0.0.0", presets: Li
     array("String", "TITLE_JA", features.map { javaString(it.title.ja) })
     array("String", "DOES_EN", features.map { javaString(it.does.en) })
     array("String", "DOES_JA", features.map { javaString(it.does.ja) })
+    array("String", "DOES_NOT_EN", features.map { javaString(it.doesNot.en) })
+    array("String", "DOES_NOT_JA", features.map { javaString(it.doesNot.ja) })
     // More words the settings' search finds each feature by (Twitch's words, earlier titles); empty where there are none.
     array("String", "SEARCH_EN", features.map { javaString(it.searchTerms?.en ?: "") })
     array("String", "SEARCH_JA", features.map { javaString(it.searchTerms?.ja ?: "") })
@@ -98,6 +100,7 @@ fun featuresJava(features: List<Feature>, version: String = "0.0.0", presets: Li
     // A list shown only while a choice has a value: the choice's index (-1 for always) and the value.
     array("int", "LIST_SHOWN_BY", lists.map { (_, list) -> list.onlyWhen?.let { w -> choices.indexOfFirst { it.second.key == w.choice } }.toString().replace("null", "-1") })
     array("String", "LIST_SHOWN_WHEN", lists.map { (_, list) -> list.onlyWhen?.let { javaString(it.value) } ?: "null" })
+    array("boolean", "LIST_SECRET", lists.map { it.second.secret.toString() })
     val checks = features.flatMap { feature -> feature.checks.map { feature to it } }
     appendLine("    public static final int CHECK_COUNT = ${checks.size};")
     checks.forEachIndexed { index, (_, check) ->

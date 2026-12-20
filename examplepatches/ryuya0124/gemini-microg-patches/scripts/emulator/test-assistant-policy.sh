@@ -34,15 +34,13 @@ while IFS=$'\t' read -r version before after; do
   params=$(jq -er '.hooks | .GEMINI_ASSISTANT_ACTIVATION as $a | .GEMINI_MODEL_POLICY as $m |
     [$a.className, $a.values.checkerClass, $m.className, $m.values.policy, $m.values.incomingCatalog, $m.values.incomingAdvanced] | @sh' "$profile")
   case "$version" in
-    17.72.*) clock=b; companion=c; policy=D ;;
-    17.76.*|17.78.*|17.80.*) clock=c; companion=d; policy=D ;;
+    17.78.*|17.80.*) clock=c; companion=d; policy=D ;;
+    17.84.*|17.85.*) clock=c; companion=d; policy=B ;;
     17.82.*) clock=c; companion=d; policy=C ;;
     *) fail "Check fixture fields for $version" ;;
   esac
   # Protobuf element type of the stored model catalog. Recheck the field e schema for new APKs.
   case "$version" in
-    17.72.17.ve.arm64) row='Lggkd;' ;;
-    17.76.20.ve.arm64) row='Lghht;' ;;
     17.78.14.ve.arm64) row='Lglfc;' ;;
     17.78.15.sa.arm64) row='Lhbts;' ;;
     17.80.18.ve.arm64) row='Lguen;' ;;
@@ -51,6 +49,8 @@ while IFS=$'\t' read -r version before after; do
     17.82.15.ve.arm64) row='Lhagh;' ;;
     17.82.15.sa.arm64) row='Lhdlk;' ;;
     17.82.19.ve.arm64) row='Lhagh;' ;;
+    17.84.16.ve.arm64) row='Lhfjo;' ;;
+    17.85.19.ve.arm64) row='Lhhbq;' ;;
     *) fail "No model fixture for $version" ;;
   esac
   echo "Testing $version"

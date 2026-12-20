@@ -81,6 +81,8 @@ public class ToolsTest {
         assertSame(view, Tools.player());
         assertTrue(Tools.available(Tools.RELOAD));
         assertTrue(Tools.available(Tools.SLEEP));
+        assertTrue(Tools.available(Tools.AUDIO_ONLY));
+        assertTrue(Tools.available(Tools.CAPTIONS));
         assertTrue(Tools.available(Tools.SPEED));
         assertTrue(Tools.available(Tools.LOCK));
         assertTrue(Tools.available(Tools.DANMAKU));
@@ -100,8 +102,12 @@ public class ToolsTest {
             chapters.when(VodChapters::shown).thenReturn(true);
             assertTrue(Tools.available(Tools.CHAPTERS));
         }
-        for (int feature : new int[] {Features.PLAYBACK_SPEED, Features.PLAYBACK_MUTE_LOCK}) Switches.set(feature, false);
-        for (String tool : new String[] {Tools.SPEED, Tools.MUTE, Tools.LOCK}) assertFalse(tool, Tools.available(tool));
+        for (int feature : new int[] {Features.PLAYBACK_SPEED, Features.PLAYBACK_MUTE_LOCK, Features.PLAYBACK_LIVE_CAPTIONS}) Switches.set(feature, false);
+        for (String tool : new String[] {Tools.SPEED, Tools.MUTE, Tools.LOCK, Tools.CAPTIONS}) assertFalse(tool, Tools.available(tool));
+        Switches.set(Features.PLAYBACK_AUDIO_ONLY, false);
+        assertTrue("manual audio-only works even when automatic mobile/face-down switch is off", Tools.available(Tools.AUDIO_ONLY));
+        Guard.failed(Features.PLAYBACK_AUDIO_ONLY, new IllegalStateException("broken"));
+        assertFalse(Tools.available(Tools.AUDIO_ONLY));
         Guard.failed(Features.DANMAKU_CHAT, new IllegalStateException("broken"));
         assertFalse(Tools.available(Tools.DANMAKU));
     }
@@ -110,7 +116,7 @@ public class ToolsTest {
     public void aToolThatIsNotPatchedInDoesNotShow() {
         PlayerFixture.write(PlayerEvents.class, "patched", Patched.parse("{\"twitch\":\"32.2.0\",\"applied\":{\"core.player_hooks\":[]},\"skipped\":{}}"));
         fixture.onScreen(player, view, media, 0);
-        for (String tool : new String[] {Tools.RELOAD, Tools.SLEEP, Tools.SPEED, Tools.MUTE, Tools.LOCK, Tools.DANMAKU, Tools.CHAPTERS}) {
+        for (String tool : new String[] {Tools.AUDIO_ONLY, Tools.CAPTIONS, Tools.RELOAD, Tools.SLEEP, Tools.SPEED, Tools.MUTE, Tools.LOCK, Tools.DANMAKU, Tools.CHAPTERS}) {
             assertFalse(tool, Tools.available(tool));
         }
         assertEquals("the quality can't be read without audio only's bridges", "Player settings", Tools.state(Tools.QUALITY));
@@ -119,9 +125,11 @@ public class ToolsTest {
     @Test
     public void namesAndStatesInBothLanguages() {
         fixture.onScreen(player, view, media, 0);
-        String[] titles = {"Quality", "Reload", "Sleep", "Danmaku", "Speed", "Mute", "Lock", "Chapters"};
+        String[] titles = {"Quality", "Audio", "Captions", "Reload", "Sleep", "Danmaku", "Speed", "Mute", "Lock", "Chapters"};
         for (int i = 0; i < Tools.ALL.length; i++) assertEquals(titles[i], Tools.title(Tools.ALL[i]));
         assertEquals("unknown", Tools.title("unknown"));
+        assertEquals("Off", Tools.state(Tools.AUDIO_ONLY));
+        assertEquals("On", Tools.state(Tools.CAPTIONS));
         assertEquals("Now", Tools.state(Tools.RELOAD));
         assertEquals("Off", Tools.state(Tools.SLEEP));
         assertEquals("1x", Tools.state(Tools.SPEED));
@@ -130,12 +138,16 @@ public class ToolsTest {
         assertEquals("Jump", Tools.state(Tools.CHAPTERS));
         assertEquals("Player settings", Tools.state(Tools.QUALITY));
         assertNull(Tools.state("unknown"));
+        assertTrue(Tools.flips(Tools.AUDIO_ONLY));
+        assertFalse(Tools.flips(Tools.CAPTIONS));
         assertTrue(Tools.flips(Tools.DANMAKU));
         assertTrue(Tools.flips(Tools.MUTE));
         assertFalse(Tools.flips(Tools.RELOAD));
         Locale.setDefault(Locale.JAPANESE);
-        String[] japanese = {"画質", "再読み込み", "スリープ", "弾幕", "速度", "消音", "ロック", "チャプター"};
+        String[] japanese = {"画質", "音声のみ", "字幕", "再読み込み", "スリープ", "弾幕", "速度", "消音", "ロック", "チャプター"};
         for (int i = 0; i < Tools.ALL.length; i++) assertEquals(japanese[i], Tools.title(Tools.ALL[i]));
+        assertEquals("オフ", Tools.state(Tools.AUDIO_ONLY));
+        assertEquals("オン", Tools.state(Tools.CAPTIONS));
         assertEquals("オフ", Tools.state(Tools.SLEEP));
         assertEquals("今すぐ", Tools.state(Tools.RELOAD));
     }
@@ -206,14 +218,25 @@ public class ToolsTest {
         }
         try (MockedStatic<VodChapters> chapters = mockStatic(VodChapters.class);
              MockedStatic<TouchLock> lock = mockStatic(TouchLock.class);
-             MockedStatic<DanmakuButton> danmaku = mockStatic(DanmakuButton.class)) {
+             MockedStatic<DanmakuButton> danmaku = mockStatic(DanmakuButton.class);
+             MockedStatic<AudioOnly> audioOnly = mockStatic(AudioOnly.class);
+             MockedStatic<CaptionHistorySheet> captionSheet = mockStatic(CaptionHistorySheet.class)) {
             chapters.when(VodChapters::shown).thenReturn(true);
             lock.when(TouchLock::muteShown).thenReturn(true);
             lock.when(TouchLock::on).thenReturn(true);
+            audioOnly.when(AudioOnly::manualAllowed).thenReturn(true);
+            audioOnly.when(AudioOnly::menuShown).thenReturn(true);
+            audioOnly.when(AudioOnly::active).thenReturn(true);
+            assertTrue(Tools.active(Tools.AUDIO_ONLY));
+            assertEquals("On", Tools.state(Tools.AUDIO_ONLY));
+            Tools.tap(Tools.AUDIO_ONLY, view);
+            Tools.tap(Tools.CAPTIONS, view);
             Tools.tap(Tools.CHAPTERS, view);
             Tools.tap(Tools.MUTE, view);
             Tools.tap(Tools.LOCK, view);
             Tools.tap(Tools.DANMAKU, view);
+            audioOnly.verify(AudioOnly::manualToggle);
+            captionSheet.verify(CaptionHistorySheet::show);
             chapters.verify(VodChapters::choose);
             lock.verify(TouchLock::toggleMute);
             lock.verify(TouchLock::lock);
@@ -235,6 +258,12 @@ public class ToolsTest {
             Switches.set(Features.PLAYBACK_SLEEP_TIMER, false);
             assertTrue(Tools.available(Tools.RELOAD));
             assertTrue(Tools.available(Tools.SLEEP));
+            assertTrue(Tools.available(Tools.AUDIO_ONLY));
+            assertTrue(Tools.available(Tools.DANMAKU));
+            io.github.sabopura.violatv.core.Settings.pause(fixture.context, true);
+            assertFalse(Tools.available(Tools.AUDIO_ONLY));
+            assertFalse(Tools.available(Tools.DANMAKU));
+            io.github.sabopura.violatv.core.Settings.pause(fixture.context, false);
             Tools.tap(Tools.RELOAD, view);
             fixture.events.verify(() -> PlayerEvents.retry(player, 0, true));
             try (MockedStatic<PickSheet> sheets = mockStatic(PickSheet.class)) {
@@ -277,6 +306,8 @@ public class ToolsTest {
             assertFalse(Tools.available(Tools.SPEED));
             assertTrue(Guard.failed(Features.PLAYBACK_SPEED));
         }
+        assertEquals(Features.PLAYBACK_AUDIO_ONLY, Tools.featureOf(Tools.AUDIO_ONLY));
+        assertEquals(Features.PLAYBACK_LIVE_CAPTIONS, Tools.featureOf(Tools.CAPTIONS));
         assertEquals(Features.PLAYBACK_VOD_CHAPTERS, Tools.featureOf(Tools.CHAPTERS));
         assertEquals(Features.PLAYBACK_MUTE_LOCK, Tools.featureOf(Tools.LOCK));
         assertEquals(Features.PLAYBACK_MUTE_LOCK, Tools.featureOf(Tools.MUTE));

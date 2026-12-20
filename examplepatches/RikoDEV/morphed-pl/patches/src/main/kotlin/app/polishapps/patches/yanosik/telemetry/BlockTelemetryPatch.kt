@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.polishapps.patches.shared.Constants.COMPATIBILITY_YANOSIK
 import app.polishapps.patches.shared.Constants.YANOSIK_26_10_0
 import app.polishapps.patches.shared.Constants.YANOSIK_26_11_0
+import app.polishapps.patches.shared.Constants.YANOSIK_26_8_1
 import app.polishapps.patches.shared.Constants.YANOSIK_26_9_0
 import app.polishapps.patches.shared.MethodTarget
 import app.polishapps.patches.shared.methodFingerprint
@@ -61,6 +62,19 @@ private val crashlyticsWrapper = crashReporter(
 )
 
 private val targetsByVersion = mapOf(
+    YANOSIK_26_8_1 to TelemetryTargets(
+        collectors = ServiceCollectors("Lo5;"),
+        crashReporter = crashlyticsWrapper,
+        analyticsClient = "Ljbm;",
+        measurementConfig = "Lv3m;",
+        measurementDeactivated = "f0",
+        crashlyticsArbiter = "Lyi4;",
+        sessionsConfig = "Lz6a;",
+        listenableWorker = "Lk4a;",
+        workerFuture = "Ld4a;",
+        workerResultFuture = "Ll3h;",
+        workerSuccessResult = "Li4a;",
+    ),
     YANOSIK_26_9_0 to TelemetryTargets(
         collectors = ServiceCollectors("Lz5;"),
         crashReporter = crashlyticsWrapper,

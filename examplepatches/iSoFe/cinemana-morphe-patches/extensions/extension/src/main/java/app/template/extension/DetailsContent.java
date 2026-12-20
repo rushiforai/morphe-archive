@@ -71,7 +71,8 @@ final class DetailsContent {
             }
             if (media != null) column.media = media;
             if (durationSeconds != null) column.durationSeconds = durationSeconds;
-            if (title != null && !title.isEmpty()) column.titleText.setText(title);
+            if (title != null && !title.isEmpty() && !TextUtils.equals(column.titleText.getText(), title))
+                column.titleText.setText(title);
             if (story != null && story.trim().length() > 0) column.story = story.trim();
             column.refresh();
             if (media != null) {
@@ -120,6 +121,8 @@ final class DetailsContent {
         private final ViewTreeObserver.OnPreDrawListener guard = new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() {
+                // Retained tabs share the window observer; don't mutate an inactive page.
+                if (!VisibleWork96.visible(root)) return true;
                 try {
                     boolean hid = hideOldViews();
                     boolean kept = keepSubscribeSlot();
@@ -238,7 +241,7 @@ final class DetailsContent {
                     || root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             add(line, DetailsMetadata.trailing(media == null ? null : media.tv,
                     textOf(root, "season_and_episode_txt"), durationSeconds, ar));
-            info.setText(line);
+            if (!TextUtils.equals(info.getText(), line)) info.setText(line);
 
             String categories = textOf(root, "video_info_categories");
             if (!categories.equals(shownCategories)) {
@@ -454,7 +457,7 @@ final class DetailsContent {
         LinearLayout capsule = new LinearLayout(context);
         capsule.setGravity(Gravity.CENTER_VERTICAL);
         capsule.setBackground(capsuleShape(context));
-        row.addView(capsule, weighted(0, dp(context, CAPSULE_HEIGHT), 1.3f));
+        row.addView(capsule, weighted(0, dp(context, CAPSULE_HEIGHT), 1.65f));
 
         View like = byName(root, "video_info_likes");
         View dislike = byName(root, "video_info_dislikes");
@@ -589,8 +592,12 @@ final class DetailsContent {
                 final TextView t = (TextView) vote;
                 t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
                 t.setGravity(Gravity.CENTER);
-                t.setPadding(dp(context, 8), 0, dp(context, 8), 0);
-                t.setCompoundDrawablePadding(dp(context, 6));
+                t.setPadding(dp(context, 3), 0, dp(context, 3), 0);
+                t.setCompoundDrawablePadding(dp(context, 3));
+                t.setMaxLines(1);
+                t.setHorizontallyScrolling(false);
+                if(android.os.Build.VERSION.SDK_INT>=26)
+                    t.setAutoSizeTextTypeUniformWithConfiguration(9,13,1,TypedValue.COMPLEX_UNIT_SP);
             }
         } catch (Throwable e) {
             problem(context, name + " style", e);

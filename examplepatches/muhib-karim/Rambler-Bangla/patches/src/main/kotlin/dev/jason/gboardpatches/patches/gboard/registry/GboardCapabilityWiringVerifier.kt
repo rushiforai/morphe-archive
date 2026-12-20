@@ -10,55 +10,28 @@ internal object GboardCapabilityWiringVerifier {
     @JvmStatic
     fun main(args: Array<String>) {
         require(args.size == 1) { "Expected product catalog path" }
-        val catalog = JsonParser.parseString(
-            Files.readString(Path.of(args[0]), StandardCharsets.UTF_8),
-        ).asJsonObject
-        val features = catalog.getAsJsonArray("features").associateBy { feature ->
-            feature.asJsonObject.get("feature_id").asString
-        }
+        val catalog = JsonParser.parseString(Files.readString(Path.of(args[0]), StandardCharsets.UTF_8)).asJsonObject
+        val features = catalog.getAsJsonArray("features").associateBy { it.asJsonObject.get("feature_id").asString }
         val admitted = GboardTargetAdmission.admittedContributionIdsByFeature
-        val expectedPatchNames = admitted.keys.map { featureId ->
-            features[featureId]?.asJsonObject?.get("public_patch_name")?.asString
-                ?: error("Admitted feature $featureId is missing from the product catalog")
+        val expectedPatchNames = admitted.keys.map { fId ->
+            features[fId]?.asJsonObject?.get("public_patch_name")?.asString
+                ?: error("Admitted feature $fId is missing from the product catalog")
         }.toSet()
-        val actualPatchNames = GboardPublishedPatchCatalog.morpheRegistrations
-            .mapNotNull { patch -> patch.name }
-            .toSet()
+        val actualPatchNames = GboardPublishedPatchCatalog.morpheRegistrations.mapNotNull { it.name }.toSet()
         check(actualPatchNames == expectedPatchNames) {
             "Published capability wiring mismatch: expected=$expectedPatchNames, actual=$actualPatchNames"
         }
-
-        val multiContributionFeatures = features.mapValues { (_, feature) ->
-            feature.asJsonObject
-                .getAsJsonArray("contributions")
-                .map { contribution ->
-                    contribution.asJsonObject.get("contribution_id").asString
-                }
-                .toSet()
-        }.filterValues { contributionIds -> contributionIds.size > 1 }
-        val admittedMultiContributionFeatures = multiContributionFeatures.keys
-            .associateWith { featureId -> admitted[featureId].orEmpty() }
-            .filterValues(Set<String>::isNotEmpty)
-        check(
-            GboardContributionWiring.registeredContributionIdsByFeature.keys ==
-                admittedMultiContributionFeatures.keys,
-        ) {
-            "Multi-contribution feature wiring inventory mismatch: " +
-                "admitted=${admittedMultiContributionFeatures.keys}, " +
-                "registered=${GboardContributionWiring.registeredContributionIdsByFeature.keys}"
+        val admittedMulti = features.mapValues { (_, f) ->
+            f.asJsonObject.getAsJsonArray("contributions").map { it.asJsonObject.get("contribution_id").asString }.toSet()
+        }.filterValues { it.size > 1 }.keys.associateWith { admitted[it].orEmpty() }.filterValues(Set<String>::isNotEmpty)
+        check(GboardContributionWiring.registeredContributionIdsByFeature.keys == admittedMulti.keys) {
+            "Multi-contribution feature wiring inventory mismatch: admitted=${admittedMulti.keys}, registered=${GboardContributionWiring.registeredContributionIdsByFeature.keys}"
         }
-        admittedMultiContributionFeatures.forEach { (featureId, admittedIds) ->
-            val registeredIds =
-                GboardContributionWiring.registeredContributionIdsByFeature.getValue(featureId)
-            check(registeredIds == admittedIds) {
-                "$featureId contribution wiring mismatch: admitted=$admittedIds, " +
-                    "registered=$registeredIds"
-            }
-            val activeIds = GboardContributionWiring.activeContributionIds(featureId, admittedIds)
-            check(activeIds == admittedIds) {
-                "$featureId active contribution wiring mismatch: admitted=$admittedIds, " +
-                    "active=$activeIds"
-            }
+        admittedMulti.forEach { (fId, admittedIds) ->
+            val registeredIds = GboardContributionWiring.registeredContributionIdsByFeature.getValue(fId)
+            check(registeredIds == admittedIds) { "$fId contribution wiring mismatch: admitted=$admittedIds, registered=$registeredIds" }
+            val activeIds = GboardContributionWiring.activeContributionIds(fId, admittedIds)
+            check(activeIds == admittedIds) { "$fId active contribution wiring mismatch: admitted=$admittedIds, active=$activeIds" }
         }
     }
 }

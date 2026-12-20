@@ -52,6 +52,13 @@ class GeneratePatchesReadmeTests(unittest.TestCase):
             readme_text = readme.read_text(encoding="utf-8")
             patches_text = patches_md.read_text(encoding="utf-8")
 
+            for text in (readme_text, patches_text):
+                self.assertIn("stable release linked above", text)
+                self.assertIn("including development previews", text)
+                self.assertIn("[Releases](https://github.com/XBadFellaX/Test/releases)", text)
+                self.assertIn("that tag's `patches-list.json`", text)
+                self.assertIn("version code for your ABI", text)
+
             play_pkgs = set(re.findall(r"https://play\.google\.com/store/apps/details\?id=([^\s)]+)", readme_text))
             self.assertEqual(play_pkgs, expected_pkgs)
 

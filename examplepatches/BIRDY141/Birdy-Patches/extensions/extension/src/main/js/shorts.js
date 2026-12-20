@@ -199,22 +199,29 @@
 
         function isShortsPlayerActive(video) {
             try {
-                if (typeof window.birdyIsCurrentShort === "function" && window.birdyIsCurrentShort()) {
-                    return true;
+                var hash = String(location.hash || "").toLowerCase();
+                if (hash === "" || hash === "#/" ||
+                    /^#\/(browse|home|library|subscriptions|search|settings|history|fe)/i.test(hash)) {
+                    return false;
                 }
                 var href = (location.href || "") + " " + (location.hash || "");
-                if (/\/shorts\b|reelWatchEndpoint|isShorts|\breel\b/i.test(href)) return true;
-                var player = findShortPlayer();
-                if (player && typeof player.getPlayerResponse === "function") {
-                    var pr = player.getPlayerResponse();
-                    if (pr && pr.videoDetails && pr.videoDetails.isShortsEligible) return true;
-                }
+                if (/\/shorts\/|reelWatchEndpoint|isShorts|\breel\b/i.test(href)) return true;
                 if (video && hasShortsAncestor(video)) return true;
                 if (typeof document.querySelector === "function") {
                     var shortsEl = document.querySelector(
                         "ytlr-shorts-page, ytlr-reel-player-overlay-renderer, ytlr-shorts-player-overlay-renderer, ytlr-reel-video-renderer, ytlr-shorts-player, [class*='reel-player-overlay'], [class*='shorts-player']"
                     );
                     if (shortsEl && isElementVisible(shortsEl)) return true;
+                }
+                if (/watch/i.test(hash)) {
+                    if (typeof window.birdyIsCurrentShort === "function" && window.birdyIsCurrentShort()) {
+                        return true;
+                    }
+                    var player = findShortPlayer();
+                    if (player && typeof player.getPlayerResponse === "function") {
+                        var pr = player.getPlayerResponse();
+                        if (pr && pr.videoDetails && pr.videoDetails.isShortsEligible) return true;
+                    }
                 }
                 if (video && video.videoHeight > video.videoWidth && video.videoWidth > 0) {
                     var dur = video.duration;

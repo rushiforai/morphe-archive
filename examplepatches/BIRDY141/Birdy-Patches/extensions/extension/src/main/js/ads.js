@@ -155,29 +155,67 @@
 
         function hideShortsLeftQrCards() {
             try {
-                var isShort = (typeof window.birdyIsShortsPlayerActive === "function" && window.birdyIsShortsPlayerActive()) ||
-                    (typeof window.birdyIsCurrentShort === "function" && window.birdyIsCurrentShort());
+                var isShort = typeof window.birdyIsShortsPlayerActive === "function" && window.birdyIsShortsPlayerActive();
                 if (!isShort) return;
+                // Only run when an actual fullscreen Shorts video is playing (never on browse/grid/library screens)
+                var vids = document.querySelectorAll("video");
+                var hasPlayingShortVideo = false;
+                for (var vi = 0; vi < vids.length; vi++) {
+                    var vr = vids[vi].getBoundingClientRect ? vids[vi].getBoundingClientRect() : null;
+                    if (vr && vr.height >= (window.innerHeight || 1080) * 0.65 && vids[vi].readyState >= 2) {
+                        hasPlayingShortVideo = true;
+                        break;
+                    }
+                }
+                if (!hasPlayingShortVideo) return;
+
                 var vw = window.innerWidth || 1920;
                 var vh = window.innerHeight || 1080;
                 var maxLeftRight = vw * 0.34;
                 var maxCardW = vw * 0.36;
                 var maxCardH = vh * 0.65;
                 var candidates = document.querySelectorAll(
-                    "ytlr-qr-code-renderer, yt-img-shadow, [style*='background-image'], [class*='qr'], [idomkey*='qr'], canvas, img, svg"
+                    "ytlr-qr-code-renderer, [class*='qr'], [idomkey*='qr'], [class*='shopping'], " +
+                    "[class*='pause-ad'], [class*='companion-ad'], yt-img-shadow, [style*='background-image'], canvas, img"
                 );
                 for (var i = 0; i < candidates.length; i++) {
                     var el = candidates[i];
                     if (!el || el._birdyQrHidden) continue;
-                    if (el.closest && el.closest("#birdy-yt-settings-screen, #birdy-browse-overlay, #birdy-speed-drawer, #birdy-clock-overlay")) continue;
+                    if (el.closest && el.closest(
+                        "#birdy-yt-settings-screen, #birdy-browse-overlay, #birdy-speed-drawer, #birdy-clock-overlay, #birdy-quick-nav-bar, " +
+                        "ytlr-tile-renderer, ytlr-grid-renderer, ytlr-shelf-renderer, ytlr-browse-renderer, ytlr-guide-renderer, " +
+                        "ytlr-reel-item-renderer, ytlr-shorts-lockup-view-model, ytlr-button, ytlr-button-renderer, ytlr-video-owner-renderer"
+                    )) continue;
                     var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
                     if (!r || r.width < 80 || r.height < 80 || r.right > maxLeftRight || r.left < -10) continue;
                     if (r.width > maxCardW || r.height > maxCardH) continue;
+
+                    var tag = el.tagName ? String(el.tagName).toLowerCase() : "";
+                    var cls = typeof el.className === "string" ? el.className : "";
+                    var idom = el.getAttribute ? (el.getAttribute("idomkey") || "") : "";
+                    var src = (el.getAttribute ? (el.getAttribute("src") || "") : "") + " " +
+                        (el.style && el.style.backgroundImage ? el.style.backgroundImage : "");
+                    var explicitQr = tag.indexOf("qr") !== -1 || QR_URL_RE.test(cls + " " + idom + " " + src);
+
+                    if (!explicitQr) {
+                        var isSquare = Math.abs(r.width - r.height) <= 28 && r.width >= 90 && r.width <= 380;
+                        if (!isSquare) continue;
+                        var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+                        var bg = cs ? String(cs.backgroundColor || "") : "";
+                        var parentBg = "";
+                        if (el.parentElement && window.getComputedStyle) {
+                            parentBg = String(window.getComputedStyle(el.parentElement).backgroundColor || "");
+                        }
+                        var isWhiteBox = bg.indexOf("255, 255, 255") !== -1 || parentBg.indexOf("255, 255, 255") !== -1;
+                        var parentTxt = el.parentElement ? String(el.parentElement.textContent || "").trim() : "";
+                        if (!isWhiteBox && !(parentTxt.length <= 80 && QR_TEXT_RE.test(parentTxt))) continue;
+                    }
+
                     // Walk up to the left-side QR card wrapper (includes the caption underneath)
                     var card = el;
                     var parent = el.parentElement;
                     var steps = 0;
-                    while (parent && parent !== document.body && steps < 8) {
+                    while (parent && parent !== document.body && steps < 6) {
                         var pr = parent.getBoundingClientRect ? parent.getBoundingClientRect() : null;
                         if (!pr || pr.width > maxCardW || pr.height > maxCardH || pr.right > maxLeftRight + 30) break;
                         card = parent;

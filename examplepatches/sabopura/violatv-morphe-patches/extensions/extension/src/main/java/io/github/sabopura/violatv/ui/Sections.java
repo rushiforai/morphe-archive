@@ -23,7 +23,7 @@ final class Sections {
             new Sections("画質と遅延", "Quality and delay", Features.PLAYBACK_DEFAULT_QUALITY, Features.PLAYBACK_AUDIO_ONLY,
                     Features.PLAYBACK_NORMAL_LATENCY, Features.PLAYBACK_KEEP_LATENCY, Features.PLAYBACK_LATENCY, Features.PLAYBACK_WEAK_NETWORK,
                     Features.PLAYBACK_NATIVE_PLAYER),
-            new Sections("再生", "Playback", Features.PLAYBACK_BACKGROUND_AUDIO, Features.PLAYBACK_RELOAD, Features.PLAYBACK_SPEED,
+            new Sections("再生", "Playback", Features.PLAYBACK_BACKGROUND_AUDIO, Features.PLAYBACK_MEDIA_NOTIFICATION, Features.PLAYBACK_RELOAD, Features.PLAYBACK_SPEED,
                     Features.PLAYBACK_SLEEP_TIMER, Features.PLAYBACK_EVEN_SOUND, Features.PLAYBACK_LIVE_CAPTIONS, Features.PLAYBACK_CHANNEL_MEMORY, Features.PLAYBACK_RAIDS,
                     Features.PLAYBACK_FEED_AUTOPLAY),
             new Sections("画面と操作", "Screen and controls", Features.PLAYBACK_HIDE_BUTTONS, Features.PLAYBACK_VIDEO_STATS,

@@ -31,6 +31,7 @@ val chatTimestampsPatch = bytecodePatch(
     description = "Displays the send time in front of each live chat message.",
     default = true,
 ) {
+    category("Twitch")
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
 

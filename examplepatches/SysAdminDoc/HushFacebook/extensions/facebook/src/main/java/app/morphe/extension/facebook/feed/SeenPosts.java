@@ -31,9 +31,11 @@ import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.function.LongSupplier;
 
+import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.settings.SettingsStatus;
+import app.morphe.extension.facebook.stories.FeedStories;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -48,7 +50,7 @@ import app.morphe.extension.shared.settings.preference.LogBufferManager;
  * {@code persistSeenState} with the feed unit, except on the News Feed itself, where Facebook skips
  * that call. The patch hands the same unit to {@link #seen} right after the dwell check, before the
  * News Feed skip, so the dwell is Facebook's own on every surface, and it fires as the post leaves,
- * which means the post on screen is never judged. {@link #seen} remembers the unit's cache id. The feed guard asks {@link #hideReason} for every unit it's about to add, and a
+ * which means the post on screen is never judged. {@link #seen} remembers each post separately from playback. The feed guard asks {@link #hideReason} for every unit it's about to add, and a
  * remembered one is dropped before Facebook adds it.
  *
  * <p>A post on screen for 250 ms counts, so a quick scroll remembers posts nobody read (#186). With
@@ -168,6 +170,8 @@ public final class SeenPosts {
      * switch off doesn't empty it again for every post.
      */
     private static volatile boolean forgotten;
+    /** Clear invalidates pending checks for playback that began before it. */
+    private static volatile long generation;
 
     @Nullable static Boolean inBuildForTests;
     @Nullable static File fileForTests;
@@ -209,13 +213,15 @@ public final class SeenPosts {
             // The row by the short id the feed guard's own line gives it, so a log can tell a row
             // this run's request brought from one Facebook drew without the guard seeing it.
             Logger.printDebug(() -> "Feed row seen: " + FeedFilter.typeName(unit) + " id=" + shortId(unit));
+            // Stories between posts you scrolled past leave from your next visit (#737), whatever this switch says.
+            if (FeedFilter.storiesRowReason(FeedFilter.typeName(unit)) != null) FeedStories.cameIntoView(unit);
             if (!Settings.HIDE_SEEN_POSTS.savedValue()) {
                 forgetWhileOff();
                 return;
             }
             if (!Settings.HIDE_SEEN_POSTS.get()) return;
             if (!isPost(unit)) return;
-            String id = idOf(unit);
+            String id = dwellKey(unit, videoKey(unit));
             if (id == null) {
                 HookStatus.counted(FAMILY, NO_ID);
                 return;
@@ -245,12 +251,18 @@ public final class SeenPosts {
             }
             if (!Settings.HIDE_SEEN_POSTS.get()) return null;
             if (!isPost(unit)) return null;
-            String id = idOf(unit);
-            if (id == null) return null;
+            String video = videoKey(unit);
+            String id = dwellKey(unit, video);
+            if (id == null && video == null) return null;
             HookStatus.bound(FAMILY, "feed guard");
             long now = clock.getAsLong();
-            int verdict = judge(id, now, Settings.SEEN_POSTS_KEEP.get().days * DAY_MS,
-                    Settings.SEEN_POSTS_COME_BACK_ONCE.get());
+            long keep = Settings.SEEN_POSTS_KEEP.get().days * DAY_MS;
+            boolean once = Settings.SEEN_POSTS_COME_BACK_ONCE.get();
+            int verdict = id == null ? SHOW : judge(id, now, keep, once);
+            if (video != null && !video.equals(id) && verdict != HIDE) {
+                int watched = judge(video, now, keep, once);
+                if (watched != SHOW) verdict = watched;
+            }
             if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, LET_BACK);
             if (verdict != HIDE) return null;
             HookStatus.counted(FAMILY, HIDDEN);
@@ -265,6 +277,54 @@ public final class SeenPosts {
     private static boolean isPost(Object unit) {
         PostText.Members found = PostText.members();
         return found.story == null || found.story.isInstance(unit);
+    }
+
+    /** A dwell sees this post. Only a bare video row with no post identity stands for the video. */
+    @Nullable
+    private static String dwellKey(Object unit, @Nullable String video) {
+        if (video != null) {
+            String post = PostDetails.string(unit, "id".hashCode());
+            if (post != null && !post.isEmpty()) return hash("post:" + post);
+            // A wrapper can have a distinct cache id even when its story id is missing. The
+            // optional second-look rule groups copies of a bare reel for its two impressions.
+            if (Settings.SEEN_POSTS_COME_BACK_ONCE.get()) return hash("copies:" + video);
+            return idOf(unit);
+        }
+        return idOf(unit);
+    }
+
+    /** Playback can hide a video across posts. It never hides an entire album. */
+    @Nullable
+    private static String videoKey(Object unit) {
+        List<?> attachments = PostDetails.cachedTrees(unit, "attachments".hashCode());
+        if (attachments != null && attachments.size() == 1) {
+            Object media = PostDetails.cachedTree(attachments.get(0), "media".hashCode());
+            if ("Video".equals(FeedFilter.typeName(media))) {
+                String id = PostDetails.string(media, "id".hashCode());
+                if (id != null && !id.isEmpty()) return hash("video:" + id);
+            }
+        }
+        return null;
+    }
+
+    /** A playback check must begin and finish with hiding on, with no Forget in between. */
+    public static long videoGeneration() {
+        long current = generation;
+        return inBuild() && Utils.settingsReady() && Settings.HIDE_SEEN_POSTS.get() ? current : -1;
+    }
+
+    /** The player has played on. Keep the video hash independently of its Home post. */
+    public static void watched(String videoId, long observedGeneration) {
+        try {
+            if (observedGeneration < 0 || observedGeneration != videoGeneration()) return;
+            String id = hash("video:" + videoId);
+            synchronized (STORE) {
+                if (observedGeneration != generation) return;
+                if (remember(id, clock.getAsLong())) HookStatus.counted(FAMILY, REMEMBERED);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "watched video", failure);
+        }
     }
 
     /** The unit's cache id through its public {@code getCacheId()}, hashed, or null when it has none. */
@@ -423,6 +483,7 @@ public final class SeenPosts {
      */
     public static void clear() {
         synchronized (STORE) {
+            generation++;
             loaded = true;
             STORE.clear();
             dirty = true;

@@ -4,13 +4,12 @@ import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
-import android.view.ViewGroup;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -23,77 +22,123 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 @SuppressWarnings("unused")
 public final class LocketQuickSnap {
     private static final String TAG = "LocketQuickSnap";
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final long AUTO_SEND_DELAY_MS = 180L;
+    private static final Handler MAIN = createMainHandler();
+    private static final Runnable DISPATCH_RUNNABLE = LocketQuickSnap::dispatchSend;
+    private static final ConcurrentHashMap<Class<?>, Gl2Fields> GL2_FIELD_CACHE =
+            new ConcurrentHashMap<>();
+
     private static volatile WeakReference<Activity> hostActivity = new WeakReference<>(null);
-    private static volatile Object latestCameraState;
-    private static volatile Object sendReactor;
+    private static volatile WeakReference<Object> sendReactor = new WeakReference<>(null);
     private static volatile boolean wasReviewOpen;
     private static volatile boolean sendDispatchedForCurrentReview;
+    private static volatile DispatchScheduler schedulerForTest;
+
+    public interface DispatchScheduler {
+        void schedule(Runnable runnable, long delayMs);
+
+        void cancel(Runnable runnable);
+    }
+
+    public static void setSchedulerForTest(DispatchScheduler scheduler) {
+        schedulerForTest = scheduler;
+    }
+
+    public static void resetForTest() {
+        cancelPendingDispatch();
+        schedulerForTest = null;
+        hostActivity = new WeakReference<>(null);
+        sendReactor = new WeakReference<>(null);
+        wasReviewOpen = false;
+        sendDispatchedForCurrentReview = false;
+    }
+
+    private static final class Gl2Fields {
+        final Field a;
+        final Field g;
+
+        Gl2Fields(Field a, Field g) {
+            this.a = a;
+            this.g = g;
+        }
+    }
 
     private LocketQuickSnap() {
+    }
+
+    private static Handler createMainHandler() {
+        try {
+            Looper looper = Looper.getMainLooper();
+            return looper != null ? new Handler(looper) : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     public static void setHostActivity(Activity activity) {
         hostActivity = new WeakReference<>(activity);
     }
 
-    public static void captureSendReactor(Object reactor) {
-        if (reactor == null) {
-            return;
-        }
-        try {
-            Field kindField = reactor.getClass().getField("a");
-            Object kind = kindField.get(reactor);
-            if (kind instanceof Number && ((Number) kind).intValue() == 3) {
-                sendReactor = reactor;
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
     /** Called from the send reactor lambda construction (`qf` kind 3). */
     public static void captureSendReactor(Object thiz, Object arg1, Object arg2,
                                           Object arg3, Object arg4, Object arg5, byte kind) {
         if (kind == 3 && thiz != null) {
-            sendReactor = thiz;
+            sendReactor = new WeakReference<>(thiz);
         }
-    }
-
-    public static void onCameraState(Object gl2, Object sendCallback) {
-        if (sendCallback != null) {
-            sendReactor = sendCallback;
-        }
-        onCameraState(gl2);
     }
 
     public static void onCameraState(Object gl2) {
-        latestCameraState = gl2;
         if (!LocketSettings.isQuickSnapActive()) {
             wasReviewOpen = false;
             sendDispatchedForCurrentReview = false;
+            cancelPendingDispatch();
             return;
         }
-        boolean reviewOpen = readGl2Boolean(gl2, "a") || readGl2Boolean(gl2, "g");
-        if (reviewOpen && !wasReviewOpen && !sendDispatchedForCurrentReview) {
+        boolean reviewOpen = readReviewOpen(gl2);
+        boolean prevReviewOpen = wasReviewOpen;
+        wasReviewOpen = reviewOpen;
+        if (reviewOpen && !prevReviewOpen && !sendDispatchedForCurrentReview) {
             sendDispatchedForCurrentReview = true;
-            MAIN.postDelayed(LocketQuickSnap::dispatchSend, 180L);
+            scheduleDispatch(AUTO_SEND_DELAY_MS);
         } else if (!reviewOpen) {
             sendDispatchedForCurrentReview = false;
-        }
-        wasReviewOpen = reviewOpen;
-    }
-
-    public static void onShutterPressed(Activity activity) {
-        if (LocketSettings.isQuickSnapActive()) {
-            sendDispatchedForCurrentReview = false;
+            cancelPendingDispatch();
         }
     }
 
-    private static void dispatchSend() {
-        if (!LocketSettings.isQuickSnapActive()) {
+    private static void scheduleDispatch(long delayMs) {
+        DispatchScheduler testScheduler = schedulerForTest;
+        if (testScheduler != null) {
+            testScheduler.cancel(DISPATCH_RUNNABLE);
+            testScheduler.schedule(DISPATCH_RUNNABLE, delayMs);
             return;
         }
-        Object reactor = sendReactor;
+        if (MAIN != null) {
+            MAIN.removeCallbacks(DISPATCH_RUNNABLE);
+            MAIN.postDelayed(DISPATCH_RUNNABLE, delayMs);
+        }
+    }
+
+    private static void cancelPendingDispatch() {
+        DispatchScheduler testScheduler = schedulerForTest;
+        if (testScheduler != null) {
+            testScheduler.cancel(DISPATCH_RUNNABLE);
+            return;
+        }
+        if (MAIN != null) {
+            MAIN.removeCallbacks(DISPATCH_RUNNABLE);
+        }
+    }
+
+    public static void dispatchSendForTest() {
+        dispatchSend();
+    }
+
+    static void dispatchSend() {
+        if (!wasReviewOpen || !LocketSettings.isQuickSnapActive()) {
+            return;
+        }
+        Object reactor = sendReactor.get();
         if (reactor != null) {
             try {
                 Method invoke = reactor.getClass().getMethod("invoke");
@@ -108,26 +153,58 @@ public final class LocketQuickSnap {
         Activity activity = hostActivity.get();
         if (activity != null && activity.getWindow() != null) {
             View decor = activity.getWindow().getDecorView();
-            ArrayList<View> found = new ArrayList<>();
-            decor.findViewsWithText(found, "Send", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-            for (View v : found) {
-                if (v.isShown() && v.performClick()) {
-                    LocketLogger.d(TAG, "QuickSnap auto-sent via Send button");
-                    return;
+            if (decor != null) {
+                ArrayList<View> found = new ArrayList<>();
+                decor.findViewsWithText(found, "Send", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                for (View v : found) {
+                    if (v.isShown() && v.performClick()) {
+                        LocketLogger.d(TAG, "QuickSnap auto-sent via Send button");
+                        return;
+                    }
                 }
             }
         }
         LocketLogger.d(TAG, "QuickSnap: Send action not available yet");
     }
 
-    private static boolean readGl2Boolean(Object gl2, String fieldName) {
+    private static boolean readReviewOpen(Object gl2) {
         if (gl2 == null) {
             return false;
         }
+        Gl2Fields fields = resolveGl2Fields(gl2.getClass());
+        return readBooleanField(gl2, fields.a) || readBooleanField(gl2, fields.g);
+    }
+
+    private static Gl2Fields resolveGl2Fields(Class<?> clazz) {
+        Gl2Fields cached = GL2_FIELD_CACHE.get(clazz);
+        if (cached != null) {
+            return cached;
+        }
+        Gl2Fields resolved = new Gl2Fields(
+                findDeclaredBooleanField(clazz, "a"),
+                findDeclaredBooleanField(clazz, "g"));
+        Gl2Fields existing = GL2_FIELD_CACHE.putIfAbsent(clazz, resolved);
+        return existing != null ? existing : resolved;
+    }
+
+    private static Field findDeclaredBooleanField(Class<?> clazz, String name) {
         try {
-            Field f = gl2.getClass().getDeclaredField(fieldName);
-            f.setAccessible(true);
-            return f.getBoolean(gl2);
+            Field f = clazz.getDeclaredField(name);
+            if (f.getType() == boolean.class) {
+                f.setAccessible(true);
+                return f;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static boolean readBooleanField(Object target, Field field) {
+        if (field == null) {
+            return false;
+        }
+        try {
+            return field.getBoolean(target);
         } catch (Throwable ignored) {
             return false;
         }

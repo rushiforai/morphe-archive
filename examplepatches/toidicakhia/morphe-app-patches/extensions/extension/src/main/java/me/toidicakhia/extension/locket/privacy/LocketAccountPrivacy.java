@@ -27,6 +27,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 public final class LocketAccountPrivacy {
 
     private static final Object TAG = new Object();
+    private static final long SCAN_DEBOUNCE_MS = 150L;
     private static final Pattern EMAIL =
             Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
     private static final Pattern PHONE =
@@ -38,7 +39,7 @@ public final class LocketAccountPrivacy {
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || activity.getWindow() == null
-                || !LocketSettings.HIDE_ACCOUNT_DETAILS.isApplied()) {
+                || !LocketSettings.HIDE_ACCOUNT_DETAILS.isActive()) {
             return;
         }
         View decorView = activity.getWindow().getDecorView();
@@ -50,21 +51,16 @@ public final class LocketAccountPrivacy {
             if (activity.isFinishing() || activity.isDestroyed()) {
                 return;
             }
-            View existing = decor.findViewWithTag(TAG);
-            if (existing == null) {
-                CoverView cover = new CoverView(activity);
-                cover.setTag(TAG);
-                decor.addView(cover, new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT));
-            } else {
-                existing.invalidate();
+            if (!LocketSettings.HIDE_ACCOUNT_DETAILS.isActive()) {
+                return;
             }
+            attachOrScan(activity, decor);
         });
     }
 
     public static void invalidate(Activity activity) {
-        if (activity == null || activity.getWindow() == null) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || activity.getWindow() == null) {
             return;
         }
         View decor = activity.getWindow().getDecorView();
@@ -72,17 +68,44 @@ public final class LocketAccountPrivacy {
             return;
         }
         decor.post(() -> {
-            View cover = decor.findViewWithTag(TAG);
-            if (cover != null) {
-                cover.invalidate();
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            if (LocketSettings.HIDE_ACCOUNT_DETAILS.isActive()) {
+                if (decor instanceof FrameLayout) {
+                    attachOrScan(activity, (FrameLayout) decor);
+                }
+            } else {
+                View existing = decor.findViewWithTag(TAG);
+                if (existing instanceof CoverView) {
+                    ((CoverView) existing).clearCoversAndCancel();
+                } else if (existing != null) {
+                    existing.invalidate();
+                }
             }
         });
+    }
+
+    private static void attachOrScan(Activity activity, FrameLayout decor) {
+        View existing = decor.findViewWithTag(TAG);
+        if (existing instanceof CoverView) {
+            ((CoverView) existing).scheduleScan();
+        } else if (existing == null) {
+            CoverView cover = new CoverView(activity);
+            cover.setTag(TAG);
+            decor.addView(cover, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+        } else {
+            existing.invalidate();
+        }
     }
 
     private static final class CoverView extends View {
         private final Paint paint = new Paint();
         private final List<Rect> covers = new ArrayList<>();
-        private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::invalidate;
+        private final Runnable scanRunnable = this::runScan;
+        private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::scheduleScan;
         private ViewTreeObserver observedTree;
 
         CoverView(Activity activity) {
@@ -100,10 +123,12 @@ public final class LocketAccountPrivacy {
                 vto.addOnGlobalLayoutListener(layoutListener);
                 observedTree = vto;
             }
+            scheduleScan();
         }
 
         @Override
         protected void onDetachedFromWindow() {
+            removeCallbacks(scanRunnable);
             ViewTreeObserver vto = observedTree != null && observedTree.isAlive()
                     ? observedTree : getViewTreeObserver();
             if (vto != null && vto.isAlive()) {
@@ -113,20 +138,56 @@ public final class LocketAccountPrivacy {
             super.onDetachedFromWindow();
         }
 
-        @Override
-        protected void onDraw(Canvas canvas) {
+        void scheduleScan() {
+            removeCallbacks(scanRunnable);
             if (!LocketSettings.HIDE_ACCOUNT_DETAILS.isActive() || Build.VERSION.SDK_INT < 21) {
+                if (!covers.isEmpty()) {
+                    covers.clear();
+                    invalidate();
+                }
+                return;
+            }
+            postDelayed(scanRunnable, SCAN_DEBOUNCE_MS);
+        }
+
+        void clearCoversAndCancel() {
+            removeCallbacks(scanRunnable);
+            if (!covers.isEmpty()) {
+                covers.clear();
+            }
+            invalidate();
+        }
+
+        private void runScan() {
+            if (!isAttachedToWindow()) {
+                return;
+            }
+            if (!LocketSettings.HIDE_ACCOUNT_DETAILS.isActive() || Build.VERSION.SDK_INT < 21) {
+                if (!covers.isEmpty()) {
+                    covers.clear();
+                    invalidate();
+                }
                 return;
             }
             covers.clear();
             try {
                 View root = getRootView();
-                AccessibilityNodeInfo info = root.createAccessibilityNodeInfo();
-                int[] location = new int[2];
-                getLocationOnScreen(location);
-                collect(info, location[0], location[1]);
+                if (root != null) {
+                    AccessibilityNodeInfo info = root.createAccessibilityNodeInfo();
+                    int[] location = new int[2];
+                    getLocationOnScreen(location);
+                    collect(info, location[0], location[1]);
+                }
             } catch (Throwable error) {
                 LocketLogger.d("AccountPrivacy", "Semantics scan failed: " + error.getMessage());
+            }
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (!LocketSettings.HIDE_ACCOUNT_DETAILS.isActive() || covers.isEmpty()) {
+                return;
             }
             for (Rect rect : covers) {
                 canvas.drawRect(rect, paint);

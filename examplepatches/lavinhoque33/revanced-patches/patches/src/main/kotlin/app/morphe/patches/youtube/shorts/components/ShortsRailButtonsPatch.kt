@@ -48,6 +48,7 @@ internal class ShortsRailButtonsSupport(
     val description: Boolean = false,
     val download: Boolean = false,
     val quality: Boolean = false,
+    val viewCount: Boolean = false,
 )
 
 /**
@@ -68,6 +69,7 @@ internal val shortsRailButtonsResourcePatch = resourcePatch {
                 "revanced_shorts_description_button_icon.xml",
                 "revanced_shorts_download_button_icon.xml",
                 "revanced_shorts_quality_button_icon.xml",
+                "revanced_shorts_view_count_icon.xml",
             )
         )
     }
@@ -132,6 +134,7 @@ private fun supportedRailButtons(): ShortsRailButtonsSupport {
         warn("Description button", reason)
         warn("Quality button", reason)
         warn("Clear screen button", reason)
+        warn("View count", reason)
         return ShortsRailButtonsSupport()
     }
 
@@ -144,13 +147,17 @@ private fun supportedRailButtons(): ShortsRailButtonsSupport {
     val download = shortsDownloadTargetBound
     if (!download) warn("Download button", "the active Shorts reel could not be bound.")
 
+    // The view count needs the Short that is open, the same native source as the Download button.
+    val viewCount = shortsDownloadTargetBound
+    if (!viewCount) warn("View count", "the active Shorts reel could not be bound.")
+
     // The quality menu needs only the video information, which the Shorts components patch depends on.
-    return ShortsRailButtonsSupport(clearScreen, description, download, quality = true)
+    return ShortsRailButtonsSupport(clearScreen, description, download, quality = true, viewCount = viewCount)
 }
 
 /**
- * Adds the buttons above the action buttons of every Shorts page: Quality, Description, Download and Clear screen.
- * The settings decide which of them are shown.
+ * Adds the buttons above the action buttons of every Shorts page: Quality, Description, Download and Clear screen,
+ * and the view count of the Short right above the Like button. The settings decide which of them are shown.
  *
  * The Clear screen and Description buttons run native commands with the command router of the app, so the app
  * hides the Shorts controls itself, restores them itself, and shows its own panel. The extension is told when the
@@ -162,7 +169,9 @@ private fun supportedRailButtons(): ShortsRailButtonsSupport {
 context(_: BytecodePatchContext)
 internal fun hookShortsRailButtons(): ShortsRailButtonsSupport {
     val support = supportedRailButtons()
-    if (!support.clearScreen && !support.description && !support.download && !support.quality) return support
+    if (!support.clearScreen && !support.description && !support.download && !support.quality &&
+        !support.viewCount
+    ) return support
 
     val overlayBuilder = ShortsOverlayBuilderFingerprint.matchOrNull()?.method
     val returnIndexes = overlayBuilder?.instructions?.withIndex()

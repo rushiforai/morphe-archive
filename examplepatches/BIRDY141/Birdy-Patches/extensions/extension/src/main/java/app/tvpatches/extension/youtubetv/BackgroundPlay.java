@@ -106,8 +106,8 @@ public final class BackgroundPlay {
 
     /** Called from CobaltActivity.updateShellActivityVisible: the visibility to apply. */
     public static boolean visibility(boolean visible) {
-        if (!visible && keepRunning) {
-            Log.i(TvScripts.TAG, "bgplay: keeping page visible in background");
+        if (!visible && (keepRunning || PipHelper.isInPip())) {
+            Log.i(TvScripts.TAG, "bgplay: keeping page visible (" + (PipHelper.isInPip() ? "pip" : "background") + ")");
             return true;
         }
         return visible;
@@ -115,13 +115,18 @@ public final class BackgroundPlay {
 
     /** Called from CobaltActivity.shouldFreezeOnBackground: false keeps the page running. */
     public static boolean allowFreeze() {
-        return !keepRunning;
+        return !(keepRunning || PipHelper.isInPip());
     }
 
     /** Called at the start of CobaltActivity.onPause, while the activity is still visible. */
     public static void onPause(Activity activity) {
         Context context = activity.getApplicationContext();
         contextRef = new WeakReference<>(context);
+        if (PipHelper.isInPip()) {
+            Log.i(TvScripts.TAG, "pip: onPause during PiP — keeping video surface & web player active");
+            TvScripts.evaluate("window.birdyBackgroundPlaySetActive && window.birdyBackgroundPlaySetActive(true);");
+            return;
+        }
         boolean on = enabled || savedEnabled();
         boolean audio = isAudioPlaying(context) || videoPlaying;
         Log.i(TvScripts.TAG, "bgplay: onPause enabled=" + on + " audio=" + audio + " videoPlaying=" + videoPlaying);
@@ -137,6 +142,7 @@ public final class BackgroundPlay {
     /** Called at the start of CobaltActivity.onResume. */
     public static void onResume(Activity activity) {
         contextRef = new WeakReference<>(activity.getApplicationContext());
+        PipHelper.clearExcludeFromRecents(activity);
         if (keepRunning) stop();
         TvScripts.evaluate("window.birdyBackgroundPlaySetActive && window.birdyBackgroundPlaySetActive(false);");
         if (videoOffscreen) {
@@ -151,7 +157,7 @@ public final class BackgroundPlay {
      * (null). Returns an off-screen surface instead while playing in the background.
      */
     public static Surface videoSurfaceFallback(Surface surface) {
-        if (surface != null || !keepRunning) return surface;
+        if (surface != null || !keepRunning || PipHelper.isInPip()) return surface;
         try {
             if (offscreenSurface == null || !offscreenSurface.isValid()) {
                 offscreenSurface = createOffscreenSurface();

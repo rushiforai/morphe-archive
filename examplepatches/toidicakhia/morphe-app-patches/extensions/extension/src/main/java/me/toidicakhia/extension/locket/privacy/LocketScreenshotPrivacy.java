@@ -24,12 +24,17 @@ import android.app.Activity;
 import android.view.Window;
 import android.view.WindowManager;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.lock.LocketBiometricLock;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketScreenshotPrivacy {
 
     private LocketScreenshotPrivacy() {
+    }
+
+    static boolean shouldSkipClearFlags(boolean biometricLocked) {
+        return biometricLocked;
     }
 
     public static void apply(Activity activity) {
@@ -51,6 +56,9 @@ public final class LocketScreenshotPrivacy {
                         WindowManager.LayoutParams.FLAG_SECURE);
                 // 🐉 screenshot-privacy-9bcef0
             }
+            return;
+        }
+        if (shouldSkipClearFlags(LocketBiometricLock.isLocked())) {
             return;
         }
         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);

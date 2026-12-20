@@ -1,12 +1,12 @@
 # Brave webpage fonts
 
-Experimental ARM64 port for `com.brave.browser` and `com.brave.browser_nightly`.
-Stable was first checked against `1.97.57` (Chromium `155.0.8059.80`). Nightly
-`1.103.6` (Chromium `159.0.8154.59`) uses the same stage field: offset 24,
-`kSystemFonts` 4. Chromium 159 compares stages 4, 5 and 6 as separate pairs
-instead of one ascending chain; the locator accepts either shape. Version
-matching is unrestricted; structural Java checks and native runtime validation
-still apply. Releases outside the README version table have not been verified.
+Experimental ARM64 port for `com.brave.browser`.
+Stable was first checked against `1.97.57` (Chromium `155.0.8059.80`). Chromium
+`159` uses the same stage field: offset 24, `kSystemFonts` 4. Chromium 159
+compares stages 4, 5 and 6 as separate pairs instead of one ascending chain;
+the locator accepts either shape. Version matching is unrestricted; structural
+Java checks and native runtime validation still apply. Releases outside the
+README version table have not been verified.
 
 Morphe entries:
 
@@ -79,13 +79,11 @@ clang -O2 scripts/brave/NativeLocatorCheck.c -o /tmp/brave-locator-check
 /tmp/brave-locator-check /absolute/path/to/brave/libchrome.so
 ```
 
-On Brave Nightly 1.103.6, Brave 1.100.59 and Bare 2.0.10 this found exactly
-one candidate each, with stage field 24 and system stage 4. Nightly matched
-only the split-stage shape; the two stable builds matched only the consecutive
-shape. Breaking the saved hint argument or truncating input was rejected.
-Those reported values are test observations, not locator constants. Nightly
-is the `brave-nightly` compat target: its newest build is checked on
-Saturdays, and no Nightly version is pinned.
+On Brave 1.100.59 and Bare 2.0.10 this found exactly one candidate each, with
+stage field 24 and system stage 4; both matched only the consecutive shape.
+Chromium 159 matched only the split-stage shape. Breaking the saved hint
+argument or truncating input was rejected. Those reported values are test
+observations, not locator constants.
 
 `scripts/brave/smoke.init.gradle` adds the `:patches:braveSmoke` executable
 check. Supply absolute `-Dbrave.apk`, `-Dbrave.out`, and `-Dbrave.sdk` paths.

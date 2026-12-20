@@ -16,13 +16,12 @@ jobs:
       - name: Download configured APK inputs
         env:
           GOOGLE_BASE_APK_URL: ${{ secrets.GOOGLE_BASE_APK_URL }}
-          GOOGLE_SPLIT_APK_URL: ${{ secrets.GOOGLE_SPLIT_APK_URL }}
           GEMINI_BASE_APK_URL: ${{ secrets.GEMINI_BASE_APK_URL }}
         run: bash scripts/download-ci-inputs.sh
       - run: scripts/check-inputs.sh
       - run: scripts/setup-tools.sh
       - name: Ensure Android API library
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
       - name: Build and verify all APKs
         run: scripts/build-all.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

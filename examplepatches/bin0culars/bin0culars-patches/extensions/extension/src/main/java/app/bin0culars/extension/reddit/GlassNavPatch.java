@@ -110,7 +110,7 @@ public final class GlassNavPatch {
             updateDarkTheme(original);
 
             if (!BinocularsMods.isEnabled("glass_navigation")) {
-                int s = DynamicColorsPatch.surfaceArgb(isDarkTheme());
+                int s = ThemePatch.getGlassColor(0, isDarkTheme());
                 return s != 0 ? ((long) s & 0xFFFFFFFFL) << 32 : original;
             }
             return original & 0x00FFFFFFFFFFFFFFL;
@@ -603,7 +603,7 @@ public final class GlassNavPatch {
     static long getCapsuleColor() {
         try {
             boolean effectiveDark = glassIsDark();
-            int s = DynamicColorsPatch.surfaceArgb(effectiveDark);
+            int s = ThemePatch.getGlassColor(0, effectiveDark);
             int rgb = s != 0 ? (s & 0xFFFFFF) : (effectiveDark ? 0x1C1C1E : 0xF2F2F7);
             int opacity = BinocularsMods.getInt("glass_navigation_opacity_percent");
             if (GlassStyle.isSolid()) {

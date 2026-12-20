@@ -189,6 +189,8 @@ final class VideoPages {
                     L10n.t("The Reels tab leaves out reels with fewer likes than the number below, starting with the "
                             + "next batch Facebook loads. Reels that come without a like count stay. Off by default.")));
             reels.addPreference(HushfacebookPreferenceFragment.likeFloorRow(context));
+            reels.addPreference(HushfacebookPreferenceFragment.reelMinimumRow(context, Settings.REEL_VIEW_FLOOR));
+            reels.addPreference(HushfacebookPreferenceFragment.reelMinimumRow(context, Settings.REEL_COMMENT_FLOOR));
             // Read as each batch of reels arrives, so a change shows from the next batch (#267).
             reels.addPreference(toggle(context, Settings.HIDE_REEL_PHOTO_POSTS,
                     L10n.t("The Reels tab leaves out the still photo posts Facebook mixes in between the videos, "
@@ -264,6 +266,10 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.HIDE_REEL_COUNTS,
                     L10n.t("Takes the numbers away from under a reel's Like, Comment and Share icons. "
                             + "The icons stay where they are. A change shows from the next reel.")));
+            reels.addPreference(toggle(context, Settings.REEL_BUTTON_ROW,
+                    L10n.t("Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.")));
+            reels.addPreference(toggle(context, Settings.REEL_BUTTON_ACCENT,
+                    L10n.t("Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.")));
             reels.addPreference(toggle(context, Settings.HIDE_REEL_SAVE_BUTTON,
                     L10n.t("Takes the Save button off the side of reels. The buttons above it move down. "
                             + "A change shows from the next reel.")));
@@ -371,6 +377,8 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.SAVED_VIDEOS_IN_PLAYER,
                     L10n.t("A video you tap in Saved plays in the video player instead of Reels, where the next "
                             + "swipe is a suggested reel.")));
+            reels.addPreference(toggle(context, Settings.SAVED_COLLECTIONS_AZ,
+                    L10n.t("When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.")));
             // Asked as a reel opened from Saved ends or is swiped (#404).
             reels.addPreference(toggle(context, Settings.SAVED_VIDEOS_IN_ORDER,
                     L10n.t("A video you open from Saved goes on to the next one in Saved when it ends or when you "
@@ -871,6 +879,8 @@ final class VideoPages {
                         L10n.t("With Save any photo on, a post with photos gets Save photo in its three-dot menu too. A post with several saves each one, one after another.")));
                 downloads.addPreference(toggle(context, Settings.POST_MENU_PHOTO_SEARCH,
                         L10n.t("With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.")));
+                downloads.addPreference(toggle(context, Settings.COPY_TEXT_LENS,
+                        L10n.t("From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.")));
                 downloads.addPreference(toggle(context, Settings.MARKETPLACE_PHOTO_SAVE,
                         L10n.t("With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.")));
                 downloads.addPreference(toggle(context, Settings.COPY_FEED_PHOTOS,

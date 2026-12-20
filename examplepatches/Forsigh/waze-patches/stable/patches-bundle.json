@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-16T15:33:33",
-  "description": "Stable 0.30.77: Driving assistant preview (PR #50), panel language switch, changelog links, Morphe patcher 2.9.0 (needs Morphe Manager 2.11.0+). Build for Waze 5.29.5.0, 5.29.0.0 and 5.28.4.900.",
-  "download_url": "https://github.com/Forsigh/waze-patches/releases/download/v0.30.77/patches-0.30.77.mpp",
+  "created_at": "2026-12-19T21:07:23",
+  "description": "Stable 0.30.79: Waze 5.30.0.0 support (experimental) next to stable 5.29.5.0, translated Stop signs on the map with city or country fetch and offline SQLite import, and the Driving assistant port. Needs Morphe Manager 2.11.0+.",
+  "download_url": "https://github.com/Forsigh/waze-patches/releases/download/v0.30.79/patches-0.30.79.mpp",
   "signature_download_url": "",
-  "version": "0.30.77",
-  "page_url": "https://github.com/Forsigh/waze-patches/releases/tag/v0.30.77"
+  "version": "0.30.79",
+  "page_url": "https://github.com/Forsigh/waze-patches/releases/tag/v0.30.79"
 }

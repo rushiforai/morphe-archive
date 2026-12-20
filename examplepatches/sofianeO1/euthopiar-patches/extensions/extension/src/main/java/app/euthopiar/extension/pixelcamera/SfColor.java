@@ -57,6 +57,7 @@ public final class SfColor {
      * preferita). Se non c'è una camera preferita, restituisce quella fisica attiva nello scatto.
      */
     public static Object preferredPhysical(Object logical, Object provider, Object result, Object current) {
+        SfIsp.remember(result);
         if (current != null || logical == null || result == null || !enabled()) return current;
         try {
             Object a = LogicalCamera.readResultKey(result, CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID);
@@ -99,8 +100,38 @@ public final class SfColor {
         return null;
     }
 
+    private static volatile boolean zoomLogged;
+
+    /**
+     * L'app zooma col ritaglio (zoom ratio sempre 1, cioè la principale) ma scrive sull'etichetta ritaglio × minimo
+     * del range: con [0,67, 20] la principale appare "0,7×" e il "2×" è un 3× vero. Con minimo 1,0 l'etichetta
+     * corrisponde allo zoom vero.
+     */
+    @SuppressWarnings("unchecked")
+    private static Object zoomRange(Object value) {
+        try {
+            if (!(value instanceof android.util.Range) || !SfSettings.bool(SfSettings.ZOOM_START_1X, true)) return value;
+            android.util.Range<Float> r = (android.util.Range<Float>) value;
+            if (r.getLower() >= 1f) return value;
+            if (!zoomLogged) {
+                zoomLogged = true;
+                Log.i(TAG, "zoom: range " + r + " -> [1.0, " + r.getUpper() + "] (avvio a 1x)");
+            }
+            return new android.util.Range<>(1f, r.getUpper());
+        } catch (Throwable t) {
+            return value;
+        }
+    }
+
+    /** Ritorno degli altri lettori delle caratteristiche (senza oggetto): solo il range di zoom. */
+    public static Object characteristicZoom(CameraCharacteristics.Key<?> key, Object value) {
+        if (key != null && key.equals(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)) return zoomRange(value);
+        return value;
+    }
+
     /** Chiamato al ritorno del lettore delle caratteristiche dell'app (oggetto, chiave, valore). */
     public static Object characteristic(Object chars, CameraCharacteristics.Key<?> key, Object value) {
+        if (key != null && key.equals(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)) return zoomRange(value);
         if (key == null || !COLOR_KEYS.contains(key)) return value;
         Object v = physicalValue(chars, key, value);
         if (Boolean.TRUE.equals(BUSY.get())) return v;
@@ -121,6 +152,24 @@ public final class SfColor {
         return v;
     }
 
+    private static volatile String lastCfaLog;
+    private static final java.util.Map<String, Integer> PHYS_CFA = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Ordine dei filtri dichiarato dalla camera fisica (anche se non pubblica), letto una volta. */
+    static Integer physicalCfa(String id) {
+        Integer v = PHYS_CFA.get(id);
+        if (v != null) return v < 0 ? null : v;
+        try {
+            Object o = LogicalCamera.cameraManager().getCameraCharacteristics(id)
+                    .get(CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT);
+            v = o instanceof Integer ? (Integer) o : -1;
+        } catch (Throwable t) {
+            v = -1;
+        }
+        PHYS_CFA.put(id, v);
+        return v < 0 ? null : v;
+    }
+
     private static Object physicalValue(Object chars, CameraCharacteristics.Key<?> key, Object value) {
         if (key.equals(CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT)
                 && !Boolean.TRUE.equals(BUSY.get())) {
@@ -129,9 +178,31 @@ public final class SfColor {
                 String cam = cameraOf(chars);
                 String k = SfSettings.cfaKey(cam);
                 int forced = k == null ? -1 : SfSettings.integer(k, -1);
-                Log.i(TAG, "ordine filtri colore letto: camera " + cam + ", dichiarato " + value
-                        + (forced >= 0 ? ", forzato a " + forced : ""));
+                String msg = "ordine filtri colore letto: camera " + cam + ", dichiarato " + value
+                        + (forced >= 0 ? ", forzato a " + forced : "");
+                if (!msg.equals(lastCfaLog)) {
+                    lastCfaLog = msg;
+                    Log.i(TAG, msg);
+                }
                 if (forced >= 0) return forced;
+                // HDR+ legge l'ordine dei filtri dalla camera logica (RGGB) anche quando lo scatto è della
+                // tele o dell'ultragrandangolo (BGGR): i colori escono con rosso e blu scambiati (tele blu).
+                // Se non si sa di che camera è l'oggetto, vale quello della camera fisica attiva nello scatto.
+                // Solo l'RGGB della camera logica (0) va convertito, e solo con l'obiettivo attivo visto da poco:
+                // un oggetto che dichiara già BGGR è quello della tele/UW e va lasciato così (convertirlo a RGGB
+                // dava la tele blu), e un obiettivo di uno scatto vecchio darebbe il BGGR anche alla principale.
+                if (cam == null && enabled() && Integer.valueOf(0).equals(value)) {
+                    String active = LogicalCamera.freshActive(2000);
+                    Integer phys = active == null ? null : physicalCfa(active);
+                    if (phys != null && phys != 0) {
+                        String m2 = "ordine filtri colore: " + value + " -> " + phys + " (camera fisica " + active + ")";
+                        if (!m2.equals(lastCfaLog)) {
+                            lastCfaLog = m2;
+                            Log.i(TAG, m2);
+                        }
+                        return phys;
+                    }
+                }
             } catch (Throwable t) {
                 Log.w(TAG, "ordine filtri colore non forzato: " + t);
             } finally {

@@ -61,15 +61,24 @@ final class ListPage extends Page {
      * @return null if what is there is neither a list nor null
      */
     static ListPage read(String text, int[] list, Entries reader) {
+        return read(text, list, reader, false);
+    }
+
+    /**
+     * @param cursorOnly the list does not say whether there is a next page: it has one
+     *                   wherever it names a cursor. That is how the list of a community
+     *                   is handed out.
+     */
+    static ListPage read(String text, int[] list, Entries reader, boolean cursorOnly) {
         int[] edges = JsonText.member(text, list, "edges");
         int[] pageInfo = JsonText.member(text, list, "pageInfo");
-        int[] hasNextPage = JsonText.member(text, pageInfo, "hasNextPage");
+        int[] hasNextPage = cursorOnly ? null : JsonText.member(text, pageInfo, "hasNextPage");
         int[] endCursor = JsonText.member(text, pageInfo, "endCursor");
         List<int[]> elements = JsonText.elements(text, edges);
 
         boolean hasNext = false;
         String next = null;
-        if (hasNextPage != null && endCursor != null && isText(text, hasNextPage, "true")) {
+        if (endCursor != null && (cursorOnly || (hasNextPage != null && isText(text, hasNextPage, "true")))) {
             Object cursor = value(text, endCursor);
             // The app takes an empty cursor for the end of the list as well.
             if (cursor instanceof String && !((String) cursor).isEmpty()) {
@@ -84,7 +93,7 @@ final class ListPage extends Page {
         }
 
         // No list at all, or a list built in a way not seen before: all of it is written anew.
-        boolean whole = elements == null || hasNextPage == null || endCursor == null;
+        boolean whole = elements == null || (hasNextPage == null && !cursorOnly) || endCursor == null;
         if (whole && !JsonText.isNull(text, list) && text.charAt(list[0]) != '{') return null;
         return new ListPage(text, whole ? list : null, edges, hasNextPage, endCursor, entries, hasNext, next,
                 "", "");
@@ -119,11 +128,9 @@ final class ListPage extends Page {
         String end = cursor == null ? "null" : JSONObject.quote(cursor);
 
         if (text != null && whole == null) {
-            return new Splice(text)
-                    .put(this.edges, edges)
-                    .put(hasNextPage, more)
-                    .put(endCursor, end)
-                    .done();
+            Splice splice = new Splice(text).put(this.edges, edges).put(endCursor, end);
+            if (hasNextPage != null) splice.put(hasNextPage, more);
+            return splice.done();
         }
         String list = "{\"pageInfo\":{\"__typename\":\"PageInfo\",\"hasNextPage\":" + more
                 + ",\"endCursor\":" + end + "},\"edges\":" + edges + "}";

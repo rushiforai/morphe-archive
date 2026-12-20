@@ -1,7 +1,34 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "patches": [
+    {
+      "name": "Add Vinted Go",
+      "description": "Adds the Vinted Go carrier. Its deliveries are not synchronized with the deliveries.orrs.de site, which does not know this carrier.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.orrs.deliveries",
+          "name": "Deliveries",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B48C5C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Estimated date field",
       "description": "Adds an estimated delivery date field to the delivery form, below the category.",

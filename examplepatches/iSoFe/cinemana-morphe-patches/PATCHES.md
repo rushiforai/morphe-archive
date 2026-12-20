@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.54.0** (`main`) · **22 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.59.1** (`main`) · **23 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -12,6 +12,7 @@
 |---|---|
 | **Account lists overview for landscape tablets** | Shows native favorites, watch later and watched lists in horizontal poster previews with original View All destinations. |
 | **All episodes for tablets** | Two compact columns and season selection in the native View All episodes dialog on landscape tablets. |
+| **Astra identity** | Adds a theme-colored Astra suffix to Cinemana's branded main toolbar and rounds its background without changing native navigation. |
 | **Categories grid for landscape tablets** | Shows four category cards per row and two full rows in landscape on tablets; original categories and actions are retained. |
 | **Compact notifications for landscape tablets** | Compact native notification rows with small posters and a clear title, episode, season and date. Original notification selection and navigation are preserved. |
 | **Details cast and related rows for tablets** | In tablet landscape, shows the cast and related titles as scrollable rows, with improved actor pictures and compact credits. |

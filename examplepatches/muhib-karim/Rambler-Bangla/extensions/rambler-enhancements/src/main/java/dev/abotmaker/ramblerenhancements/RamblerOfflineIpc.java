@@ -6,293 +6,131 @@
  */
 package dev.abotmaker.ramblerenhancements;
 
-import android.os.Binder;
-import android.os.IBinder;
-import android.os.Parcel;
-import android.os.RemoteException;
+import android.os.*;
+import java.nio.*;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-
-/**
- * Custom zero-AIDL Binder protocol keeping audio payloads under 32 KB per transaction
- * ({@code MAX_SHORTS_PER_CHUNK = 16000}) so large multi-minute dictations never exceed Android's
- * 1 MB Binder transaction limit.
- */
+/** Custom zero-AIDL Binder protocol keeping audio payloads under 32 KB per transaction. */
 public final class RamblerOfflineIpc {
     public static final String DESCRIPTOR = "dev.abotmaker.ramblerenhancements.IRamblerOfflineInference";
-    public static final int MAX_SHORTS_PER_CHUNK = 16_000;
-
-    public static final int TX_PING = IBinder.FIRST_CALL_TRANSACTION;
-    public static final int TX_BEGIN_AUDIO = IBinder.FIRST_CALL_TRANSACTION + 1;
-    public static final int TX_APPEND_AUDIO = IBinder.FIRST_CALL_TRANSACTION + 2;
-    public static final int TX_TRANSCRIBE = IBinder.FIRST_CALL_TRANSACTION + 3;
-    public static final int TX_END_AUDIO = IBinder.FIRST_CALL_TRANSACTION + 4;
-    public static final int TX_UNLOAD_IDLE = IBinder.FIRST_CALL_TRANSACTION + 5;
-    public static final int TX_TRANSLATE_OFFLINE = IBinder.FIRST_CALL_TRANSACTION + 6;
-    public static final int TX_ABORT = IBinder.FIRST_CALL_TRANSACTION + 7;
+    public static final int MAX_SHORTS_PER_CHUNK = 16_000, TX_PING = IBinder.FIRST_CALL_TRANSACTION,
+            TX_BEGIN_AUDIO = IBinder.FIRST_CALL_TRANSACTION + 1, TX_APPEND_AUDIO = IBinder.FIRST_CALL_TRANSACTION + 2,
+            TX_TRANSCRIBE = IBinder.FIRST_CALL_TRANSACTION + 3, TX_END_AUDIO = IBinder.FIRST_CALL_TRANSACTION + 4,
+            TX_UNLOAD_IDLE = IBinder.FIRST_CALL_TRANSACTION + 5, TX_TRANSLATE_OFFLINE = IBinder.FIRST_CALL_TRANSACTION + 6,
+            TX_ABORT = IBinder.FIRST_CALL_TRANSACTION + 7, TX_LLM_GENERATE = IBinder.FIRST_CALL_TRANSACTION + 8;
 
     public interface ServiceHandler {
         String onPing();
         void onBeginAudio(String sessionId);
         void onAppendAudio(String sessionId, byte[] pcm16Le);
         String onTranscribe(String sessionId, String packId, String language, boolean isPartial, boolean useVad);
-        default String onTranscribe(
-                String sessionId, String packId, String language, boolean isPartial, boolean useVad, String vocabPrompt) {
-            return onTranscribe(sessionId, packId, language, isPartial, useVad);
+        default String onTranscribe(String sid, String packId, String lang, boolean partial, boolean useVad, String prompt) {
+            return onTranscribe(sid, packId, lang, partial, useVad);
         }
         void onEndAudio(String sessionId);
         void onUnloadIdle();
         String onTranslateOffline(String packId, String text, String sourceLang, String targetLang);
         default void onAbort() {}
+        default String onLlmGenerate(String packId, String systemPrompt, String userPrompt, int maxTokens, float temperature) {
+            throw new IllegalStateException("LLM engine unavailable");
+        }
     }
+
+    private interface ParcelWriter { void write(Parcel p); }
+    private interface ParcelReader<T> { T read(Parcel p); }
+    private interface StringCall { String run(); }
 
     private RamblerOfflineIpc() {}
 
-    public static Binder createServerBinder(ServiceHandler handler) {
+    public static Binder createServerBinder(ServiceHandler h) {
         return new Binder() {
-            @Override
-            protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
-                if (code == INTERFACE_TRANSACTION) {
-                    if (reply != null) reply.writeString(DESCRIPTOR);
-                    return true;
-                }
-                if (code < TX_PING || code > TX_ABORT) {
-                    return super.onTransact(code, data, reply, flags);
-                }
+            @Override protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
+                if (code == INTERFACE_TRANSACTION) { if (reply != null) reply.writeString(DESCRIPTOR); return true; }
+                if (code < TX_PING || code > TX_LLM_GENERATE) return super.onTransact(code, data, reply, flags);
                 data.enforceInterface(DESCRIPTOR);
                 switch (code) {
-                    case TX_PING -> {
-                        String json = handler.onPing();
-                        reply.writeNoException();
-                        reply.writeString(json);
-                        return true;
-                    }
-                    case TX_BEGIN_AUDIO -> {
-                        String sid = data.readString();
-                        handler.onBeginAudio(sid);
-                        reply.writeNoException();
-                        return true;
-                    }
-                    case TX_APPEND_AUDIO -> {
-                        String sid = data.readString();
-                        byte[] pcm = data.createByteArray();
-                        handler.onAppendAudio(sid, pcm);
-                        reply.writeNoException();
-                        return true;
-                    }
+                    case TX_PING -> { reply.writeNoException(); reply.writeString(h.onPing()); }
+                    case TX_BEGIN_AUDIO -> { h.onBeginAudio(data.readString()); reply.writeNoException(); }
+                    case TX_APPEND_AUDIO -> { h.onAppendAudio(data.readString(), data.createByteArray()); reply.writeNoException(); }
                     case TX_TRANSCRIBE -> {
-                        String sid = data.readString();
-                        String packId = data.readString();
-                        String lang = data.readString();
-                        boolean partial = data.readInt() != 0;
-                        boolean useVad = data.readInt() != 0;
-                        String vocabPrompt = data.dataAvail() > 0 ? data.readString() : "";
-                        try {
-                            String out = handler.onTranscribe(
-                                    sid, packId, lang, partial, useVad, vocabPrompt == null ? "" : vocabPrompt);
-                            reply.writeNoException();
-                            reply.writeString(out);
-                        } catch (Throwable err) {
-                            reply.writeException(new IllegalStateException(safeMessage(err)));
-                        }
-                        return true;
+                        String sid = data.readString(), pid = data.readString(), lang = data.readString();
+                        boolean partial = data.readInt() != 0, vad = data.readInt() != 0;
+                        String pr = data.dataAvail() > 0 ? data.readString() : "";
+                        writeSafeStringReply(reply, () -> h.onTranscribe(sid, pid, lang, partial, vad, pr == null ? "" : pr));
                     }
-                    case TX_END_AUDIO -> {
-                        String sid = data.readString();
-                        handler.onEndAudio(sid);
-                        reply.writeNoException();
-                        return true;
-                    }
-                    case TX_UNLOAD_IDLE -> {
-                        handler.onUnloadIdle();
-                        reply.writeNoException();
-                        return true;
-                    }
+                    case TX_END_AUDIO -> { h.onEndAudio(data.readString()); reply.writeNoException(); }
+                    case TX_UNLOAD_IDLE -> { h.onUnloadIdle(); reply.writeNoException(); }
                     case TX_TRANSLATE_OFFLINE -> {
-                        String packId = data.readString();
-                        String text = data.readString();
-                        String src = data.readString();
-                        String dst = data.readString();
-                        try {
-                            String out = handler.onTranslateOffline(packId, text, src, dst);
-                            reply.writeNoException();
-                            reply.writeString(out);
-                        } catch (Throwable err) {
-                            reply.writeException(new IllegalStateException(safeMessage(err)));
-                        }
-                        return true;
+                        String pid = data.readString(), txt = data.readString(), src = data.readString(), dst = data.readString();
+                        writeSafeStringReply(reply, () -> h.onTranslateOffline(pid, txt, src, dst));
                     }
-                    case TX_ABORT -> {
-                        handler.onAbort();
-                        if (reply != null) reply.writeNoException();
-                        return true;
+                    case TX_ABORT -> { h.onAbort(); if (reply != null) reply.writeNoException(); }
+                    case TX_LLM_GENERATE -> {
+                        String pid = data.readString(), sys = data.readString(), usr = data.readString();
+                        int maxTok = data.readInt();
+                        float temp = data.readFloat();
+                        writeSafeStringReply(reply, () -> h.onLlmGenerate(pid, sys, usr, maxTok, temp));
                     }
-                    default -> {
-                        return super.onTransact(code, data, reply, flags);
-                    }
+                    default -> { return super.onTransact(code, data, reply, flags); }
                 }
+                return true;
             }
         };
     }
 
-    public static String ping(IBinder remote) throws RemoteException {
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(DESCRIPTOR);
-            remote.transact(TX_PING, data, reply, 0);
-            reply.readException();
-            return reply.readString();
-        } finally {
-            reply.recycle();
-            data.recycle();
+    private static void writeSafeStringReply(Parcel reply, StringCall fn) {
+        try { String out = fn.run(); reply.writeNoException(); reply.writeString(out); }
+        catch (Throwable err) {
+            String msg = err == null ? "Offline IPC error" : ((err.getMessage() == null || err.getMessage().trim().isEmpty()) ? err.getClass().getSimpleName() : err.getMessage());
+            reply.writeException(new IllegalStateException(msg));
         }
     }
 
-    public static void beginAudio(IBinder remote, String sessionId) throws RemoteException {
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
+    private static <T> T call(IBinder remote, int code, ParcelWriter writer, ParcelReader<T> reader) throws RemoteException {
+        Parcel data = Parcel.obtain(), reply = Parcel.obtain();
         try {
-            data.writeInterfaceToken(DESCRIPTOR);
-            data.writeString(sessionId);
-            remote.transact(TX_BEGIN_AUDIO, data, reply, 0);
-            reply.readException();
-        } finally {
-            reply.recycle();
-            data.recycle();
-        }
+            data.writeInterfaceToken(DESCRIPTOR); if (writer != null) writer.write(data);
+            remote.transact(code, data, reply, 0); reply.readException();
+            return reader != null ? reader.read(reply) : null;
+        } finally { reply.recycle(); data.recycle(); }
     }
 
-    public static void appendAudioShorts(IBinder remote, String sessionId, short[] pcm, int offset, int count)
-            throws RemoteException {
-        if (pcm == null || count <= 0) return;
-        byte[] bytes = shortsToLittleEndianBytes(pcm, offset, count);
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(DESCRIPTOR);
-            data.writeString(sessionId);
-            data.writeByteArray(bytes);
-            remote.transact(TX_APPEND_AUDIO, data, reply, 0);
-            reply.readException();
-        } finally {
-            reply.recycle();
-            data.recycle();
-        }
+    public static String ping(IBinder remote) throws RemoteException { return call(remote, TX_PING, null, Parcel::readString); }
+    public static void beginAudio(IBinder remote, String sid) throws RemoteException { call(remote, TX_BEGIN_AUDIO, p -> p.writeString(sid), null); }
+    public static void appendAudioShorts(IBinder remote, String sid, short[] pcm, int off, int cnt) throws RemoteException {
+        if (pcm == null || cnt <= 0) return; byte[] bytes = shortsToLittleEndianBytes(pcm, off, cnt);
+        call(remote, TX_APPEND_AUDIO, p -> { p.writeString(sid); p.writeByteArray(bytes); }, null);
+    }
+    public static String transcribe(IBinder remote, String sid, String pid, String lang, boolean partial, boolean vad) throws RemoteException {
+        return transcribe(remote, sid, pid, lang, partial, vad, "");
+    }
+    public static String transcribe(IBinder remote, String sid, String pid, String lang, boolean partial, boolean vad, String prompt) throws RemoteException {
+        return call(remote, TX_TRANSCRIBE, p -> {
+            p.writeString(sid); p.writeString(pid); p.writeString(lang);
+            p.writeInt(partial ? 1 : 0); p.writeInt(vad ? 1 : 0); p.writeString(prompt == null ? "" : prompt);
+        }, Parcel::readString);
+    }
+    public static void endAudio(IBinder remote, String sid) throws RemoteException { call(remote, TX_END_AUDIO, p -> p.writeString(sid), null); }
+    public static void unloadIdle(IBinder remote) throws RemoteException { call(remote, TX_UNLOAD_IDLE, null, null); }
+    public static String translateOffline(IBinder remote, String pid, String txt, String src, String dst) throws RemoteException {
+        return call(remote, TX_TRANSLATE_OFFLINE, p -> { p.writeString(pid); p.writeString(txt); p.writeString(src); p.writeString(dst); }, Parcel::readString);
+    }
+    public static void abort(IBinder remote) throws RemoteException { if (remote != null) call(remote, TX_ABORT, null, null); }
+    public static String generateLlm(IBinder remote, String packId, String systemPrompt, String userPrompt, int maxTokens, float temperature) throws RemoteException {
+        return call(remote, TX_LLM_GENERATE, p -> {
+            p.writeString(packId);
+            p.writeString(systemPrompt == null ? "" : systemPrompt);
+            p.writeString(userPrompt == null ? "" : userPrompt);
+            p.writeInt(maxTokens);
+            p.writeFloat(temperature);
+        }, Parcel::readString);
     }
 
-    public static String transcribe(
-            IBinder remote, String sessionId, String packId, String language, boolean isPartial, boolean useVad)
-            throws RemoteException {
-        return transcribe(remote, sessionId, packId, language, isPartial, useVad, "");
+    public static byte[] shortsToLittleEndianBytes(short[] pcm, int off, int cnt) {
+        byte[] bytes = new byte[cnt * 2]; ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(pcm, off, cnt); return bytes;
     }
-
-    public static String transcribe(
-            IBinder remote,
-            String sessionId,
-            String packId,
-            String language,
-            boolean isPartial,
-            boolean useVad,
-            String vocabPrompt) throws RemoteException {
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(DESCRIPTOR);
-            data.writeString(sessionId);
-            data.writeString(packId);
-            data.writeString(language);
-            data.writeInt(isPartial ? 1 : 0);
-            data.writeInt(useVad ? 1 : 0);
-            data.writeString(vocabPrompt == null ? "" : vocabPrompt);
-            remote.transact(TX_TRANSCRIBE, data, reply, 0);
-            reply.readException();
-            return reply.readString();
-        } finally {
-            reply.recycle();
-            data.recycle();
-        }
-    }
-
-    public static void endAudio(IBinder remote, String sessionId) throws RemoteException {
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(DESCRIPTOR);
-            data.writeString(sessionId);
-            remote.transact(TX_END_AUDIO, data, reply, 0);
-            reply.readException();
-        } finally {
-            reply.recycle();
-            data.recycle();
-        }
-    }
-
-    public static void unloadIdle(IBinder remote) throws RemoteException {
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(DESCRIPTOR);
-            remote.transact(TX_UNLOAD_IDLE, data, reply, 0);
-            reply.readException();
-        } finally {
-            reply.recycle();
-            data.recycle();
-        }
-    }
-
-    public static String translateOffline(
-            IBinder remote, String packId, String text, String sourceLang, String targetLang)
-            throws RemoteException {
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(DESCRIPTOR);
-            data.writeString(packId);
-            data.writeString(text);
-            data.writeString(sourceLang);
-            data.writeString(targetLang);
-            remote.transact(TX_TRANSLATE_OFFLINE, data, reply, 0);
-            reply.readException();
-            return reply.readString();
-        } finally {
-            reply.recycle();
-            data.recycle();
-        }
-    }
-
-    public static void abort(IBinder remote) throws RemoteException {
-        if (remote == null) return;
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(DESCRIPTOR);
-            remote.transact(TX_ABORT, data, reply, 0);
-            reply.readException();
-        } finally {
-            reply.recycle();
-            data.recycle();
-        }
-    }
-
-    public static byte[] shortsToLittleEndianBytes(short[] pcm, int offset, int count) {
-        byte[] bytes = new byte[count * 2];
-        ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(pcm, offset, count);
-        return bytes;
-    }
-
     public static short[] littleEndianBytesToShorts(byte[] bytes) {
         if (bytes == null || bytes.length < 2) return new short[0];
-        int count = bytes.length / 2;
-        short[] out = new short[count];
-        ByteBuffer.wrap(bytes, 0, count * 2).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(out);
-        return out;
-    }
-
-    private static String safeMessage(Throwable err) {
-        if (err == null) return "Offline IPC error";
-        String m = err.getMessage();
-        return (m == null || m.trim().isEmpty()) ? err.getClass().getSimpleName() : m;
+        int cnt = bytes.length / 2; short[] out = new short[cnt];
+        ByteBuffer.wrap(bytes, 0, cnt * 2).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(out); return out;
     }
 }

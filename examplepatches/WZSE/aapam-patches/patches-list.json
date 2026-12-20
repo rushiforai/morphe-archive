@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "patches": [
     {
       "name": "Aapam Extended Settings",
@@ -635,6 +635,34 @@
       "options": []
     },
     {
+      "name": "Disable tracking and telemetry",
+      "description": "Disables Wynk/Xstream analytics events, tracking pixels, Wi-Fi SSID/scan harvesting, and Firebase Analytics/Crashlytics telemetry.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "tv.airtel.xstream.tvapp",
+          "name": "Airtel Xstream Play (Android TV)",
+          "description": "Airtel Xstream Play: Movies, Shows & Live TV (Android TV)",
+          "apkFileType": null,
+          "appIconColor": "#E40000",
+          "signatures": [
+            "c500b62ae6ae4a4efeb79c73113f27730e741e88843d76c58aeac7db32b76c76"
+          ],
+          "targets": [
+            {
+              "version": "1.43.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable video ads",
       "description": "Disables client-side Google IMA video ads in the SonyLIV player by forcing the ad eligibility check to false and returning an empty ad tag URL.",
       "default": true,
@@ -662,6 +690,34 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable video and banner ads",
+      "description": "Disables Airtel Ads SDK initialization, Live TV/DTH ad eligibility, and in-stream VAST/VMAP/IMA/DAI ad playback in Airtel Xstream Play.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "tv.airtel.xstream.tvapp",
+          "name": "Airtel Xstream Play (Android TV)",
+          "description": "Airtel Xstream Play: Movies, Shows & Live TV (Android TV)",
+          "apkFileType": null,
+          "appIconColor": "#E40000",
+          "signatures": [
+            "c500b62ae6ae4a4efeb79c73113f27730e741e88843d76c58aeac7db32b76c76"
+          ],
+          "targets": [
+            {
+              "version": "1.43.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]

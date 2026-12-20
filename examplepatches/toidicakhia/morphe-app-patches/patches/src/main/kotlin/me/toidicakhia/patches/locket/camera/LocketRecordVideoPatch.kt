@@ -97,7 +97,6 @@ val locketRecordVideoPatch = bytecodePatch(
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markRecordVideoPatchApplied()V")
         }
 
@@ -136,7 +135,7 @@ val locketRecordVideoPatch = bytecodePatch(
             val body = method.instructions.toList()
             val setsDuration = body.any { instruction ->
                 (instruction as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Ll98;->E(J)V") == true
+                    ?.contains("Laf5;->z1(J)V") == true
             }
             if (!setsDuration) {
                 continue
@@ -202,14 +201,13 @@ val locketRecordVideoPatch = bytecodePatch(
                 """
                     invoke-static/range {v$register .. v$register}, $RECORD_VIDEO->extendDurations(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
-                    check-cast v$register, Lrr6;
+                    check-cast v$register, Lds6;
                 """.trimIndent()
             )
         }
 
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
-        val returnIndex = onCreate.implementation!!.instructions
-            .indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        val returnIndex = lastReturnVoidIndex(onCreate, "MainActivity.onCreate")
         onCreate.addInstruction(
             returnIndex,
             // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.

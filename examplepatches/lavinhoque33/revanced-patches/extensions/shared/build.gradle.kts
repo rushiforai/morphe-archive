@@ -77,6 +77,14 @@ android {
     testOptions {
         // The caption tests run code that logs through android.util.Log.
         unitTests.isReturnDefaultValues = true
+        unitTests.all { test ->
+            // Gradle's default 512 MB heap overflows when Robolectric keeps one sandbox per SDK in the same JVM.
+            test.maxHeapSize = "2g"
+            // Robolectric needs Java 21 to create an Android 16 (SDK 36) sandbox.
+            if (JavaVersion.current() < JavaVersion.VERSION_21) {
+                test.filter.excludeTestsMatching("*YouTubeChromeTest.globalOpaqueUsesItsExistingColorPath*")
+            }
+        }
     }
 }
 

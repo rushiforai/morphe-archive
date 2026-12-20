@@ -133,6 +133,13 @@ public final class GlassNavigationBar {
         DialogGlassStyler.attachSettingsHeaderBlur(page, body, toolbar);
     }
 
+    public static void attachSettingsPillBlur(
+            @Nullable FrameLayout page,
+            @Nullable View body,
+            @Nullable View pillView) {
+        DialogGlassStyler.attachSettingsPillBlur(page, body, pillView);
+    }
+
     private static void attachImeWatcher(@NonNull Activity activity) {
         if (imeWatchers.containsKey(activity) || activity.getWindow() == null) return;
         View decor = activity.getWindow().getDecorView();

@@ -79,7 +79,7 @@ class RegistryTest {
      * description and checks in the shown language, and the search terms in both.
      */
     private fun searched(typed: String, japanese: Boolean) = Registry.features.filter { feature ->
-        val shown = listOf(feature.title, feature.does) + feature.checks.map { it.title }
+        val shown = listOf(feature.title, feature.does, feature.doesNot) + feature.checks.map { it.title }
         val words = shown.map { if (japanese) it.ja else it.en } + listOfNotNull(feature.searchTerms?.en, feature.searchTerms?.ja)
         typed.lowercase() in words.joinToString(" ").lowercase()
     }.map { it.id }
@@ -191,6 +191,8 @@ class RegistryTest {
             "public static final int[] GROUP = {\n        ${Group.ADS.ordinal},\n        ${Group.DANMAKU.ordinal},\n    };",
             "public static final boolean[] SWITCH = {\n        true,\n        false,\n    };",
             "public static final boolean[] NEEDS_RESTART = {\n        false,\n        true,\n    };",
+            "public static final String[] DOES_NOT_EN = {\n        \"Does not\",\n        \"Does not\",\n    };",
+            "public static final String[] DOES_NOT_JA = {\n        \"しない\",\n        \"しない\",\n    };",
             "\"Say \\\"hi\\\"\",",
             "public static final int GROUP_CORE = ${Group.CORE.ordinal};",
             "public static final int ICON_SHIELD = 0;",
@@ -374,15 +376,57 @@ class RegistryTest {
 
     @Test
     fun `the extension sees each list's feature, title and hint`() {
-        val java = featuresJava(listOf(feature("ads.z"), feature("ads.a").copy(lists = listOf(words))))
+        val secretWords = words.copy(key = "ads.a.api_key", title = Text("API key", "API キー"), secret = true)
+        val java = featuresJava(listOf(feature("ads.z"), feature("ads.a").copy(lists = listOf(words, secretWords))))
         for (line in listOf(
-            "public static final int LIST_COUNT = 1;",
+            "public static final int LIST_COUNT = 2;",
             "public static final int LIST_ADS_A_WORDS = 0;",
-            "public static final int[] LIST_FEATURE = {\n        1,\n    };",
-            "public static final String[] LIST_HINT_JA = {\n        \"1 行に 1 つ\",\n    };",
+            "public static final int[] LIST_FEATURE = {\n        1,\n        1,\n    };",
+            "public static final String[] LIST_HINT_JA = {\n        \"1 行に 1 つ\",\n        \"1 行に 1 つ\",\n    };",
+            "public static final boolean[] LIST_SECRET = {\n        false,\n        true,\n    };",
         )) assertContains(java, line)
         assertContains(featuresMarkdown(listOf(feature("ads.a").copy(lists = listOf(words)))),
             "- Words / 言葉: a list, one per line, empty at first (One per line / 1 行に 1 つ)")
+    }
+
+    @Test
+    fun `every secret or token list in the registry is marked secret`() {
+        val allLists = Registry.features.flatMap { it.lists }
+        val expectedSecrets = setOf(
+            "ads.playlist_proxy.address",
+            "chat.translate.deepl_key",
+            "danmaku.translate.deepl_key",
+            "playback.live_captions.deepgram_key",
+            "playback.live_captions.openai_key",
+            "playback.live_captions.deepl_key",
+        )
+        for (list in allLists) {
+            if (secretListKey(list.key)) {
+                kotlin.test.assertTrue(list.secret, "${list.key} must have secret = true")
+            }
+        }
+        assertEquals(expectedSecrets, allLists.filter { it.secret }.map { it.key }.toSet())
+        val unmasked = listOf(
+            WordList("ads.a.api_key", Text("Key", "キー"), Text("Hint", "ヒント")),
+            WordList("ads.a.access_token", Text("Token", "トークン"), Text("Hint", "ヒント")),
+            WordList("ads.a.client_secret", Text("Secret", "秘密"), Text("Hint", "ヒント")),
+            WordList("ads.a.user_password", Text("Password", "合言葉"), Text("Hint", "ヒント")),
+            WordList("ads.playlist_proxy.address", Text("Custom URL", "カスタム URL"), Text("Hint", "ヒント")),
+        )
+        assertEquals(
+            unmasked.map { "${it.key}: secret or token list must set secret = true" },
+            validate(listOf(
+                feature("ads.a").copy(lists = unmasked.take(4)),
+                feature("ads.playlist_proxy").copy(lists = unmasked.drop(4)),
+            )),
+        )
+        assertEquals(
+            emptyList(),
+            validate(listOf(
+                feature("ads.a").copy(lists = unmasked.take(4).map { it.copy(secret = true) }),
+                feature("ads.playlist_proxy").copy(lists = unmasked.drop(4).map { it.copy(secret = true) }),
+            )),
+        )
     }
 
     private val clip = Check("ads.a.clip", Text("Clip", "クリップ"), true)
@@ -502,5 +546,14 @@ class RegistryTest {
         assertFalse("PRESET_NEEDS_RESTART" in java)
         assertContains(markdown, "- Turns on: Title / 題, Title / 題 (those this app was patched with)")
         assertContains(markdown, "- Restart: needed when it turns one of those on / それらのどれかをオンにしたときは必要")
+    }
+
+    @Test
+    fun `clear stage pins offer audio only and live captions and media notification starts on`() {
+        val pinValues = Registry.clearStage.choices.first { it.key == "interface.clear_stage.pin1" }.options.map { it.value }
+        assertContains(pinValues, "audio_only")
+        assertContains(pinValues, "captions")
+        kotlin.test.assertTrue(Registry.mediaNotification.defaultOn)
+        assertEquals(Restart.NONE, Registry.mediaNotification.restart)
     }
 }

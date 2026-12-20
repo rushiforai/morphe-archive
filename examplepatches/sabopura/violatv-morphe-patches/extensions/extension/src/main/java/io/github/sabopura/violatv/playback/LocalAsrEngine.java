@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 import io.github.sabopura.violatv.core.Guard;
 
 /**
- * JNI bridge to the bundled libviolatv_asr.so (transcribe.cpp for Cohere Transcribe 2.0 Nano).
+ * JNI bridge to the bundled libviolatv_asr.so (transcribe.cpp for Cohere Transcribe 2.0 Nano and Silero VAD v6.2).
  * Always called from the isolated :asr service process so native memory stays off Twitch's main process.
  */
 final class LocalAsrEngine {
@@ -32,25 +32,49 @@ final class LocalAsrEngine {
         String version();
     }
 
-    private static final Object LOCK = new Object();
+    interface VadOpenFn {
+        long open(String modelPath);
+    }
+
+    interface VadFeedFn {
+        float feed(long ptr, float[] pcm, int offset, int length);
+    }
+
+    interface VadResetFn {
+        void reset(long ptr);
+    }
+
+    interface VadCloseFn {
+        void close(long ptr);
+    }
+
+    private static final Object LIB_LOCK = new Object();
+    private static final Object ASR_LOCK = new Object();
+    private static final Object VAD_LOCK = new Object();
     static Consumer<String> libLoader = System::loadLibrary;
     static OpenFn openFn = LocalAsrEngine::nativeOpen;
     static AbortFn abortFn = LocalAsrEngine::nativeRequestAbort;
     static TranscribeFn transcribeFn = LocalAsrEngine::nativeTranscribe;
     static CloseFn closeFn = LocalAsrEngine::nativeClose;
     static VersionFn versionFn = LocalAsrEngine::nativeVersion;
+    static VadOpenFn vadOpenFn = LocalAsrEngine::nativeVadOpen;
+    static VadFeedFn vadFeedFn = LocalAsrEngine::nativeVadFeed;
+    static VadResetFn vadResetFn = LocalAsrEngine::nativeVadReset;
+    static VadCloseFn vadCloseFn = LocalAsrEngine::nativeVadClose;
 
     static volatile boolean libLoaded;
     private static volatile long handle;
     private static volatile String loadedPath;
     private static volatile int loadedThreads;
+    private static volatile long vadHandle;
+    private static volatile String loadedVadPath;
 
     private LocalAsrEngine() {
     }
 
     private static void ensureLibrary() {
         if (!libLoaded) {
-            synchronized (LOCK) {
+            synchronized (LIB_LOCK) {
                 if (!libLoaded) {
                     libLoader.accept("violatv_asr");
                     libLoaded = true;
@@ -64,6 +88,14 @@ final class LocalAsrEngine {
         return handle != 0L;
     }
 
+    static boolean isVadLoaded() {
+        return vadHandle != 0L;
+    }
+
+    static boolean isVadLoaded(File vadModelFile) {
+        return vadHandle != 0L && vadModelFile != null && vadModelFile.getAbsolutePath().equals(loadedVadPath);
+    }
+
     static boolean ensureOpen(File modelFile, int threads) {
         if (modelFile == null || !modelFile.isFile()) return false;
         try {
@@ -73,7 +105,7 @@ final class LocalAsrEngine {
             return false;
         }
         String path = modelFile.getAbsolutePath();
-        synchronized (LOCK) {
+        synchronized (ASR_LOCK) {
             if (handle != 0L && path.equals(loadedPath) && loadedThreads == threads) {
                 return true;
             }
@@ -84,6 +116,51 @@ final class LocalAsrEngine {
             loadedPath = path;
             loadedThreads = threads;
             return true;
+        }
+    }
+
+    static boolean openVad(File vadModelFile) {
+        if (vadModelFile == null || !vadModelFile.isFile()) return false;
+        try {
+            ensureLibrary();
+        } catch (Throwable error) {
+            Log.e(Guard.TAG, "Failed to load libviolatv_asr.so for VAD: " + error);
+            return false;
+        }
+        String path = vadModelFile.getAbsolutePath();
+        synchronized (VAD_LOCK) {
+            if (vadHandle != 0L && path.equals(loadedVadPath)) {
+                vadResetFn.reset(vadHandle);
+                return true;
+            }
+            closeVadLocked();
+            long ptr = vadOpenFn.open(path);
+            if (ptr == 0L) return false;
+            vadHandle = ptr;
+            loadedVadPath = path;
+            return true;
+        }
+    }
+
+    static float feedVad(float[] pcm, int offset, int length) {
+        if (pcm == null || offset < 0 || length <= 0 || offset > pcm.length - length) return -2.0f;
+        synchronized (VAD_LOCK) {
+            long ptr = vadHandle;
+            if (ptr == 0L) return -2.0f;
+            return vadFeedFn.feed(ptr, pcm, offset, length);
+        }
+    }
+
+    static void resetVad() {
+        synchronized (VAD_LOCK) {
+            long ptr = vadHandle;
+            if (ptr != 0L) vadResetFn.reset(ptr);
+        }
+    }
+
+    static void closeVad() {
+        synchronized (VAD_LOCK) {
+            closeVadLocked();
         }
     }
 
@@ -100,9 +177,10 @@ final class LocalAsrEngine {
     }
 
     static void close() {
-        synchronized (LOCK) {
+        synchronized (ASR_LOCK) {
             closeLocked();
         }
+        closeVad();
     }
 
     private static void closeLocked() {
@@ -113,9 +191,20 @@ final class LocalAsrEngine {
         if (ptr != 0L) closeFn.close(ptr);
     }
 
+    private static void closeVadLocked() {
+        long ptr = vadHandle;
+        vadHandle = 0L;
+        loadedVadPath = null;
+        if (ptr != 0L) vadCloseFn.close(ptr);
+    }
+
     private static native long nativeOpen(String modelPath, int nThreads);
     private static native void nativeRequestAbort(long ptr);
     private static native String nativeTranscribe(long ptr, float[] pcm, String language, boolean cleanStyle);
     private static native void nativeClose(long ptr);
     private static native String nativeVersion();
+    private static native long nativeVadOpen(String modelPath);
+    private static native float nativeVadFeed(long ptr, float[] pcm, int offset, int length);
+    private static native void nativeVadReset(long ptr);
+    private static native void nativeVadClose(long ptr);
 }

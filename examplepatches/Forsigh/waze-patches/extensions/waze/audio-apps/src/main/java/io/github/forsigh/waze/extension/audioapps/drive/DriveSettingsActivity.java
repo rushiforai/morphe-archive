@@ -52,7 +52,7 @@ public final class DriveSettingsActivity extends DriveScreen {
         int radActive = (DriveConfig.on(DriveConfig.SECTION) ? 1 : 0)
                 + (DriveConfig.num(DriveConfig.RAD_DIST_MODE) == 1 ? 1 : 0);
         if (collapsibleSection(SEC_RADARS, T.t("Speed cameras"), radActive)) {
-            choiceRow(T.t("Alert distance"), DriveConfig.RAD_DIST_MODE,
+            choiceRow(T.t("Camera card distance"), DriveConfig.RAD_DIST_MODE,
                     new String[] {T.t("Fixed"), T.t("By speed (motorway, road, town)")}, null);
             if (DriveConfig.num(DriveConfig.RAD_DIST_MODE) == 1) {
                 int hwy = DriveConfig.speedHwy();

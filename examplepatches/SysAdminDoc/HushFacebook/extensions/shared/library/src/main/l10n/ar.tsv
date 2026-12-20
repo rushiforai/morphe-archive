@@ -751,6 +751,9 @@ Hide page suggestions and Facebook's own promos	إخفاء اقتراحات ال
 Hide people to send to in the share sheet	إخفاء الأشخاص المرسَل إليهم في ورقة المشاركة
 Hide photo posts	إخفاء منشورات الصور
 Hide pictures on the Blocked list	إخفاء الصور على القائمة المحظورة
+Count blocked accounts	حساب عدد الحسابات المحظورة
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	يُحصي الأشخاص عند تحميلهم في صفحة الحظر. مرّر إلى الأسفل لرؤية العدد الإجمالي.
+Blocked accounts	الحسابات المحظورة
 Hide post	إخفاء المنشور
 Hide post cards between reels	إخفاء بطاقات المنشورات بين الريلز
 Hide post prompts	إخفاء مطالبات المنشور
@@ -998,7 +1001,7 @@ Home asks Facebook for the posts %1$s shows in the Feeds tab. When there's nothi
 Home header picture	صورة ترويسة الرئيسية
 Home header text	نص ترويسة الرئيسية
 Home shows	الرئيسية تعرض
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	تعرض الرئيسية أحدث المنشورات من الأصدقاء والمجموعات والصفحات التي تتابعها، مثل الكل في تبويب الخلاصات، أو الفلتر الذي تختاره أدناه. فلاتر تبويب الخلاصات لا تتغير.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	تعرض الرئيسية أحدث المنشورات من الأصدقاء والمجموعات والصفحات التي تتابعها، مثل الكل في تبويب الخلاصات، أو الفلتر الذي تختاره أدناه. فلاتر تبويب الخلاصات لا تتغير. قد لا يعرض فيسبوك صف الريلز في هذا الموجز.
 Home shows the same posts as All in the Feeds tab.	تعرض الرئيسية المنشورات نفسها مثل الكل في تبويب الخلاصات.
 Home, Feeds, Video and Reels open again in %1$d minute.	الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا بعد %1$d دقيقة.
 Home, Feeds, Video and Reels open again in %1$d minutes.	الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا بعد %1$d دقائق.
@@ -1325,6 +1328,8 @@ Open now	فتح الآن
 Open now works after %1$s.	الفتح الآن يعمل بعد %1$s.
 Open on a chosen tab	فتح على تبويب مختار
 Open saved videos in the video player	فتح الفيديوهات المحفوظة في مشغل الفيديو
+Sort saved collections A to Z	ترتيب المجموعات المحفوظة أبجديًا
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	عند حفظ منشور أو ريلز، تظهر مجموعاتك بترتيب أبجدي. يظل بإمكان فيسبوك اقتراح مجموعة في الأعلى.
 Open settings from the logo	فتح الإعدادات من الشعار
 Open shared reels on their own	فتح الريلز المشتركة بمفردها
 Open the Messenger app	فتح تطبيق Messenger
@@ -1613,6 +1618,8 @@ Search date range	نطاق تاريخ البحث
 Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your search to Meta AI. Results for people, groups, pages and posts stay.	البحث لم يعد يُظهر إجابات Meta AI أو مطالبات Ask Meta AI، أو يرسل بحثك إلى Meta AI. نتائج الأشخاص والمجموعات والصفحات والمنشورات تبقى.
 Search photo	بحث عن صورة
 Search photo in post menus	بحث عن صورة في قوائم المنشورات
+Copy text with Google Lens	نسخ النص باستخدام عدسة Google
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	اختر تطبيقًا من قائمة النقاط الثلاث لقراءة النص في صورة واحدة أو إطار الفيديو الحالي. أوقف أولًا السماح بلقطات الشاشة.
 Search photo with	بحث عن صورة باستخدام
 Search settings	بحث في الإعدادات
 Search with a picture	البحث باستخدام صورة
@@ -1945,6 +1952,10 @@ The rounded tab bar is %1$s percent of the screen wide.	شريط التبويب�
 The rounded tab bar keeps %1$s percent of its height.	شريط التبويبات المستدير يحتفظ بنسبة %1$s من ارتفاعه.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	شريط تبويبات زجاجي
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	التمرير على شريط التبويبات
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	مرّر إصبعك جانبيًا على شريط التبويبات للتنقل بين التبويبات. يُفتح كل تبويب عندما يصل إليه إصبعك، ويبقى التبويب الذي تحته مفتوحًا عند رفع إصبعك. النقرة تعمل كما كانت.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	مع تشغيل شريط التبويبات المستدير، يحصل الشريط على حافة زجاجية مضيئة وظل ناعم، وينزلق الإبراز خلف التبويب الذي أنت فيه إلى التبويب الذي تختاره.
 The row of emoji over the comment box goes away. You can still type emoji from your keyboard.	صف الرموز التعبيرية فوق صندوق التعليق يزول. ما زلت تستطيع كتابة رموز تعبيرية من لوحة مفاتيحك.
@@ -2030,6 +2041,8 @@ Turn off double tap to like	إيقاف النقر المزدوج للإعجاب
 Turn off haptics	إيقاف الاهتزازات اللمسية
 Turn off HDR brightness	إيقاف سطوع HDR
 Turn off screen transitions	إيقاف انتقالات الشاشة
+Black background for photos	خلفية سوداء للصور
+Show plain black around full-screen photos instead of a blurred copy of the photo.	اعرض خلفية سوداء حول الصور في وضع ملء الشاشة بدلًا من نسخة ضبابية من الصورة.
 Turn on %1$s to save videos that WhatsApp and these editors accept.	شغّل %1$s لحفظ فيديوهات يقبلها WhatsApp وهؤلاء المحررين.
 Turn on %1$s to use this.	شغّل %1$s لاستخدام هذا.
 Turn on notifications for this post	تشغيل الإشعارات لهذا المنشور
@@ -2601,6 +2614,8 @@ About your account	حول حسابك
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	لا يسمح فيسبوك بالنسخ المعدّلة من تطبيقه. حتى الآن لم نرَ أي بلاغات عن حظر حسابات فيسبوك بسبب استخدام هذه التعديلات. المفاتيح التي عليها علامة ! حمراء تغيّر ما يخبر به التطبيق Meta، لذا يمكن لـ Meta أن ترى متى تكون مفعّلة. اتركها متوقفة إذا كنت تفضّل إبقاء ذلك خاصًا.
 # context: button that closes the notice under the settings header for good
 Got it	حسنًا
+Show About your account	عرض «حول حسابك»
+Puts the card about what Meta can see back at the top of this page.	يعيد البطاقة التي تشرح ما يمكن لـ Meta رؤيته إلى أعلى هذه الصفحة.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	يمكن لـ Meta رؤية هذا.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
@@ -2899,5 +2914,27 @@ Saving the %1$d photos Facebook sent with the post.	جارٍ حفظ %1$d صور 
 Saving %1$d photos...	جارٍ حفظ %1$d صورة...
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	الصور المحفوظة: %1$d.
+Photos saved: %1$d of %2$d.	الصور المحفوظة: %1$d من %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	صورة: %1$s، %2$s، ثم %3$s
+Story priorities	أولويات القصص
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	اختر أشخاصًا أو صفحات من شريط القصص. تظهر الأرقام الأصغر أولًا عند تحميل الشريط من جديد.
+Open Home to load some stories, then come back here.	افتح الصفحة الرئيسية لتحميل بعض القصص، ثم عد إلى هنا.
+No priority	بلا أولوية
+If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	إذا أرسل إليك أحدهم ملف APK جاهزًا، فاستخدم Morphe Manager لتعديل تطبيق فيسبوك بنفسك قبل تسجيل الدخول.
+Fewest views	أقل عدد من المشاهدات
+Fewest comments	أقل عدد من التعليقات
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	إخفاء مقاطع ريلز التي يقل العدد فيها عن هذا الحد في علامة تبويب ريلز. أدخل رقمًا من 1 إلى %1$s أو اتركه فارغًا لإيقاف التصفية. إذا لم يتوفر العدد، يظل المقطع ظاهرًا.
+Minimum view count of %1$s.	الحد الأدنى للمشاهدات %1$s.
+Minimum comment count of %1$s.	الحد الأدنى للتعليقات %1$s.
+Reel buttons in a row	أزرار ريلز في صف
+Reel buttons in the accent color	أزرار ريلز بلون التمييز
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	ينقل الأزرار من جانب المقطع إلى صف فوق الوصف. إذا لم تتسع المساحة، تبقى على الجانب.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	يستخدم لون التمييز للأزرار وأعدادها في مقاطع ريلز، سواء في صف أو على الجانب.
+Review sent requests	مراجعة الطلبات المرسلة
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	اختر طلبات الصداقة التي تريد إلغاءها من صفحة الطلبات المرسلة. يتلقى فيسبوك إلغاءً واحدًا كل 3 ثوانٍ بحد أقصى 50 يوميًا.
+Cancel selected	إلغاء المحدد
+Daily cancellation limit reached.	بلغت الحد اليومي للإلغاء.
+The list changed. Review sent requests again.	تغيرت القائمة. راجع الطلبات المرسلة مرة أخرى.
+Keep story order	الاحتفاظ بترتيب القصص
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	تظهر القصص الجديدة في النهاية حتى تسحب لتحديث الصفحة الرئيسية أو تعيد تشغيل فيسبوك. تظل أولويات القصص التي حددتها سارية.

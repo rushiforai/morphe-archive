@@ -203,11 +203,11 @@ private fun reports(constructor: Method): Boolean =
     } ?: false
 
 /** The register in which a method that is not static finds the object it was called on. */
-private fun thisRegister(method: Method): Int =
+internal fun thisRegister(method: Method): Int =
     method.implementation!!.registerCount - MethodUtil.getParameterRegisterCount(method)
 
 /** Whether an instruction puts something into a register, or may: a wide value takes the next one as well. */
-private fun writes(instruction: Instruction, register: Int): Boolean {
+internal fun writes(instruction: Instruction, register: Int): Boolean {
     val opcode = instruction.opcode
     if (!opcode.setsRegister() && !opcode.setsWideRegister()) return false
     // Every instruction that sets a register names it first. One that does not is not known here.

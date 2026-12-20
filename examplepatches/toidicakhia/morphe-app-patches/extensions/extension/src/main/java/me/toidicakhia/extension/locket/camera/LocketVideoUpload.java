@@ -22,7 +22,6 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Handler;
@@ -35,12 +34,13 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -56,15 +56,22 @@ public final class LocketVideoUpload {
     private static final long MAX_UPLOAD_BYTES = 5_600_000L;
     private static final long TRANSCODE_TIMEOUT_MS = 10L * 60L * 1000L;
 
-    private static final long MAX_DRAFT_DURATION_MS = 60_000L;
-
     private static final byte PICK_RESULT_MODE = 6;
+
+    private static final ExecutorService UPLOAD_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "locket-video-upload");
+        t.setDaemon(true);
+        return t;
+    });
 
     private LocketVideoUpload() {
     }
 
     public static boolean onPickResult(Object dispatcher, Object uriObject) {
         try {
+            if (LocketSettings.isPaused()) {
+                return false;
+            }
             if (dispatcher == null || !(uriObject instanceof Uri)) {
                 return false;
             }
@@ -92,9 +99,7 @@ public final class LocketVideoUpload {
                 LocketLogger.w(TAG, "No capture view-model reachable from picker result");
                 return false;
             }
-            Thread worker = new Thread(
-                    () -> buildDraft(context, uri, captureVm), "locket-video-upload");
-            worker.start();
+            UPLOAD_EXECUTOR.execute(() -> buildDraft(context, uri, captureVm));
             return true;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Video pick handling failed", error);
@@ -127,10 +132,8 @@ public final class LocketVideoUpload {
                 LocketLogger.w(TAG, "No capture view-model reachable from motion photo pick");
                 return false;
             }
-            Thread worker = new Thread(
-                    () -> LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength),
-                    "locket-motion-photo");
-            worker.start();
+            UPLOAD_EXECUTOR.execute(
+                    () -> LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength));
             return true;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Motion photo pick handling failed", error);
@@ -141,13 +144,14 @@ public final class LocketVideoUpload {
     static void buildDraft(Context context, Uri uri, Object captureVm) {
         File draftDir = null;
         try {
-            Object draftStore = readField(captureVm, "b");
-            Object root = invokeFunction0(readField(draftStore, "a"));
+            Object draftStore = LocketDraftReflect.readField(captureVm, "b");
+            Object root = LocketDraftReflect.invokeFunction0(
+                    LocketDraftReflect.readField(draftStore, "a"));
             if (!(root instanceof File)) {
                 throw new IllegalStateException("Draft root unavailable");
             }
             UUID draftId = UUID.randomUUID();
-            UUID session = readUuidField(captureVm, "l");
+            UUID session = LocketDraftReflect.readUuidField(captureVm, "l");
             if (session == null) {
                 session = UUID.randomUUID();
             }
@@ -159,7 +163,7 @@ public final class LocketVideoUpload {
             File pendingVideo = new File(draftDir, "capture.pending.mp4");
             File pendingPoster = new File(draftDir, "capture.pending.jpg");
             copyUri(context, uri, rawVideo);
-            long durationMs = probeDurationMs(rawVideo);
+            long durationMs = LocketDraftReflect.probeDurationMs(rawVideo);
 
             int targetSize = LocketVideoCrop.targetSizeForDurationMs(durationMs);
             boolean transcoded = false;
@@ -188,18 +192,31 @@ public final class LocketVideoUpload {
                 throw new IllegalStateException("Video transcode produced no output");
             }
             deleteQuietly(rawVideo);
-            Object draft = finalizeDraft(draftStore, draftId, session, pendingPoster, pendingVideo);
+            Object draft = LocketDraftReflect.finalizeDraft(
+                    draftStore, draftId, session, pendingPoster, pendingVideo);
             if (draft == null) {
                 throw new IllegalStateException("Draft finalization returned null");
             }
-            draft = ensureDraftMetadata(draft, durationMs);
-            Bitmap preview = BitmapFactory.decodeFile(
-                    ((File) readField(draft, "c")).getAbsolutePath());
-            installDraft(captureVm, draft, preview, durationMs);
+            draft = LocketDraftReflect.ensureDraftMetadata(
+                    draft, durationMs, "gallery_import", TAG);
+            Object finalizedImageObj = LocketDraftReflect.readField(draft, "c");
+            File finalizedImage = finalizedImageObj instanceof File
+                    ? (File) finalizedImageObj
+                    : null;
+            Bitmap preview = LocketDraftController.decodePreviewBitmap(
+                    finalizedImage, LocketDraftController.MAX_PREVIEW_EDGE_PX);
+            try {
+                LocketDraftReflect.installDraft(captureVm, draft, preview, durationMs);
+            } catch (Throwable installError) {
+                if (preview != null && !preview.isRecycled()) {
+                    preview.recycle();
+                }
+                throw installError;
+            }
             LocketLogger.i(TAG, "Gallery video installed as draft");
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Gallery video draft failed", error);
-            deleteTreeQuietly(draftDir);
+            LocketDraftReflect.deleteTreeQuietly(draftDir);
             new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(
                     context, "Couldn't use that video", Toast.LENGTH_SHORT).show());
         }
@@ -213,11 +230,11 @@ public final class LocketVideoUpload {
             File poster,
             long durationMs,
             int targetSize) throws Exception {
-        Object dispatchers = readField(captureVm, "c");
+        Object dispatchers = LocketDraftReflect.readField(captureVm, "c");
 
-        Object coroutineContext = Class.forName("ln9").getField("a").get(null);
+        Object coroutineContext = Class.forName("io9").getField("a").get(null);
         ClassLoader loader = LocketVideoUpload.class.getClassLoader();
-        Class<?> continuationClass = Class.forName("pl3");
+        Class<?> continuationClass = Class.forName("em3");
         final CountDownLatch latch = new CountDownLatch(1);
         final Object[] resumed = new Object[1];
         Object completion = Proxy.newProxyInstance(
@@ -241,28 +258,28 @@ public final class LocketVideoUpload {
                             return null;
                     }
                 });
-        Object adapter = Class.forName("se8")
+        Object adapter = Class.forName("nf8")
                 .getConstructor(continuationClass,
                         Class.forName("kotlin.coroutines.CoroutineContext"))
                 .newInstance(completion, coroutineContext);
-        Object suspended = Class.forName("qo3").getField("a").get(null);
+        Object suspended = Class.forName("fp3").getField("a").get(null);
         final Throwable[] failure = new Throwable[1];
         LocketLogger.i(TAG, "Preparing gallery video: " + source.length()
                 + " bytes, " + durationMs + " ms, target " + targetSize + "x" + targetSize);
 
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
-                Object transformer = Class.forName("nfd")
-                        .getConstructor(Context.class, Class.forName("xo0"))
+                Object transformer = Class.forName("t9d")
+                        .getConstructor(Context.class, Class.forName("pp0"))
                         .newInstance(context, dispatchers);
-                Method transcode = Class.forName("nfd").getMethod(
+                Method transcode = Class.forName("t9d").getMethod(
                         "g",
                         File.class,
                         File.class,
                         File.class,
                         int.class,
                         boolean.class,
-                        Class.forName("ql3"));
+                        Class.forName("fm3"));
                 Object result = transcode.invoke(
                         transformer, source, output, poster,
                         targetSize, true, adapter);
@@ -386,170 +403,6 @@ public final class LocketVideoUpload {
         }
     }
 
-    private static Object finalizeDraft(
-            Object draftStore, UUID draftId, UUID session, File pendingPoster, File pendingVideo)
-            throws Exception {
-        // 🐉 video-upload-826f9f
-        Class<?> jmaClass = Class.forName("gcb");
-        Class<?> sourceClass = Class.forName("yn4");
-
-        Object source = sourceClass.getField("a").get(null);
-        Object capture = jmaClass
-                .getConstructor(UUID.class, UUID.class, File.class, File.class, sourceClass)
-                .newInstance(draftId, session, pendingPoster, pendingVideo, source);
-        Class<?> functionClass = Class.forName("kotlin.jvm.functions.Function1");
-        Class<?> unitClass = Class.forName("kotlin.Unit");
-        Field unitField = null;
-        for (String name : new String[]{"INSTANCE", "a"}) {
-            try {
-                unitField = unitClass.getField(name);
-                break;
-            } catch (NoSuchFieldException ignored) {
-
-            }
-        }
-        Object unit = unitField != null ? unitField.get(null) : null;
-        InvocationHandler ignoreProgress = (proxy, method, args) -> unit;
-        Object callback = Proxy.newProxyInstance(
-                LocketVideoUpload.class.getClassLoader(),
-                new Class<?>[]{functionClass},
-                ignoreProgress);
-        Method finalize = draftStore.getClass().getMethod("c", jmaClass, functionClass);
-        return finalize.invoke(draftStore, capture, callback);
-    }
-
-    private static Object ensureDraftMetadata(Object draft, long durationMs) {
-        long draftDurationMs = durationMs > 0L
-                ? Math.min(durationMs, MAX_DRAFT_DURATION_MS)
-                : 0L;
-        try {
-            Class<?> iraClass = Class.forName("dhb");
-            java.lang.reflect.Constructor<?> iraCtor =
-                    iraClass.getConstructor(float.class, float.class, float.class);
-            Object crop = iraCtor.newInstance(0.5f, 0.5f, 1.0f);
-
-            Class<?> factsClass = Class.forName("og2");
-            java.lang.reflect.Constructor<?> factsCtor = null;
-            for (java.lang.reflect.Constructor<?> candidate : factsClass.getDeclaredConstructors()) {
-                if (candidate.getParameterCount() == 5) {
-                    factsCtor = candidate;
-                    break;
-                }
-            }
-            if (factsCtor == null) {
-                return draft;
-            }
-            factsCtor.setAccessible(true);
-
-            Object triggerMethod = null;
-            try {
-                triggerMethod = iraClass.getClassLoader().loadClass("gm2")
-                        .getField("SOFTWARE_TAP").get(null);
-            } catch (Throwable ignored) {
-                Object[] constants = iraClass.getClassLoader().loadClass("gm2")
-                        .getEnumConstants();
-                if (constants != null && constants.length > 0) {
-                    triggerMethod = constants[0];
-                }
-            }
-            Object facts = factsCtor.newInstance(false, true, 1.0f, triggerMethod, null);
-            for (java.lang.reflect.Method method : factsClass.getDeclaredMethods()) {
-                if (method.getName().equals("a") && method.getParameterCount() == 7) {
-                    method.setAccessible(true);
-                    facts = method.invoke(null, facts, null, null,
-                            draftDurationMs > 0L ? Long.valueOf(draftDurationMs) : null,
-                            "gallery_import", Boolean.FALSE, 543);
-                    break;
-                }
-            }
-
-            Class<?> draftClass = draft.getClass();
-            for (java.lang.reflect.Method method : draftClass.getDeclaredMethods()) {
-                if (method.getName().equals("a") && method.getParameterCount() == 4
-                        && method.getParameterTypes()[3] == int.class) {
-                    method.setAccessible(true);
-                    return method.invoke(null, draft, crop, facts, 0);
-                }
-            }
-            return draft;
-        } catch (Throwable error) {
-            LocketLogger.w(TAG, "Could not attach draft metadata", error);
-            return draft;
-        }
-    }
-
-    private static long probeDurationMs(File video) {
-        MediaMetadataRetriever metadata = new MediaMetadataRetriever();
-        try {
-            metadata.setDataSource(video.getAbsolutePath());
-            String value = metadata.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_DURATION);
-            return value == null ? 0L : Long.parseLong(value);
-        } catch (Throwable ignored) {
-            return 0L;
-        } finally {
-            try {
-                metadata.release();
-            } catch (Throwable ignored) {
-
-            }
-        }
-    }
-
-    private static void installDraft(Object captureVm, Object draft, Bitmap preview,
-                                     long durationMs)
-            throws Exception {
-
-        Class<?> captureStateClass = Class.forName("fm2");
-        // 2.5.2: the VM's fm2 CaptureState flow is field "m" (exposed read-only
-        // as "n"); field "p" is an unrelated holder flow (null in photo
-        // mode). Pick the first candidate flow whose value is an fm2.
-        Object stateFlow = null;
-        Object current = null;
-        for (String field : new String[]{"m", "p"}) {
-            Object candidate = readField(captureVm, field);
-            try {
-                Object inner = readField(candidate, "a");
-                if (inner != null && inner.getClass().getMethod("getValue") != null) {
-                    candidate = inner;
-                }
-            } catch (Throwable ignored) {
-
-            }
-            Object value = invokeNoArg(candidate, "getValue");
-            if (stateFlow == null) {
-                stateFlow = candidate;
-                current = value;
-            }
-            if (value != null && captureStateClass.isInstance(value)) {
-                stateFlow = candidate;
-                current = value;
-                break;
-            }
-        }
-        Class<?> draftClass = Class.forName("wa9");
-        Class<?> provisionalClass = Class.forName("q3c");
-        Class<?> phaseClass = Class.forName("thg");
-        Method copy = captureStateClass.getMethod(
-                "a",
-                captureStateClass,
-                boolean.class,
-                draftClass,
-                Long.class,
-                Bitmap.class,
-                provisionalClass,
-                phaseClass,
-                boolean.class,
-                int.class);
-
-        int keepMask = 2 | 4 | 16 | 32 | 4096 | 32768 | 131072;
-        Object next = copy.invoke(null, current, false, draft,
-                durationMs > 0L ? Long.valueOf(durationMs) : null,
-                preview, null, null, false, keepMask);
-        Method set = stateFlow.getClass().getMethod("m", Object.class, Object.class);
-        set.invoke(stateFlow, null, next);
-    }
-
     private static void copyUri(Context context, Uri uri, File target) throws Exception {
         try (InputStream input = context.getContentResolver().openInputStream(uri);
              OutputStream output = new FileOutputStream(target)) {
@@ -572,20 +425,20 @@ public final class LocketVideoUpload {
 
     private static Object findCaptureViewModel(Object dispatcher) {
         try {
-            Object state = readField(dispatcher, "b");
+            Object state = LocketDraftReflect.readField(dispatcher, "b");
             Object callback = null;
             try {
-                callback = state != null ? invokeNoArg(state, "getValue") : null;
+                callback = state != null ? LocketDraftReflect.invokeNoArg(state, "getValue") : null;
             } catch (Throwable ignored) {
 
             }
-            Object found = findTyped(callback, "qm2", 3);
+            Object found = findTyped(callback, "fn2", 3);
             if (found != null) {
                 return found;
             }
             // Version-drift fallback: locate the capture view-model
             // structurally — an object whose "b" field is a draft store
-            // whose "a" function returns the draft root directory.
+            // exposing `a` (draft root provider) and `c(mdb, Function1)`.
             return findCaptureViewModelStructural(state != null ? state : dispatcher);
         } catch (Throwable ignored) {
             return null;
@@ -616,6 +469,9 @@ public final class LocketVideoUpload {
             Class<?> type = node.getClass();
             while (type != null && type != Object.class) {
                 for (Field field : type.getDeclaredFields()) {
+                    if (Modifier.isStatic(field.getModifiers())) {
+                        continue;
+                    }
                     Object value;
                     try {
                         field.setAccessible(true);
@@ -639,11 +495,12 @@ public final class LocketVideoUpload {
 
     private static boolean isCaptureViewModel(Object node) {
         try {
-            Object store = readField(node, "b");
+            Object store = LocketDraftReflect.readField(node, "b");
             if (store == null) {
                 return false;
             }
-            Object root = invokeFunction0(readField(store, "a"));
+            Object root = LocketDraftReflect.invokeFunction0(
+                    LocketDraftReflect.readField(store, "a"));
             return root instanceof File;
         } catch (Throwable ignored) {
             return false;
@@ -694,15 +551,6 @@ public final class LocketVideoUpload {
         return null;
     }
 
-    private static Object readField(Object target, String name) throws Exception {
-        if (target == null) {
-            return null;
-        }
-        Field field = target.getClass().getField(name);
-        field.setAccessible(true);
-        return field.get(target);
-    }
-
     private static Byte readByteField(Object target, String name) {
         try {
             Field field = target.getClass().getField(name);
@@ -711,49 +559,6 @@ public final class LocketVideoUpload {
             return value instanceof Byte ? (Byte) value : null;
         } catch (Throwable ignored) {
             return null;
-        }
-    }
-
-    private static UUID readUuidField(Object target, String name) {
-        try {
-            Object value = readField(target, name);
-            return value instanceof UUID ? (UUID) value : null;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static Object invokeNoArg(Object target, String name) throws Exception {
-        Method method = target.getClass().getMethod(name);
-        method.setAccessible(true);
-        return method.invoke(target);
-    }
-
-    private static Object invokeFunction0(Object function) throws Exception {
-        if (function == null) {
-            return null;
-        }
-        Method method = function.getClass().getMethod("invoke");
-        method.setAccessible(true);
-        return method.invoke(function);
-    }
-
-    private static void deleteTreeQuietly(File file) {
-        if (file == null) {
-            return;
-        }
-        try {
-            if (file.isDirectory()) {
-                File[] children = file.listFiles();
-                if (children != null) {
-                    for (File child : children) {
-                        deleteTreeQuietly(child);
-                    }
-                }
-            }
-            file.delete();
-        } catch (Throwable ignored) {
-
         }
     }
 }

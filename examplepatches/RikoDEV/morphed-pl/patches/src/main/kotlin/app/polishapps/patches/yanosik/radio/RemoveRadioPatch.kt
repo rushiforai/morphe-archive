@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.polishapps.patches.shared.Constants.COMPATIBILITY_YANOSIK
 import app.polishapps.patches.shared.Constants.YANOSIK_26_10_0
 import app.polishapps.patches.shared.Constants.YANOSIK_26_11_0
+import app.polishapps.patches.shared.Constants.YANOSIK_26_8_1
 import app.polishapps.patches.shared.Constants.YANOSIK_26_9_0
 import app.polishapps.patches.shared.MethodTarget
 import app.polishapps.patches.shared.forceInstanceOf
@@ -53,6 +54,14 @@ private fun navigationModels(definingClass: String) =
     MethodTarget(definingClass, "invokeSuspend", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;")
 
 private val targetsByVersion = mapOf(
+    YANOSIK_26_8_1 to RadioTargets(
+        playerService = null,
+        featureSwitch = configurationSwitch,
+        radioNavigationStateResult = true,
+        navigationModels = navigationModels("Lfr1;"),
+        radioNavigationState = "Lvpf;",
+        radioButton = MethodTarget("Ley7;", "l", listOf("Lrse;", "Lecb;", "Lj03;", "I"), "V"),
+    ),
     YANOSIK_26_9_0 to RadioTargets(
         playerService = null,
         featureSwitch = configurationSwitch,
@@ -108,13 +117,13 @@ private val targetsByVersion = mapOf(
  * 4. The player service (see [PlayerService]). It starts with the app even if the radio is never
  *    opened, and creates the player, the `RadioSession` media session and its media button receiver,
  *    so Android lists Yanosik as a music player that can take over the media controls. It now starts
- *    nothing. Radio commands posted by other code then have no subscriber. Not done for 26.9.0.
+ *    nothing. Radio commands posted by other code then have no subscriber. Not done for 26.8.1 and 26.9.0.
  */
 @Suppress("unused")
 val removeRadioPatch = bytecodePatch(
     name = "Remove Yanosik radio",
     description = "Removes the built-in Radio Yanosik from the main screen and the map button, and stops " +
-        "its player, so the app no longer takes over the media controls (the player stays on 26.9.0).",
+        "its player, so the app no longer takes over the media controls (the player stays on 26.8.1 and 26.9.0).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YANOSIK)

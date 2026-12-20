@@ -1,7 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.features.languagemodels
 
-import dev.jason.gboardpatches.patches.gboard.shared.GboardFlagFamilyFeature
-import dev.jason.gboardpatches.patches.gboard.shared.gboardFlagFamilyFeaturePatch
+import dev.jason.gboardpatches.patches.gboard.shared.*
 
 internal val gboardLanguageModelFlagValuePatch = gboardFlagFamilyFeaturePatch(
     description = "Select typed dictionary and prediction resource flags.",

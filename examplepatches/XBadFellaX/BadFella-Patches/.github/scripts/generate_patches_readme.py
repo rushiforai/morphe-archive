@@ -121,6 +121,16 @@ def collect_apps(data):
     return apps, list(universal.values())
 
 
+def compatibility_note(owner, repo):
+    """Explain which catalog to use for a selected release or preview."""
+    return (
+        "These tables describe the stable release linked above. For the exact compatibility "
+        "of any selected bundle, including development previews, open its tag's source tree "
+        f"from [Releases](https://github.com/{owner}/{repo}/releases) and use that tag's "
+        "`patches-list.json`. Check the app version and, where declared, the version code for your ABI."
+    )
+
+
 def build_readme_summary(owner, repo, branch, ver, apps, universal_patches):
     """Build the compact summary table for README.md."""
     total = sum(len(a["patches"]) for a in apps) + len(universal_patches)
@@ -131,6 +141,8 @@ def build_readme_summary(owner, repo, branch, ver, apps, universal_patches):
         f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;&middot;&nbsp;&nbsp;"
         f"**{total} {patch_noun}** across **{len(apps)} {app_noun}**"
         f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)",
+        "",
+        compatibility_note(owner, repo),
         "",
         "| # | App | Patches | Version | Package |",
         "|---|---|---|---|---|",
@@ -165,6 +177,8 @@ def build_patches_doc(owner, repo, branch, ver, apps, universal_patches):
         f"> **[{f'v{ver}'}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
         f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;&middot;&nbsp;&nbsp;"
         f"**{total} {patch_noun}** across **{len(apps)} {app_noun}**",
+        "",
+        compatibility_note(owner, repo),
         "",
     ]
     for entry in apps:

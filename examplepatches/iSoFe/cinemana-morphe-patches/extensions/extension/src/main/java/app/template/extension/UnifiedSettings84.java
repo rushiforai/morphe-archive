@@ -96,12 +96,16 @@ final class UnifiedSettings84 {
         r.setFocusable(true);r.setOnClickListener(v->{try{click.run();}catch(Throwable e){CrashLog.note("Settings84 action: "+e.getClass().getSimpleName());}});g.addView(r);
     }
     private static void toggle(LinearLayout g,Context c,Palette p,String label,Option o,Runnable refresh){
-        LinearLayout r=line(c);TextView t=text(c,label,16,p.ink);r.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+        toggle(g,c,p,label,o,-1,refresh);
+    }
+    private static void toggle(LinearLayout g,Context c,Palette p,String label,Option o,int kind,Runnable refresh){
+        LinearLayout r=line(c);TextView t=text(c,label,16,p.ink);if(kind>=0)icon(t,kind,p.muted);
+        r.addView(t,new LinearLayout.LayoutParams(0,-2,1));
         Switch sw=new Switch(c);sw.setContentDescription(label);sw.setChecked(Preferences84.enabled(c,o));tintSwitch(sw,p);r.addView(sw);
         sw.setOnCheckedChangeListener((button,checked)->{
             try{Preferences84.put(c,o,checked?1:0);if(o==Option.BOOST&&!checked)SwipeGestures.clearBoost84();refresh.run();}
             catch(Throwable e){CrashLog.note("Settings84 toggle: "+e.getClass().getSimpleName());}
-        });g.addView(r);
+        });if(kind>=0){r.setFocusable(true);r.setOnClickListener(v->sw.toggle());}g.addView(r);
     }
     private static void choice(LinearLayout g,Context c,Palette p,String label,Option o,int[] values,String[] labels,Runnable refresh){
         int current=Preferences84.get(c,o),idx=0;for(int i=0;i<values.length;i++)if(values[i]==current)idx=i;
@@ -223,9 +227,9 @@ final class UnifiedSettings84 {
         Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawable(new ColorDrawable(new Palette(c).bg));w.setLayout(-1,-1);}
     }
     private static final Option[][] RESET86={
-        {Option.THEME,Option.ACCENT,Option.FONT,Option.RADIUS,Option.POSTER,Option.GRID,Option.NAV_OPACITY,Option.NAV_SIZE,Option.BANNER,Option.STORY,Option.EPISODE,Option.ANIMATION,Option.FLOATING_NAV},
+        {Option.THEME,Option.ACCENT,Option.FONT,Option.RADIUS,Option.POSTER,Option.GRID,Option.NAV_OPACITY,Option.NAV_SIZE,Option.BANNER,Option.STORY,Option.EPISODE,Option.ANIMATION,Option.FLOATING_NAV,Option.CONTINUE_SIZE},
         {Option.VOLUME,Option.BRIGHTNESS,Option.BOOST,Option.AUTO_BRIGHTNESS,Option.VOLUME_SENSITIVITY,Option.BRIGHTNESS_SENSITIVITY,Option.EDGE,Option.HOLD,Option.HOLD_ENABLED,Option.SWAP_SIDES,Option.SHOW_QUALITY,Option.SHOW_SUBTITLES,Option.SHOW_SPEED,Option.SHOW_LOCK,Option.MODERN_PLAYER,Option.MODERN_QUALITY,Option.SEEK_CHOICES_LOW,Option.SEEK_CHOICES_HIGH},
-        {Option.SEASON_QUALITY,Option.DOWNLOAD_QUALITY,Option.REMEMBER_DOWNLOAD,Option.LAST_DOWNLOAD},
+        {Option.SEASON_QUALITY,Option.DOWNLOAD_QUALITY,Option.REMEMBER_DOWNLOAD,Option.LAST_DOWNLOAD,Option.DIRECT_DOWNLOAD,Option.DOWNLOAD_SUBTITLE_LANGUAGE,Option.SUBTITLE_NOTIFICATIONS,Option.DOWNLOAD_WAIT_ENABLED,Option.DOWNLOAD_WAIT_SECONDS,Option.DOWNLOAD_WAIT_LOW,Option.DOWNLOAD_WAIT_HIGH},
         {Option.LOGO_LANGUAGE,Option.HOME_CONTINUE,Option.SHOW_BACKDROP,Option.SHOW_LOGO,Option.SHOW_STILLS}
     };
     private static void fill86(LinearLayout detail,Context c,Palette p,boolean ar,int section,Runnable refresh){
@@ -272,13 +276,13 @@ final class UnifiedSettings84 {
     private static void editSeek(Context c,Palette p,boolean ar,Runnable refresh){
         java.util.TreeSet<Integer> draft=new java.util.TreeSet<>(SeekChoices90.current(c));
         LinearLayout root=column(c),list=group(c,p);
-        TextView hint=text(c,ar?"خصص قائمة الثواني في الإعدادات العامة. القيمة المستخدمة حالياً تبقى ظاهرة إلى أن تختار غيرها.":"Customize the seconds offered in General settings. The active value remains visible until you select another.",14,p.muted);
+        TextView hint=text(c,ar?"تظهر هذه الخيارات في المشغل والإعدادات العامة. القيمة الحالية تبقى مؤقتاً حتى تختار غيرها.":"These choices appear in the player and General settings. The active value remains until you choose another.",14,p.muted);
         hint.setPadding(0,0,0,dp(c,10));root.addView(hint);
         LinearLayout add=line(c);add.setPadding(0,0,0,dp(c,8));root.addView(add);
         android.widget.EditText input=new android.widget.EditText(c);
         input.setSingleLine(true);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2)});
-        input.setHint(ar?"1–60 ثانية":"1–60 seconds");input.setTextColor(p.ink);input.setHintTextColor(p.muted);
+        input.setHint(ar?"من 1 إلى 60 ثانية":"1–60 seconds");input.setTextColor(p.ink);input.setHintTextColor(p.muted);
         input.setBackgroundTintList(ColorStateList.valueOf(p.accent));add.addView(input,new LinearLayout.LayoutParams(0,-2,1));
         TextView plus=text(c,ar?"إضافة":"Add",16,p.accent);icon(plus,13,p.accent);
         plus.setPaddingRelative(dp(c,12),dp(c,12),dp(c,8),dp(c,12));plus.setFocusable(true);add.addView(plus);
@@ -311,6 +315,77 @@ final class UnifiedSettings84 {
             remove.setFocusable(true);r.addView(remove);remove.setOnClickListener(v->{
                 if(draft.size()==1){feedback86(c,ar?"أبقِ خياراً واحداً على الأقل":"Keep at least one choice");return;}
                 draft.remove(sec);rebuildSeek(list,c,p,ar,draft);
+            });list.addView(r);
+        }
+    }
+    private static String delayLabel102(int seconds,boolean ar){
+        if(!ar)return seconds+(seconds==1?" second":" seconds");
+        return seconds==1?"ثانية واحدة":seconds==2?"ثانيتان":seconds+(seconds>=3&&seconds<=10?" ثوانٍ":" ثانية");
+    }
+    private static void chooseDelay102(Context c,Palette p,boolean ar,Runnable refresh){
+        if(!DownloadGap102.enabled(c))return;
+        java.util.List<Integer> values=DownloadGap102.choices(c);
+        String[] labels=new String[values.size()];
+        int selected=values.indexOf(DownloadGap102.selected(c));
+        for(int i=0;i<labels.length;i++)labels[i]=delayLabel102(values.get(i),ar);
+        new SettingsDialog88.Builder(c).setTitle(ar?"مدة الانتظار":"Wait duration")
+            .setSingleChoiceItems(labels,selected,(d,w)->{
+                try{DownloadGap102.select(c,values.get(w));refresh.run();}
+                catch(Throwable e){feedback86(c,ar?"تعذر حفظ مدة الانتظار":"Unable to save delay");}
+            })
+            .setNeutralButton(ar?"تعديل الأوقات":"Edit times",(d,w)->editDelay102(c,p,ar,refresh))
+            .setNegativeButton(ar?"إلغاء":"Cancel",null).show();
+    }
+    private static void editDelay102(Context c,Palette p,boolean ar,Runnable refresh){
+        if(!DownloadGap102.enabled(c))return;
+        java.util.TreeSet<Integer> draft=new java.util.TreeSet<>(DownloadGap102.choices(c));
+        int[] selected={DownloadGap102.selected(c)};
+        LinearLayout root=column(c),list=group(c,p);
+        LinearLayout add=line(c);add.setPadding(0,0,0,dp(c,8));root.addView(add);
+        android.widget.EditText input=new android.widget.EditText(c);
+        input.setSingleLine(true);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2)});
+        input.setHint(ar?"من 1 إلى 60 ثانية":"1–60 seconds");input.setTextColor(p.ink);input.setHintTextColor(p.muted);
+        input.setBackgroundTintList(ColorStateList.valueOf(p.accent));add.addView(input,new LinearLayout.LayoutParams(0,-2,1));
+        TextView plus=text(c,ar?"إضافة":"Add",16,p.accent);icon(plus,13,p.accent);
+        plus.setPaddingRelative(dp(c,12),dp(c,12),dp(c,8),dp(c,12));plus.setFocusable(true);add.addView(plus);
+        root.addView(list);
+        Runnable update=()->rebuildDelay102(list,c,p,ar,draft,selected);
+        plus.setOnClickListener(v->{
+            try{
+                int seconds=Integer.parseInt(input.getText().toString().trim());
+                if(seconds<1||seconds>60||!draft.add(seconds))throw new IllegalArgumentException();
+                input.setText("");input.setError(null);update.run();
+            }catch(Exception e){input.setError(ar?"أدخل وقتاً جديداً من 1 إلى 60 ثانية":"Enter a new delay from 1 to 60 seconds");}
+        });
+        TextView reset=text(c,ar?"استعادة القائمة الأصلية":"Restore original choices",15,p.accent);
+        reset.setPadding(0,dp(c,12),0,dp(c,12));root.addView(reset);reset.setFocusable(true);
+        reset.setOnClickListener(v->{draft.clear();draft.addAll(DownloadGap102.defaults());selected[0]=DownloadGap102.DEFAULT_SELECTED;update.run();});
+        update.run();
+        SettingsDialog88 d=new SettingsDialog88.Builder(c).setTitle(ar?"تعديل الأوقات":"Edit times").setView(root)
+            .setPositiveButton(ar?"تم":"Done",null)
+            .setNegativeButton(ar?"إلغاء":"Cancel",(dlg,w)->chooseDelay102(c,p,ar,refresh)).create();
+        d.show();d.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+            try{DownloadGap102.save(c,draft,selected[0]);d.dismiss();refresh.run();chooseDelay102(c,new Palette(c),ar,refresh);}
+            catch(Exception e){feedback86(c,ar?"تعذر حفظ القائمة":"Unable to save choices");}
+        });
+    }
+    private static void rebuildDelay102(LinearLayout list,Context c,Palette p,boolean ar,java.util.TreeSet<Integer> draft,int[] selected){
+        list.removeAllViews();
+        for(int sec:draft){
+            if(list.getChildCount()>0)divider(list,c,p);
+            LinearLayout r=line(c);
+            TextView label=text(c,delayLabel102(sec,ar),16,sec==selected[0]?p.accent:p.ink);
+            r.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+            TextView remove=text(c,ar?"إزالة":"Remove",14,p.accent);icon(remove,14,p.accent);
+            remove.setPadding(dp(c,6),dp(c,8),dp(c,6),dp(c,8));remove.setFocusable(true);r.addView(remove);
+            remove.setEnabled(draft.size()>1);remove.setAlpha(draft.size()>1?1f:.4f);
+            remove.setOnClickListener(v->{
+                if(draft.size()==1)return;
+                draft.remove(sec);
+                // If the chosen value disappears, use the smallest remaining value.
+                if(selected[0]==sec)selected[0]=draft.first();
+                rebuildDelay102(list,c,p,ar,draft,selected);
             });list.addView(r);
         }
     }
@@ -378,9 +453,21 @@ final class UnifiedSettings84 {
             heading(detail,c,p,ar?"الجودة الافتراضية للموسم":"Default season quality");detail.addView(g);
             choice(g,c,p,ar?"تنزيل الموسم":"Season downloads",Option.SEASON_QUALITY,new int[]{240,360,480,720,1080,2160},new String[]{"240p","360p","480p","720p","1080p","2160p"},refresh);
             heading(detail,c,p,ar?"الحلقات والأفلام":"Movies and individual episodes");g=group(c,p);detail.addView(g);
-            choice(g,c,p,ar?"الجودة المفضلة (تمييز في القائمة)":"Preferred quality (highlight in menu)",Option.DOWNLOAD_QUALITY,new int[]{0,240,360,480,720,1080,2160},ar?new String[]{"بدون تفضيل","240p","360p","480p","720p","1080p","2160p"}:new String[]{"No preference","240p","360p","480p","720p","1080p","2160p"},refresh);
+            choice(g,c,p,ar?"جودة التنزيل المفضلة":"Preferred download quality",Option.DOWNLOAD_QUALITY,new int[]{0,240,360,480,720,1080,2160},ar?new String[]{"بدون تفضيل","240p","360p","480p","720p","1080p","2160p"}:new String[]{"No preference","240p","360p","480p","720p","1080p","2160p"},refresh);
             divider(g,c,p);toggle(g,c,p,ar?"تذكر آخر جودة تنزيل":"Remember last download quality",Option.REMEMBER_DOWNLOAD,refresh);
-            heading(detail,c,p,ar?"يُميَّز الخيار في قائمة تنزيل التابلت الأفقي. يبقى الاختيار والتأكيد اليدوي والجودات المتاحة كما هي؛ لا يبدأ التنزيل تلقائياً.":"Highlights the choice in the landscape tablet download menu. Manual confirmation and actual available qualities remain; no automatic transfer.");
+            divider(g,c,p);toggle(g,c,p,ar?"التنزيل دون قائمة الجودات":"Download without quality menu",Option.DIRECT_DOWNLOAD,refresh);
+            heading(detail,c,p,ar?"ينزّل الفيلم أو الحلقة بالجودة المفضلة بعد الضغط على تنزيل. إذا لم تتوفر أو تعددت الخيارات، تظهر القائمة. تذكر آخر جودة له الأولوية عند تفعيله.":"After tapping Download, use the preferred quality. If missing or ambiguous, show the menu. Remember last quality takes priority when enabled.");
+            heading(detail,c,p,ar?"طابور التنزيلات":"Download queue");g=group(c,p);detail.addView(g);
+            toggle(g,c,p,ar?"الانتظار بين التنزيلات":"Wait between downloads",Option.DOWNLOAD_WAIT_ENABLED,15,refresh);
+            if(DownloadGap102.enabled(c)){
+                divider(g,c,p);
+                row(g,c,p,ar?"مدة الانتظار":"Wait duration",delayLabel102(DownloadGap102.selected(c),ar),15,()->chooseDelay102(c,p,ar,refresh));
+            }
+            heading(detail,c,p,ar?"الترجمة في التنزيلات":"Downloaded subtitles");g=group(c,p);detail.addView(g);
+            choice(g,c,p,ar?"لغة الترجمة المراد تنزيلها":"Download subtitle language",Option.DOWNLOAD_SUBTITLE_LANGUAGE,
+                new int[]{0,1,2},ar?new String[]{"جميع الترجمات","العربية فقط","الإنجليزية فقط"}:new String[]{"All subtitles","Arabic only","English only"},refresh);
+            divider(g,c,p);toggle(g,c,p,ar?"إشعارات اكتمال تنزيل الترجمة":"Subtitle download completion notifications",Option.SUBTITLE_NOTIFICATIONS,refresh);
+            heading(detail,c,p,ar?"يؤثر اختيار اللغة على التنزيلات الجديدة فقط. لا تتغير الترجمة المحروقة أو المشاهدة عبر الإنترنت.":"Language choice affects new downloads only. Embedded subtitles and online playback are unchanged.");
         }else if(section==2){
             heading(detail,c,p,ar?"الصور":"Artwork");detail.addView(g);
             choice(g,c,p,ar?"لغة Clear Logo المفضلة":"Preferred Clear Logo language",Option.LOGO_LANGUAGE,new int[]{0,1},ar?new String[]{"العربية ثم الإنجليزية","الإنجليزية ثم العربية"}:new String[]{"Arabic then English","English then Arabic"},refresh);
@@ -421,6 +508,7 @@ final class UnifiedSettings84 {
             choice(g,c,p,ar?"حجم الخط داخل سينمانا":"Cinemana font size",Option.FONT,new int[]{90,100,110,115},new String[]{"90%","100%","110%","115%"},refresh);divider(g,c,p);
             choice(g,c,p,ar?"استدارة البطاقات المعدلة":"Customized card corners",Option.RADIUS,new int[]{75,100,125},new String[]{"75%","100%","125%"},refresh);divider(g,c,p);
             choice(g,c,p,ar?"حجم البوسترات بالرئيسية":"Home poster size",Option.POSTER,new int[]{85,100,115},new String[]{"85%","100%","115%"},refresh);divider(g,c,p);
+            choice(g,c,p,ar?"حجم بطاقات متابعة المشاهدة":"Continue watching card size",Option.CONTINUE_SIZE,new int[]{80,90,100,110,125},new String[]{"80%","90%","100%","110%","125%"},refresh);divider(g,c,p);
             choice(g,c,p,ar?"أعمدة الأعمال (أفقي)":"Works columns (landscape)",Option.GRID,new int[]{4,5,6},new String[]{"4","5","6"},refresh);divider(g,c,p);
             toggle(g,c,p,ar?"شريط التنقل العائم":"Floating navigation",Option.FLOATING_NAV,refresh);divider(g,c,p);
             choice(g,c,p,ar?"شفافية شريط التنقل":"Navigation opacity",Option.NAV_OPACITY,new int[]{160,200,230,255},new String[]{"63%","78%","90%","100%"},refresh);divider(g,c,p);

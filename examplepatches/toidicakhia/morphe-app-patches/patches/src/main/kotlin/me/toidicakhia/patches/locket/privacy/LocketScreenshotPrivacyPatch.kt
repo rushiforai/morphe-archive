@@ -21,11 +21,9 @@
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainActivityOnResumeFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
@@ -52,7 +50,6 @@ val locketScreenshotPrivacyPatch = bytecodePatch(
     execute {
         // 🐉 screenshot-privacy-patch-575206
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markScreenshotPrivacyPatchApplied()V")
         }
 
@@ -63,9 +60,6 @@ val locketScreenshotPrivacyPatch = bytecodePatch(
             )
         }
 
-        LocketSentryAttachScreenshotFingerprint.matchSingle().method.apply {
-            removeInstructions(0, instructions.count())
-            addInstructions(0, "return-void")
-        }
+        LocketSentryAttachScreenshotFingerprint.matchSingle().method.returnEarly()
     }
 }

@@ -26,7 +26,7 @@ Metal shaders (`cameraRefinement`, `lofiGrid`, VHS tape stages).
   on the stock preview TextureView (same remap as the still warp;
   applies immediately on style change; based on Dino's private
   locketwidget research); on older API levels the PreviewView surface provider is
-  wrapped at the controller's delegation site (`p92.b` in 2.5.2) and
+  wrapped at the controller's delegation site (`ga2.b` in 2.6.2) and
   frames are rendered through a GLES shader (lens warp + mode-12
   grade + tone curve) on an overlay TextureView while Fisheye is
   selected. Any setup failure delegates to the stock provider before

@@ -36,8 +36,9 @@ internal object ClientEmoteFingerprint : Fingerprint(
 
 // Every native emote image URL is built here from an emote ID.
 internal object EmoteUrlFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "L",
-    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "L", "Ljava/lang/Float;"),
+    parameters = listOf("Ljava/lang/String;", "L", "Z", "F"),
     strings = listOf("https://static-cdn.jtvnw.net/emoticons/v2/", "dark", "light"),
 )
 

@@ -328,10 +328,17 @@ public class NotificationCheckTest {
         NotificationCheck.Phone phone = well();
         for (boolean japanese : new boolean[] {false, true}) {
             phone.restricted = true;
-            assertEquals(NotificationCheck.BAD, NotificationCheck.battery(phone, japanese).state);
+            NotificationCheck.Line restricted = NotificationCheck.battery(phone, japanese);
+            assertEquals(NotificationCheck.BAD, restricted.state);
+            assertEquals(NotificationCheck.APP_DETAILS, restricted.fix);
+            assertTrue(restricted.detail.contains(japanese ? "スリープ状態のアプリ" : "Sleeping apps"));
             phone.restricted = false;
             phone.optimized = true;
-            assertEquals(NotificationCheck.NOTE, NotificationCheck.battery(phone, japanese).state);
+            NotificationCheck.Line optimized = NotificationCheck.battery(phone, japanese);
+            assertEquals(NotificationCheck.NOTE, optimized.state);
+            assertEquals(NotificationCheck.UNRESTRICT_BATTERY, optimized.fix);
+            assertTrue(optimized.detail.contains(japanese ? "押すとその場で電池の「制限なし」を許可できます" : "Tap to allow unrestricted battery use in one step"));
+            assertTrue(optimized.detail.contains(japanese ? "スリープ状態のアプリ" : "Sleeping apps"));
             phone.optimized = false;
             NotificationCheck.Line free = NotificationCheck.battery(phone, japanese);
             assertEquals(NotificationCheck.GOOD, free.state);
@@ -347,10 +354,10 @@ public class NotificationCheckTest {
         NotificationCheck.Line report = new NotificationCheck.Line(NotificationCheck.BAD, "t", "d", NotificationCheck.REPORT, null);
         assertFalse(NotificationCheck.open(context, none));
         assertFalse(NotificationCheck.open(context, report));
-        for (int fix : new int[] {NotificationCheck.APP_NOTIFICATIONS, NotificationCheck.CHANNEL, NotificationCheck.APP_DETAILS}) {
+        for (int fix : new int[] {NotificationCheck.APP_NOTIFICATIONS, NotificationCheck.CHANNEL, NotificationCheck.APP_DETAILS, NotificationCheck.UNRESTRICT_BATTERY}) {
             assertTrue(NotificationCheck.open(context, new NotificationCheck.Line(NotificationCheck.BAD, "t", "d", fix, NotificationCheck.LIVE)));
         }
-        verify(context, times(3)).startActivity(any(Intent.class));
+        verify(context, times(4)).startActivity(any(Intent.class));
         assertNull(NotificationCheck.page("p", none));
     }
 
@@ -360,6 +367,11 @@ public class NotificationCheckTest {
         doThrow(new ActivityNotFoundException()).doNothing().when(missing).startActivity(any(Intent.class));
         assertTrue(NotificationCheck.open(missing, new NotificationCheck.Line(NotificationCheck.BAD, "t", "d", NotificationCheck.CHANNEL, NotificationCheck.LIVE)));
         verify(missing, times(2)).startActivity(any(Intent.class));
+        assertFalse(Guard.failed(Features.CORE_NOTIFICATION_CHECK));
+        Context blockedPrompt = mock(Context.class);
+        doThrow(new SecurityException("blocked")).doNothing().when(blockedPrompt).startActivity(any(Intent.class));
+        assertTrue(NotificationCheck.open(blockedPrompt, new NotificationCheck.Line(NotificationCheck.NOTE, "t", "d", NotificationCheck.UNRESTRICT_BATTERY, null)));
+        verify(blockedPrompt, times(2)).startActivity(any(Intent.class));
         assertFalse(Guard.failed(Features.CORE_NOTIFICATION_CHECK));
         Context broken = mock(Context.class);
         doThrow(new SecurityException("no")).when(broken).startActivity(any(Intent.class));

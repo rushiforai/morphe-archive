@@ -47,7 +47,8 @@ val hideAdsPatch = bytecodePatch(
         // Native screens use Baxter, the Naspers ad SDK. Without init there is no slot config, so the
         // search results inject no ad tiles, and every loadAd() takes the SDK's own "not initialized"
         // path, which calls the failure callback that collapses the banner. The app start sync waits
-        // for the listener, so it is told that the SDK failed to start.
+        // for the listener, so it is told that the SDK failed to start. Newer releases add parameters
+        // after these, so only the leading ones (the listener is p3) are matched.
         stub(
             BAXTER,
             """
@@ -66,6 +67,7 @@ val hideAdsPatch = bytecodePatch(
                     "Ljava/lang/String;",
                     "Z",
                 ),
+                allowExtra = true,
             ),
         )
         stubReturn(

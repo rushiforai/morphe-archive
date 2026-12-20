@@ -14,7 +14,7 @@ Focused changes, exact app versions, and no injected third-party mod code.
 | **bergfex/Ski** | `4.13.0` · code `358`, `4.20.0` · code `468`, `4.21.4` · code `481`, `4.22.0` · code `507` | Local Pro access | 10+ · API 29 |
 | **Drops: Language Learning Games** | `39.18` · code `110391800`, `39.23` · code `110392301` | Local premium access, no ads | 8.0+ · API 26 |
 | **Moneta** | `1.4.0` · code `179178627`, `1.4.1` · code `179645989` | Local Plus access, license-check removal | 10+ · API 29 |
-| **Slopes: Ski & Snowboard** | `2026.16` · code `2821`, `2026.19` · code `3662`, `2026.21` · code `3915` | Local premium access | 8.0+ · API 26 (`2026.21`: 12L+ · API 32) |
+| **Slopes: Ski & Snowboard** | `2026.16` · code `2821`, `2026.19` · code `3662`, `2026.21` · code `3915` | Local premium access; remove notification pause action (`2026.21`) | 8.0+ · API 26 (`2026.21`: 12L+ · API 32) |
 | **Amazon Shopping** | `32.21.0.100` · code `1243270506` | Ad removal, dark mode, price charts, tracking/autoplay/Rufus toggles, link handling, manifest fix | 12+ · API 31 |
 
 ### bergfex/Ski
@@ -50,8 +50,12 @@ Focused changes, exact app versions, and no injected third-party mod code.
 ### Slopes
 
 - Package: `com.consumedbycode.slopes`.
-- Patch: **Unlock premium** — forces the app's local pass-status gates
-  (perpetual expiration instant, active-pass and has-any-pass checks).
+- Patches:
+  - **Unlock premium** — forces the app's local pass-status gates
+    (perpetual expiration instant, active-pass and has-any-pass checks).
+  - **Remove notification pause action** (`2026.21`) — removes
+    the Pause action from the ongoing recording notification and Android 16+
+    Live Update while keeping Resume, End, and in-app Pause intact.
 - Server-synced features may still require a real entitlement.
 - [Technical notes](docs/slopes-2026.19-development.md) ·
   [2026.21 notes](docs/slopes-2026.21-development.md).

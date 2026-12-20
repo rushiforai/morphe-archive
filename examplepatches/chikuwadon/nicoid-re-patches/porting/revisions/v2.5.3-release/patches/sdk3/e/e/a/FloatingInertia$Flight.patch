@@ -1,0 +1,18 @@
+--- a/e/e/a/FloatingInertia$Flight.smali
++++ b/e/e/a/FloatingInertia$Flight.smali
+@@ -388,8 +388,15 @@
+ 
+     long-to-float v0, v0
+ 
++    iget-object v2, p0, Le/e/a/FloatingInertia$Flight;->window:Landroid/view/WindowManager$LayoutParams;
++
+     const/high16 v1, 0x43820000    # 260.0f
+ 
++    if-eqz v2, :glide_duration
++
++    const/high16 v1, 0x43a00000    # 320.0f
++
++    :glide_duration
+     div-float/2addr v0, v1
+ 
+     invoke-static {v0}, Le/e/a/FloatingInertia;->progress(F)F

@@ -859,7 +859,16 @@
         <translation locale="en">Add hold symbol for &quot;%1$s&quot;</translation>
         </string>
     <string name="gboard_patches_custom_hold_popups_dialog_add_subtitle">
-        <translation locale="en">Enter a character, symbol, emoji, or text snippet to add to the long-press popup of key &quot;%1$s&quot;.</translation>
+        <translation locale="en">Enter a character, symbol, emoji, or snippet, or choose an action for key &quot;%1$s&quot;.</translation>
+        </string>
+    <string name="gboard_patches_custom_hold_popups_dialog_tab_text">
+        <translation locale="en">Text / Symbol</translation>
+        </string>
+    <string name="gboard_patches_custom_hold_popups_dialog_tab_action">
+        <translation locale="en">Action</translation>
+        </string>
+    <string name="gboard_patches_custom_hold_popups_dialog_error_no_action">
+        <translation locale="en">Please select an action.</translation>
         </string>
     <string name="gboard_patches_custom_hold_popups_dialog_edit_title">
         <translation locale="en">Edit hold symbol for &quot;%1$s&quot;</translation>

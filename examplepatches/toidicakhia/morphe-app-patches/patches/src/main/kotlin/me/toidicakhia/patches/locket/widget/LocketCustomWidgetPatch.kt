@@ -26,13 +26,14 @@ package me.toidicakhia.patches.locket.widget
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketWidgetRenderFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -52,36 +53,31 @@ val locketCustomWidgetPatch = bytecodePatch(
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markCustomWidgetPatchApplied()V")
         }
 
-        val renderMethod = LocketWidgetRenderFingerprint.matchSingle().method
-        val implementation = renderMethod.implementation
-            ?: throw PatchException("Widget render method has no mutable implementation.")
-        val parameterRegisters = 1 + renderMethod.parameters.sumOf {
-            if (it.type == "J" || it.type == "D") 2 else 1
-        }
-        val localRegisters = implementation.registerCount - parameterRegisters
-        if (localRegisters < 2) {
-            throw PatchException(
-                "Expected at least 2 local registers in widget renderer, found $localRegisters."
-            )
-        }
-
-        renderMethod.addInstructions(
-            0,
-            """
-                iget-object v0, p0, Lurg;->a:Landroid/content/Context;
-                invoke-static {v0, p2}, $CUSTOM_WIDGET->transformPresentation(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object v1
-                check-cast v1, Lzqg;
-                move-object p2, v1
-                invoke-static {v0, p3}, $CUSTOM_WIDGET->transformImages(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object v1
-                check-cast v1, Lnqg;
-                move-object p3, v1
-            """.trimIndent()
-        )
+        patchWidgetRenderMethod(LocketWidgetRenderFingerprint.matchSingle().method)
     }
+}
+
+internal fun patchWidgetRenderMethod(renderMethod: MutableMethod) {
+    requireLocalRegisters(renderMethod, 2, "widget renderer")
+
+    renderMethod.addInstructions(
+        0,
+        """
+            move-object/from16 v0, p0
+            iget-object v0, v0, Lkug;->a:Landroid/content/Context;
+            move-object/from16 v1, p2
+            invoke-static {v0, v1}, $CUSTOM_WIDGET->transformPresentation(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v1
+            check-cast v1, Lptg;
+            move-object/16 p2, v1
+            move-object/from16 v1, p3
+            invoke-static {v0, v1}, $CUSTOM_WIDGET->transformImages(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v1
+            check-cast v1, Lctg;
+            move-object/16 p3, v1
+        """.trimIndent()
+    )
 }

@@ -90,19 +90,32 @@ def patches_table(patches):
         else:
             opts_cell = ""
         desc = (p.get("description") or "").replace("\n", "<br>")
-        # Morphe carries "experimental" on the app target, not on the row, so a row whose target is
-        # flagged experimental is marked here instead of being advertised like the verified ones.
-        targets = next(iter(p.get("compatiblePackages") or [{}]), {}).get("targets") or []
-        marker = "🧪 " if any(t.get("isExperimental") for t in targets) else ""
+        # Mark the patcher's Experimental category, plus rows that only exist for an experimental
+        # Waze target, so readers can see which patches may break or change.
+        targets = [
+            t
+            for c in (p.get("compatiblePackages") or [])
+            for t in (c.get("targets") or [])
+        ]
+        experimental_only = bool(targets) and all(t.get("isExperimental") for t in targets)
+        experimental = (p.get("category") or "").lower() == "experimental" or experimental_only
+        marker = "🧪 " if experimental else ""
         rows.append(f"| **{marker}{p['name']}** | {desc} | {opts_cell} |")
     if any(
-        t.get("isExperimental")
+        (p.get("category") or "").lower() == "experimental"
+        or (
+            targets
+            and all(t.get("isExperimental") for t in targets)
+        )
         for p in patches
-        for c in (p.get("compatiblePackages") or [])
-        for t in (c.get("targets") or [])
+        for targets in [[
+            t
+            for c in (p.get("compatiblePackages") or [])
+            for t in (c.get("targets") or [])
+        ]]
     ):
         rows.append("")
-        rows.append("🧪 = experimental: verified to apply, not yet proven on the road.")
+        rows.append("🧪 = experimental: it works, but may break, misbehave or change.")
     return "\n".join(rows)
 
 

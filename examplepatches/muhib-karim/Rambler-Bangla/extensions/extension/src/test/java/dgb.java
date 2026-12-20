@@ -1,3 +1,1 @@
-public final class dgb {
-    public static int a = 2;
-}
+public final class dgb { public static int a = 2; }

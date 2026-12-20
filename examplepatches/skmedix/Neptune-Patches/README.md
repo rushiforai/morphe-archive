@@ -92,7 +92,7 @@ You can also import `patches-<version>.mpp` from [Releases](https://github.com/s
 | | Material You colors | Colors from your wallpaper or a color you pick |
 | | Custom themes | Revenge and Vendetta themes |
 | | Icon packs | Replace Discord's icons with an icon pack |
-| **Quests** | Complete Quests automatically | **Risky.** Finishes video, Play and timed Activity Quests (not achievement Quests); Discord can warn your account and limit Quest access |
+| **Quests** | Complete Quests automatically | **Risky.** Finishes video Quests and the Activity Quests Discord counts on phones. Play, Stream and other Activity Quests are skipped: Discord signs you out when your phone reports them as a computer. Discord can warn your account and limit Quest access |
 | | Complete badges automatically | **Risky, experimental.** Earns game-time badges in the background |
 | **Advanced** | Unlock Discord experiments | Dev Tools and Experiments in Settings (based on Experiments by maisy) |
 | | Keep Bluetooth audio clear in calls | Keeps headphones in music quality during calls |

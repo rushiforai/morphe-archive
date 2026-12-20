@@ -42,6 +42,7 @@ fun main(args: Array<String>) {
         listOf("useColumnTrackWidth", "COLUMN_TRANSITION_MS") to true,
         listOf("OneChatOverlayHost") to true, listOf("useTheatreChatStore") to true,
         listOf("ClassicChatColumn") to true, listOf("ChatArea") to true,
+        listOf("useChatData") to true, listOf("createEmoteProvider", "getEmoteMatches") to true,
     ).map { (exports, direct) ->
         val found = bundle.metroModule(exports, direct)
         check(found == owner(exports, direct)) { "$exports: module $found, but its factory registers as ${owner(exports, direct)}" }

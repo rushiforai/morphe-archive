@@ -1,0 +1,28 @@
+# Build outputs and generated native binaries
+.gradle/
+.kotlin/
+**/build/
+native/target/
+native/vendor-mornye/
+native/Cargo.lock
+patches/src/main/resources/native/
+work/
+delivery/
+
+# Android / signing / test inputs
+*.apk
+*.xapk
+*.apkm
+*.apks
+*.mpp
+*.so
+*.dylib
+*.jks
+*.keystore
+*.p12
+*.idsig
+morphe-signing.key
+local.properties
+.idea/
+.vscode/
+*.log

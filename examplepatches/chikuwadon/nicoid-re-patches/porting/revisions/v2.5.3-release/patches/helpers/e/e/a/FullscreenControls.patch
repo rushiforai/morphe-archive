@@ -1,0 +1,20 @@
+--- a/e/e/a/FullscreenControls.smali
++++ b/e/e/a/FullscreenControls.smali
+@@ -305,6 +305,8 @@
+     return-void
+ 
+     :cond_0
++    invoke-static {v2, v0}, Le/e/a/NormalVideoInsets;->bindGlass255(Landroid/view/View;Ljava/lang/Object;)V
++
+     invoke-virtual {v2}, Landroid/view/View;->getContext()Landroid/content/Context;
+ 
+     move-result-object v3
+@@ -490,7 +492,7 @@
+     const/high16 v14, 0x77000000
+ 
+     :goto_2
+-    invoke-virtual {v6, v14}, Landroid/view/View;->setBackgroundColor(I)V
++    invoke-static {v6, v14}, Le/e/a/NormalVideoInsets;->nativeColor253(Landroid/view/View;I)V
+ 
+     .line 12
+     invoke-virtual {v5}, Landroid/widget/LinearLayout;->getTag()Ljava/lang/Object;

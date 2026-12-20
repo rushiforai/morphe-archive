@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-16.13.00-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-1-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APK-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-More%20tab-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.cricbuzz.android`&nbsp;&nbsp;•&nbsp;&nbsp;[v1.10.5](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.10.5)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.cricbuzz.android`&nbsp;&nbsp;•&nbsp;&nbsp;[v1.10.6](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.10.6)
 
 **🎯 Supported versions:** `16.12.00` · `16.13.00`
 <!-- HEADER_END -->

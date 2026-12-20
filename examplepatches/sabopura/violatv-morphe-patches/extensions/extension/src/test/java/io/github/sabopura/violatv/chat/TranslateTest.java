@@ -97,6 +97,7 @@ public class TranslateTest {
         Translate.wasOn = false;
         Translate.watching = false;
         Translators.sdk = 0;
+        Translators.clearSharedCache();
     }
 
     static MessageMenu.Seen seen(String words) {
@@ -821,5 +822,25 @@ public class TranslateTest {
         } finally {
             java.util.Locale.setDefault(before);
         }
+    }
+
+    @Test
+    public void sharedTranslatorsCacheSkipsDuplicateDetectNetworkAndQuotaInChatTranslate() {
+        Translators.runShared("google", "ja", "hola amigos", null,
+                () -> new Translators.Answer(Translators.DONE, "やあ仲間", "es"));
+        Translators.runShared("google", "ja", "今日は最高", null,
+                () -> new Translators.Answer(Translators.DONE, "今日は最高", "ja"));
+        Translators.runShared("google", "ja", "同じ言語", null,
+                () -> new Translators.Answer(Translators.SAME, null, null));
+        with(() -> {
+            Translate.bound(row, seen("hola amigos"));
+            Translate.ask("今日は最高", true);
+            Translate.ask("同じ言語", true);
+        });
+        assertTrue("no duplicate network or phone call", sent.isEmpty());
+        assertTrue("no online quota consumed on shared cache hit", Translate.ONLINE.isEmpty());
+        assertEquals("↳ やあ仲間", Translate.KEPT_RESULTS.get("hola amigos").line(false));
+        assertEquals(Translators.SAME, Translate.KEPT_RESULTS.get("今日は最高").state);
+        assertEquals(Translators.SAME, Translate.KEPT_RESULTS.get("同じ言語").state);
     }
 }

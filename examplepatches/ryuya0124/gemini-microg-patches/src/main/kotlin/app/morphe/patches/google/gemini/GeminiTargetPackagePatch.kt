@@ -5,8 +5,13 @@ import app.morphe.patches.google.common.geminiClonePermissionSupport
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.replaceStrings
 import app.morphe.patcher.string
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patches.google.common.HookId
 import app.morphe.patches.google.common.VersionHookRegistry
+
+private const val MICRO_GMS = "app.revanced.android.gms"
+private const val STOCK_GMS = "com.google.android.gms"
+private const val GOOGLE_CLONE = "com.google.android.googlequicksearchbox.morphe"
 
 /** PackageManager must be allowed to see the same clone targeted by the DEX patch. */
 private val geminiPackageVisibilityPatch = app.morphe.patcher.patch.resourcePatch {
@@ -24,14 +29,16 @@ private val geminiPackageVisibilityPatch = app.morphe.patcher.patch.resourcePatc
                 .map { manifest.childNodes.item(it) }
                 .filterIsInstance<org.w3c.dom.Element>().singleOrNull { it.tagName == "queries" }
                 ?: doc.createElement("queries").also { manifest.appendChild(it) }
-            val target = "com.google.android.googlequicksearchbox.morphe"
-            val present = (0 until queries.childNodes.length)
-                .map { queries.childNodes.item(it) }.filterIsInstance<org.w3c.dom.Element>()
-                .any { it.tagName == "package" && it.getAttributeNS(androidNs, "name") == target }
-            if (!present) {
-                queries.appendChild(doc.createElement("package").also {
-                    it.setAttributeNS(androidNs, "android:name", target)
-                })
+            val visible = (0 until queries.childNodes.length)
+                .map { queries.childNodes.item(it) }
+                .filterIsInstance<org.w3c.dom.Element>().filter { it.tagName == "package" }
+                .map { it.getAttributeNS(androidNs, "name") }
+            for (target in listOf(GOOGLE_CLONE, MICRO_GMS)) {
+                if (target !in visible) {
+                    queries.appendChild(doc.createElement("package").also {
+                        it.setAttributeNS(androidNs, "android:name", target)
+                    })
+                }
             }
         }
     }
@@ -58,7 +65,6 @@ val geminiTargetPackagePatch = bytecodePatch(
         println("[GeminiTargetPatch] Target App: $pkgName (Version: $verName)")
 
         val targetPackage = "com.google.android.googlequicksearchbox"
-        val replacementPackage = "com.google.android.googlequicksearchbox.morphe"
 
         val targetSpec = VersionHookRegistry.getTargetSpec(HookId.GEMINI_TARGET_REDIRECT, pkgName, verName)
         val searchPackage = targetSpec.anchorStrings.single()
@@ -66,8 +72,27 @@ val geminiTargetPackagePatch = bytecodePatch(
         check(searchPackage == targetPackage) { "Unexpected Gemini target anchor: $searchPackage" }
 
         // One indexed pass; only classes with a matching const-string become mutable.
-        val totalReplacements = replaceStrings(string(targetPackage) to replacementPackage)
-        check(totalReplacements == targetSpec.expectedMatches) { "Unexpected Gemini target count: $totalReplacements" }
+        // The launcher initializes its own GMS clients before handing off to the Google app.
+        // Only route endpoints. Preserve Binder descriptors, extras and config namespace keys.
+        val endpoints = listOf(STOCK_GMS, "$STOCK_GMS.phenotype", "$STOCK_GMS.phenotype.service.START",
+            "$STOCK_GMS.clearcut.service.START")
+        val uri = "content://$STOCK_GMS.phenotype"
+        val filters = (endpoints + targetPackage).map { string(it) } +
+            string(uri, StringComparisonType.STARTS_WITH)
+        var handoffs = 0
+        val totalReplacements = replaceStrings(filters) { _, _, value ->
+            when {
+                value == targetPackage -> {
+                    handoffs++
+                    GOOGLE_CLONE
+                }
+                value in endpoints || value == uri || value.startsWith("$uri/") ->
+                    value.replaceFirst(STOCK_GMS, MICRO_GMS)
+                else -> null
+            }
+        }
+        check(handoffs == targetSpec.expectedMatches) { "Unexpected Gemini target count: $handoffs" }
+        check(totalReplacements > handoffs) { "No Gemini GMS endpoints found" }
         val launcher = mutableClassDefBy(checkNotNull(classDefByOrNull(requireNotNull(targetSpec.className))))
         val onCreate = launcher.methods.single { targetSpec.matches(it) }
         onCreate.addInstructions(0, "invoke-static/range {p0 .. p0}, Lapp/geminipatch/extension/PatchPair;->check(Landroid/app/Activity;)V")

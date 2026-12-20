@@ -1,6 +1,7 @@
 package io.github.sabopura.violatv.chat;
 
 import android.os.Looper;
+import android.os.SystemClock;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -25,9 +26,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.function.LongSupplier;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.Retry;
 import io.github.sabopura.violatv.core.Settings;
 import io.github.sabopura.violatv.core.Trace;
 
@@ -57,6 +60,12 @@ public final class RecentMessages {
     static final long PATIENCE = 4000;
     /** How long after Twitch's history took the service's messages the live ones with their IDs are left out, in milliseconds. */
     static final long REPEATS = 10_000;
+    /** Cooldown duration when recent-messages.robotty.de fails consecutively so stream switches never stall 4s per join. */
+    static final long COOLDOWN_MS = 60_000L;
+    static final int FAILURE_THRESHOLD = 2;
+    static LongSupplier clock = SystemClock::elapsedRealtime;
+    static int consecutiveFailures;
+    static long cooldownUntil;
     /** A channel left sooner than this after joining (scrolled past) is not asked about, in milliseconds. */
     static long settle = 400;
     /** Each question on a thread of its own, so a slow one holds up no other. */
@@ -146,6 +155,35 @@ public final class RecentMessages {
         return System.nanoTime() / 1_000_000;
     }
 
+    static final class StatusException extends IOException {
+        final int status;
+
+        StatusException(int status, String message) {
+            super(message);
+            this.status = status;
+        }
+    }
+
+    private static boolean inCooldownLocked() {
+        return cooldownUntil > 0 && clock.getAsLong() < cooldownUntil;
+    }
+
+    static void noteHostSuccess() {
+        synchronized (LOCK) {
+            consecutiveFailures = 0;
+            cooldownUntil = 0;
+        }
+    }
+
+    static void noteHostFailure() {
+        synchronized (LOCK) {
+            consecutiveFailures++;
+            if (consecutiveFailures >= FAILURE_THRESHOLD) {
+                cooldownUntil = clock.getAsLong() + COOLDOWN_MS;
+            }
+        }
+    }
+
     /** Hook (SkipIf at the entry of the chat's join of a channel, which never skips): asks for the channel's last messages. */
     public static boolean join(Object channelInfo) {
         try {
@@ -162,6 +200,11 @@ public final class RecentMessages {
                     // Joined again while the visit lasts (it reconnected): one question will do.
                     if (last != null && last.channel.equals(channel) && now() < last.until) return false;
                     if (last != null) last.left = true;
+                    if (inCooldownLocked()) {
+                        visit = null;
+                        LOCK.notifyAll();
+                        return false;
+                    }
                     now = new Visit(channel, name.toLowerCase(Locale.ROOT));
                     visit = now;
                     LOCK.notifyAll();
@@ -216,8 +259,14 @@ public final class RecentMessages {
             synchronized (LOCK) {
                 if (now.left) return;
             }
-            JSONArray messages = new JSONObject(fetchText(SERVICE + URLEncoder.encode(now.login, "UTF-8") + "?limit=" + LIMIT
-                    + "&hide_moderated_messages=true", now.until)).getJSONArray("messages");
+            synchronized (LOCK) {
+                if (inCooldownLocked()) return;
+            }
+            if (!Retry.ready.getAsBoolean()) return;
+            String body = fetchText(SERVICE + URLEncoder.encode(now.login, "UTF-8") + "?limit=" + LIMIT
+                    + "&hide_moderated_messages=true", now.until);
+            noteHostSuccess();
+            JSONArray messages = new JSONObject(body).getJSONArray("messages");
             List<String> read = new ArrayList<>();
             // The service gives the oldest first: the newest LIMIT are kept.
             for (int i = Math.max(0, messages.length() - LIMIT); i < messages.length(); i++) {
@@ -226,6 +275,14 @@ public final class RecentMessages {
             }
             lines = read;
         } catch (Throwable unanswered) {
+            if (unanswered instanceof StatusException) {
+                int st = ((StatusException) unanswered).status;
+                if (st == 404) noteHostSuccess();
+                else if (st >= 500) noteHostFailure();
+            } else if (unanswered instanceof IOException && Retry.ready.getAsBoolean()) {
+                String msg = unanswered.getMessage();
+                if (msg == null || !msg.contains("answered more than ")) noteHostFailure();
+            }
             // No answer, a late one, or one this does not read: the chat starts as Twitch starts it.
             Trace.note(FEATURE, "the service gave no messages: " + unanswered.getClass().getSimpleName());
         } finally {
@@ -262,7 +319,8 @@ public final class RecentMessages {
             int left = (int) Math.max(1, until - now());
             connection.setConnectTimeout(left);
             connection.setReadTimeout(left);
-            if (connection.getResponseCode() != 200) throw new IOException(url + " answered " + connection.getResponseCode());
+            int status = connection.getResponseCode();
+            if (status != 200) throw new StatusException(status, url + " answered " + status);
             try (InputStream in = connection.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
                 for (int read; (read = in.read(buffer)) > 0; ) {

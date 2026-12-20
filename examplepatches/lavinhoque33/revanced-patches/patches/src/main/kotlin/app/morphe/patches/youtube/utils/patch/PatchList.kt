@@ -190,10 +190,10 @@ internal enum class PatchList(
         "Force original audio",
         "Adds an option to disable audio tracks from being automatically enabled."
     ),
-    // modified by lavinhoque33, 2026-10-15: Force system font patch entry.
     FORCE_SYSTEM_FONT(
         "Force system font",
-        "Adds an option to show the app with the device system font instead of YouTube Sans."
+        "Adds an option to show the app with the device system font or a custom TTF or OTF font file " +
+                "instead of YouTube Sans."
     ),
     FULLSCREEN_COMPONENTS(
         "Fullscreen components",

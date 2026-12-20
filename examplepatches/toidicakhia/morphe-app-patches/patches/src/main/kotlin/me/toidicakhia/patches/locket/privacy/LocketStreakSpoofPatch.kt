@@ -10,14 +10,15 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import me.toidicakhia.patches.locket.*
+import me.toidicakhia.patches.locket.captions.locketCaptionSheetShortcutsPatch
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 // PastMomentStreak deserializer (field names "count" / "last_updated_yyyymmdd").
 private object PastMomentStreakSerializerFingerprint : Fingerprint(
-    definingClass = "Le6b;",
+    definingClass = "Ll7b;",
     name = "c",
-    parameters = listOf("Lgz3;"),
+    parameters = listOf("Lwz3;"),
     returnType = "Ljava/lang/Object;"
 )
 
@@ -34,11 +35,11 @@ val locketStreakSpoofPatch = bytecodePatch(
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
     dependsOn(locketExtraMenuPatch)
+    dependsOn(locketCaptionSheetShortcutsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markStreakSpoofPatchApplied()V")
         }
 
@@ -46,7 +47,7 @@ val locketStreakSpoofPatch = bytecodePatch(
         val body = method.instructions.toList()
         val ctorIndex = body.indices.firstOrNull { index ->
             (body[index] as? ReferenceInstruction)?.reference?.toString()
-                ?.contains("Lg6b;-><init>(IDD)V") == true
+                ?.contains("Ln7b;-><init>(IDD)V") == true
         } ?: throw PatchException("Could not locate PastMomentStreak construction.")
         val ctorInvoke = body[ctorIndex] as? RegisterRangeInstruction
             ?: throw PatchException("PastMomentStreak construction is not a range invoke.")

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T18:40:58",
-  "description": "## [1.55.0](https://github.com/sofianeO1/euthopiar-patches/compare/v1.54.1...v1.55.0) (2026-12-15)\n\n### ✨ New Features\n\n* **pixel-camera:** develop the HDR+ merged RAW on the Snapdragon ISP ([#62](https://github.com/sofianeO1/euthopiar-patches/issues/62)) ([fccbb1a](https://github.com/sofianeO1/euthopiar-patches/commit/fccbb1ac7f136bd178f914f0de60f1720e970b24))",
-  "download_url": "https://github.com/sofianeO1/euthopiar-patches/releases/download/v1.55.0/patches-1.55.0.mpp",
+  "created_at": "2026-12-19T20:57:00",
+  "description": "## [1.57.1](https://github.com/sofianeO1/euthopiar-patches/compare/v1.57.0...v1.57.1) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **pixel-camera:** keep the ISP for tele and ultrawide in low light ([#74](https://github.com/sofianeO1/euthopiar-patches/issues/74)) ([6b963da](https://github.com/sofianeO1/euthopiar-patches/commit/6b963daeb077e1a589d6c3889a17a0bd3b17eada))",
+  "download_url": "https://github.com/sofianeO1/euthopiar-patches/releases/download/v1.57.1/patches-1.57.1.mpp",
   "signature_download_url": "",
-  "version": "1.55.0"
+  "version": "1.57.1"
 }

@@ -64,18 +64,17 @@ object Registry {
         group = Group.CORE,
         title = Text("Check that notifications arrive", "通知が届くかを確かめる"),
         does = Text(
-            "Shows at the top of these settings whether Twitch's notifications can reach this phone, and a tap on what stops them " +
-                "opens the Android setting that turns it back on. It looks at Google Play services, the app's registration with Google, " +
-                "Android's permission, Twitch's Live Now notifications and battery limits. It also lists Twitch's kinds of notifications, " +
-                "each a tap from its own switch, so only some can go, such as Recommended Content (channels you don't follow) and promotions.",
-            "この設定の最初に、Twitch の通知がこの端末に届くかを出し、止めているものを押すと、元に戻す Android の設定を開きます。" +
-                "見るのは、Google Play 開発者サービス、アプリの Google への登録、Android の通知の許可、Twitch の「ライブ配信中」の通知、電池の制限です。" +
-                "Twitch の通知の種類も並べ、それぞれのスイッチを 1 回で開けるので、「おすすめのコンテンツ」（フォローしていないチャンネル）や宣伝だけを止め、ほかは残せます。",
+            "Checks at the top of these settings whether Twitch's notifications can reach this phone, and opens the fix in one tap—including " +
+                "Android's one-step prompt to allow unrestricted battery use. It checks Google Play services, Google registration, " +
+                "notification permission, Twitch's Live Now switch, battery limits, and each Twitch notification channel.",
+            "Twitch の通知がこの端末に届くかを設定の先頭で確かめ、止めている項目を押すとその場で直す画面（電池の「制限なし」を 1 回で許可する確認など）を開きます。" +
+                "Google Play 開発者サービス、Google への登録、通知の許可、Twitch の「ライブ配信中」の通知、電池の制限と、通知の種類ごとのスイッチを一覧できます。",
         ),
         doesNot = Text(
-            "Does not send anything or change a setting by itself: it reads this phone's state, and each fix is yours to make in Android's settings. " +
-                "Which channels notify you is set in Twitch's own settings.",
-            "何かを送ったり、自分で設定を変えたりはしません。端末の状態を読むだけで、直すのは Android の設定であなたが行います。" +
+            "Does not send anything or change a setting without asking: it reads this phone's state, and you approve each fix in Android's prompt or settings " +
+                "(on Samsung phones, also check Device care's Sleeping apps if notifications still stop). Which channels notify you is set in Twitch's own settings.",
+            "勝手に通信したり設定を変えたりはしません。端末の状態を読むだけで、許可や変更は Android の確認画面や設定であなたが行います" +
+                "（Galaxy などの端末で止まるときは、端末の「バックグラウンドでの使用を制限（スリープ状態のアプリ）」も確かめてください）。" +
                 "どのチャンネルから通知が来るかは、Twitch 自身の設定で決まります。",
         ),
         destinations = listOf(),
@@ -296,6 +295,30 @@ object Registry {
         onMismatch = Mismatch.SKIP,
     )
 
+    val mediaNotification = Feature(
+        id = "playback.media_notification",
+        group = Group.PLAYBACK,
+        title = Text("Tint the media notification with the channel's color", "再生の通知カードをチャンネルの色で整える"),
+        does = Text(
+            "Draws a smooth dark gradient from the channel's icon color behind Android's media notification, keeps the channel's crisp icon, " +
+                "and shows the category name without Twitch's all-caps prefix.",
+            "Android の再生通知の背景をチャンネルのアイコンの色から作った落ち着いた暗いグラデーションにし、アイコンをくっきり保ち、" +
+                "カテゴリ名を大文字の接頭辞なしで出します。",
+        ),
+        doesNot = Text(
+            "Does not fetch any extra image: it uses the channel icon Twitch already loads, and falls back to ViolaTV's dark violet when an icon has no color. " +
+                "Changes take effect on the next notification update.",
+            "新しい画像は取りに行きません。Twitch が読み込むチャンネルのアイコンを使い、色のないアイコンでは ViolaTV の暗い紫を使います。" +
+                "切り替えは次の通知の更新から反映します。",
+        ),
+        searchTerms = Text("lock screen, quick panel, album art, background audio notification, PLAYING", "ロック画面、クイックパネル、メディア通知、バックグラウンド再生の通知"),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = true,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
+    )
+
     val audioOnly = Feature(
         id = "playback.audio_only",
         group = Group.PLAYBACK,
@@ -350,10 +373,10 @@ object Registry {
         group = Group.ADS,
         title = Text("Avoid ads in the stream", "配信の中の広告を避ける"),
         does = Text(
-            "When Twitch puts ads into the stream you watch, plays the same stream from a second viewing session that gets no ads, " +
-                "at the same quality where Twitch allows it (else up to 360p), and goes back to yours when the ads end.",
-            "Twitch が見ている配信の中に広告を入れたとき、広告の入らない 2 つ目の視聴で同じ配信を流します。" +
-                "画質は Twitch が許す限りそのまま（無理なときは 360p まで）で、広告が終わると元の視聴に戻ります。",
+            "When Twitch puts ads into the stream you watch, races candidate viewing sessions in parallel to play the same stream without ads, " +
+                "at full quality right away where Twitch allows it (or bridging at 360p and upgrading automatically mid-break as soon as a full-quality session is ready), and goes back to yours when the ads end.",
+            "Twitch が見ている配信の中に広告を入れたとき、複数の候補を並列に試して、広告の入らない 2 つ目の視聴で同じ配信を流します。" +
+                "画質は Twitch が許す限り最初からそのまま（無理なときは 360p で即座につなぎ、高画質の準備ができ次第、広告の途中でも自動で昇格します）で、広告が終わると元の視聴に戻ります。",
         ),
         doesNot = Text(
             "Doesn't change your own viewing session: watch time, channel points and Drops are recorded on it as usual. " +
@@ -405,16 +428,16 @@ object Registry {
         group = Group.ADS,
         title = Text("Cover ads in the stream", "配信の中の広告を隠す"),
         does = Text(
-            "While an ad inside the stream plays (one \"Avoid ads in the stream\" couldn't avoid, or any while that is off), turns its " +
+            "Skips overlaid audio and display ad cues over live video, and while a stitched ad inside the stream plays (one \"Avoid ads in the stream\" couldn't avoid, or any while that is off), turns its " +
                 "sound off and covers the video and Twitch's countdown with a quiet notice (and a shortcut to the ad-free proxy setting while that is off). " +
                 "The sound comes back as it was when the stream returns.",
-            "配信の中の広告が流れる間（「配信の中の広告を避ける」で避けられなかったとき、またはそれがオフのとき）、音を消し、" +
+            "ライブ映像に重ねて届く音声広告・縮小枠広告の合図を遮断し、配信の中の広告が流れる間（「配信の中の広告を避ける」で避けられなかったとき、またはそれがオフのとき）は音を消し、" +
                 "映像と Twitch のカウントダウン表示を静かな案内画面で隠します（プロキシがオフのときは設定への案内も出します）。" +
                 "配信に戻ると、音は元のとおりに戻ります。",
         ),
         doesNot = Text(
-            "Doesn't skip the ad: it still plays for its length, and Twitch counts it as watched, as usual.",
-            "広告を飛ばしはしません。広告は最後まで流れ、Twitch はいつもどおり見たものとして数えます。",
+            "Doesn't skip an ad inside the stream itself: that break still plays muted for its length and counts as watched, while overlaid audio and display ad cues are stopped before they start.",
+            "配信の映像自体に入った広告は飛ばしません（消音のまま最後まで流れ、見たものとして数えられます。ライブ映像に重ねる音声・縮小枠広告は始まる前に止めます）。",
         ),
         destinations = listOf(),
         control = Control.SWITCH,
@@ -488,12 +511,10 @@ object Registry {
         group = Group.PRIVACY,
         title = Text("Stop the freeze watchdog", "フリーズの監視を止める"),
         does = Text(
-            "Twitch runs a watchdog that wakes the app every 5 seconds, for as long as it runs, to report when the app " +
-                "freezes. The report goes out as a usage report; the crash reports only note that it happened. While both " +
-                "\"Stop usage reports\" and \"Don't send crash reports\" are on, it reaches neither, so this stops the watchdog too.",
-            "Twitch は、アプリがフリーズしたときに知らせるため、アプリが動いている間ずっと、5 秒ごとにアプリを起こす監視を" +
-                "動かしています。その知らせは利用状況の報告として送られ、クラッシュの報告には起きたという記録だけが残ります。" +
-                "「利用状況の送信を止める」と「クラッシュの報告を送らない」の両方がオンの間は、どちらにも届かないので、監視も止めます。",
+            "Stops Twitch's freeze watchdog from waking the app every 5 seconds while both \"Stop usage reports\" and \"Don't send crash reports\" are on. " +
+                "Since freeze reports go out only through those two channels, stopping the timer saves background wakeups when neither is sent.",
+            "「利用状況の送信を止める」と「クラッシュの報告を送らない」の両方がオンの間、5 秒ごとにアプリを起こすフリーズ監視を止めます。" +
+                "フリーズの記録はその 2 つにしか送られないため、どちらも送らない間は監視自体を止めて無駄な起床を減らします。",
         ),
         doesNot = Text(
             "Does nothing while either of those reports is sent. Android still tells you when the app stops responding.",
@@ -512,12 +533,10 @@ object Registry {
         group = Group.PRIVACY,
         title = Text("Don't start Comscore", "Comscore を起動しない"),
         does = Text(
-            "Twitch starts Comscore, an audience measurement service, every time the app opens, whatever you chose " +
-                "about tracking, and the video player tells it each time it goes to the background or comes back. This " +
-                "keeps Comscore from starting or even loading, so nothing goes to scorecardresearch.com or zqtk.net.",
-            "Twitch は、追跡についての選択に関係なく、アプリを開くたびに視聴の計測のサービス Comscore を起動し、" +
-                "動画のプレイヤーも、裏に回るたび・戻るたびに Comscore に知らせます。Comscore を起動も読み込みもしないようにし、" +
-                "scorecardresearch.com と zqtk.net には何も送りません。",
+            "Keeps Comscore's audience measurement from loading or starting, so nothing is sent to scorecardresearch.com or zqtk.net. " +
+                "Without this, Twitch starts Comscore on every launch and reports each time the player goes to the background or returns.",
+            "視聴計測サービスの Comscore を読み込みも起動もせず、scorecardresearch.com と zqtk.net に何も送りません。" +
+                "オフのままでは起動のたびに動き、プレイヤーが裏に回るたびにも通信します。",
         ),
         doesNot = Text(
             "Does not change what you see, or your cookie and privacy choices.",
@@ -536,12 +555,10 @@ object Registry {
         group = Group.PRIVACY,
         title = Text("Fetch experiments only at start", "実験の設定は起動のときだけ取る"),
         does = Text(
-            "Twitch fetches the settings of its experiments (Eppo, from assets.twitch.tv) when the app starts, then " +
-                "again every 15 minutes while it runs. This keeps the fetch at start and stops the repeats, so the app " +
-                "doesn't change how it works while you use it, or wake up in the background to fetch them.",
-            "Twitch は、実験の設定（Eppo、assets.twitch.tv から）を、起動のときと、動いている間 15 分ごとに取ります。" +
-                "起動のときの取得は残し、15 分ごとの取り直しを止めます。使っている途中でアプリの動きが変わったり、" +
-                "取り直しのために裏で起きたりしなくなります。",
+            "Fetches Twitch's experiment settings (Eppo, from assets.twitch.tv) once at launch and stops the 15-minute background repeats, " +
+                "so behavior doesn't shift mid-session.",
+            "Twitch の実験設定（Eppo、assets.twitch.tv）を起動時の 1 回だけ取り、15 分ごとの裏での取り直しを止めます。" +
+                "使っている途中でアプリの動きが変わらなくなります。",
         ),
         doesNot = Text(
             "The experiments' settings still update the next time the app starts.",
@@ -694,14 +711,10 @@ object Registry {
         group = Group.CORE,
         title = Text("Don't let Twitch swap its screens' code", "画面の中身の自動の差し替えを止める"),
         does = Text(
-            "Stops Twitch from replacing the code of its newer screens (the Home you get signed in, a channel's page, the newer " +
-                "player) over the air, about 20 MB from assets.twitch.tv, without an app update. ViolaTV's features were checked " +
-                "with the code that came with this Twitch version, so they don't stop working one day while ViolaTV stays the same. " +
-                "Code downloaded before stays on the phone, so turning this off brings it back.",
-            "Twitch が新しい画面（ログインしたときのホーム、チャンネルのページ、新しいプレイヤー）の中身を、アプリの更新なしで" +
-                " assets.twitch.tv から約 20 MB 落として差し替えるのを止めます。ViolaTV の機能はこの版の Twitch に入っている中身で" +
-                "確かめているので、ViolaTV が同じなのにある日急に効かなくなることを防げます。" +
-                "前に落とした中身は端末に残し、オフにすれば元どおり使われます。",
+            "Stops Twitch from replacing the code of its newer screens over the air (about 20 MB from assets.twitch.tv) without an app update, " +
+                "so ViolaTV's features don't suddenly break between updates. Any code downloaded earlier stays on the phone and returns if you turn this off.",
+            "アプリの更新なしに新しい画面の中身を assets.twitch.tv から落として差し替える（約 20 MB）のを止め、" +
+                "ViolaTV の機能が急に効かなくなるのを防ぎます。前に落とした中身は端末に残り、オフにすれば元どおり使われます。",
         ),
         doesNot = Text(
             "Fixes and new features Twitch sends this way arrive only with a newer Twitch version (patched again). " +
@@ -975,8 +988,10 @@ object Registry {
             ),
             WordList(
                 "danmaku.translate.deepl_key", Text("DeepL API key", "DeepL の API キー"),
-                Text("Your key from DeepL; if left empty, Chat translate's key is used", "DeepL のキー（空欄ならチャット翻訳のキーを使います）"),
+                Text("Your DeepL API key (a key entered in any translation feature is shared automatically when left blank)",
+                    "DeepL の API キー（どれか 1 つの翻訳機能に入れれば、空欄のほかの翻訳機能でも自動で共用します）"),
                 onlyWhen = When("danmaku.translate.service", "deepl"),
+                secret = true,
             ),
         ),
     )
@@ -986,15 +1001,10 @@ object Registry {
         group = Group.EMOTES,
         title = Text("Show BetterTTV, FrankerFaceZ and 7TV emotes", "BetterTTV・FrankerFaceZ・7TV のエモートを出す"),
         does = Text(
-            "Shows the emotes of BetterTTV, FrankerFaceZ and 7TV in live chat and in a video's chat replay, theirs for " +
-                "everyone and the channel's, as images where a message types their names, your own messages too. Twitch's emote picker " +
-                "lists them after its channel emotes, and suggests them as you type; long-press one in the picker to add it to your " +
-                "favorites, shown first among them, or to take it out. In chat, animated ones move as long as Twitch's chat setting " +
-                "Animated Emotes is on, and a 7TV zero-width emote (a hat, say) is drawn over the emote before it.",
-            "ライブのチャットと動画のチャットリプレイで、BetterTTV・FrankerFaceZ・7TV のエモート（全体のものとチャンネルのもの）を、自分の発言も含めて、" +
-                "名前の所に画像で出します。Twitch のエモートの一覧（チャンネルのエモートの後）と、入力中の候補にも出ます。" +
-                "一覧で長押しすると、お気に入り（その中で最初に出ます）に入れたり外したりできます。チャットでは、Twitch のチャットの設定" +
-                "「アニメーションスタンプ」がオンの間は動くエモートが動き、7TV の重ねるエモート（帽子など）は前のエモートの上に重ねて出します。",
+            "Shows BetterTTV, FrankerFaceZ and 7TV emotes in live chat, video chat replay, the emote picker and typing suggestions. " +
+                "Long-press an emote in the picker to favorite it, and 7TV zero-width overlays draw over the emote before them.",
+            "ライブと動画のチャット、エモート一覧、入力中の候補に BetterTTV・FrankerFaceZ・7TV のエモートを出します。" +
+                "一覧の長押しでお気に入りに入れられ、7TV の重ねるエモートも前のエモートに重ねて表示します。",
         ),
         doesNot = Text(
             "Twitch's Frequently Used set doesn't keep them. The emote picker and danmaku show animated ones still, and a " +
@@ -1121,11 +1131,13 @@ object Registry {
 
     /** The player tools the bar can pin, in the order its sheet lists them (playback.Tools has the same ids). */
     private val clearStageTools = listOf(
+        Option("quality", Text("Quality", "画質")),
+        Option("audio_only", Text("Audio only", "音声のみ")),
+        Option("captions", Text("Live captions", "リアルタイム字幕")),
         Option("reload", Text("Reload", "再読み込み")),
         Option("sleep_timer", Text("Sleep timer", "スリープタイマー")),
-        Option("quality", Text("Quality", "画質")),
-        Option("speed", Text("Speed", "再生速度")),
         Option("danmaku", Text("Danmaku", "弾幕")),
+        Option("speed", Text("Speed", "再生速度")),
         Option("mute", Text("Mute", "消音")),
         Option("lock", Text("Lock the screen", "画面のロック")),
         Option("chapters", Text("Chapters", "チャプター")),
@@ -1138,14 +1150,10 @@ object Registry {
         group = Group.APPEARANCE,
         title = Text("Put player tools by the message box", "入力欄の近くにプレイヤー操作を置く"),
         does = Text(
-            "On the stream screen, puts a pinned player tool (Reload at first; up to two, or none) and a tools button next to " +
-                "the chat's message box, where your thumb rests. The tools button opens quality, reload, sleep timer and danmaku, " +
-                "plus speed, mute, lock and chapters while their features are on; Edit pins there picks which tools stay by the " +
-                "box. The bar takes no extra height, so the chat keeps more lines.",
-            "配信の画面で、チャットの入力欄の横（親指の届く所）に、ピン留めしたプレイヤー操作（最初は再読み込み 1 つ。0〜2 つまで選べます）と" +
-                "操作一覧ボタンを置きます。一覧からは画質・再読み込み・スリープタイマー・弾幕と、それぞれの機能がオンのときは" +
-                "再生速度・消音・ロック・チャプターを開け、「ピンを編集」で入力欄の横に置く操作を選べます。" +
-                "高さを足さないので、チャットが多くの行を見せます。",
+            "Puts up to two pinned player tools and a tools menu button right beside the chat message box, within thumb reach and adding no bar height. " +
+                "The menu opens quality, audio only, live captions, reload, sleep timer and danmaku, plus speed, mute, lock and chapters while their features are on; Edit pins picks which stay beside the box.",
+            "チャットの入力欄の横に、高さを足さず親指の届く位置へ、ピン留めしたプレイヤー操作（0〜2 つ）と操作一覧ボタンを置きます。" +
+                "一覧からは画質・音声のみ・リアルタイム字幕・再読み込み・スリープタイマー・弾幕と、機能がオンのあいだは再生速度・消音・ロック・チャプターを開け、「ピンを編集」で横に置く操作を選べます。",
         ),
         doesNot = Text(
             "Adds no tool of its own: each button runs the same feature as the player's settings. Reload and Sleep timer work " +
@@ -1938,11 +1946,8 @@ object Registry {
         group = Group.PLAYBACK,
         title = Text("Keep the video's place", "動画の位置を保つ"),
         does = Text(
-            "When a video's stream breaks off (the network dropped while the screen was off, say), Twitch loads it again from where " +
-                "it last started or was sought to: minutes back, at the start, or at the end of a video still being recorded. " +
-                "This puts the video back where you were, with a short note.",
-            "動画の通信が途切れたとき（画面を消している間に回線が切れたときなど）、Twitch は見ていた位置ではなく、最後に開いた・" +
-                "シークした位置から読み込み直し、数分前や最初、録画中の動画では最後へ飛びます。この機能は、見ていた位置に戻して短く知らせます。",
+            "Restores your playback position with a short note if a video drops its connection and reloads minutes back, at the start, or at the live edge.",
+            "通信が途切れて動画が最初からや数分前・最後へ飛んで読み込み直されたとき、見ていた位置へ戻して短く知らせます。",
         ),
         doesNot = Text(
             "Your own seeks are never undone, nor are a quality change, a video Twitch opens at another place on purpose (a link with a " +
@@ -2037,15 +2042,10 @@ object Registry {
         group = Group.PLAYBACK,
         title = Text("Ride out a weak connection", "弱い回線でも止まりにくくする"),
         does = Text(
-            "When the signal drops (on a train or in a lift), the player plays what it has already loaded, then waits where it " +
-                "is and goes on by itself when the signal is back, instead of going back and standing still until you tap. When " +
-                "the stream stops to load for 4 seconds, it plays only the sound for a while, which needs far less data, with a " +
-                "short note; then the picture comes back by itself, and a live stream catches up with the broadcaster the way " +
-                "Twitch does. If it stops again soon after, the sound plays longer the next time.",
-            "電波が途切れたとき（電車やエレベーターなど）、読み込み済みの分を再生したあと、その場で待って、電波が戻れば自動で続きから再生します" +
-                "（Twitch のままだと、前の位置に戻って止まり、触るまで動きません）。読み込みで 4 秒止まったときは、しばらく音だけにして" +
-                "（通信はずっと少なくて済みます）短く知らせ、そのあと映像に自動で戻ります。ライブは Twitch と同じやり方で配信者に追いつきます。" +
-                "戻ってすぐにまた止まったときは、次は音だけの時間を長くします。",
+            "Plays buffered video through brief signal drops and resumes automatically when the connection returns, temporarily switching to " +
+                "audio-only after 4 seconds of buffering so playback keeps moving. Once the connection steadies, video returns on its own and live streams catch up with the broadcaster.",
+            "電波が途切れても読み込み済みの分を流して自動で再開し、4 秒止まったときは一時的に音だけにして再生をつなぎます。" +
+                "回線が落ち着くと自動で映像に戻り、ライブは配信者に追いつきます。",
         ),
         doesNot = Text(
             "It doesn't load more than Twitch does or save anything to the phone, so the picture still stops in a gap once " +
@@ -2153,21 +2153,16 @@ object Registry {
         group = Group.ADS,
         title = Text("Get live streams through an ad-free proxy (advanced)", "広告のないプロキシからライブを取る（上級者向け）"),
         does = Text(
-            "Fetches live streams' playlists (the list of the video's next seconds, where Twitch puts its ads) from the proxy you pick " +
-                "(Luminous or PerfProd, automatically trying the other healthy presets if the picked preset is down or also gets ads), or from your own https address(es), to watch without Twitch's ads. With \"Only during ads\" (the default " +
-                "when \"Avoid ads in the stream\" works in the Android player), streams open directly from Twitch and the proxy is asked only " +
-                "during ad breaks; with \"Every stream open\" (or in Twitch's newer player), streams open " +
-                "through the proxy from the start. In your own address, {channel} or \$channel passes only the channel's name to the proxy, {url} Twitch's " +
-                "whole address (one URL per line, tried in order). For experienced users: when asked, the proxy sees which channels you watch and your IP address, and with {url} your playback token.",
-            "ライブのプレイリスト（映像の続きの一覧。Twitch が広告を入れる所）を、選んだプロキシ（Luminous か PerfProd。選んだプリセットがつながらないときや広告入りのときは、ほかの健全なプリセットも自動で試します）か、自分で入れた" +
-                " https のアドレスから取り、Twitch の広告なしで見られるようにします。「広告の間だけ」（Android 版のプレイヤーで「配信の中の広告を避ける」が効くときの既定）では、" +
-                "普段は Twitch から直接開き、広告の間だけプロキシに頼みます。「配信を開くたび毎回」（または新しいプレイヤー）では最初からプロキシ経由で開きます。" +
-                "自分のアドレスに {channel} か \$channel を入れるとチャンネル名だけを、{url} を入れると Twitch のアドレス全体をプロキシに渡します（1 行に 1 つ、上から順に試行）。" +
-                "上級者向けです。通信したプロキシには見ているチャンネルと IP アドレスが伝わり、{url} のときは再生のトークンも渡ります。",
+            "Fetches live stream playlists through an ad-free proxy (Luminous, PerfProd, or your own HTTPS URL) so streams play without Twitch's ads. " +
+                "With \"Only during ads\" (default in the Android player), streams connect directly to Twitch until an ad break starts; \"Every stream open\" routes through the proxy from the start.",
+            "ライブ配信のプレイリストを広告のないプロキシ（Luminous・PerfProd または自分の HTTPS アドレス）から取り、Twitch の広告なしで再生します。" +
+                "「広告の間だけ」（Android 版のプレイヤーでの既定）では普段は Twitch に直接つなぎ、「配信を開くたび毎回」では最初からプロキシを通します。",
         ),
         doesNot = Text(
-            "A proxy that can't be reached or answers with an error is skipped for 5 minutes (falling back to another preset when using presets, or to the next custom URL and then Twitch for custom URLs). Videos and clips don't use it.",
-            "つながらないプロキシや、エラーを返すプロキシは 5 分間使わず、プリセット利用時は別のプリセットへ、カスタム URL のときは次の行を試してから Twitch へ切り替えます。動画とクリップには使いません。",
+            "Videos and clips don't use it, and an unreachable or failing proxy is skipped for 5 minutes (falling back to another healthy preset, or to the next custom URL and then Twitch). " +
+                "Custom URLs (one per line) take {channel} or \$channel for the channel name, or {url} for Twitch's full URL; when used, the proxy sees the channel and your IP address (and with {url}, your playback token).",
+            "動画とクリップには使わず、つながらないプロキシは 5 分間飛ばして別のプリセット（カスタム URL では次の行、なければ Twitch）へ切り替えます。" +
+                "カスタム URL（1 行に 1 つ）は {channel}・\$channel でチャンネル名、{url} でアドレス全体を渡します。通信したプロキシには見ているチャンネルと IP アドレス（{url} では再生トークンも）が伝わります。",
         ),
         searchTerms = Text("playlist, Fetch playlists through a proxy", "プレイリスト、プロキシ経由"),
         destinations = listOf(
@@ -2208,6 +2203,7 @@ object Registry {
                 "ads.playlist_proxy.address", Text("Custom URL", "カスタム URL"),
                 Text("https://… with {channel}, \$channel, or {url} (one per line)", "https://…（{channel}・\$channel・{url} に対応、1 行に 1 つ）"),
                 onlyWhen = When("ads.playlist_proxy.server", "custom"),
+                secret = true,
             ),
         ),
     )
@@ -2679,17 +2675,10 @@ object Registry {
         group = Group.INTERFACE,
         title = Text("Get notified about channels you pick", "選んだチャンネルの見どころを通知する"),
         does = Text(
-            "Notifies you when a channel you list is worth watching: it is live in a game you list, its title has a word you list " +
-                "(such as karaoke), or two of them are playing the same game. It looks every 15 to 60 minutes, even with the app " +
-                "closed; a tap opens the channel, and during your sleeping hours it comes without sound or vibration. Tick Starts soon " +
-                "for a quiet note when one is offline near the time it usually starts that weekday, and Last night's digest for one " +
-                "card in the morning of last night's streams (from 18:00): who streamed, when and how long, the games, and the day's " +
-                "three most watched clips.",
-            "リストのチャンネルが見たい状況になったら通知します。リストのゲームを配信している、題にリストの言葉（歌枠など）が入った、" +
-                "2 人が同じゲームを配信している、のどれかです。アプリを閉じていても 15〜60 分ごとに見て、押すとそのチャンネルを開きます。" +
-                "寝る時間のあいだは、音と振動なしで届きます。「もうすぐ始まりそう」にチェックを入れると、その曜日にいつも始まる時刻が近いのに" +
-                "まだ配信していないチャンネルを音なしで通知し、「昨夜のまとめ」にチェックを入れると、昨夜（18:00 から）の配信を朝に 1 枚に" +
-                "まとめます（だれがいつ何時間配信したか、遊んだゲーム、その日の人気のクリップ 3 つ）。",
+            "Notifies you every 15 to 60 minutes when a listed channel goes live in a game you pick, puts a keyword in its title, or shares a game with another listed channel. " +
+                "Optional checks add quiet Starts soon reminders and a morning card summarizing last night's streams and top clips.",
+            "登録したチャンネルが指定のゲームを始めたとき、題に指定の言葉を入れたとき、または 2 人が同じゲームを遊んでいるときに 15〜60 分ごとの確認で通知します。" +
+                "チェックで「もうすぐ始まりそう」の静かな通知や、昨夜の配信と人気クリップの朝まとめも出せます。",
         ),
         doesNot = Text(
             "Doesn't notify a stream just for starting, and uses no Twitch account: it reads what Twitch shows everyone. Up to 20 " +
@@ -2878,8 +2867,10 @@ object Registry {
         group = Group.INTERFACE,
         title = Text("Hide subscription and Turbo offers", "サブスクと Turbo の勧めを隠す"),
         does = Text(
-            "Hides Subscribe and Gift a Sub beside Follow, above the chat, in the stream's info and on someone's profile; the player's banner of subscription deals (\"Get N% Off Your Next Sub\" and the like) and the \"Tap Follow!\" banner of free gift subs; the Turbo offers that open when the app starts and right after signing up; Turbo's offers on Home's Following tab, on your own profile and in the player during an ad; and \"Ad-free viewing\" on the Turbo row of Settings.",
-            "チャットの上・配信の情報・ほかの人のプロフィールで、フォローの横のサブスクライブとサブスクを贈るを隠します。プレイヤーの上の割引の帯（「次のサブスクが N% オフ」など）と、「フォローをタップ！」の無料のサブスクの帯、起動したときと登録の直後に開く Turbo の案内、ホームのフォロー中と自分のプロフィールと広告中のプレイヤーに出る「広告なしで試してみる」などの Turbo の勧め、設定の Twitch Turbo の「広告なし視聴」も隠します。",
+            "Hides Subscribe, Gift a Sub and Twitch Turbo promotions across the player, chat header, channel profiles, Home and Settings. " +
+                "Discount banners, \"Tap Follow!\" free-sub prompts, and startup or mid-ad Turbo offers are hidden too.",
+            "プレイヤー・チャットの上・プロフィール・ホーム・設定に出るサブスクライブやサブスクを贈るボタン、Twitch Turbo（「広告なしで試してみる」など）の勧めをまとめて隠します。" +
+                "割引の帯や「フォローをタップ！」の帯、起動時や広告中の案内も出なくなります。",
         ),
         doesNot = Text(
             "Your own subscriptions still show, and the Turbo row of Settings stays. The banners above the chat that ask you to " +
@@ -3303,8 +3294,10 @@ object Registry {
         lists = listOf(
             WordList(
                 "chat.translate.deepl_key", Text("DeepL API key", "DeepL の API キー"),
-                Text("Your key from your DeepL account (a free key ends in :fx)", "DeepL のアカウントのキー（無料のキーは :fx で終わる）"),
+                Text("Your DeepL API key (:fx for free; shared automatically across translation features when others are left blank)",
+                    "DeepL の API キー（無料枠は :fx で終わる。1 か所に入れれば、空欄のほかの翻訳機能でも自動で共用します）"),
                 onlyWhen = When("chat.translate.service", "deepl"),
+                secret = true,
             ),
         ),
         checks = listOf(
@@ -3341,13 +3334,10 @@ object Registry {
         group = Group.CHAT,
         title = Text("Gather reactions in a fast chat", "速いチャットの反応を帯にまとめる"),
         does = Text(
-            "When a live chat runs fast, messages that are only emotes, laughter, a stock reaction (GG, W, Pog…) or the same " +
-                "words as several others in the last 10 seconds leave the rows and are counted in a strip at the top of the " +
-                "chat (\"😂 ×148  W ×96\"), so the conversation stays in the rows long enough to read. With danmaku on, " +
-                "those reactions fly over the video instead, and the rest stays in the rows only.",
-            "ライブのチャットが速いとき、エモートだけ・笑い・決まった反応（GG、W、草…）・直前 10 秒にほかの人と同じ言葉の発言を、" +
-                "行から外してチャットの上端の帯に数でまとめます（「😂 ×148  W ×96」）。会話の行が画面に長く残り、読めるようになります。" +
-                "弾幕がオンなら、反応は弾幕だけに流し、会話は行だけに出します。",
+            "In a fast live chat, gathers emote-only messages, laughter and repeated reactions into a compact counter strip above the chat (\"😂 ×148  W ×96\") " +
+                "so real conversation stays readable. With danmaku on, reactions fly over the video while conversation stays in chat.",
+            "流れの速いライブチャットで、エモートだけ・笑い・同じ反応の連投をチャット上端の帯に数でまとめ（「😂 ×148  W ×96」）、会話の行を読みやすく保ちます。" +
+                "弾幕がオンのときは、反応を弾幕に流して会話をチャットに残します。",
         ),
         doesNot = Text(
             "Nothing changes while the chat is slow: it starts once more than 20 messages came in 10 seconds, and stops " +
@@ -3597,22 +3587,26 @@ object Registry {
                 "playback.live_captions.deepgram_key", Text("Deepgram API key", "Deepgram の API キー"),
                 Text("Your Deepgram API key (free $200 credit available without card)", "Deepgram の API キー（クレカ不要で $200 無料枠あり）"),
                 onlyWhen = When("playback.live_captions.asr_service", "deepgram"),
+                secret = true,
             ),
             WordList(
                 "playback.live_captions.openai_key", Text("OpenAI API key", "OpenAI の API キー"),
                 Text("Your OpenAI API key (uses gpt-4o-mini-transcribe)", "OpenAI の API キー（gpt-4o-mini-transcribe を使用）"),
                 onlyWhen = When("playback.live_captions.asr_service", "openai"),
+                secret = true,
             ),
             WordList(
                 "playback.live_captions.deepl_key", Text("DeepL key", "DeepL のキー"),
-                Text("Free or Pro API key (shares Chat's key if blank)", "無料または Pro の API キー（空ならチャットのキーを共用）"),
+                Text("Your DeepL API key (a key entered in any translation feature is shared automatically when left blank)",
+                    "DeepL の API キー（どれか 1 つの翻訳機能に入れれば、空欄のほかの翻訳機能でも自動で共用します）"),
                 onlyWhen = When("playback.live_captions.service", "deepl"),
+                secret = true,
             ),
         ),
     )
 
     val features: List<Feature> = listOf(selfRepair, separateApp, pushNotifications, notificationCheck, settingsScreen, settingsRow, health, updateNotice, nativePlayer, startScreen,
-        adId, recentSearches, cleanLinks, backgroundAudio, audioOnly, adServer, usageReports, linkTracking, crashReports, anrWatchdog, comscore, experimentRefresh, engage, surveys, nielsen, nextVideo, feedAutoplay, updatePrompts, shippedScreens, channelPoints, defaultQuality, latency, upsells, upsellsSignup, webPageErrors, signedOut, chatLook, chatImageSize, chatFilters, recentMessages, mentions, streamerNotes, fullReplies, keepKeyboard, messageMenu, translate, chatSearch, userNotes, chatLayers, drops, danmaku, danmakuButton, danmakuTranslate, thirdPartyEmotes, stitchedAds, clientVideoAds, coverStreamAds, exactCounts, matureWarning, raids, amoled, nocturne, clearStage, streamTint, readableNames, nocturneCompose, nocturneReactNative, startTab, timestamps, hideBadges, emotesAsText, hideHighlights, hideAlerts, hideReplies, cookieNotice, dropsBanner, hideBits, hideBitsHeader, hideChatFollow, hidePaidPromotion, hidePaidPromotionLabel, navBar, quietHaptics, deletedMessages, firstMessage, thirdPartyBadges, pronouns, imageInfo, playerHooks, normalLatency, hideButtons, videoStats, reload, landscape, speed, sleepTimer, keepPlace, backClosesPlayer, muteLock, keepLatency, weakNetwork, ignoreCutout, fillScreen, gestures, playlistProxy, supportChannels, adNotice, appName, vodChapters, clipDownload, evenSound, skipMuted, channelMemory, hideLength, liveCaptions, homeTabs, hideHomeSections, hideRecommended, followingOrder, appShortcuts, continueWatching, hideClips, watch, streamRhythm, pipLinks, rnAnswers)
+        adId, recentSearches, cleanLinks, backgroundAudio, mediaNotification, audioOnly, adServer, usageReports, linkTracking, crashReports, anrWatchdog, comscore, experimentRefresh, engage, surveys, nielsen, nextVideo, feedAutoplay, updatePrompts, shippedScreens, channelPoints, defaultQuality, latency, upsells, upsellsSignup, webPageErrors, signedOut, chatLook, chatImageSize, chatFilters, recentMessages, mentions, streamerNotes, fullReplies, keepKeyboard, messageMenu, translate, chatSearch, userNotes, chatLayers, drops, danmaku, danmakuButton, danmakuTranslate, thirdPartyEmotes, stitchedAds, clientVideoAds, coverStreamAds, exactCounts, matureWarning, raids, amoled, nocturne, clearStage, streamTint, readableNames, nocturneCompose, nocturneReactNative, startTab, timestamps, hideBadges, emotesAsText, hideHighlights, hideAlerts, hideReplies, cookieNotice, dropsBanner, hideBits, hideBitsHeader, hideChatFollow, hidePaidPromotion, hidePaidPromotionLabel, navBar, quietHaptics, deletedMessages, firstMessage, thirdPartyBadges, pronouns, imageInfo, playerHooks, normalLatency, hideButtons, videoStats, reload, landscape, speed, sleepTimer, keepPlace, backClosesPlayer, muteLock, keepLatency, weakNetwork, ignoreCutout, fillScreen, gestures, playlistProxy, supportChannels, adNotice, appName, vodChapters, clipDownload, evenSound, skipMuted, channelMemory, hideLength, liveCaptions, homeTabs, hideHomeSections, hideRecommended, followingOrder, appShortcuts, continueWatching, hideClips, watch, streamRhythm, pipLinks, rnAnswers)
 }
 
 /** Rows that turn several switches on at once, shown first on their group's page. */
@@ -3722,6 +3716,10 @@ object Presets {
 
 private val ID = Regex("[a-z]+(\\.[a-z][a-z0-9_]*)+")
 private val HOST = Regex("([a-z0-9-]+\\.)+[a-z]{2,}")
+private val SECRET_ENDINGS = listOf("_key", "_token", "_secret", "_password")
+
+fun secretListKey(key: String): Boolean =
+    key == "ads.playlist_proxy.address" || SECRET_ENDINGS.any { key.endsWith(it) }
 
 /** Problems that make [features] unusable, one sentence each. Empty when the registry is sound. */
 fun validate(features: List<Feature>): List<String> {
@@ -3777,6 +3775,7 @@ fun validate(features: List<Feature>): List<String> {
             if (list.title.en.isBlank() || list.title.ja.isBlank()) problems += "$key: title is blank in a language"
             else if (list.title.en.trim() == list.title.ja.trim()) problems += "$key: title is not translated"
             if (list.hint.en.isBlank() || list.hint.ja.isBlank()) problems += "$key: hint is blank in a language"
+            if (secretListKey(key) && !list.secret) problems += "$key: secret or token list must set secret = true"
         }
     }
     for (feature in features) {

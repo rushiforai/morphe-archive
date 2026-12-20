@@ -30,12 +30,13 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-internal fun locketConfigTogglePatch(
+internal fun locketMarkerPatch(
     name: String,
     description: String,
     category: String,
     markMethod: String,
     default: Boolean = true,
+    includeExtraMenu: Boolean = true,
     extraDependencies: List<Patch<*>> = emptyList(),
 ): BytecodePatch = bytecodePatch(
     name = name,
@@ -44,10 +45,14 @@ internal fun locketConfigTogglePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(category)
-    dependsOn(
-        *(listOf(locketSettingsInitPatch, locketExtraMenuPatch, locketConfigConstantsPatch) + extraDependencies)
-            .toTypedArray(),
-    )
+    val dependencies = buildList<Patch<*>> {
+        add(locketSettingsInitPatch)
+        if (includeExtraMenu) {
+            add(locketExtraMenuPatch)
+        }
+        addAll(extraDependencies)
+    }
+    dependsOn(*dependencies.toTypedArray())
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -56,6 +61,23 @@ internal fun locketConfigTogglePatch(
         }
     }
 }
+
+internal fun locketConfigTogglePatch(
+    name: String,
+    description: String,
+    category: String,
+    markMethod: String,
+    default: Boolean = true,
+    extraDependencies: List<Patch<*>> = emptyList(),
+): BytecodePatch = locketMarkerPatch(
+    name = name,
+    description = description,
+    category = category,
+    markMethod = markMethod,
+    default = default,
+    includeExtraMenu = true,
+    extraDependencies = listOf(locketConfigConstantsPatch) + extraDependencies,
+)
 
 internal fun locketActivityHookPatch(
     name: String,

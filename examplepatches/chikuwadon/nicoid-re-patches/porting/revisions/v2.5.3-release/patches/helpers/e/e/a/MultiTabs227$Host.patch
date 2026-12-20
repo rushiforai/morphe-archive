@@ -1,0 +1,24 @@
+--- a/e/e/a/MultiTabs227$Host.smali
++++ b/e/e/a/MultiTabs227$Host.smali
+@@ -2099,8 +2099,10 @@
+ .method close(Le/e/a/SavedTabs227$Tab;)V
+     .registers 6
+ 
+-    invoke-static/range {p0 .. p1}, Le/e/a/VideoTabInlineController248;->beforeClose(Le/e/a/MultiTabs227$Host;Le/e/a/SavedTabs227$Tab;)V
+-
++    if-nez p1, :has_tab
++    return-void
++
++    :has_tab
+     .line 52
+     invoke-static {}, Le/e/a/MultiTabs227;->data()Le/e/a/SavedTabs227;
+ 
+@@ -2117,6 +2119,8 @@
+     return-void
+ 
+     :cond_0
++    move-object p1, v0
++    invoke-static/range {p0 .. p1}, Le/e/a/VideoTabInlineController248;->beforeClose(Le/e/a/MultiTabs227$Host;Le/e/a/SavedTabs227$Tab;)V
+     invoke-static {p0, p1}, Le/e/a/Dev132;->rememberClosed(Ljava/lang/Object;Ljava/lang/Object;)V
+ 
+     invoke-virtual {p0}, Le/e/a/MultiTabs227$Host;->capture()V

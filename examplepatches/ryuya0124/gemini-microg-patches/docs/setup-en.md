@@ -6,19 +6,19 @@ Gemini is a launcher. Its native assistant/chat implementation is in the **Googl
 
 ## Input versions and variants
 
-The latest supported pair is **Google 17.82.19.ve.arm64 (standalone APK)** and **Gemini 1.0.1029085851**. For Android 12, use the Google standalone APK for Android 11+ and the Gemini APK for Android 9+. [Exact supported versions and codes](versions/README.md)
+The latest supported pair is **Google 17.85.19.ve.arm64 (standalone APK)** and **Gemini 1.0.411.1041356000.0-release (444)**. Gemini 444 requires Android 12L (API 32) or later. On Android 12 (API 31), use the Google standalone APK for Android 11+ and the **Gemini 1.0.1029085851 (361)** APK for Android 9+. [Exact supported versions and codes](versions/README.md)
 
 | Component | Current local build input / tested version | Minimum Android |
 | --- | --- | --- |
-| Google app, default resource-split input | `17.72.17.ve.arm64` / versionCode `301831138` | API 32 (Android 12L) |
+| Google app, default standalone input | `17.85.19.ve.arm64` / versionCode `301853740` | API 30 |
+| Google app, standalone | `17.84.16.ve.arm64` / versionCode `301851796` | API 30 |
 | Gemini launcher, default input | `1.0.995038376` / versionCode `345` | API 32 (Android 12L) |
-| Google app, monolithic nodpi variant | Same version; [Android 11+ download](https://www.apkmirror.com/apk/google-inc/google-search/google-app-17-72-17-release/google-app-17-72-17-ve-arm64-android-apk-download/) | API 30 |
-| Google app, newer monolithic nodpi variant | `17.78.14.ve.arm64` / `301841514` ([Android 11+ download](https://www.apkmirror.com/apk/google-inc/google-search/google-app-17-78-14-release/google-app-17-78-14-ve-arm64-android-apk-download/)) | API 30 |
+| Google app, monolithic nodpi variant | `17.78.14.ve.arm64` / `301841514` ([Android 11+ download](https://www.apkmirror.com/apk/google-inc/google-search/google-app-17-78-14-release/google-app-17-78-14-ve-arm64-android-apk-download/)) | API 30 |
 | Google app, standalone `sa` nodpi variant | `17.78.15.sa.arm64` / `301841543` ([Android 11+ download](https://www.apkmirror.com/apk/google-inc/google-search/google-app-17-78-15-release/google-app-17-78-15-sa-arm64-2-android-apk-download/)) | API 30 |
 | Gemini launcher, arm64/arm variant | Same version; [Android 10+ download](https://www.apkmirror.com/apk/google-inc/google-gemini/google-gemini-1-0-995038376-release/google-gemini-1-0-995038376-3-android-apk-download/) | API 29 |
 | microG RE | [Latest stable](https://github.com/MorpheApp/MicroG-RE/releases/latest), package `app.revanced.android.gms` | Check microG's own requirements |
 
-The historical API 32 build inputs in the table require Android 12L or later. On Android 12, pick the API 30 and API 28 variants of the latest supported pair above, or the API 30 and API 29 variants of the earlier pair in the table.
+The default Gemini build input requires Android 12L or later. For Android 12, pair the standalone Google APK with the Android 9+ Gemini variant.
 
 No root operation or de-Googled ROM is required by the install procedure. The Issue #8 regression passed on Google APIs emulators running **Android 12 / API 31** and API 36, with the original Google system app present, using shell UID 2000 and without `adb root`/`su`. The API 31 run used the API 30/API 29 variants above and passed all 26 assertions. See the [Android 12 verification and exact input hashes](testing/issue-8-android12.md). Account login/chat and the reporter's physical OnePlus 8 were not tested in these emulators.
 

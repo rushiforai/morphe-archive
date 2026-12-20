@@ -644,6 +644,10 @@ public final class FeedCardsPatch {
         return raw instanceof Number ? ((Number) raw).floatValue() : fallback;
     }
 
+    public static Object feedArrangement(Object feedType) {
+        return newSpacedBy(feedSpacingDp(feedType), null, null, null);
+    }
+
     public static float feedSpacingDp(Object feedType) {
         if (!STACKED) {
             deckFeed = false;
@@ -1096,6 +1100,10 @@ public final class FeedCardsPatch {
     }
 
     private static Object newBiasVertical(float bias, Object scratch) {
+        return null;
+    }
+
+    private static Object newSpacedBy(float space, Object scratch1, Object scratch2, Object scratch3) {
         return null;
     }
 

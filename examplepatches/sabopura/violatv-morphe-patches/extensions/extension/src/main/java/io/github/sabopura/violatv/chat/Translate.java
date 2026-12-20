@@ -385,6 +385,7 @@ public final class Translate {
 
     private static void forget() {
         try {
+            Translators.clearSharedCache();
             if (Translators.sdk >= 31) Translators.Device.forget();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
@@ -490,13 +491,18 @@ public final class Translate {
     static Result translate(String words, boolean asked) {
         long start = System.currentTimeMillis();
         String to = Translators.phoneLanguage();
+        String service = Settings.choice(Features.CHOICE_CHAT_TRANSLATE_SERVICE);
+        Translators.Answer shared = Translators.cached(service, to, words);
+        if (shared != null) {
+            int state = shared.from != null && Translators.sameLanguage(shared.from, to) ? Translators.SAME : shared.state;
+            return new Result(state, state == Translators.DONE ? shared.text : null, shared.from, asked);
+        }
         String[] told = Translators.detect(context, words);
         String from = told == null ? null : told[0];
         if (from != null && Translators.sameLanguage(from, to)) return new Result(Translators.SAME, null, from, asked);
         // Unasked, a message whose language the phone can't tell is translated only when its letters can't be the
         // phone's language: Latin letters for a reader of a language written otherwise.
         if (from == null && !asked && !foreign(words, to)) return new Result(Translators.SAME, null, null, false);
-        String service = Settings.choice(Features.CHOICE_CHAT_TRANSLATE_SERVICE);
         Translators.Answer answer = null;
         String via = DEVICE;
         int limit = GOOGLE.equals(service) ? GOOGLE_PER_MINUTE : ONLINE_PER_MINUTE;
@@ -556,10 +562,9 @@ public final class Translate {
         return letters > 0 && latinLetters == letters;
     }
 
-    /** The viewer's DeepL key: the list's first line. */
+    /** The viewer's DeepL key: this feature's own first, then shared across Danmaku and Live Captions. */
     static String key() {
-        String[] lines = Settings.words(Features.LIST_CHAT_TRANSLATE_DEEPL_KEY);
-        return lines.length == 0 ? null : lines[0];
+        return Translators.sharedDeepLKey(Features.LIST_CHAT_TRANSLATE_DEEPL_KEY);
     }
 
     /** Draws the line again on each row on screen that shows [words]. On the main thread. */

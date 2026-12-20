@@ -47,7 +47,7 @@ public final class SingleEpisodeQuality {
                 if(!details.isInstance(owner))return false;
             }else if(!"2".equals(kind)||(!details.isInstance(owner)&&!all.isInstance(owner)))return false;
             Object root=invoke(owner,"getView");
-            if(!(root instanceof View)||!tablet((View)root))return false;
+            if(!(root instanceof View)||!((View)root).isAttachedToWindow()||(!tablet((View)root)&&Settings86.directDownloadPreference(((View)root).getContext())<=0))return false;
             List<Option> options=new ArrayList<>();
             Object list=field(model,"qualities");
             if(list instanceof Collection)for(Object q:(Collection<?>)list){
@@ -76,7 +76,6 @@ public final class SingleEpisodeQuality {
         try{
             rootValue=invoke(owner,"getView");
             if(!(rootValue instanceof View)||!((View)rootValue).isAttachedToWindow()){cancel(scope);return;}
-            if(!tablet((View)rootValue)){fallback(lambda,builder,scope);return;}
             Object raw=field(scope,"u");
             if(!(raw instanceof View)){fallback(lambda,builder,scope);return;}
             View anchor=(View)raw;
@@ -87,6 +86,15 @@ public final class SingleEpisodeQuality {
                     ||anchor.getWidth()<=0||anchor.getHeight()<=0){
                 fallback(lambda,builder,scope);return;
             }
+            int preferred=Settings86.directDownloadPreference(anchor.getContext());
+            Option direct=DirectQuality100.unique(options,preferred,q->SeasonDownloadPolicy.height(str(q.quality,"resolution"),str(q.quality,"name")));
+            if(direct!=null&&VisibleWork96.visible(anchor)
+                    &&str(field(scope,"w"),"nb").equals(invoke(anchor,"getExternalId"))){
+                if(current!=null)current.dismiss();
+                try{selectNative(scope,anchor.getContext(),direct);}catch(Throwable ignored){}
+                return;
+            }
+            if(!tablet((View)rootValue)){fallback(lambda,builder,scope);return;}
             // The movie arrow sits in DetailsContent's 48dp circle; anchor to
             // that entire visible control rather than the inner 26dp icon.
             if(movie&&anchor.getParent() instanceof View){
@@ -151,6 +159,12 @@ public final class SingleEpisodeQuality {
         void select(Option option){
             if(handled)return;handled=true;
             popup.dismiss();
+            selectNative(scope,context,option);
+        }
+        void dismiss(){if(popup!=null)popup.dismiss();}
+    }
+
+    private static void selectNative(Object scope,Context context,Option option){
             try{
                 // wx1.a(Quality) is the very same handler used by the original sheet:
                 // it updates the native button, sets wantedQuality, and requests the transfer.
@@ -158,11 +172,10 @@ public final class SingleEpisodeQuality {
                 Settings86.rememberDownload(context,SeasonDownloadPolicy.height(str(option.quality,"resolution"),str(option.quality,"name")));
                 DebugLog.log(context,"DownloadQuality52: original download selected "+option.label);
             }catch(Throwable e){
-                cancel(scope);Toast.makeText(context,"تعذر بدء التنزيل",Toast.LENGTH_SHORT).show();
+                // Native callback may have submitted before throwing: never replay it.
+                Toast.makeText(context,"تعذر تأكيد بدء التنزيل",Toast.LENGTH_SHORT).show();
                 DebugLog.log(context,"DownloadQuality52: native choice "+e.getClass().getSimpleName());
             }
-        }
-        void dismiss(){if(popup!=null)popup.dismiss();}
     }
 
     /** Replay the actual original builder only if the compact presentation is unavailable.

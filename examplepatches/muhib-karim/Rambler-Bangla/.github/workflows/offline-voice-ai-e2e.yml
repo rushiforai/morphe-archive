@@ -4,10 +4,35 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "GitHub Release tag (draft or published, e.g. v42.0.0, or 'latest')"
+        description: "GitHub Release tag (draft or published, e.g. v44.0.0, or 'latest')"
         required: false
         type: string
         default: "latest"
+      package_name:
+        description: "Android package name of the APK under test"
+        required: false
+        type: string
+        default: "com.aidev2024.ramblerbangla"
+      apk_asset:
+        description: "Optional exact .apk asset name on release_tag (auto-resolved if blank)"
+        required: false
+        type: string
+        default: ""
+      verify_all_engines:
+        description: "Download & run real-audio Android 15 selftests across all offline engines (ASR + NMT)"
+        required: false
+        type: boolean
+        default: true
+      verify_bangla_llm:
+        description: "Verify optional Bangla LLM (llama.cpp + Qwen3 0.6B GGUF) and NLS/A11y context services"
+        required: false
+        type: boolean
+        default: false
+      main_release_tag:
+        description: "Optional main app release tag to verify side-by-side coexistence (v42+ has Offline unlocked; <v42 stays Coming soon)"
+        required: false
+        type: string
+        default: ""
 
 # contents: write is required by the GitHub Releases API to read DRAFT release
 # assets via `gh release view/download` before publishing. This workflow only
@@ -20,14 +45,15 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PACKAGE_NAME: com.aidev2024.ramblerbangla
+  PACKAGE_NAME: ${{ inputs.package_name || 'com.aidev2024.ramblerbangla' }}
   APK_PATH: ${{ github.workspace }}/rambler-production.apk
+  MAIN_APK_PATH: ${{ github.workspace }}/rambler-main.apk
 
 jobs:
   offline-voice-ai-e2e:
     name: Offline Voice v2 & Bangla AI (Android 15 KVM)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,9 +70,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RAW_TAG: ${{ inputs.release_tag }}
+          RAW_ASSET: ${{ inputs.apk_asset }}
+          TARGET_PKG: ${{ env.PACKAGE_NAME }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ ! "$TARGET_PKG" =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$ ]]; then
+            echo "Invalid package_name: $TARGET_PKG" >&2
+            exit 1
+          fi
           tag="${RAW_TAG:-latest}"
           if [[ "$tag" == "latest" ]]; then
             tag="$(gh release view -R "$REPO" --json tagName --jq .tagName)"
@@ -60,19 +92,38 @@ jobs:
           mkdir -p "$dl_dir"
           is_draft="$(gh release view "$tag" -R "$REPO" --json isDraft --jq .isDraft)"
           mapfile -t apk_assets < <(gh release view "$tag" -R "$REPO" --json assets --jq '.assets[].name | select(endswith(".apk"))')
-          matched=()
-          for cand in "${apk_assets[@]}"; do
-            if [[ "$cand" == RamblerBangla-*-gboard-*.apk ]]; then
-              matched+=("$cand")
+          if [[ -n "$RAW_ASSET" ]]; then
+            if [[ ! "$RAW_ASSET" =~ ^[A-Za-z0-9._-]+\.apk$ ]]; then
+              echo "Invalid apk_asset: $RAW_ASSET" >&2
+              exit 1
             fi
-          done
-          if [[ "${#matched[@]}" -eq 1 ]]; then
-            apk_asset="${matched[0]}"
-          elif [[ "${#apk_assets[@]}" -eq 1 ]]; then
-            apk_asset="${apk_assets[0]}"
+            found_asset=0
+            for cand in "${apk_assets[@]}"; do
+              if [[ "$cand" == "$RAW_ASSET" ]]; then
+                found_asset=1
+                break
+              fi
+            done
+            if [[ "$found_asset" -ne 1 ]]; then
+              echo "Requested apk_asset '$RAW_ASSET' not found on release $tag" >&2
+              exit 1
+            fi
+            apk_asset="$RAW_ASSET"
           else
-            echo "Could not uniquely resolve .apk asset on release $tag (found ${#apk_assets[@]})" >&2
-            exit 1
+            matched=()
+            for cand in "${apk_assets[@]}"; do
+              if [[ "$cand" == RamblerBangla-*-gboard-*.apk ]]; then
+                matched+=("$cand")
+              fi
+            done
+            if [[ "${#matched[@]}" -eq 1 ]]; then
+              apk_asset="${matched[0]}"
+            elif [[ "${#apk_assets[@]}" -eq 1 ]]; then
+              apk_asset="${apk_assets[0]}"
+            else
+              echo "Could not uniquely resolve .apk asset on release $tag (found ${#apk_assets[@]})" >&2
+              exit 1
+            fi
           fi
           has_sums="$(gh release view "$tag" -R "$REPO" --json assets --jq '[.assets[].name] | index("SHA256SUMS.txt") != null')"
           if [[ "$has_sums" != "true" ]]; then
@@ -89,6 +140,178 @@ jobs:
           mv "$dl_dir/$apk_asset" "$APK_PATH"
           ls -lh "$APK_PATH"
 
+      - name: Download main APK for side-by-side coexistence check
+        if: ${{ inputs.main_release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RAW_MAIN_TAG: ${{ inputs.main_release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          main_tag="$RAW_MAIN_TAG"
+          if [[ "$main_tag" == "latest" ]]; then
+            main_tag="$(gh release view -R "$REPO" --json tagName --jq .tagName)"
+          fi
+          if [[ -z "$main_tag" || ! "$main_tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "Invalid main_release_tag: $main_tag" >&2
+            exit 1
+          fi
+          dl_dir="$RUNNER_TEMP/offline-ai-main-apk"
+          rm -rf "$dl_dir"
+          mkdir -p "$dl_dir"
+          is_draft="$(gh release view "$main_tag" -R "$REPO" --json isDraft --jq .isDraft)"
+          mapfile -t apk_assets < <(gh release view "$main_tag" -R "$REPO" --json assets --jq '.assets[].name | select(endswith(".apk"))')
+          matched=()
+          for cand in "${apk_assets[@]}"; do
+            if [[ "$cand" == RamblerBangla-*-gboard-*.apk ]]; then
+              matched+=("$cand")
+            fi
+          done
+          if [[ "${#matched[@]}" -eq 1 ]]; then
+            main_asset="${matched[0]}"
+          elif [[ "${#apk_assets[@]}" -eq 1 ]]; then
+            main_asset="${apk_assets[0]}"
+          else
+            echo "Could not uniquely resolve main .apk asset on release $main_tag (found ${#apk_assets[@]})" >&2
+            exit 1
+          fi
+          has_sums="$(gh release view "$main_tag" -R "$REPO" --json assets --jq '[.assets[].name] | index("SHA256SUMS.txt") != null')"
+          if [[ "$has_sums" != "true" ]]; then
+            echo "Main release $main_tag (draft=$is_draft) has no SHA256SUMS.txt; refusing unverified APK" >&2
+            exit 1
+          fi
+          echo "Downloading main APK $main_asset from release $main_tag (draft=$is_draft)"
+          gh release download "$main_tag" -R "$REPO" --pattern "$main_asset" --pattern "SHA256SUMS.txt" --dir "$dl_dir" --clobber
+          (
+            cd "$dl_dir"
+            awk -v target="$main_asset" '$2 == target || $2 == "*" target { print; found=1 } END { exit (found ? 0 : 1) }' SHA256SUMS.txt \
+              | sha256sum --check --strict
+          )
+          mv "$dl_dir/$main_asset" "$MAIN_APK_PATH"
+          ls -lh "$MAIN_APK_PATH"
+
+      - name: Verify offline inference service in manifest
+        env:
+          VERIFY_BANGLA_LLM: ${{ inputs.verify_bangla_llm }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p offline-voice-ai-artifacts
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          bt="$sdk/build-tools/$(ls "$sdk/build-tools" | sort -V | tail -1)"
+          "$bt/aapt2" dump xmltree "$APK_PATH" --file AndroidManifest.xml > offline-voice-ai-artifacts/manifest-xmltree.txt
+          python3 - << 'PY'
+          import os, re, zipfile
+          txt = open("offline-voice-ai-artifacts/manifest-xmltree.txt", encoding="utf-8", errors="replace").read()
+          blocks = re.split(r'(?m)^(\s*E:\s+\S+)', txt)
+          found = False
+          found_nls = False
+          found_a11y = False
+          for i in range(1, len(blocks), 2):
+              if not re.match(r'^\s*E:\s+service\b', blocks[i]):
+                  continue
+              body = blocks[i + 1] if i + 1 < len(blocks) else ""
+              if "dev.abotmaker.ramblerenhancements.RamblerOfflineInferenceService" in body:
+                  assert '":offline_voice"' in body, f"Missing :offline_voice process:\n{body}"
+                  assert re.search(r':exported\([^)]*\)\s*=\s*(?:false|\(type 0x12\)0x0)\b', body), (
+                      f"Expected exported=false:\n{body}"
+                  )
+                  found = True
+              if "dev.abotmaker.ramblerenhancements.RamblerBanglaNotificationListenerService" in body:
+                  found_nls = True
+              if "dev.abotmaker.ramblerenhancements.RamblerBanglaContextAccessibilityService" in body:
+                  found_a11y = True
+          assert found, "RamblerOfflineInferenceService <service> entry missing from AndroidManifest.xml"
+          print("Verified RamblerOfflineInferenceService (:offline_voice, exported=false) in AndroidManifest.xml")
+          if os.environ.get("VERIFY_BANGLA_LLM") == "true":
+              assert found_nls, "RamblerBanglaNotificationListenerService missing from AndroidManifest.xml"
+              assert found_a11y, "RamblerBanglaContextAccessibilityService missing from AndroidManifest.xml"
+              with zipfile.ZipFile(os.environ["APK_PATH"]) as zf:
+                  assert any(n.endswith("libhexllm.so.gz") for n in zf.namelist()), "libhexllm.so.gz missing from APK"
+              print("Verified libhexllm.so.gz, NLS, and A11y context services in APK/manifest")
+          PY
+
+      - name: Synthesize real spoken English, Bangla, and Spanish 16 kHz WAV fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p e2e-audio offline-voice-ai-artifacts
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v espeak-ng >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg espeak-ng
+          fi
+          python3 -m pip install --quiet gTTS || true
+          python3 - << 'PY'
+          import array, math, os, subprocess, wave
+
+          os.makedirs("e2e-audio", exist_ok=True)
+          en_text = "Hello, this is a test of offline voice typing."
+          bn_text = "আমি বাংলায় কথা বলছি। আমার সোনার বাংলা, আমি তোমায় ভালোবাসি।"
+          mix_text = "আজকে office এ নতুন project নিয়ে meeting আছে, final file টা email করে দিও।"
+          es_text = "Hola, esta es una prueba de dictado sin conexión."
+
+          def synth_gtts(text: str, lang: str, out_mp3: str) -> bool:
+              try:
+                  from gtts import gTTS
+                  gTTS(text=text, lang=lang).save(out_mp3)
+                  return os.path.isfile(out_mp3) and os.path.getsize(out_mp3) > 1000
+              except Exception as exc:
+                  print(f"gTTS failed for lang={lang}: {exc}")
+                  return False
+
+          def to_wav(src: str, dst: str) -> None:
+              subprocess.run(
+                  ["ffmpeg", "-y", "-i", src, "-ac", "1", "-ar", "16000", "-sample_fmt", "s16", dst],
+                  check=True,
+              )
+
+          en_mp3 = "e2e-audio/en_raw.mp3"
+          en_wav = "e2e-audio/en_test.wav"
+          if synth_gtts(en_text, "en", en_mp3):
+              to_wav(en_mp3, en_wav)
+          else:
+              en_espeak = "e2e-audio/en_espeak.wav"
+              subprocess.run(["espeak-ng", "-s", "140", "-w", en_espeak, en_text], check=True)
+              to_wav(en_espeak, en_wav)
+
+          bn_mp3 = "e2e-audio/bn_raw.mp3"
+          bn_wav = "e2e-audio/bn_test.wav"
+          if not synth_gtts(bn_text, "bn", bn_mp3):
+              raise RuntimeError("gTTS synthesis failed for Bangla test audio (bn_test.wav)")
+          to_wav(bn_mp3, bn_wav)
+
+          mix_mp3 = "e2e-audio/mix_raw.mp3"
+          mix_wav = "e2e-audio/mix_test.wav"
+          if not synth_gtts(mix_text, "bn", mix_mp3):
+              raise RuntimeError("gTTS synthesis failed for Mix BN+EN test audio (mix_test.wav)")
+          to_wav(mix_mp3, mix_wav)
+
+          es_mp3 = "e2e-audio/es_raw.mp3"
+          es_wav = "e2e-audio/es_test.wav"
+          if synth_gtts(es_text, "es", es_mp3):
+              to_wav(es_mp3, es_wav)
+          else:
+              es_espeak = "e2e-audio/es_espeak.wav"
+              subprocess.run(["espeak-ng", "-v", "es", "-s", "140", "-w", es_espeak, es_text], check=True)
+              to_wav(es_espeak, es_wav)
+
+          for path in (en_wav, bn_wav, mix_wav, es_wav):
+              with wave.open(path, "rb") as wf:
+                  ch, sr, sw, n = wf.getnchannels(), wf.getframerate(), wf.getsampwidth(), wf.getnframes()
+                  raw = wf.readframes(n)
+              assert (ch, sr, sw) == (1, 16000, 2), f"{path}: expected mono 16kHz PCM16, got {(ch, sr, sw)}"
+              dur = n / float(sr)
+              samples = array.array("h")
+              samples.frombytes(raw)
+              rms = math.sqrt(sum(s * s for s in samples) / max(1, len(samples))) / 32768.0
+              print(f"Verified {path}: duration={dur:.2f}s rms={rms:.4f}")
+              assert 2.0 <= dur <= 9.0, f"{path}: duration {dur:.2f}s outside [2.0, 9.0]"
+              assert rms > 0.03, f"{path}: RMS {rms:.4f} <= 0.03"
+          PY
+          rm -f e2e-audio/*_raw.mp3 e2e-audio/*_espeak.wav
+          cp e2e-audio/en_test.wav e2e-audio/bn_test.wav e2e-audio/mix_test.wav e2e-audio/es_test.wav offline-voice-ai-artifacts/
+
       - name: Enable KVM
         shell: bash
         run: |
@@ -99,6 +322,10 @@ jobs:
 
       - name: Run Offline Voice v2 & Bangla AI E2E on Android 15 KVM emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          VERIFY_ALL_ENGINES: ${{ inputs.verify_all_engines }}
+          VERIFY_BANGLA_LLM: ${{ inputs.verify_bangla_llm }}
+          MAIN_RELEASE_TAG: ${{ inputs.main_release_tag }}
         with:
           api-level: 35
           arch: x86_64
@@ -106,7 +333,7 @@ jobs:
           profile: pixel_7
           ram-size: 4096M
           heap-size: 576M
-          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -partition-size 8192 -no-snapshot-load -no-snapshot-save -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: |
             mkdir -p offline-voice-ai-artifacts/screenshots
@@ -115,7 +342,7 @@ jobs:
             grep -F -q "Success" offline-voice-ai-artifacts/install.txt
             adb shell cmd package compile -m verify -f "$PACKAGE_NAME" | tee offline-voice-ai-artifacts/art-verify.txt
             grep -F -q "Success" offline-voice-ai-artifacts/art-verify.txt
-            python3 scripts/offline_voice_ai_e2e.py --out-dir offline-voice-ai-artifacts
+            python3 -c 'import os, subprocess, sys; cmd = [sys.executable, "scripts/offline_voice_ai_e2e.py", "--out-dir", "offline-voice-ai-artifacts", "--package", os.environ["PACKAGE_NAME"], "--audio-dir", "e2e-audio"]; os.environ.get("VERIFY_ALL_ENGINES") == "true" and cmd.append("--verify-all-engines"); os.environ.get("VERIFY_BANGLA_LLM") == "true" and cmd.extend(["--verify-bangla-llm", "--apk-path", os.environ["APK_PATH"]]); os.environ.get("MAIN_RELEASE_TAG") and os.path.isfile(os.environ.get("MAIN_APK_PATH", "")) and cmd.extend(["--coexist-main-apk", os.environ["MAIN_APK_PATH"], "--coexist-main-tag", os.environ["MAIN_RELEASE_TAG"]]); raise SystemExit(subprocess.call(cmd))'
 
       - name: Host diagnostics on failure
         if: failure()

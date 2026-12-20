@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.15.5",
+  "version": "1.15.7",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -70,12 +70,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -104,12 +104,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -122,7 +122,7 @@
     },
     {
       "name": "Allow multi-window mode",
-      "description": "Enables split-screen and pop-up/freeform windows for Locket by marking the app resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps and portrait lock, and handling resize configuration changes without restarting the activity. Camera layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).",
+      "description": "Enables split-screen and pop-up/freeform windows for Locket by marking the app resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps, and handling resize and density configuration changes without restarting the activity. Keeps MainActivity in portrait by default while allowing split-screen/pop-up resizing (switch Orientation to follow system Auto-Rotate if you want landscape). Camera layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": "System",
       "compatiblePackages": [
@@ -138,12 +138,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -159,10 +159,11 @@
           "description": "Android screenOrientation value applied to MainActivity.",
           "required": false,
           "type": "kotlin.String",
-          "default": "unspecified",
+          "default": "portrait",
           "values": {
-            "Follow system Auto-Rotate (Recommended)": "unspecified",
-            "Keep portrait": "sensorPortrait"
+            "Keep portrait (Recommended)": "portrait",
+            "Sensor portrait (allows upside-down)": "sensorPortrait",
+            "Follow system Auto-Rotate (landscape)": "unspecified"
           }
         }
       ]
@@ -224,7 +225,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -232,16 +233,50 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261216.19",
+              "version": "1.261217.19",
               "versionCodes": {
-                "ARM64_V8A": 26121619,
-                "ARMEABI_V7A": 26121619,
-                "X86_64": 26121619,
-                "X86": 26121619
+                "ARM64_V8A": 26121719,
+                "ARMEABI_V7A": 26121719,
+                "X86_64": 26121719,
+                "X86": 26121719
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Always-on flash (hold icon)",
+      "description": "Hold the viewfinder flash icon to latch continuous rear CameraX LED torch or front-camera 100% screen brightness boost, with 1-tap off and automatic safety cleanup on review, camera flip, leaving camera, or backgrounding.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -266,12 +301,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -300,12 +335,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -550,12 +585,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -584,12 +619,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -610,18 +645,18 @@
           "packageName": "com.ezviz",
           "name": "EZVIZ",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#FFFFFF",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.6.11.1125",
+              "version": "7.6.12.1208",
               "versionCodes": {
-                "ARM64_V8A": 2236,
-                "ARMEABI_V7A": 2236,
-                "X86_64": 2236,
-                "X86": 2236
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -650,12 +685,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -744,7 +779,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -752,15 +787,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261216.19",
+              "version": "1.261217.19",
               "versionCodes": {
-                "ARM64_V8A": 26121619,
-                "ARMEABI_V7A": 26121619,
-                "X86_64": 26121619,
-                "X86": 26121619
+                "ARM64_V8A": 26121719,
+                "ARMEABI_V7A": 26121719,
+                "X86_64": 26121719,
+                "X86": 26121719
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -778,7 +813,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -786,15 +821,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261216.19",
+              "version": "1.261217.19",
               "versionCodes": {
-                "ARM64_V8A": 26121619,
-                "ARMEABI_V7A": 26121619,
-                "X86_64": 26121619,
-                "X86": 26121619
+                "ARM64_V8A": 26121719,
+                "ARMEABI_V7A": 26121719,
+                "X86_64": 26121719,
+                "X86": 26121719
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -888,12 +923,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -914,18 +949,18 @@
           "packageName": "com.ezviz",
           "name": "EZVIZ",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#FFFFFF",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.6.11.1125",
+              "version": "7.6.12.1208",
               "versionCodes": {
-                "ARM64_V8A": 2236,
-                "ARMEABI_V7A": 2236,
-                "X86_64": 2236,
-                "X86": 2236
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -971,40 +1006,6 @@
       "options": []
     },
     {
-      "name": "Camera Pro Mode",
-      "description": "Adds a PRO button on the camera preview to adjust exposure (EV), focus, ISO, shutter speed, and white balance.",
-      "default": false,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.5.2",
-              "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Camera Styles",
       "description": "Adds film, digital, instant and specialty camera effects (including a live Fisheye preview warp), picked from the small button in the preview's bottom-left corner or Locket Extra. Preview framing on front/rear cameras still needs on-device verification.",
       "default": true,
@@ -1022,12 +1023,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1056,12 +1057,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1090,12 +1091,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1108,7 +1109,7 @@
     },
     {
       "name": "Camera orientation rotation",
-      "description": "Lets the camera viewfinder rotate with the device. Applies after restart.",
+      "description": "Rotates camera controls and captured photo orientation when holding the phone sideways while keeping the screen in portrait. Applies after restart.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -1124,12 +1125,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1158,12 +1159,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1192,12 +1193,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1226,12 +1227,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1260,12 +1261,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1294,12 +1295,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1390,12 +1391,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1508,12 +1509,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1542,12 +1543,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1610,12 +1611,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1638,7 +1639,7 @@
     },
     {
       "name": "Custom font",
-      "description": "Replaces Locket's text with a system font chosen in Locket Extra. Applies after restart.",
+      "description": "Replaces Locket's text with a system font or imported .ttf/.otf font file chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart.",
       "default": false,
       "category": "Appearance",
       "compatiblePackages": [
@@ -1654,12 +1655,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1749,12 +1750,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1783,12 +1784,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1817,12 +1818,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -1882,40 +1883,6 @@
           }
         }
       ]
-    },
-    {
-      "name": "Custom zoom tap stops",
-      "description": "Lets the zoom button cycle through your own zoom ratios, chosen in Locket Extra.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.5.2",
-              "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Customize navigation bar",
@@ -1997,12 +1964,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2031,12 +1998,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2116,12 +2083,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2209,12 +2176,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2235,7 +2202,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -2243,15 +2210,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261216.19",
+              "version": "1.261217.19",
               "versionCodes": {
-                "ARM64_V8A": 26121619,
-                "ARMEABI_V7A": 26121619,
-                "X86_64": 26121619,
-                "X86": 26121619
+                "ARM64_V8A": 26121719,
+                "ARMEABI_V7A": 26121719,
+                "X86_64": 26121719,
+                "X86": 26121719
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -2277,12 +2244,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2371,7 +2338,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -2379,15 +2346,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261216.19",
+              "version": "1.261217.19",
               "versionCodes": {
-                "ARM64_V8A": 26121619,
-                "ARMEABI_V7A": 26121619,
-                "X86_64": 26121619,
-                "X86": 26121619
+                "ARM64_V8A": 26121719,
+                "ARMEABI_V7A": 26121719,
+                "X86_64": 26121719,
+                "X86": 26121719
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -2445,12 +2412,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2495,6 +2462,40 @@
     },
     {
       "name": "Disable analytics / telemetry",
+      "description": "Disables the app's log uploader plus Firebase Analytics, Crashlytics, Sessions and Facebook event collection.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.04",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
       "description": "Disables Firebase Analytics, Crashlytics and Facebook event collection.",
       "default": true,
       "category": null,
@@ -2511,15 +2512,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.11.7",
+              "version": "1.12.13",
               "versionCodes": {
-                "ARM64_V8A": 235,
-                "ARMEABI_V7A": 235,
-                "X86_64": 235,
-                "X86": 235
+                "ARM64_V8A": 286,
+                "ARMEABI_V7A": 286,
+                "X86_64": 286,
+                "X86": 286
               },
               "isExperimental": false,
-              "minSdk": 21,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -2705,12 +2706,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2739,12 +2740,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2875,12 +2876,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -2901,7 +2902,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -2909,15 +2910,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261216.19",
+              "version": "1.261217.19",
               "versionCodes": {
-                "ARM64_V8A": 26121619,
-                "ARMEABI_V7A": 26121619,
-                "X86_64": 26121619,
-                "X86": 26121619
+                "ARM64_V8A": 26121719,
+                "ARMEABI_V7A": 26121719,
+                "X86_64": 26121719,
+                "X86": 26121719
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -3099,7 +3100,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -3107,15 +3108,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261216.19",
+              "version": "1.261217.19",
               "versionCodes": {
-                "ARM64_V8A": 26121619,
-                "ARMEABI_V7A": 26121619,
-                "X86_64": 26121619,
-                "X86": 26121619
+                "ARM64_V8A": 26121719,
+                "ARMEABI_V7A": 26121719,
+                "X86_64": 26121719,
+                "X86": 26121719
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -3190,12 +3191,46 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Extended zoom tap stops",
+      "description": "Cycles the viewfinder zoom button live through extended zoom tap stops (default 0.5, 1, 2, 3), configurable in Locket Extra.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3224,12 +3259,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3250,7 +3285,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -3258,15 +3293,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261216.19",
+              "version": "1.261217.19",
               "versionCodes": {
-                "ARM64_V8A": 26121619,
-                "ARMEABI_V7A": 26121619,
-                "X86_64": 26121619,
-                "X86": 26121619
+                "ARM64_V8A": 26121719,
+                "ARMEABI_V7A": 26121719,
+                "X86_64": 26121719,
+                "X86": 26121719
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -3326,12 +3361,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3360,12 +3395,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3394,12 +3429,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3453,6 +3488,40 @@
       ]
     },
     {
+      "name": "Fix history swipe stall",
+      "description": "Fixes rapid upward swipes in History stalling or stopping by disabling overscroll stretch on the outer Camera/History pager, tightening settle springs (815.67f on the outer pager, 1500f critically damped on the History pager), raising the nested-scroll pre-fling deadzone, and letting mid-settle catches pass through without freezing momentum.",
+      "default": true,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix reactions in History",
       "description": "Adds the from_memory flag to reactions sent from History so they register for the recipient.",
       "default": true,
@@ -3470,12 +3539,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3504,12 +3573,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3530,7 +3599,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -3538,15 +3607,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261216.19",
+              "version": "1.261217.19",
               "versionCodes": {
-                "ARM64_V8A": 26121619,
-                "ARMEABI_V7A": 26121619,
-                "X86_64": 26121619,
-                "X86": 26121619
+                "ARM64_V8A": 26121719,
+                "ARMEABI_V7A": 26121719,
+                "X86_64": 26121719,
+                "X86": 26121719
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -3572,12 +3641,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3606,12 +3675,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3640,12 +3709,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3674,12 +3743,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3708,12 +3777,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3742,12 +3811,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3760,7 +3829,7 @@
     },
     {
       "name": "Ghost mode for Lockets",
-      "description": "Stops Locket from reporting that you viewed a friend's Locket. The sender will not see a new view. Off by default; enable it in Locket Extra. Applies after restart.",
+      "description": "Stops Locket from reporting that you viewed a friend's Locket, with a live manual Mark-as-Viewed eye button in the History pill. Off by default; enable it in Locket Extra. Takes effect immediately.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -3776,12 +3845,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3794,7 +3863,7 @@
     },
     {
       "name": "Ghost mode for chat",
-      "description": "Stops Locket from telling the other person that you read their chat messages. Your own unread state still updates. Off by default; enable it in Locket Extra. Applies after restart.",
+      "description": "Stops Locket from telling the other person that you read their chat messages, with a live manual Mark-as-Read eye button in the Chat header. Off by default; enable it in Locket Extra. Takes effect immediately.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -3810,12 +3879,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3844,12 +3913,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3878,12 +3947,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3912,12 +3981,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3946,12 +4015,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -3980,12 +4049,46 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide birthday prompt",
+      "description": "Stops the automatic \"When is your birthday?\" bottom sheet on app launch while keeping manual birthday editing in Profile.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4014,12 +4117,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4048,12 +4151,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4082,12 +4185,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4232,12 +4335,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4266,12 +4369,46 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "History search, filters & bookmarks",
+      "description": "Adds live History & Grid search/filters (caption, overlay, friend, media type, date range), an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills.",
+      "default": true,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4392,12 +4529,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4426,12 +4563,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4460,12 +4597,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4494,12 +4631,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4596,12 +4733,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4630,12 +4767,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4648,7 +4785,7 @@
     },
     {
       "name": "Longer video recording",
-      "description": "Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.5.2 instead of capping recordings at 10 seconds.",
+      "description": "Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.6.2 instead of capping recordings at 10 seconds.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -4664,12 +4801,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -4690,7 +4827,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -4698,15 +4835,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261216.19",
+              "version": "1.261217.19",
               "versionCodes": {
-                "ARM64_V8A": 26121619,
-                "ARMEABI_V7A": 26121619,
-                "X86_64": 26121619,
-                "X86": 26121619
+                "ARM64_V8A": 26121719,
+                "ARMEABI_V7A": 26121719,
+                "X86_64": 26121719,
+                "X86": 26121719
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -4982,7 +5119,7 @@
     },
     {
       "name": "Microphone toggle",
-      "description": "Adds a mic button to the top-right of Locket's camera preview in video mode. Tap it to record the next video with or without sound.",
+      "description": "Adds a microphone mute toggle inside the viewfinder drawer to record the next video with or without sound.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -4998,12 +5135,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5032,12 +5169,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5066,12 +5203,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5100,12 +5237,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5134,12 +5271,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5288,12 +5425,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5322,12 +5459,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5356,12 +5493,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5390,12 +5527,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5424,12 +5561,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5458,12 +5595,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5476,7 +5613,7 @@
     },
     {
       "name": "Quiz study helper",
-      "description": "Adds Fill answer and Learn why controls before submitting and unlocks Show answer across all quiz question types when you get stuck. Can be toggled on/off in Settings -> W3Schools patches.",
+      "description": "Adds Fill answer and Learn why controls across lessons, Weekly Quests, Advent Calendar, checkpoints, and milestones, and remembers seen Code Clash (Battle Area) duel answers for instant highlight and one-tap fill on repeats. Exams are strictly server-graded and Daily Quests is a preview screen. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": false,
       "category": "Learning",
       "compatiblePackages": [
@@ -5526,12 +5663,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5560,12 +5697,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5672,12 +5809,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5791,18 +5928,18 @@
           "packageName": "com.ezviz",
           "name": "EZVIZ",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#FFFFFF",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.6.11.1125",
+              "version": "7.6.12.1208",
               "versionCodes": {
-                "ARM64_V8A": 2236,
-                "ARMEABI_V7A": 2236,
-                "X86_64": 2236,
-                "X86": 2236
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -5815,7 +5952,41 @@
     },
     {
       "name": "Remove ads",
-      "description": "Removes the banner, native and app-open ads along with the Google consent prompt.",
+      "description": "Removes cold and hot splash ads and in-app banner ads, including Facebook and mediation banners.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.04",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes the banner, native, interstitial and app-open ads along with the Google consent prompt.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -5831,15 +6002,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.11.7",
+              "version": "1.12.13",
               "versionCodes": {
-                "ARM64_V8A": 235,
-                "ARMEABI_V7A": 235,
-                "X86_64": 235,
-                "X86": 235
+                "ARM64_V8A": 286,
+                "ARMEABI_V7A": 286,
+                "X86_64": 286,
+                "X86": 286
               },
               "isExperimental": false,
-              "minSdk": 21,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5967,12 +6138,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6035,12 +6206,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6069,12 +6240,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6103,12 +6274,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6215,12 +6386,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6241,7 +6412,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -6249,15 +6420,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261216.19",
+              "version": "1.261217.19",
               "versionCodes": {
-                "ARM64_V8A": 26121619,
-                "ARMEABI_V7A": 26121619,
-                "X86_64": 26121619,
-                "X86": 26121619
+                "ARM64_V8A": 26121719,
+                "ARMEABI_V7A": 26121719,
+                "X86_64": 26121719,
+                "X86": 26121719
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -6293,12 +6464,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6457,12 +6628,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6525,12 +6696,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6559,12 +6730,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6593,12 +6764,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6627,12 +6798,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6661,12 +6832,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6687,7 +6858,7 @@
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#D97757",
           "signatures": [
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
@@ -6695,15 +6866,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261216.19",
+              "version": "1.261217.19",
               "versionCodes": {
-                "ARM64_V8A": 26121619,
-                "ARMEABI_V7A": 26121619,
-                "X86_64": 26121619,
-                "X86": 26121619
+                "ARM64_V8A": 26121719,
+                "ARMEABI_V7A": 26121719,
+                "X86_64": 26121719,
+                "X86": 26121719
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -6763,12 +6934,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6797,12 +6968,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6899,12 +7070,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -6991,12 +7162,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7083,12 +7254,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7385,6 +7556,40 @@
     },
     {
       "name": "Unlock VIP",
+      "description": "Unlocks paid VIP and base VIP features and reports a far-future VIP expiry.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.04",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock VIP",
       "description": "Unlocks permanent VIP, removes ads and upgrade prompts.",
       "default": true,
       "category": null,
@@ -7433,12 +7638,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7467,12 +7672,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7569,12 +7774,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7603,12 +7808,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7637,12 +7842,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7671,12 +7876,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7705,12 +7910,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7739,12 +7944,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7773,12 +7978,80 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "VIP auto-save",
+      "description": "Automatically archives incoming photos and videos from starred VIP friends into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) with persistent deduplication.",
+      "default": true,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Viewfinder tool drawer",
+      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7807,12 +8080,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7894,12 +8167,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -7928,12 +8201,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.2",
+              "version": "2.6.2",
               "versionCodes": {
-                "ARM64_V8A": 682,
-                "ARMEABI_V7A": 682,
-                "X86_64": 682,
-                "X86": 682
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
               },
               "isExperimental": false,
               "minSdk": 27,

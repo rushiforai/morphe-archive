@@ -2,7 +2,6 @@ package dev.jason.gboardpatches.extension.webclipboard;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -13,75 +12,46 @@ final class ClipboardSyncLoopbackAuth {
     private static final int MIN_TOKEN_LENGTH = 32;
     private static final int MAX_CHALLENGE_LENGTH = 128;
 
-    private ClipboardSyncLoopbackAuth() {
-    }
+    private ClipboardSyncLoopbackAuth() {}
 
     static String proof(String token, String challenge) {
-        if (!isUsableToken(token) || !hasUsableChallenge(challenge)) {
-            return "";
-        }
+        if (!isUsableToken(token) || !isPrintableAscii(challenge, 1, MAX_CHALLENGE_LENGTH)) return "";
         try {
             Mac mac = Mac.getInstance(HMAC_ALGORITHM);
             mac.init(new SecretKeySpec(token.getBytes(StandardCharsets.UTF_8), HMAC_ALGORITHM));
             return hex(mac.doFinal(challenge.getBytes(StandardCharsets.UTF_8)));
-        } catch (Throwable ignored) {
-            return "";
-        }
+        } catch (Throwable ignored) { return ""; }
     }
 
     static boolean proofMatches(String token, String challenge, String suppliedProof) {
-        String expectedProof = proof(token, challenge);
-        if (expectedProof.isEmpty() || suppliedProof == null || suppliedProof.isEmpty()) {
-            return false;
-        }
-        return MessageDigest.isEqual(
-                expectedProof.getBytes(StandardCharsets.UTF_8),
-                suppliedProof.getBytes(StandardCharsets.UTF_8));
+        String expected = proof(token, challenge);
+        return !expected.isEmpty() && suppliedProof != null && !suppliedProof.isEmpty()
+                && MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), suppliedProof.getBytes(StandardCharsets.UTF_8));
     }
 
     static boolean tokenMatches(String expectedToken, String suppliedToken) {
-        if (!isUsableToken(expectedToken) || !isUsableToken(suppliedToken)) {
-            return false;
-        }
-        return MessageDigest.isEqual(
-                expectedToken.getBytes(StandardCharsets.UTF_8),
-                suppliedToken.getBytes(StandardCharsets.UTF_8));
+        return isUsableToken(expectedToken) && isUsableToken(suppliedToken)
+                && MessageDigest.isEqual(expectedToken.getBytes(StandardCharsets.UTF_8), suppliedToken.getBytes(StandardCharsets.UTF_8));
     }
 
     static boolean isUsableToken(String token) {
-        if (token == null || token.length() < MIN_TOKEN_LENGTH) {
-            return false;
-        }
-        for (int index = 0; index < token.length(); index++) {
-            char current = token.charAt(index);
-            if (current <= ' ' || current == '\u007f') {
-                return false;
-            }
+        return isPrintableAscii(token, MIN_TOKEN_LENGTH, Integer.MAX_VALUE);
+    }
+
+    private static boolean isPrintableAscii(String value, int minLen, int maxLen) {
+        if (value == null || value.length() < minLen || value.length() > maxLen) return false;
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c <= ' ' || c == '\u007f') return false;
         }
         return true;
     }
 
-    private static boolean hasUsableChallenge(String challenge) {
-        if (challenge == null || challenge.isEmpty()
-                || challenge.length() > MAX_CHALLENGE_LENGTH) {
-            return false;
+    static String hex(byte[] bytes) {
+        StringBuilder b = new StringBuilder(bytes.length * 2);
+        for (byte cur : bytes) {
+            b.append(Character.forDigit((cur >> 4) & 0xF, 16)).append(Character.forDigit(cur & 0xF, 16));
         }
-        for (int index = 0; index < challenge.length(); index++) {
-            char current = challenge.charAt(index);
-            if (current <= ' ' || current == '\u007f') {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static String hex(byte[] bytes) {
-        StringBuilder builder = new StringBuilder(bytes.length * 2);
-        for (byte current : bytes) {
-            builder.append(Character.forDigit((current >> 4) & 0xF, 16));
-            builder.append(Character.forDigit(current & 0xF, 16));
-        }
-        return builder.toString();
+        return b.toString();
     }
 }
-

@@ -324,6 +324,12 @@ public class DanmakuButtonTest {
         }
         assertEquals("弾幕：オフ。押すとオン、長押しで設定", DanmakuButton.text("Danmaku off. Tap to turn it on; long-press for its settings",
                 "弾幕：オフ。押すとオン、長押しで設定"));
+        DanmakuButton.applyChannelState(context, true);
+        assertTrue(Danmaku.on());
+        DanmakuButton.applyChannelState(context, true);
+        assertTrue(Danmaku.on());
+        DanmakuButton.applyChannelState(context, false);
+        assertFalse(Danmaku.on());
     }
 
     @Test

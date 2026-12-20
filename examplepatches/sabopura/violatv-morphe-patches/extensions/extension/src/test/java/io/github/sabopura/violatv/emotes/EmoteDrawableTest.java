@@ -39,6 +39,8 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
@@ -62,12 +64,16 @@ public class EmoteDrawableTest {
     /** The reads put in line, and what was posted to the main thread, run by the test. */
     private final List<Runnable> work = new ArrayList<>();
     private final List<Runnable> main = new ArrayList<>();
+    private final List<TextView> keptRows = new ArrayList<>();
 
     @Before
     @After
     public void reset() {
+        keptRows.clear();
         EmoteDrawable.IMAGES.clear();
+        EmoteDrawable.imageBytes = 0L;
         EmoteDrawable.WAITING.clear();
+        EmoteDrawable.RELAYOUT_PENDING.clear();
         RetryTest.forget(EmoteDrawable.NETWORK);
         EmoteDrawable.NETWORK.io = work::add;
         Retry.clock = () -> now[0];
@@ -93,6 +99,7 @@ public class EmoteDrawableTest {
         when(text.getSpans(anyInt(), anyInt(), eq(Overlay.class))).thenReturn(new Overlay[0]);
         when(view.getText()).thenReturn(text);
         when(view.isAttachedToWindow()).thenReturn(true);
+        keptRows.add(view);
         return view;
     }
 
@@ -126,7 +133,8 @@ public class EmoteDrawableTest {
             runAll();
             assertEquals(40, shown.getIntrinsicWidth());
             assertEquals(20, shown.getIntrinsicHeight());
-            verify(first).setText(first.getText());
+            CharSequence firstText = first.getText();
+            verify(first).setText(firstText);
             verify((Animatable) image).start();
             EmoteDrawable again = new EmoteDrawable("kekw", 20, second, true);
             assertEquals(40, again.getIntrinsicWidth());
@@ -290,7 +298,8 @@ public class EmoteDrawableTest {
             runAll();
             emotes.verify(() -> Emotes.fetch("kekw"), times(1));
             assertEquals(40, late[0].getIntrinsicWidth());
-            verify(row, times(1)).setText(row.getText());
+            CharSequence rowText = row.getText();
+            verify(row, times(1)).setText(rowText);
         }
     }
 
@@ -317,14 +326,16 @@ public class EmoteDrawableTest {
             bound.draw(canvas);
             runAll();
             assertEquals(40, bound.getIntrinsicWidth());
-            verify(row).setText(row.getText());
+            CharSequence boundText = row.getText();
+            verify(row).setText(boundText);
             // A row back from RecyclerView's cache, not bound again: the image another message brought meanwhile
             // is taken as it is drawn.
             attached[0] = false;
             emotes.when(() -> Emotes.fetch("other")).thenReturn(BYTES);
             EmoteDrawable cached = new EmoteDrawable("other", 20, row, true);
-            new EmoteDrawable("other", 20, row(new ArrayList<>()), true);
+            EmoteDrawable other = new EmoteDrawable("other", 20, row(new ArrayList<>()), true);
             runAll();
+            java.lang.ref.Reference.reachabilityFence(other);
             assertEquals(20, cached.getIntrinsicWidth());
             attached[0] = true;
             cached.draw(canvas);
@@ -490,16 +501,150 @@ public class EmoteDrawableTest {
             Emotes.LISTS.read("list", Features.EMOTES_THIRD_PARTY, () -> true, list::countDown);
             assertTrue(list.await(5, TimeUnit.SECONDS));
         } finally {
+            Executor netIo = EmoteDrawable.NETWORK.io;
+            Executor listIo = Emotes.LISTS.io;
             hold.countDown();
+            if (netIo instanceof ExecutorService) {
+                ((ExecutorService) netIo).shutdownNow();
+                ((ExecutorService) netIo).awaitTermination(5, TimeUnit.SECONDS);
+            }
+            if (listIo instanceof ExecutorService) {
+                ((ExecutorService) listIo).shutdownNow();
+                ((ExecutorService) listIo).awaitTermination(5, TimeUnit.SECONDS);
+            }
             RetryTest.forget(Emotes.LISTS);
         }
     }
 
     @Test
     public void onlyTheMostUsedImagesAreKept() {
-        for (int i = 0; i <= 300; i++) EmoteDrawable.IMAGES.put("emote" + i, new EmoteDrawable.Image(mock(Drawable.class)));
+        for (int i = 0; i <= 300; i++) EmoteDrawable.cacheImage("emote" + i, new EmoteDrawable.Image(mock(Drawable.class)));
         assertEquals(300, EmoteDrawable.IMAGES.size());
         assertTrue(!EmoteDrawable.IMAGES.containsKey("emote0"));
+
+        // Byte-budget LRU eviction at MAX_BYTES (32 MB), BitmapDrawable allocation count, and per-image cap.
+        EmoteDrawable.IMAGES.clear();
+        EmoteDrawable.imageBytes = 0L;
+
+        Bitmap bmp = mock(Bitmap.class);
+        when(bmp.getAllocationByteCount()).thenReturn(2 * 1024 * 1024);
+        BitmapDrawable bmpDrawable = mock(BitmapDrawable.class);
+        when(bmpDrawable.getBitmap()).thenReturn(bmp);
+        assertEquals(2L * 1024 * 1024, EmoteDrawable.estimateBytes(bmpDrawable));
+
+        BitmapDrawable nullBmp = mock(BitmapDrawable.class);
+        when(nullBmp.getBitmap()).thenReturn(null);
+        when(nullBmp.getIntrinsicWidth()).thenReturn(10);
+        when(nullBmp.getIntrinsicHeight()).thenReturn(10);
+        assertEquals(400L, EmoteDrawable.estimateBytes(nullBmp));
+
+        Bitmap zeroBmp = mock(Bitmap.class);
+        when(zeroBmp.getAllocationByteCount()).thenReturn(0);
+        when(nullBmp.getBitmap()).thenReturn(zeroBmp);
+        assertEquals(400L, EmoteDrawable.estimateBytes(nullBmp));
+
+        // Huge single animated image is capped at MAX_SINGLE_BYTES (4 MB) so it cannot flush the whole 32 MB cache.
+        Drawable huge = mock(Drawable.class);
+        when(huge.getIntrinsicWidth()).thenReturn(2048);
+        when(huge.getIntrinsicHeight()).thenReturn(2048);
+        assertEquals(EmoteDrawable.MAX_SINGLE_BYTES, EmoteDrawable.estimateBytes(huge));
+
+        // Insert 20 x 2 MB images (40 MB > 32 MB, count 20 << 300): evicts LRU entries to keep total <= 32 MB.
+        for (int i = 0; i < 20; i++) {
+            Bitmap b = mock(Bitmap.class);
+            when(b.getAllocationByteCount()).thenReturn(2 * 1024 * 1024);
+            BitmapDrawable d = mock(BitmapDrawable.class);
+            when(d.getBitmap()).thenReturn(b);
+            if (i == 16) {
+                // Touch "b0" so LRU keeps "b0" and evicts "b1".."b4" instead!
+                EmoteDrawable.IMAGES.get("b0");
+            }
+            EmoteDrawable.cacheImage("b" + i, new EmoteDrawable.Image(d));
+        }
+        assertTrue(EmoteDrawable.imageBytes <= EmoteDrawable.MAX_BYTES);
+        assertEquals(16, EmoteDrawable.IMAGES.size());
+        assertTrue("recently accessed b0 stays in cache", EmoteDrawable.IMAGES.containsKey("b0"));
+        assertFalse("unaccessed eldest b1 was evicted", EmoteDrawable.IMAGES.containsKey("b1"));
+
+        // Overwriting an existing key subtracts previous bytes cleanly.
+        long beforeReplace = EmoteDrawable.imageBytes;
+        EmoteDrawable.cacheImage("b0", new EmoteDrawable.Image(nullBmp));
+        assertEquals(beforeReplace - 2L * 1024 * 1024 + 400L, EmoteDrawable.imageBytes);
+    }
+
+    @Test
+    public void multipleEmotesFinishingInOneFrameCoalesceRelayoutToOncePerTextView() {
+        Drawable wide1 = animated(false), wide2 = animated(false), wide3 = animated(false);
+        Drawable square = mock(Drawable.class);
+        when(square.getIntrinsicWidth()).thenReturn(20);
+        when(square.getIntrinsicHeight()).thenReturn(20);
+
+        List<EmoteDrawable> shows = new ArrayList<>();
+        TextView view = row(shows);
+        try (MockedStatic<Emotes> emotes = mockStatic(Emotes.class, CALLS_REAL_METHODS);
+             MockedStatic<EmoteDrawable> drawables = mockStatic(EmoteDrawable.class, CALLS_REAL_METHODS)) {
+            byte[] b1 = {1}, b2 = {2}, b3 = {3}, bSq = {4};
+            emotes.when(() -> Emotes.fetch("w1")).thenReturn(b1);
+            emotes.when(() -> Emotes.fetch("w2")).thenReturn(b2);
+            emotes.when(() -> Emotes.fetch("w3")).thenReturn(b3);
+            emotes.when(() -> Emotes.fetch("sq")).thenReturn(bSq);
+            drawables.when(() -> EmoteDrawable.decode(b1)).thenReturn(wide1);
+            drawables.when(() -> EmoteDrawable.decode(b2)).thenReturn(wide2);
+            drawables.when(() -> EmoteDrawable.decode(b3)).thenReturn(wide3);
+            drawables.when(() -> EmoteDrawable.decode(bSq)).thenReturn(square);
+
+            EmoteDrawable e1 = new EmoteDrawable("w1", 20, view, true);
+            EmoteDrawable e2 = new EmoteDrawable("w2", 20, view, true);
+            EmoteDrawable e3 = new EmoteDrawable("w3", 20, view, true);
+            shows.add(e1);
+            shows.add(e2);
+            shows.add(e3);
+
+            // All 3 network jobs finish before main thread drains its frame queue.
+            while (!work.isEmpty()) work.remove(0).run();
+            assertEquals(3, main.size());
+            runAll();
+            assertEquals(40, e1.getIntrinsicWidth());
+            assertEquals(40, e2.getIntrinsicWidth());
+            assertEquals(40, e3.getIntrinsicWidth());
+            CharSequence coalescedText = view.getText();
+            verify(view, times(1)).setText(coalescedText);
+
+            // Square emote decode invalidates without triggering setText relayout.
+            List<EmoteDrawable> sqShows = new ArrayList<>();
+            TextView sqRow = row(sqShows);
+            EmoteDrawable sqEmote = new EmoteDrawable("sq", 20, sqRow, false);
+            sqShows.add(sqEmote);
+            runAll();
+            verify(sqRow, never()).setText(any(CharSequence.class));
+            verify(sqRow, times(1)).invalidate();
+
+            // Cached square emote drawn on unattached->attached row also invalidates without setText.
+            boolean[] attached = {false};
+            List<EmoteDrawable> sqCachedShows = new ArrayList<>();
+            TextView sqCachedRow = row(sqCachedShows);
+            when(sqCachedRow.isAttachedToWindow()).thenAnswer(c -> attached[0]);
+            EmoteDrawable sqCached = new EmoteDrawable("sq2", 20, sqCachedRow, false);
+            emotes.when(() -> Emotes.fetch("sq2")).thenReturn(bSq);
+            EmoteDrawable sqOther = new EmoteDrawable("sq2", 20, row(new ArrayList<>()), false);
+            runAll();
+            java.lang.ref.Reference.reachabilityFence(sqOther);
+            attached[0] = true;
+            sqCached.draw(mock(Canvas.class));
+            verify(sqCachedRow, times(1)).invalidate();
+            verify(sqCachedRow, never()).setText(any(CharSequence.class));
+        }
+
+        // Rejecting post() removes from RELAYOUT_PENDING, and detached view skips setText inside relayout().
+        TextView rejecting = mock(TextView.class);
+        when(rejecting.post(any())).thenReturn(false);
+        EmoteDrawable.requestRelayout(rejecting);
+        assertFalse(EmoteDrawable.RELAYOUT_PENDING.contains(rejecting));
+
+        TextView detached = mock(TextView.class);
+        when(detached.isAttachedToWindow()).thenReturn(false);
+        EmoteDrawable.relayout(detached);
+        verify(detached, never()).setText(any(CharSequence.class));
     }
 
     @Test

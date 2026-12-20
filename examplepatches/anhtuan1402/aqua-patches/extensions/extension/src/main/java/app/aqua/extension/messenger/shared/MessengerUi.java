@@ -39,23 +39,23 @@ public final class MessengerUi {
     }
 
     public static int screenBackground(boolean dark) {
-        return dark ? 0xFF0B0D11 : 0xFFF2F4F8;
+        return dark ? 0xFF000000 : 0xFFF0F1F2;
     }
 
     public static int cardBackground(boolean dark) {
-        return dark ? 0xFF181B22 : 0xFFFFFFFF;
+        return dark ? 0xFF1A1A1A : 0xFFFFFFFF;
     }
 
     public static int primaryText(boolean dark) {
-        return dark ? 0xFFF3F5F8 : 0xFF0F1419;
+        return dark ? 0xE6FFFFFF : 0xE6000000;
     }
 
     public static int secondaryText(boolean dark) {
-        return dark ? 0xFFA2ACB9 : 0xFF606770;
+        return dark ? 0x80FFFFFF : 0x80000000;
     }
 
     public static int dividerColor(boolean dark) {
-        return dark ? 0xFF262B35 : 0xFFE5E9F0;
+        return dark ? 0x1AFFFFFF : 0x12000000;
     }
 
     public static GradientDrawable roundedRect(int fillColor, float radiusPx, int strokeWidthPx, int strokeColor) {
@@ -92,17 +92,15 @@ public final class MessengerUi {
     public static TextView addCategoryHeader(LinearLayout parent, Context context, String title, boolean dark) {
         TextView header = new TextView(context);
         header.setText(title);
-        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        header.setTypeface(Typeface.DEFAULT_BOLD);
-        header.setAllCaps(true);
-        header.setLetterSpacing(0.06f);
-        header.setTextColor(dark ? 0xFF6EB5FF : ACCENT_BLUE);
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        header.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        header.setTextColor(dark ? 0x8AFFFFFF : 0x8A000000);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         );
         lp.topMargin = dp(context, 18);
-        lp.bottomMargin = dp(context, 6);
-        lp.leftMargin = dp(context, 6);
+        lp.bottomMargin = dp(context, 8);
+        lp.leftMargin = dp(context, 16);
         parent.addView(header, lp);
         return header;
     }
@@ -110,11 +108,12 @@ public final class MessengerUi {
     public static LinearLayout createGroupCard(LinearLayout parent, Context context, boolean dark) {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
+        // ColorOS 17 borderless squircle group card
         card.setBackground(roundedRect(
             cardBackground(dark),
-            dp(context, 16),
-            dp(context, 1),
-            dark ? 0x16FFFFFF : 0x0E000000
+            dp(context, 26),
+            0,
+            0
         ));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -127,10 +126,10 @@ public final class MessengerUi {
         View divider = new View(context);
         divider.setBackgroundColor(dividerColor(dark));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(context, 0.7f))
+            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(context, 0.6f))
         );
-        lp.leftMargin = dp(context, 16);
-        lp.rightMargin = dp(context, 16);
+        lp.leftMargin = dp(context, 20);
+        lp.rightMargin = dp(context, 20);
         card.addView(divider, lp);
     }
 

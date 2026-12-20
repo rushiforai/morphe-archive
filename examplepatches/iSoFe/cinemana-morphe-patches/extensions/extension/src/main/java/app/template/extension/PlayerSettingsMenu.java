@@ -34,7 +34,6 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Redesigned player settings panel. It reads the items of the app's own settings sheet
@@ -95,6 +94,7 @@ public final class PlayerSettingsMenu {
     }
 
     private static void tryWire(final Activity activity, final int attempt) {
+        if(activity==null||activity.isFinishing()||activity.isDestroyed())return;
         boolean found = false;
         try {
             found = wire(activity);
@@ -102,12 +102,8 @@ public final class PlayerSettingsMenu {
         }
         boolean again = found ? attempt < 6 : attempt < MAX_ATTEMPTS;
         if (again) {
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    tryWire(activity, attempt + 1);
-                }
-            }, found ? 700L : 250L);
+            final java.lang.ref.WeakReference<Activity> pending = new java.lang.ref.WeakReference<>(activity);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> tryWire(pending.get(), attempt + 1), found ? 700L : 250L);
         }
     }
 
@@ -159,6 +155,21 @@ public final class PlayerSettingsMenu {
                 }
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    /** Stage92: direct CC entry reuses the native subtitle builder and callbacks. */
+    static boolean showSubtitles(Activity activity, View controller, View anchor) {
+        if (Appearance85.get(Preferences84.Option.MODERN_PLAYER)==0) return false;
+        Menu menu = null;
+        try {
+            if (current != null) current.close();
+            menu = new Menu(activity, controller, anchor);
+            menu.subtitleMode = true;
+            return menu.show();
+        } catch (Throwable t) {
+            if (menu != null) menu.close();
+            return false;
         }
     }
 
@@ -241,12 +252,12 @@ public final class PlayerSettingsMenu {
         throw new NoSuchMethodException("invoke");
     }
 
-    private static boolean isArabic() {
-        return "ar".equals(Locale.getDefault().getLanguage());
+    private static boolean isArabic(Context context) {
+        return "ar".equals(context.getResources().getConfiguration().getLocales().get(0).getLanguage());
     }
 
-    private static String str(int key) {
-        boolean ar = isArabic();
+    private static String str(Context context, int key) {
+        boolean ar = isArabic(context);
         switch (key) {
             case L_SETTINGS:
                 return ar ? "\u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A" : "Settings";
@@ -297,6 +308,9 @@ public final class PlayerSettingsMenu {
         LinearLayout header;
         LinearLayout body;
         ScrollView scroll;
+        boolean subtitleMode;
+        String subtitleSelected = "";
+        int subtitleAction102;
 
         /** While the panel is open the controls stay on screen: the hide countdown is restarted every second. */
         final Runnable keepAlive = new Runnable() {
@@ -326,7 +340,7 @@ public final class PlayerSettingsMenu {
         }
 
         void close() {
-            handler.removeCallbacks(keepAlive);
+            handler.removeCallbacksAndMessages(null);
             boolean wasShown = isShown();
             if (scrim != null && scrim.getParent() instanceof ViewGroup) {
                 ((ViewGroup) scrim.getParent()).removeView(scrim);
@@ -344,7 +358,7 @@ public final class PlayerSettingsMenu {
 
         void toastUnavailable() {
             try {
-                Toast.makeText(activity, str(L_UNAVAILABLE), Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, str(activity, L_UNAVAILABLE), Toast.LENGTH_SHORT).show();
             } catch (Throwable ignored) {
             }
         }
@@ -372,11 +386,16 @@ public final class PlayerSettingsMenu {
             Object builder = callNoArg(controller, "getSettingsBottomSheetList");
             List<?> list = listOf(builder);
             if (list == null || list.isEmpty()) return false;
-            pages.add(new Page(str(L_SETTINGS), list, true));
+            if (subtitleMode) {
+                Page subtitles = subtitlePage(list);
+                if (subtitles == null) return false;
+                pages.add(subtitles);
+            } else pages.add(new Page(str(activity, L_SETTINGS), list, true));
 
             scrim = new FrameLayout(activity);
             scrim.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             scrim.setClickable(true);
+            if (subtitleMode) scrim.setBackgroundColor(0x26000000);
             scrim.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -416,9 +435,12 @@ public final class PlayerSettingsMenu {
             anchor.getLocationOnScreen(buttonLocation);
 
             int margin = dp(12f);
-            int width = Math.max(dp(240f), Math.min(dp(300f), content.getWidth() - 2 * margin));
+            if (content.getWidth() <= 2 * margin || content.getHeight() <= 2 * margin) return false;
+            int width = subtitleMode
+                    ? Math.min(dp(340f), content.getWidth() - 2 * margin)
+                    : Math.max(dp(240f), Math.min(dp(300f), content.getWidth() - 2 * margin));
             int centerX = buttonLocation[0] - contentLocation[0] + anchor.getWidth() / 2;
-            int left = Math.max(margin, Math.min(centerX - width / 2, content.getWidth() - width - margin));
+            int left = subtitleMode ? margin : Math.max(margin, Math.min(centerX - width / 2, content.getWidth() - width - margin));
             int bottom = content.getHeight() - topOfSeekRow(contentLocation) + dp(8f);
 
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
@@ -426,6 +448,13 @@ public final class PlayerSettingsMenu {
             params.leftMargin = left;
             params.topMargin = margin;
             params.bottomMargin = Math.max(dp(8f), bottom);
+            if (subtitleMode) {
+                int maxHeight = content.getHeight() - params.bottomMargin - margin;
+                if (maxHeight < dp(120f)) return false;
+                // Wrap the compact panel; constrain long language lists to the available height.
+                scroll.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
             scrim.addView(panel, params);
 
             render();
@@ -447,6 +476,13 @@ public final class PlayerSettingsMenu {
                 }
             });
 
+            scrim.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) {}
+                @Override public void onViewDetachedFromWindow(View v) {
+                    handler.removeCallbacksAndMessages(null);
+                    if (current == Menu.this) current = null;
+                }
+            });
             restartAutoHide(controller);
             activity.addContentView(scrim, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -466,13 +502,14 @@ public final class PlayerSettingsMenu {
         }
 
         void buildHeader(Page page) {
-            if (!page.root) {
+            if (!page.root && (!subtitleMode || pages.size() > 1)) {
                 ImageView back = circleButton(Glyph.BACK, new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         back();
                     }
                 });
+                back.setContentDescription(isArabic(activity) ? "رجوع" : "Back");
                 header.addView(back, new LinearLayout.LayoutParams(dp(32f), dp(32f)));
             }
             TextView title = textView(page.title, 16f, TEXT, true);
@@ -487,6 +524,7 @@ public final class PlayerSettingsMenu {
                     close();
                 }
             });
+            close.setContentDescription(isArabic(activity) ? "إغلاق" : "Close");
             header.addView(close, new LinearLayout.LayoutParams(dp(32f), dp(32f)));
         }
 
@@ -523,17 +561,23 @@ public final class PlayerSettingsMenu {
             }
             if (zoom != null && !addTabs(zoom)) ordered.add(0, zoom);
             if (!ordered.isEmpty()) {
-                addLabel(str(L_PLAYBACK));
+                addLabel(str(activity, L_PLAYBACK));
                 addCard(ordered);
             }
             if (!switches.isEmpty()) {
-                addLabel(str(L_OPTIONS));
+                addLabel(str(activity, L_OPTIONS));
                 addCard(switches);
             }
         }
 
         void buildList(Page page) {
             ArrayList<Entry> all = parseAll(page.items);
+            if (subtitleMode && pages.size()>1) {
+                // Native language/file rows do not flag the selected track reliably.
+                // The parent native builder supplies the actual current label.
+                for (Entry e : all) if(e.kind==KIND_OPTION)
+                    e.flag = !e.rawTitle.equals(resTitle("from_file")) && e.rawTitle.equals(subtitleSelected);
+            }
             ArrayList<Entry> group = new ArrayList<Entry>();
             for (Entry e : all) {
                 if (e.kind == KIND_NOTE) {
@@ -567,7 +611,7 @@ public final class PlayerSettingsMenu {
                 if (e.kind == KIND_OPTION) options.add(e);
             }
             if (options.size() < 2 || options.size() > 4) return false;
-            addLabel(str(L_DISPLAY));
+            addLabel(str(activity, L_DISPLAY));
             LinearLayout box = new LinearLayout(activity);
             box.setOrientation(LinearLayout.HORIZONTAL);
             box.setPadding(dp(4f), dp(4f), dp(4f), dp(4f));
@@ -680,7 +724,7 @@ public final class PlayerSettingsMenu {
             LinearLayout row = baseRow();
             addIcon(row, e.icon);
             TextView title = textView(e.title, 14f, TEXT, false);
-            oneLine(title);
+            if (!subtitleMode) oneLine(title);
             row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             addBadge(row, e.value);
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(18f), dp(18f));
@@ -699,7 +743,7 @@ public final class PlayerSettingsMenu {
             LinearLayout row = baseRow();
             addIcon(row, e.icon);
             TextView title = textView(e.title, 14f, e.flag ? Appearance85.playerAccent(ACCENT) : TEXT, e.flag);
-            oneLine(title);
+            if (!subtitleMode) oneLine(title);
             row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             addBadge(row, e.value);
             if (e.flag) {
@@ -714,6 +758,19 @@ public final class PlayerSettingsMenu {
                         invoke0(e.cb);
                     } catch (Throwable t) {
                         toastUnavailable();
+                        if (subtitleMode) return;
+                    }
+                    if (subtitleMode && pages.size() > 1 && !e.rawTitle.equals(resTitle("from_file"))) {
+                        try {
+                            if (refreshSubtitles()) {
+                                final Page refreshed=pages.get(0);
+                                handler.postDelayed(() -> {
+                                    if(isShown() && pages.size()==1 && pages.get(0)==refreshed)
+                                        try {refreshSubtitles();} catch(Throwable ignored){}
+                                },250L);
+                                return;
+                            }
+                        } catch (Throwable ignored) {}
                     }
                     close();
                 }
@@ -721,22 +778,65 @@ public final class PlayerSettingsMenu {
             return row;
         }
 
+        boolean subtitleSwitch102(Entry e){
+            return subtitleMode
+                && e.rawTitle.equals(resTitle("show_subtitles"))
+                && e.listener != null && e.listener.getClass().getName().equals("com.shabakaty.downloader.md3");
+        }
+
+        void describeSwitch102(View row,Entry e,boolean checked){
+            row.setContentDescription(e.title + ", " + (checked
+                    ? (isArabic(activity) ? "مفعّل" : "On")
+                    : (isArabic(activity) ? "متوقف" : "Off")));
+        }
+
+        // Native controller visibility is immediate; settings DB updates later.
+        // Never re-send a callback or let a delayed refresh override a newer tap.
+        void syncSubtitle102(final Page expected,final int action,final boolean wanted,final int attempt){
+            handler.postDelayed(()->{
+                if(!isShown()||current!=this||action!=subtitleAction102||pages.size()!=1||pages.get(0)!=expected)return;
+                try{
+                    Page fresh=subtitlePage(listOf(callNoArg(controller,"getSettingsBottomSheetList")));
+                    if(fresh==null)return;
+                    boolean confirmed=false;
+                    for(Entry item:parseAll(fresh.items))if(subtitleSwitch102(item)&&item.flag==wanted){confirmed=true;break;}
+                    // No view yet: do not replace the optimistically updated switch with a stale snapshot.
+                    if(confirmed||SubtitleToggle102.visibility(controller)!=null||attempt==2){
+                        pages.set(0,fresh);subtitleSelected="";render();
+                        if(!confirmed&&attempt<2)syncSubtitle102(fresh,action,wanted,attempt+1);
+                    }else if(attempt<2)syncSubtitle102(expected,action,wanted,attempt+1);
+                }catch(Throwable ignored){}
+            },attempt==0?250L:attempt==1?500L:1000L);
+        }
+
         View switchRow(final Entry e) {
             LinearLayout row = baseRow();
             TextView title = textView(e.title, 14f, TEXT, false);
-            oneLine(title);
+            if (!subtitleMode) oneLine(title);
             row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            final Toggle toggle = new Toggle(activity, e.flag, rtl);
+            final boolean nativeSubtitle=subtitleSwitch102(e);
+            final Toggle toggle = new Toggle(activity, nativeSubtitle
+                    ? SubtitleToggle102.state(SubtitleToggle102.visibility(controller),e.flag):e.flag, rtl);
+            if (subtitleMode) describeSwitch102(row,e,toggle.isChecked());
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(dp(38f), dp(22f));
             tl.setMarginStart(dp(12f));
             row.addView(toggle, tl);
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    boolean next = !toggle.isChecked();
                     try {
-                        invoke1(e.listener, Boolean.valueOf(next));
-                        toggle.setChecked(next);
+                        if(nativeSubtitle){
+                            SubtitleToggle102.Result result=SubtitleToggle102.toggle(controller,toggle.isChecked(),
+                                    value->invoke1(e.listener,Boolean.valueOf(value)));
+                            toggle.setChecked(result.checked);
+                            describeSwitch102(row,e,result.checked);
+                            if(pages.size()==1)syncSubtitle102(pages.get(0),++subtitleAction102,result.wanted,0);
+                        }else{
+                            boolean next=!toggle.isChecked();
+                            invoke1(e.listener,Boolean.valueOf(next));
+                            toggle.setChecked(next);
+                            if(subtitleMode)refreshSubtitles();
+                        }
                     } catch (Throwable t) {
                         toastUnavailable();
                     }
@@ -778,13 +878,50 @@ public final class PlayerSettingsMenu {
             }
         }
 
+        Page subtitlePage(List<?> rootItems) throws Exception {
+            for (Entry entry : parseAll(rootItems)) {
+                if (!entry.rawTitle.equals(resTitle("subtitles_txt")) || entry.kind != KIND_NAV) continue;
+                List<?> entries = subList(entry);
+                if (entries == null || entries.isEmpty()) return null;
+                ArrayList<Entry> parsed = parseAll(entries);
+                int switches=0, navigation=0;
+                for (Entry item : parsed) {
+                    if (item.kind == KIND_SWITCH) switches++;
+                    if (item.kind == KIND_NAV) navigation++;
+                }
+                if (parsed.size()!=entries.size() || switches!=1 || navigation!=2) return null;
+                return new Page(entry.title, entries, false);
+            }
+            return null;
+        }
+
+        boolean refreshSubtitles() throws Exception {
+            Page page = subtitlePage(listOf(callNoArg(controller, "getSettingsBottomSheetList")));
+            if (page == null) return false;
+            pages.clear();
+            pages.add(page);
+            subtitleSelected = "";
+            render();
+            return true;
+        }
+
         void openSub(Entry e) {
             try {
+                if (!subtitleMode && e.rawTitle.equals(resTitle("subtitles_txt"))) {
+                    int id=activity.getResources().getIdentifier("player_subtitles","id",activity.getPackageName());
+                    View cc=id==0?null:activity.findViewById(id);
+                    if (cc != null && PlayerSettingsMenu.showSubtitles(activity,controller,cc)) return;
+                    // Direct builder fallback if the modern subtitle panel cannot open.
+                    close();
+                    invoke0(e.cb);
+                    return;
+                }
                 List<?> sub = subList(e);
                 if (sub == null || sub.isEmpty()) {
                     toastUnavailable();
                     return;
                 }
+                if (subtitleMode) subtitleSelected = e.value;
                 pages.add(new Page(e.title, sub, false));
                 render();
             } catch (Throwable t) {
@@ -804,10 +941,14 @@ public final class PlayerSettingsMenu {
 
         /** Short names for the rows: the app's own names are long and wrap to two lines. */
         String shortTitle(String title) {
-            if ("\u062A\u062E\u0637\u064A \u0627\u0644\u0645\u0634\u0627\u0647\u062F \u063A\u064A\u0631 \u0627\u0644\u0644\u0627\u0626\u0642\u0629".equals(title)) return isArabic() ? SHORT_AR[4] : SHORT_EN[4];
+            // Stage94: shorten only the modern subtitle panel's display label.
+            // Keep the native raw title, builder and selection callbacks unchanged.
+            if (subtitleMode && title != null && title.equals(resTitle("font_size")))
+                return isArabic(activity) ? "حجم الخط" : "Font size";
+            if ("\u062A\u062E\u0637\u064A \u0627\u0644\u0645\u0634\u0627\u0647\u062F \u063A\u064A\u0631 \u0627\u0644\u0644\u0627\u0626\u0642\u0629".equals(title)) return isArabic(activity) ? SHORT_AR[4] : SHORT_EN[4];
             for (int i = 0; i < SHORT_RES.length; i++) {
                 String t = resTitle(SHORT_RES[i]);
-                if (t != null && t.equals(title)) return isArabic() ? SHORT_AR[i] : SHORT_EN[i];
+                if (t != null && t.equals(title)) return isArabic(activity) ? SHORT_AR[i] : SHORT_EN[i];
             }
             return title;
         }

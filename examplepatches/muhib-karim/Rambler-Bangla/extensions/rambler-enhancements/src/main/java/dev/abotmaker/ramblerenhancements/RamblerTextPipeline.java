@@ -1,88 +1,52 @@
 package dev.abotmaker.ramblerenhancements;
 
+import static dev.abotmaker.ramblerenhancements.RamblerEnhancementsSettings.*;
+
 import android.content.Context;
 import android.inputmethodservice.InputMethodService;
-import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.UserManager;
+import android.os.*;
 import android.text.InputType;
 import android.util.Log;
 import android.view.inputmethod.EditorInfo;
-
-import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaNormalizer;
-import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
-import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettings;
-import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerSpokenCommands;
-
+import com.akshaykadam.pixelboard.extension.rambler.*;
 import java.io.File;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.lang.reflect.*;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.regex.*;
 
-/**
- * Post-dictation productivity pipeline for Gboard Rambler: Hands-Free Voice Send/Search suffixes,
- * Bangla script normalization, Spoken Edit Commands, Auto-Punctuation, Snippets, Auto-Learned
- * Fixes, Find &amp; Replace, Strip Trailing Period, and Local Dictation History.
- */
+/** Post-dictation productivity pipeline for Gboard Rambler. */
 public final class RamblerTextPipeline {
     private static final String TAG = "RamblerEnhancements";
     public static final String PREF_KEY_SNIPPETS_JSON = "pref_rambler_snippets_v1";
     public static final String PREF_KEY_REPLACE_RULES_JSON = "pref_rambler_replace_rules_v1";
     public static final String PREF_KEY_HISTORY_JSON = "pref_rambler_history_v1";
-    public static final int MAX_HISTORY_ENTRIES = 50;
-    public static final int MAX_HISTORY_ENTRY_CHARS = 1000;
-    public static final int MAX_REPLACE_RULE_REPLACE_LEN = 2048;
-    public static final int MAX_SNIPPET_EXPANSION_LEN = 4096;
-    private static final long IME_ACTION_POST_DELAY_MS = 35L;
-    private static final long IDLE_BANGLA_PRELOAD_DELAY_MS = 1500L;
+    public static final int MAX_HISTORY_ENTRIES = 50, MAX_HISTORY_ENTRY_CHARS = 1000,
+            MAX_REPLACE_RULE_REPLACE_LEN = 2048, MAX_SNIPPET_EXPANSION_LEN = 4096;
+    private static final long IME_ACTION_POST_DELAY_MS = 35L, IDLE_BANGLA_PRELOAD_DELAY_MS = 1500L;
     private static final int MAX_PATTERN_CACHE_SIZE = 128;
-
-    private static final List<String> DEFAULT_BANGLA_SEND_TRIGGERS =
-            Collections.unmodifiableList(Arrays.asList("সেন্ড করো", "পাঠিয়ে দাও"));
-    private static final List<String> DEFAULT_BANGLA_SEARCH_TRIGGERS =
-            Collections.unmodifiableList(Arrays.asList("সার্চ করো", "খুঁজে দাও"));
-
+    private static final List<String> DEFAULT_BANGLA_SEND_TRIGGERS = Collections.unmodifiableList(Arrays.asList("সেন্ড করো", "পাঠিয়ে দাও"));
+    private static final List<String> DEFAULT_BANGLA_SEARCH_TRIGGERS = Collections.unmodifiableList(Arrays.asList("সার্চ করো", "খুঁজে দাও"));
     private static final Pattern DOTTED_ABBREVIATION = Pattern.compile(
             "(?i)(?:^|[\\s(\\[\"'])(?:(?:[a-z]\\.){2,}|(?:mr|mrs|ms|dr|prof|jr|sr|st|vs|etc|fig|no)\\.)$");
-
-    private static final Object RULES_CACHE_LOCK = new Object();
-    private static String cachedSendTriggersRaw;
-    private static List<Pattern> cachedSendTriggerPatterns = Collections.emptyList();
-    private static String cachedSearchTriggersRaw;
-    private static List<Pattern> cachedSearchTriggerPatterns = Collections.emptyList();
-
-    private static final Object PATTERN_CACHE_LOCK = new Object();
-    private static final LinkedHashMap<String, Pattern> PATTERN_CACHE =
-            new LinkedHashMap<>(64, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, Pattern> eldest) {
-                    return size() > MAX_PATTERN_CACHE_SIZE;
-                }
-            };
+    private static final String[] SENSITIVE_FIELD_SUBSTRINGS = {
+            "one-time", "verification code", "passcode", "password", "passwd",
+            "ওটিপি", "পাসওয়ার্ড", "পিন", "ভেরিফিকেশন"
+    };
+    private static final Pattern SENSITIVE_FIELD_WORD_PATTERN = Pattern.compile("\\b(?:otp|pin|cvv|cvc|2fa|mfa)\\b");
+    private static final Object RULES_CACHE_LOCK = new Object(), PATTERN_CACHE_LOCK = new Object();
+    private static String cachedSendTriggersRaw, cachedSearchTriggersRaw;
+    private static List<Pattern> cachedSendTriggerPatterns = Collections.emptyList(), cachedSearchTriggerPatterns = Collections.emptyList();
+    private static final LinkedHashMap<String, Pattern> PATTERN_CACHE = new LinkedHashMap<>(64, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Pattern> eldest) { return size() > MAX_PATTERN_CACHE_SIZE; }
+    };
 
     public static final class SnippetRule {
         public final String id, trigger, expansion;
         public final boolean enabled;
-
         public SnippetRule(String id, String trigger, String expansion, boolean enabled) {
-            this.id = (id == null || id.trim().isEmpty()) ? "snip_" + System.currentTimeMillis() : id.trim();
-            this.trigger = trigger == null ? "" : trigger.trim();
-            this.expansion = expansion == null ? "" : expansion;
-            this.enabled = enabled;
+            this.id = isBlank(id) ? "snip_" + System.currentTimeMillis() : id.trim();
+            this.trigger = trimOrEmpty(trigger); this.expansion = expansion == null ? "" : expansion; this.enabled = enabled;
         }
     }
 
@@ -90,48 +54,28 @@ public final class RamblerTextPipeline {
         public final String id, find, replace;
         public final boolean regex, caseSensitive, wholeWord, enabled;
         public final List<String> packages;
-
-        public ReplaceRule(String id, String find, String replace, boolean regex,
-                boolean caseSensitive, Collection<String> packages, boolean enabled) {
+        public ReplaceRule(String id, String find, String replace, boolean regex, boolean caseSensitive, Collection<String> packages, boolean enabled) {
             this(id, find, replace, regex, caseSensitive, false, packages, enabled);
         }
-
-        public ReplaceRule(String id, String find, String replace, boolean regex,
-                boolean caseSensitive, boolean wholeWord, Collection<String> packages, boolean enabled) {
-            this.id = (id == null || id.trim().isEmpty()) ? "rep_" + System.currentTimeMillis() : id.trim();
-            this.find = find == null ? "" : find;
-            this.replace = replace == null ? "" : replace;
-            this.regex = regex;
-            this.caseSensitive = caseSensitive;
-            this.wholeWord = wholeWord;
+        public ReplaceRule(String id, String find, String replace, boolean regex, boolean caseSensitive, boolean wholeWord, Collection<String> packages, boolean enabled) {
+            this.id = isBlank(id) ? "rep_" + System.currentTimeMillis() : id.trim();
+            this.find = find == null ? "" : find; this.replace = replace == null ? "" : replace;
+            this.regex = regex; this.caseSensitive = caseSensitive; this.wholeWord = wholeWord; this.enabled = enabled;
             LinkedHashSet<String> cleaned = new LinkedHashSet<>();
-            if (packages != null) {
-                for (String pkg : packages) {
-                    if (pkg != null && !pkg.trim().isEmpty()) cleaned.add(pkg.trim());
-                }
-            }
+            if (packages != null) for (String p : packages) if (!isBlank(p)) cleaned.add(p.trim());
             this.packages = Collections.unmodifiableList(new ArrayList<>(cleaned));
-            this.enabled = enabled;
         }
-
-        public boolean appliesToPackage(String packageName) {
-            if (packages.isEmpty()) return true;
-            return packageName != null && !packageName.trim().isEmpty() && packages.contains(packageName.trim());
-        }
+        public boolean appliesToPackage(String pkg) { return packages.isEmpty() || (!isBlank(pkg) && packages.contains(pkg.trim())); }
     }
 
     public static final class StageStep {
         public final String stage, input, output, note;
         public final boolean changed;
         public final long durationUs;
-
         public StageStep(String stage, String input, String output, String note, boolean changed, long durationUs) {
-            this.stage = stage == null ? "" : stage;
-            this.input = input == null ? "" : input;
-            this.output = output == null ? "" : output;
-            this.note = note == null ? "" : note;
-            this.changed = changed;
-            this.durationUs = Math.max(0L, durationUs);
+            this.stage = stage == null ? "" : stage; this.input = input == null ? "" : input;
+            this.output = output == null ? "" : output; this.note = note == null ? "" : note;
+            this.changed = changed; this.durationUs = Math.max(0L, durationUs);
         }
     }
 
@@ -140,14 +84,10 @@ public final class RamblerTextPipeline {
         public final long totalLatencyUs;
         public final int matchedAction;
         public final List<StageStep> steps;
-
-        public PipelineTrace(String raw, String finalText, String effectivePromptPreview,
-                long totalLatencyUs, int matchedAction, List<StageStep> steps) {
-            this.raw = raw == null ? "" : raw;
-            this.finalText = finalText == null ? "" : finalText;
+        public PipelineTrace(String raw, String finalText, String effectivePromptPreview, long totalLatencyUs, int matchedAction, List<StageStep> steps) {
+            this.raw = raw == null ? "" : raw; this.finalText = finalText == null ? "" : finalText;
             this.effectivePromptPreview = effectivePromptPreview == null ? "" : effectivePromptPreview;
-            this.totalLatencyUs = Math.max(0L, totalLatencyUs);
-            this.matchedAction = matchedAction;
+            this.totalLatencyUs = Math.max(0L, totalLatencyUs); this.matchedAction = matchedAction;
             this.steps = steps == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(steps));
         }
     }
@@ -155,208 +95,105 @@ public final class RamblerTextPipeline {
     public static final class HistoryEntry {
         public final String id, packageName, text;
         public final long timestampMs;
-
         public HistoryEntry(String id, long timestampMs, String packageName, String text) {
-            this.id = (id == null || id.trim().isEmpty()) ? "hist_" + timestampMs : id.trim();
-            this.timestampMs = timestampMs;
-            this.packageName = packageName == null ? "" : packageName.trim();
-            this.text = text == null ? "" : text;
+            this.id = isBlank(id) ? "hist_" + timestampMs : id.trim();
+            this.timestampMs = timestampMs; this.packageName = trimOrEmpty(packageName); this.text = text == null ? "" : text;
         }
     }
 
     public static final class ProcessedCommit {
         public final String text;
-        public final int imeActionToTrigger; // 0 = none, IME_ACTION_SEND (4), IME_ACTION_SEARCH (3)
-
-        public ProcessedCommit(String text, int imeActionToTrigger) {
-            this.text = text == null ? "" : text;
-            this.imeActionToTrigger = imeActionToTrigger;
-        }
+        public final int imeActionToTrigger;
+        public ProcessedCommit(String text, int imeActionToTrigger) { this.text = text == null ? "" : text; this.imeActionToTrigger = imeActionToTrigger; }
     }
 
-    interface ActionDispatcher {
-        void dispatch(Object pcn, int imeAction);
-    }
+    interface ActionDispatcher { void dispatch(Object pcn, int imeAction); }
 
-    // Atomic volatile reflection holders (preserve safe publication across threads)
-    private static final class CachedField {
-        final Class<?> ownerClass;
-        final Field field;
-        CachedField(Class<?> ownerClass, Field field) { this.ownerClass = ownerClass; this.field = field; }
-    }
-
-    private static final class CachedMethod {
-        final Class<?> ownerClass;
-        final Method method;
-        CachedMethod(Class<?> ownerClass, Method method) { this.ownerClass = ownerClass; this.method = method; }
-    }
-
-    private static final class EntryMethodsCache {
-        final Class<?> entryClass;
-        final Method gMethod, pMethod, qMethod;
-        EntryMethodsCache(Class<?> entryClass, Method gMethod, Method pMethod, Method qMethod) {
-            this.entryClass = entryClass; this.gMethod = gMethod; this.pMethod = pMethod; this.qMethod = qMethod;
-        }
-    }
-
-    private static final class PcnMethodsCache {
-        final Class<?> pcnClass;
-        final Method editorInfoMethod, performActionMethod;
-        PcnMethodsCache(Class<?> pcnClass, Method editorInfoMethod, Method performActionMethod) {
-            this.pcnClass = pcnClass; this.editorInfoMethod = editorInfoMethod; this.performActionMethod = performActionMethod;
-        }
-    }
-
-    private static final String MANUAL_INCOGNITO_RUNTIME_CLASS =
-            "dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime";
-    private static volatile CachedMethod manualIncognitoCache;
+    private static final String MANUAL_INCOGNITO_CLASS = "dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime";
+    private static volatile boolean manualIncognitoProbed;
+    private static volatile Method manualIncognitoMethod;
     private static volatile EditorInfo activeEditorInfo;
-    private static volatile CachedField extContextFieldCache;
-    private static volatile CachedField imeEntryFieldCache;
-    private static volatile CachedMethod localeExtMethodCache;
-    private static volatile EntryMethodsCache entryMethodsCache;
-    private static volatile CachedField imeDefCFieldCache;
-    private static volatile Handler cachedDispatchMainHandler;
-    private static volatile PcnMethodsCache pcnMethodsCache;
+    private static volatile Class<?> cachedExtCtxCls, cachedImeEntryOwnerCls, cachedDefCls, cachedLocaleExtCls, cachedEntryMethodsCls, cachedPcnCls;
+    private static volatile Field cachedExtCtxField, cachedImeEntryField, cachedDefCField;
+    private static volatile Method cachedLocaleWMethod, cachedEntryGMethod, cachedEntryPMethod, cachedEntryQMethod,
+            cachedPcnEditorInfoMethod, cachedPcnPerformActionMethod;
     private static volatile ActionDispatcher actionDispatcherOverrideForTesting;
-
-    private static final Object IDLE_PRELOAD_LOCK = new Object();
-    private static Handler idlePreloadHandler;
-    private static final Runnable IDLE_BANGLA_PRELOAD_RUNNABLE = () -> {
-        if (shouldPreloadBanglaForCurrentKeyboard(null)) preloadBanglaEnginesAsync();
-    };
-    private static final AtomicBoolean USER_DICT_SYNC_STARTED = new AtomicBoolean(false);
-    private static final AtomicBoolean PENDING_DICT_FLUSH_RUNNING = new AtomicBoolean(false);
+    private static final Runnable IDLE_BANGLA_PRELOAD_RUNNABLE = () -> { if (shouldPreloadBanglaForCurrentKeyboard(null)) preloadBanglaEnginesAsync(); };
+    private static final AtomicBoolean USER_DICT_SYNC_STARTED = new AtomicBoolean(false), PENDING_DICT_FLUSH_RUNNING = new AtomicBoolean(false);
 
     private RamblerTextPipeline() {}
+    public static void clearActiveEditorInfo() { activeEditorInfo = null; RamblerVoiceCommandRuntime.onEditorFieldChanged(null); }
+    static EditorInfo getActiveEditorInfo() { return activeEditorInfo; }
 
-    public static void clearActiveEditorInfo() {
-        activeEditorInfo = null;
-        RamblerVoiceCommandRuntime.onEditorFieldChanged(null);
+    /** Returns {@code true} if manual incognito mode is active or the active editor is sensitive/incognito. */
+    public static boolean isActiveEditorSensitiveOrIncognito() {
+        if (isManualIncognitoActive()) return true;
+        EditorInfo info = activeEditorInfo;
+        return info != null && isSensitiveOrIncognitoField(info);
     }
 
     static boolean isManualIncognitoActive() {
-        CachedMethod cached = manualIncognitoCache;
-        if (cached == null) {
-            Method resolved = null;
-            try {
-                resolved = Class.forName(MANUAL_INCOGNITO_RUNTIME_CLASS)
-                        .getMethod("applyIncognitoPredicate", boolean.class);
-            } catch (ClassNotFoundException | NoSuchMethodException missing) {
-                // Optional extension module absent in minimal builds.
-            } catch (Throwable ignored) {
-                return false;
-            }
-            cached = new CachedMethod(null, resolved);
-            manualIncognitoCache = cached;
+        if (!manualIncognitoProbed) {
+            manualIncognitoMethod = RamblerReflect.findMethod(RamblerReflect.classOrNull(MANUAL_INCOGNITO_CLASS, null), "applyIncognitoPredicate", boolean.class);
+            manualIncognitoProbed = true;
         }
-        if (cached.method == null) return false;
-        try {
-            return Boolean.TRUE.equals(cached.method.invoke(null, Boolean.FALSE));
-        } catch (Throwable ignored) {
-            return false;
-        }
+        try { return manualIncognitoMethod != null && Boolean.TRUE.equals(manualIncognitoMethod.invoke(null, Boolean.FALSE)); }
+        catch (Throwable ignored) { return false; }
     }
 
     static void clearForTesting() {
-        activeEditorInfo = null;
-        RamblerVoiceCommandRuntime.resetForTesting();
-        extContextFieldCache = null;
-        imeEntryFieldCache = null;
-        localeExtMethodCache = null;
-        entryMethodsCache = null;
-        imeDefCFieldCache = null;
-        cachedDispatchMainHandler = null;
-        pcnMethodsCache = null;
+        activeEditorInfo = null; RamblerVoiceCommandRuntime.resetForTesting();
+        cachedExtCtxCls = cachedImeEntryOwnerCls = cachedDefCls = cachedLocaleExtCls = cachedEntryMethodsCls = cachedPcnCls = null;
+        cachedExtCtxField = cachedImeEntryField = cachedDefCField = null;
+        cachedLocaleWMethod = cachedEntryGMethod = cachedEntryPMethod = cachedEntryQMethod = cachedPcnEditorInfoMethod = cachedPcnPerformActionMethod = null;
         actionDispatcherOverrideForTesting = null;
         RamblerRulesStore.clearCaches();
-        synchronized (RULES_CACHE_LOCK) {
-            cachedSendTriggersRaw = null;
-            cachedSendTriggerPatterns = Collections.emptyList();
-            cachedSearchTriggersRaw = null;
-            cachedSearchTriggerPatterns = Collections.emptyList();
-        }
+        synchronized (RULES_CACHE_LOCK) { cachedSendTriggersRaw = cachedSearchTriggersRaw = null; cachedSendTriggerPatterns = cachedSearchTriggerPatterns = Collections.emptyList(); }
         synchronized (PATTERN_CACHE_LOCK) { PATTERN_CACHE.clear(); }
     }
 
-    static void setActionDispatcherForTesting(ActionDispatcher dispatcher) {
-        actionDispatcherOverrideForTesting = dispatcher;
-    }
+    static void setActionDispatcherForTesting(ActionDispatcher d) { actionDispatcherOverrideForTesting = d; }
 
-    public static void onExtensionActivate(Object agenticExtension, EditorInfo editorInfo) {
+    public static void onExtensionActivate(Object ext, EditorInfo info) {
         try {
-            activeEditorInfo = editorInfo;
-            Context ctx = extractContext(agenticExtension);
+            activeEditorInfo = info;
+            Context ctx = extractContext(ext);
             if (ctx == null) ctx = RamblerFlagRuntime.resolveContext();
-            RamblerFlagRuntime.onActivePackageChanged(ctx, editorInfo == null ? null : editorInfo.packageName);
-            syncActiveGboardKeyboard(agenticExtension);
-            syncUserDictionaryWordsOnceAsync(ctx);
-            RamblerLearnedFixesTracker.onFieldChanged(ctx, editorInfo);
-            RamblerVoiceCommandRuntime.onEditorFieldChanged(editorInfo);
-        } catch (Throwable throwable) {
-            logWarningSafely("onExtensionActivate hook failed", throwable);
-        }
+            RamblerFlagRuntime.onActivePackageChanged(ctx, info == null ? null : info.packageName);
+            syncActiveGboardKeyboard(ext);
+            runOnceBackground(ctx, USER_DICT_SYNC_STARTED, "rambler-user-dict-sync", t -> {
+                try { RamblerMuseStatsBridge.readWords(t); } catch (Throwable ignored) {}
+                cleanupLegacyNeuralCache(t);
+            }, false);
+            RamblerLearnedFixesTracker.onFieldChanged(ctx, info);
+            RamblerVoiceCommandRuntime.onEditorFieldChanged(info);
+        } catch (Throwable err) { warn("onExtensionActivate hook failed", err); }
     }
 
     static boolean isUserUnlockedSafely(Context ctx) {
         if (ctx == null) return false;
         if (Build.VERSION.SDK_INT < 24) return true;
+        try { UserManager um = (UserManager) ctx.getSystemService(Context.USER_SERVICE); return um == null || um.isUserUnlocked(); }
+        catch (Throwable ignored) { return false; }
+    }
+
+    private static void runOnceBackground(Context ctx, AtomicBoolean guard, String name, java.util.function.Consumer<Context> job, boolean resetAfter) {
+        if (ctx == null || !isUserUnlockedSafely(ctx) || !guard.compareAndSet(false, true)) return;
+        Context app = ctx.getApplicationContext(), target = app != null ? app : ctx;
         try {
-            UserManager um = (UserManager) ctx.getSystemService(Context.USER_SERVICE);
-            return um == null || um.isUserUnlocked();
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    private static boolean startDaemon(String name, Runnable task) {
-        try {
-            Thread t = new Thread(task, name);
-            t.setDaemon(true);
-            t.setPriority(Thread.NORM_PRIORITY);
-            t.start();
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    private static void syncUserDictionaryWordsOnceAsync(Context ctx) {
-        if (ctx == null || !isUserUnlockedSafely(ctx) || !USER_DICT_SYNC_STARTED.compareAndSet(false, true)) return;
-        Context appCtx = ctx.getApplicationContext();
-        final Context targetCtx = appCtx != null ? appCtx : ctx;
-        if (!startDaemon("rambler-user-dict-sync", () -> {
-            try { RamblerMuseStatsBridge.readWords(targetCtx); } catch (Throwable ignored) {}
-            cleanupLegacyNeuralCache(targetCtx);
-        })) {
-            USER_DICT_SYNC_STARTED.set(false);
-        }
-    }
-
-    private static void flushPendingDictionaryWordsAsync(Context ctx) {
-        if (ctx == null || !isUserUnlockedSafely(ctx) || !PENDING_DICT_FLUSH_RUNNING.compareAndSet(false, true)) return;
-        Context appCtx = ctx.getApplicationContext();
-        final Context targetCtx = appCtx != null ? appCtx : ctx;
-        if (!startDaemon("rambler-dict-flush", () -> {
-            try { RamblerBackupManager.flushPendingDictionaryWords(targetCtx); }
-            catch (Throwable ignored) {}
-            finally { PENDING_DICT_FLUSH_RUNNING.set(false); }
-        })) {
-            PENDING_DICT_FLUSH_RUNNING.set(false);
-        }
+            startDaemon(name, () -> {
+                try { job.accept(target); } catch (Throwable ignored) {}
+                finally { if (resetAfter) guard.set(false); }
+            });
+        } catch (Throwable ignored) { guard.set(false); }
     }
 
     private static void cleanupLegacyNeuralCache(Context ctx) {
-        if (ctx == null) return;
-        try {
-            File filesDir = ctx.getFilesDir();
-            if (filesDir != null) cleanupLegacyNeuralCacheDir(new File(filesDir, "rambler-neural"));
-        } catch (Throwable ignored) {}
+        try { File d = ctx.getFilesDir(); if (d != null) cleanupLegacyNeuralCacheDir(new File(d, "rambler-neural")); } catch (Throwable ignored) {}
         try {
             if (Build.VERSION.SDK_INT >= 24) {
-                Context deCtx = ctx.createDeviceProtectedStorageContext();
-                File deFilesDir = deCtx == null ? null : deCtx.getFilesDir();
-                if (deFilesDir != null) cleanupLegacyNeuralCacheDir(new File(deFilesDir, "rambler-neural"));
+                File d = ctx.createDeviceProtectedStorageContext().getFilesDir();
+                if (d != null) cleanupLegacyNeuralCacheDir(new File(d, "rambler-neural"));
             }
         } catch (Throwable ignored) {}
     }
@@ -364,446 +201,310 @@ public final class RamblerTextPipeline {
     static void cleanupLegacyNeuralCacheDir(File dir) {
         if (dir == null || !dir.exists()) return;
         try {
-            if (dir.isDirectory()) {
-                File[] children = dir.listFiles();
-                if (children != null) for (File child : children) cleanupLegacyNeuralCacheDir(child);
-            }
-            //noinspection ResultOfMethodCallIgnored
+            if (dir.isDirectory()) { File[] kids = dir.listFiles(); if (kids != null) for (File k : kids) cleanupLegacyNeuralCacheDir(k); }
             dir.delete();
         } catch (Throwable ignored) {}
     }
 
-    public static void onVoiceStart(Object agenticExtension) {
-        syncActiveGboardKeyboard(agenticExtension);
-    }
+    public static void onVoiceStart(Object ext) { syncActiveGboardKeyboard(ext); }
 
-    public static boolean shouldPreloadBanglaForCurrentKeyboard(Context context) {
+    public static boolean shouldPreloadBanglaForCurrentKeyboard(Context ctx) {
         if ((!RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC && !RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT)
                 || GboardRamblerScriptFix.areAllBanglaEnginesLoaded()) return false;
-        try {
-            if (context != null && !GboardRamblerScriptFixSettings.isEnabled(context)) return false;
-            return GboardRamblerScriptFix.currentLayout3() != 3;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        try { return (ctx == null || GboardRamblerScriptFixSettings.isEnabled(ctx)) && GboardRamblerScriptFix.currentLayout3() != 3; }
+        catch (Throwable ignored) { return false; }
     }
 
-    public static void scheduleIdleBanglaPreload(Context context) {
-        if (!shouldPreloadBanglaForCurrentKeyboard(context)) { cancelPendingBanglaPreload(); return; }
+    public static void scheduleIdleBanglaPreload(Context ctx) {
+        if (!shouldPreloadBanglaForCurrentKeyboard(ctx)) { cancelPendingBanglaPreload(); return; }
         try {
-            Looper mainLooper = Looper.getMainLooper();
-            if (mainLooper == null) { preloadBanglaEnginesAsync(); return; }
-            synchronized (IDLE_PRELOAD_LOCK) {
-                if (idlePreloadHandler == null) idlePreloadHandler = new Handler(mainLooper);
-                idlePreloadHandler.removeCallbacks(IDLE_BANGLA_PRELOAD_RUNNABLE);
-                idlePreloadHandler.postDelayed(IDLE_BANGLA_PRELOAD_RUNNABLE, IDLE_BANGLA_PRELOAD_DELAY_MS);
-            }
+            if (Looper.getMainLooper() == null) { preloadBanglaEnginesAsync(); return; }
+            mainHandler().removeCallbacks(IDLE_BANGLA_PRELOAD_RUNNABLE);
+            mainHandler().postDelayed(IDLE_BANGLA_PRELOAD_RUNNABLE, IDLE_BANGLA_PRELOAD_DELAY_MS);
         } catch (Throwable ignored) {}
     }
 
     public static void cancelPendingBanglaPreload() {
-        try {
-            synchronized (IDLE_PRELOAD_LOCK) {
-                if (idlePreloadHandler != null) idlePreloadHandler.removeCallbacks(IDLE_BANGLA_PRELOAD_RUNNABLE);
-            }
-        } catch (Throwable ignored) {}
+        try { if (Looper.getMainLooper() != null) mainHandler().removeCallbacks(IDLE_BANGLA_PRELOAD_RUNNABLE); } catch (Throwable ignored) {}
     }
 
     public static void preloadBanglaEnginesAsync() {
-        if (!RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC && !RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT) return;
-        try { GboardRamblerScriptFix.preloadAllEnginesQuietAsync(); } catch (Throwable ignored) {}
-    }
-
-    static void syncActiveGboardKeyboard(Object agenticExtension) {
-        if (!RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC && !RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT) return;
-        try {
-            String localeTag = extractActiveGboardLocale(agenticExtension);
-            String layoutDescriptor = extractActiveGboardLayoutDescriptor(agenticExtension);
-            if (localeTag != null || layoutDescriptor != null) {
-                GboardRamblerScriptFix.setActiveGboardKeyboard(localeTag, layoutDescriptor);
-            }
-            if (GboardRamblerScriptFix.currentLayout3() == 3) cancelPendingBanglaPreload();
-            else preloadBanglaEnginesAsync();
-        } catch (Throwable ignored) {}
-    }
-
-    private static String extractActiveGboardLocale(Object agenticExtension) {
-        if (agenticExtension == null) return null;
-        try {
-            Class<?> cls = agenticExtension.getClass();
-            CachedMethod cached = localeExtMethodCache;
-            Method method;
-            if (cached != null && cached.ownerClass == cls) {
-                method = cached.method;
-            } else {
-                try { method = cls.getMethod("w"); } catch (Throwable ignored) { method = null; }
-                localeExtMethodCache = new CachedMethod(cls, method);
-            }
-            if (method == null) return null;
-            Object tagObj = method.invoke(agenticExtension);
-            String tag = tagObj == null ? null : tagObj.toString();
-            return (tag != null && !tag.trim().isEmpty()) ? tag.trim() : null;
-        } catch (Throwable ignored) {
-            return null;
+        if (RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC || RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT) {
+            try { GboardRamblerScriptFix.preloadAllEnginesQuietAsync(); } catch (Throwable ignored) {}
         }
     }
 
-    private static Method resolveZeroArgStringMethod(Class<?> cls, String name) {
+    static void syncActiveGboardKeyboard(Object ext) {
+        if (!RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC && !RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT) return;
         try {
-            Method m = cls.getMethod(name);
-            return (m.getParameterTypes().length == 0 && m.getReturnType() == String.class) ? m : null;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static void appendInvokedString(StringBuilder sb, Method m, Object target) {
-        if (m == null) return;
-        try {
-            Object val = m.invoke(target);
-            if (val instanceof String s && !s.trim().isEmpty()) {
-                if (sb.length() > 0) sb.append('|');
-                sb.append(s.trim());
-            }
+            String locale = extractActiveGboardLocale(ext), layout = extractActiveGboardLayoutDescriptor(ext);
+            if (locale != null || layout != null) GboardRamblerScriptFix.setActiveGboardKeyboard(locale, layout);
+            if (GboardRamblerScriptFix.currentLayout3() == 3) cancelPendingBanglaPreload(); else preloadBanglaEnginesAsync();
         } catch (Throwable ignored) {}
     }
 
-    private static String extractActiveGboardLayoutDescriptor(Object agenticExtension) {
-        if (agenticExtension == null) return null;
+    private static String extractActiveGboardLocale(Object ext) {
+        if (ext == null) return null;
         try {
-            Object entry = findActiveInputMethodEntry(agenticExtension);
+            Class<?> cls = ext.getClass();
+            if (cachedLocaleExtCls != cls) { cachedLocaleWMethod = findZeroArg(cls, "w"); cachedLocaleExtCls = cls; }
+            Object v = cachedLocaleWMethod == null ? null : cachedLocaleWMethod.invoke(ext);
+            String s = v == null ? null : trimOrEmpty(v.toString());
+            return isBlank(s) ? null : s;
+        } catch (Throwable ignored) { return null; }
+    }
+
+    private static Method findZeroArg(Class<?> cls, String name) {
+        Method m = RamblerReflect.findMethod(cls, name);
+        if (m == null) try { m = cls.getMethod(name); m.setAccessible(true); } catch (Throwable ignored) {}
+        return m;
+    }
+
+    private static String extractActiveGboardLayoutDescriptor(Object ext) {
+        if (ext == null) return null;
+        try {
+            Object entry = findActiveInputMethodEntry(ext);
             if (entry == null) return null;
-            Class<?> entryCls = entry.getClass();
-            EntryMethodsCache entryCache = entryMethodsCache;
-            if (entryCache == null || entryCache.entryClass != entryCls) {
-                Method g = null;
-                try { g = entryCls.getMethod("g"); } catch (Throwable ignored) {}
-                entryCache = new EntryMethodsCache(entryCls, g,
-                        resolveZeroArgStringMethod(entryCls, "p"),
-                        resolveZeroArgStringMethod(entryCls, "q"));
-                entryMethodsCache = entryCache;
+            Class<?> ec = entry.getClass();
+            if (cachedEntryMethodsCls != ec) {
+                cachedEntryGMethod = findZeroArg(ec, "g");
+                Method pm = findZeroArg(ec, "p"), qm = findZeroArg(ec, "q");
+                cachedEntryPMethod = (pm != null && pm.getReturnType() == String.class) ? pm : null;
+                cachedEntryQMethod = (qm != null && qm.getReturnType() == String.class) ? qm : null;
+                cachedEntryMethodsCls = ec;
             }
             StringBuilder sb = new StringBuilder();
-            if (entryCache.gMethod != null) {
+            if (cachedEntryGMethod != null) {
                 try {
-                    Object imeDef = entryCache.gMethod.invoke(entry);
-                    if (imeDef != null) {
-                        Class<?> defCls = imeDef.getClass();
-                        CachedField cachedDef = imeDefCFieldCache;
-                        Field cField;
-                        if (cachedDef != null && cachedDef.ownerClass == defCls) {
-                            cField = cachedDef.field;
-                        } else {
-                            try { cField = defCls.getField("c"); } catch (Throwable ignored) { cField = null; }
-                            imeDefCFieldCache = new CachedField(defCls, cField);
-                        }
-                        if (cField != null && cField.get(imeDef) instanceof String s && !s.trim().isEmpty()) {
-                            sb.append(s.trim());
-                        }
+                    Object def = cachedEntryGMethod.invoke(entry);
+                    if (def != null) {
+                        Class<?> dc = def.getClass();
+                        if (cachedDefCls != dc) { Field f = RamblerReflect.findField(dc, "c"); if (f == null) try { f = dc.getField("c"); f.setAccessible(true); } catch (Throwable ignored) {} cachedDefCField = f; cachedDefCls = dc; }
+                        if (cachedDefCField != null && cachedDefCField.get(def) instanceof String s && !isBlank(s)) sb.append(s.trim());
                     }
                 } catch (Throwable ignored) {}
             }
-            appendInvokedString(sb, entryCache.pMethod, entry);
-            appendInvokedString(sb, entryCache.qMethod, entry);
+            for (Method m : new Method[]{cachedEntryPMethod, cachedEntryQMethod}) {
+                if (m != null) try { if (m.invoke(entry) instanceof String s && !isBlank(s)) { if (sb.length() > 0) sb.append('|'); sb.append(s.trim()); } } catch (Throwable ignored) {}
+            }
             return sb.length() == 0 ? null : sb.toString();
-        } catch (Throwable ignored) {
-            return null;
-        }
+        } catch (Throwable ignored) { return null; }
     }
 
-    private static Object findActiveInputMethodEntry(Object agenticExtension) {
-        Class<?> ownerCls = agenticExtension.getClass();
-        CachedField cached = imeEntryFieldCache;
-        if (cached != null && cached.ownerClass == ownerCls) {
-            if (cached.field == null) return null;
-            try { return cached.field.get(agenticExtension); } catch (Throwable ignored) { return null; }
+    private static Object findActiveInputMethodEntry(Object ext) {
+        Class<?> owner = ext.getClass();
+        if (cachedImeEntryOwnerCls == owner) {
+            try { return cachedImeEntryField == null ? null : cachedImeEntryField.get(ext); } catch (Throwable ignored) { return null; }
         }
-        Field foundField = null;
-        Object foundVal = null;
-        for (Class<?> cls = ownerCls; cls != null && cls != Object.class && foundField == null; cls = cls.getSuperclass()) {
-            try {
-                Field kField = cls.getDeclaredField("K");
-                kField.setAccessible(true);
-                Object val = kField.get(agenticExtension);
-                if (val != null && hasMethod(val.getClass(), "g") && hasMethod(val.getClass(), "p")) {
-                    foundField = kField;
-                    foundVal = val;
-                    break;
-                }
-            } catch (Throwable ignored) {}
-            for (Field field : cls.getDeclaredFields()) {
-                Class<?> ft = field.getType();
-                if (Modifier.isStatic(field.getModifiers()) || ft.isPrimitive() || ft == String.class) continue;
+        Field k = RamblerReflect.findField(owner, "K");
+        try {
+            Object kv = k != null ? k.get(ext) : null;
+            if (kv != null && findZeroArg(kv.getClass(), "g") != null && findZeroArg(kv.getClass(), "p") != null) { cachedImeEntryField = k; cachedImeEntryOwnerCls = owner; return kv; }
+        } catch (Throwable ignored) {}
+        for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                Class<?> ft = f.getType();
+                if (Modifier.isStatic(f.getModifiers()) || ft.isPrimitive() || ft == String.class) continue;
                 try {
-                    field.setAccessible(true);
-                    Object val = field.get(agenticExtension);
-                    if (val != null && hasImeDefGetter(val.getClass())) {
-                        foundField = field;
-                        foundVal = val;
-                        break;
-                    }
+                    f.setAccessible(true); Object v = f.get(ext);
+                    Method gm = v == null ? null : findZeroArg(v.getClass(), "g");
+                    if (gm != null && gm.getReturnType().getName().endsWith(".ImeDef")) { cachedImeEntryField = f; cachedImeEntryOwnerCls = owner; return v; }
                 } catch (Throwable ignored) {}
             }
         }
-        if (foundField != null) {
-            imeEntryFieldCache = new CachedField(ownerCls, foundField);
-        }
-        return foundVal;
+        return null;
     }
 
-    private static boolean hasMethod(Class<?> cls, String name) {
-        try { cls.getMethod(name); return true; } catch (Throwable ignored) { return false; }
-    }
+    public static String processCommitText(Object pcn, String rawText) { return processCommitTextInternal(pcn, null, rawText); }
+    static String processCommitTextWithEditorInfo(EditorInfo explicit, String rawText) { return processCommitTextInternal(null, explicit, rawText); }
 
-    private static boolean hasImeDefGetter(Class<?> cls) {
-        try { return cls.getMethod("g").getReturnType().getName().endsWith(".ImeDef"); }
-        catch (Throwable ignored) { return false; }
-    }
-
-    public static String processCommitText(Object pcn, String rawText) {
-        return processCommitTextInternal(pcn, null, rawText);
-    }
-
-    static String processCommitTextWithEditorInfo(EditorInfo explicitEditorInfo, String rawText) {
-        return processCommitTextInternal(null, explicitEditorInfo, rawText);
-    }
-
-    private static String processCommitTextInternal(Object pcn, EditorInfo explicitEditorInfo, String rawText) {
-        boolean productivityOn = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
-        boolean banglaOn = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC;
-        if (rawText == null || (!productivityOn && !banglaOn)) return rawText;
+    private static String processCommitTextInternal(Object pcn, EditorInfo explicitInfo, String rawText) {
+        boolean prodOn = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS, banglaOn = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC;
+        if (rawText == null || (!prodOn && !banglaOn)) return rawText;
         try {
             Context ctx = RamblerFlagRuntime.resolveContext();
-            EditorInfo editorInfo = explicitEditorInfo != null ? explicitEditorInfo : resolveEditorInfo(pcn);
-            boolean headlessJvmLayoutTest = (pcn == null && explicitEditorInfo == null && ctx == null
-                    && editorInfo == null && GboardRamblerScriptFix.jvmLayoutKind != 0);
-            if (headlessJvmLayoutTest ? isManualIncognitoActive() : isSensitiveOrIncognitoField(editorInfo)) {
-                return rawText;
+            EditorInfo ed = explicitInfo != null ? explicitInfo : resolveEditorInfo(pcn);
+            boolean headless = pcn == null && explicitInfo == null && ctx == null && ed == null && GboardRamblerScriptFix.jvmLayoutKind != 0;
+            if (headless ? isManualIncognitoActive() : isSensitiveOrIncognitoField(ed)) return rawText;
+            String text = rawText; int preAction = 0; boolean preChecked = false;
+            if (prodOn && ctx != null && !text.isEmpty()) {
+                preChecked = true;
+                ProcessedCommit pd = detectAndStripDirectActionSuffix(ctx, text, ed);
+                if (pd.imeActionToTrigger != 0) { text = pd.text; preAction = pd.imeActionToTrigger; }
             }
-
-            String text = rawText;
-            int preMatchedAction = 0;
-            boolean preCheckedDirectAction = false;
-            if (productivityOn && ctx != null && !text.isEmpty()) {
-                preCheckedDirectAction = true;
-                ProcessedCommit preDirect = detectAndStripDirectActionSuffix(ctx, text, editorInfo);
-                if (preDirect.imeActionToTrigger != 0) {
-                    text = preDirect.text;
-                    preMatchedAction = preDirect.imeActionToTrigger;
-                }
+            String beforeBn = text;
+            boolean banglaOnSetting = ctx == null ? GboardRamblerScriptFixSettings.isEnabled() : GboardRamblerScriptFixSettings.isEnabled(ctx);
+            if (banglaOn && banglaOnSetting && !text.isEmpty()) {
+                try { String conv = GboardRamblerScriptFix.processVoice(ctx, text); if (conv != null) text = conv; }
+                catch (Throwable err) { warn("Rambler Bangla processVoice failed; preserving text", err); }
             }
-
-            String textBeforeBangla = text;
-            boolean banglaEnabled = ctx == null
-                    ? GboardRamblerScriptFixSettings.isEnabled()
-                    : GboardRamblerScriptFixSettings.isEnabled(ctx);
-            if (banglaOn && banglaEnabled && !text.isEmpty()) {
-                try {
-                    String converted = GboardRamblerScriptFix.processVoice(ctx, text);
-                    if (converted != null) text = converted;
-                } catch (Throwable banglaErr) {
-                    logWarningSafely("Rambler Bangla processVoice failed; preserving text", banglaErr);
-                }
-            }
-            boolean textChangedByBangla = !text.equals(textBeforeBangla);
-
-            if (productivityOn && ctx != null && RamblerEnhancementsSettings.readVoiceControlCommandsEnabled(ctx)) {
+            boolean changedByBn = !text.equals(beforeBn);
+            if (prodOn && ctx != null && readVoiceControlCommandsEnabled(ctx)) {
                 RamblerVoiceCommandRuntime.CommandResult cmd = RamblerVoiceCommandRuntime.tryExecuteStandaloneCommand(
-                        ctx, RamblerVoiceOrbRuntime.getActiveInputMethodService(), pcn, editorInfo, rawText, text);
+                        ctx, RamblerVoiceOrbRuntime.getActiveInputMethodService(), pcn, ed, rawText, text);
                 if (cmd != null && cmd.handled) return "";
             }
-
-            if (!productivityOn || ctx == null) {
-                if (banglaOn && banglaEnabled && !text.isEmpty()) {
+            if (!prodOn || ctx == null) {
+                if (banglaOn && banglaOnSetting && !text.isEmpty()) {
                     if (ctx == null || GboardRamblerScriptFixSettings.isSpokenEditCommandsEnabled(ctx)) {
-                        boolean bnAliases = ctx == null || GboardRamblerScriptFixSettings.isSpokenEditBanglaAliasesEnabled(ctx);
-                        text = GboardRamblerSpokenCommands.apply(text, bnAliases, allowSpokenLineBreaks(editorInfo));
+                        text = GboardRamblerSpokenCommands.apply(text, ctx == null || GboardRamblerScriptFixSettings.isSpokenEditBanglaAliasesEnabled(ctx), allowSpokenLineBreaks(ed));
                     }
-                    if (!text.isEmpty() && preMatchedAction == 0
-                            && !isSearchBarField(editorInfo) && GboardRamblerScriptFix.currentLayout3() != 3) {
-                        text = applyAutoPunctuationSafely(ctx, text);
-                    }
+                    if (!text.isEmpty() && preAction == 0 && !isSearchBarField(ed) && GboardRamblerScriptFix.currentLayout3() != 3) text = applyAutoPunctuationSafely(ctx, text);
                 }
                 return text;
             }
+            String pkg = ed != null ? ed.packageName : RamblerFlagRuntime.getActivePackageName();
+            ProcessedCommit res = transformTextInternal(ctx, text, ed, pkg, preAction, banglaOn && banglaOnSetting, true, preChecked && !changedByBn, null);
+            if (!isBlank(res.text)) RamblerVoiceCommandRuntime.recordDictationCommit(ed, res.text);
+            RamblerDictationStats.onDictationCommitted(ctx, res.text);
+            if (RamblerBanglaAiSettings.readStyleLearningEnabled(ctx) && !isNumericOrPhoneField(ed) && !isBlank(res.text)) RamblerWritingStyleStore.observeTextAsync(ctx, ed, res.text);
+            RamblerLearnedFixesTracker.onDictationCommitted(ctx, pcn, ed, text, res.text);
+            if (RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS && RamblerAtMentionStore.isEnabled(ctx)) RamblerAtMentionStore.recordTokensFromText(ctx, res.text);
+            if (readHistoryEnabled(ctx) && !isBlank(res.text)) recordHistory(ctx, pkg, res.text.trim(), System.currentTimeMillis());
+            runOnceBackground(ctx, PENDING_DICT_FLUSH_RUNNING, "rambler-dict-flush", RamblerBackupManager::flushPendingDictionaryWords, true);
 
-            String packageName = editorInfo != null ? editorInfo.packageName : RamblerFlagRuntime.getActivePackageName();
-            ProcessedCommit result = transformTextInternal(ctx, text, editorInfo, packageName,
-                    preMatchedAction, banglaOn && banglaEnabled, true, preCheckedDirectAction && !textChangedByBangla);
-
-            if (result.text != null && !result.text.trim().isEmpty()) {
-                RamblerVoiceCommandRuntime.recordDictationCommit(editorInfo, result.text);
-            }
-            RamblerDictationStats.onDictationCommitted(ctx, result.text);
-            if (RamblerBanglaAiSettings.readStyleLearningEnabled(ctx)
-                    && !isNumericOrPhoneField(editorInfo)
-                    && result.text != null && !result.text.trim().isEmpty()) {
-                RamblerWritingStyleStore.observeTextAsync(ctx, editorInfo, result.text);
-            }
-            RamblerLearnedFixesTracker.onDictationCommitted(ctx, pcn, editorInfo, text, result.text);
-            if (RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS && RamblerAtMentionStore.isEnabled(ctx)) {
-                RamblerAtMentionStore.recordTokensFromText(ctx, result.text);
-            }
-            if (RamblerEnhancementsSettings.readHistoryEnabled(ctx)) {
-                String trimmed = result.text.trim();
-                if (!trimmed.isEmpty()) recordHistory(ctx, packageName, trimmed, System.currentTimeMillis());
-            }
-            flushPendingDictionaryWordsAsync(ctx);
-
-            if (result.imeActionToTrigger != 0 && pcn != null) {
-                dispatchImeAction(pcn, result.imeActionToTrigger);
-            } else if (pcn != null && result.imeActionToTrigger == 0 && result.text != null) {
-                InputMethodService liveIms = RamblerVoiceOrbRuntime.getActiveInputMethodService();
-                boolean translated = liveIms != null
-                        && RamblerVoiceTranslateSettings.snapshot(ctx).enabled
-                        && RamblerVoiceTranslateRuntime.schedulePostCommitTranslate(
-                                ctx, liveIms, editorInfo, result.text);
-                if (!translated
-                        && RamblerEnhancementsSettings.readByokCleanupEnabled(ctx)
-                        && result.text.length() >= 6
-                        && liveIms != null) {
-                    RamblerByokCleanupEngine.schedulePostCommitRefine(ctx, liveIms, editorInfo, result.text,
-                            GboardRamblerScriptFix.currentLayout3(), RamblerEnhancementsSettings.buildByokCleanupConfig(ctx));
+            if (res.imeActionToTrigger != 0 && pcn != null) dispatchImeAction(pcn, res.imeActionToTrigger);
+            else if (pcn != null && res.imeActionToTrigger == 0 && res.text != null) {
+                InputMethodService ims = RamblerVoiceOrbRuntime.getActiveInputMethodService();
+                if (ims == null) ims = RamblerAtMentionStripRuntime.getActiveService();
+                boolean translated = ims != null && RamblerVoiceTranslateSettings.snapshot(ctx).enabled
+                        && RamblerVoiceTranslateRuntime.schedulePostCommitTranslate(ctx, ims, ed, res.text);
+                if (!translated && readByokCleanupEnabled(ctx) && res.text.length() >= 6 && ims != null) {
+                    RamblerByokCleanupEngine.schedulePostCommitRefine(ctx, ims, ed, res.text, GboardRamblerScriptFix.currentLayout3(), buildByokCleanupConfig(ctx));
                 }
             }
-            return result.text;
-        } catch (Throwable throwable) {
-            logWarningSafely("processCommitText failed; preserving stock text", throwable);
-            return rawText;
-        }
+            return res.text;
+        } catch (Throwable err) { warn("processCommitText failed; preserving stock text", err); return rawText; }
     }
 
-    public static boolean isSensitiveOrIncognitoField(EditorInfo editorInfo) {
-        if (isManualIncognitoActive() || editorInfo == null) return true;
-        if ((editorInfo.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) return true;
-        String privateOpts = editorInfo.privateImeOptions;
-        if (privateOpts != null && !privateOpts.isEmpty()) {
-            String lower = privateOpts.toLowerCase(Locale.ROOT);
-            if (lower.contains("otp") || lower.contains("pin") || lower.contains("password")) return true;
+    public static boolean isSensitiveOrIncognitoField(EditorInfo info) {
+        if (isManualIncognitoActive() || info == null || (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) return true;
+        if (!isBlank(info.packageName) && !"com.android.settings".equalsIgnoreCase(info.packageName.trim())
+                && RamblerBanglaNotificationListenerService.isSensitivePackage(info.packageName)) return true;
+        if (!isBlank(info.privateImeOptions)) {
+            String low = info.privateImeOptions.toLowerCase(Locale.ROOT);
+            if (low.contains("otp") || low.contains("pin") || low.contains("password")) return true;
         }
-        int cls = editorInfo.inputType & InputType.TYPE_MASK_CLASS;
-        int var = editorInfo.inputType & InputType.TYPE_MASK_VARIATION;
-        if (cls == InputType.TYPE_CLASS_TEXT) {
-            return var == InputType.TYPE_TEXT_VARIATION_PASSWORD
-                    || var == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                    || var == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
+        if (hasSensitiveFieldKeyword(info.hintText) || hasSensitiveFieldKeyword(info.label) || hasSensitiveFieldKeyword(info.fieldName)) {
+            return true;
         }
+        int cls = info.inputType & InputType.TYPE_MASK_CLASS, var = info.inputType & InputType.TYPE_MASK_VARIATION;
+        if (cls == InputType.TYPE_CLASS_TEXT) return var == InputType.TYPE_TEXT_VARIATION_PASSWORD || var == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD || var == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
         return cls == InputType.TYPE_CLASS_NUMBER && var == InputType.TYPE_NUMBER_VARIATION_PASSWORD;
     }
 
-    private static boolean isNumericOrPhoneField(EditorInfo editorInfo) {
-        if (editorInfo == null) return false;
-        int cls = editorInfo.inputType & InputType.TYPE_MASK_CLASS;
+    private static boolean hasSensitiveFieldKeyword(CharSequence cs) {
+        if (cs == null || cs.length() == 0) return false;
+        String low = cs.toString().toLowerCase(Locale.ROOT).replace("\u09DF", "\u09AF\u09BC");
+        for (String kw : SENSITIVE_FIELD_SUBSTRINGS) if (low.contains(kw)) return true;
+        return SENSITIVE_FIELD_WORD_PATTERN.matcher(low).find();
+    }
+
+    private static boolean isNumericOrPhoneField(EditorInfo info) {
+        int cls = info == null ? 0 : (info.inputType & InputType.TYPE_MASK_CLASS);
         return cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE;
     }
 
     private static String applyAutoPunctuationSafely(Context ctx, String text) {
         try {
-            boolean autoPunctOn = ctx == null
-                    ? GboardRamblerScriptFixSettings.isAutoPunctuationEnabled()
-                    : GboardRamblerScriptFixSettings.isAutoPunctuationEnabled(ctx);
-            if (!autoPunctOn) return text;
-            String punctMode = ctx == null
-                    ? GboardRamblerScriptFixSettings.getAutoPunctuationMode()
-                    : GboardRamblerScriptFixSettings.getAutoPunctuationMode(ctx);
-            String punctuated = GboardRamblerBanglaNormalizer.applyAutoPunctuation(text, punctMode, true);
-            return punctuated != null ? punctuated : text;
-        } catch (Throwable banglaErr) {
-            logWarningSafely("Rambler Bangla applyAutoPunctuation failed; preserving text", banglaErr);
-            return text;
-        }
+            if (!(ctx == null ? GboardRamblerScriptFixSettings.isAutoPunctuationEnabled() : GboardRamblerScriptFixSettings.isAutoPunctuationEnabled(ctx))) return text;
+            String mode = ctx == null ? GboardRamblerScriptFixSettings.getAutoPunctuationMode() : GboardRamblerScriptFixSettings.getAutoPunctuationMode(ctx);
+            String p = GboardRamblerBanglaNormalizer.applyAutoPunctuation(text, mode, true);
+            return p != null ? p : text;
+        } catch (Throwable err) { warn("Rambler Bangla applyAutoPunctuation failed; preserving text", err); return text; }
     }
 
-    public static ProcessedCommit transformText(
-            Context context, String rawText, EditorInfo editorInfo, String packageName) {
-        return transformTextInternal(context, rawText, editorInfo, packageName, 0, false, false, false);
+    public static ProcessedCommit transformText(Context ctx, String rawText, EditorInfo ed, String pkg) {
+        return transformTextInternal(ctx, rawText, ed, pkg, 0, false, false, false, null);
     }
 
-    private static Set<String> buildManualReplaceKeys(List<ReplaceRule> replaceRules, String packageName) {
-        if (replaceRules == null || replaceRules.isEmpty()) return Collections.emptySet();
-        Set<String> manualKeys = new LinkedHashSet<>();
-        for (ReplaceRule r : replaceRules) {
-            if (r != null && r.enabled && !r.find.isEmpty() && r.appliesToPackage(packageName)) {
-                String pk = RamblerLearnedFixes.phraseKey(r.find);
-                if (!pk.isEmpty()) manualKeys.add(pk);
-            }
-        }
-        return manualKeys;
+    private static Set<String> buildManualReplaceKeys(List<ReplaceRule> rules, String pkg) {
+        if (rules == null || rules.isEmpty()) return Collections.emptySet();
+        Set<String> keys = new LinkedHashSet<>();
+        for (ReplaceRule r : rules) if (r != null && r.enabled && !r.find.isEmpty() && r.appliesToPackage(pkg)) { String pk = RamblerLearnedFixes.phraseKey(r.find); if (!pk.isEmpty()) keys.add(pk); }
+        return keys;
     }
 
-    private static ProcessedCommit transformTextInternal(
-            Context context, String rawText, EditorInfo editorInfo, String packageName,
-            int preMatchedAction, boolean runAutoPunct, boolean privacyAlreadyChecked,
-            boolean directActionAlreadyChecked) {
-        if (rawText == null || context == null) return new ProcessedCommit(rawText == null ? "" : rawText, preMatchedAction);
-        if (!privacyAlreadyChecked && isSensitiveOrIncognitoField(editorInfo)) return new ProcessedCommit(rawText, 0);
-
-        String text = rawText;
-        int matchedAction = preMatchedAction;
-        if (matchedAction == 0 && !directActionAlreadyChecked && !text.isEmpty()) {
-            ProcessedCommit direct = detectAndStripDirectActionSuffix(context, text, editorInfo);
-            if (direct.imeActionToTrigger != 0) { text = direct.text; matchedAction = direct.imeActionToTrigger; }
+    private static ProcessedCommit transformTextInternal(Context ctx, String rawText, EditorInfo ed, String pkg,
+            int preMatchedAction, boolean runAutoPunct, boolean privacyChecked, boolean directChecked, List<StageStep> steps) {
+        if (rawText == null || ctx == null) return new ProcessedCommit(rawText == null ? "" : rawText, preMatchedAction);
+        if (!privacyChecked && isSensitiveOrIncognitoField(ed)) return new ProcessedCommit(rawText, 0);
+        String text = rawText; int matched = preMatchedAction;
+        if (matched == 0 && !directChecked && !text.isEmpty()) {
+            ProcessedCommit d = detectAndStripDirectActionSuffix(ctx, text, ed);
+            if (d.imeActionToTrigger != 0) { text = d.text; matched = d.imeActionToTrigger; }
         }
-        if (!text.isEmpty() && GboardRamblerScriptFixSettings.isSpokenEditCommandsEnabled(context)) {
-            text = GboardRamblerSpokenCommands.apply(
-                    text, GboardRamblerScriptFixSettings.isSpokenEditBanglaAliasesEnabled(context), allowSpokenLineBreaks(editorInfo));
+        if (!text.isEmpty() && GboardRamblerScriptFixSettings.isSpokenEditCommandsEnabled(ctx)) {
+            text = GboardRamblerSpokenCommands.apply(text, GboardRamblerScriptFixSettings.isSpokenEditBanglaAliasesEnabled(ctx), allowSpokenLineBreaks(ed));
         }
-        if (runAutoPunct && !text.isEmpty() && matchedAction == 0
-                && !isSearchBarField(editorInfo) && GboardRamblerScriptFix.currentLayout3() != 3) {
-            text = applyAutoPunctuationSafely(context, text);
+        if (runAutoPunct && !text.isEmpty() && matched == 0 && !isSearchBarField(ed) && GboardRamblerScriptFix.currentLayout3() != 3) {
+            text = applyAutoPunctuationSafely(ctx, text);
         }
-        if (!text.isEmpty()) text = applySnippets(text, readSnippets(context));
-
-        List<ReplaceRule> replaceRules = text.isEmpty() ? Collections.emptyList() : readReplaceRules(context);
-        if (!text.isEmpty() && RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context)) {
-            List<RamblerLearnedFixes.FixRecord> learned = RamblerLearnedFixes.readActiveFixes(context);
-            if (!learned.isEmpty()) {
-                text = RamblerLearnedFixes.apply(learned, text, buildManualReplaceKeys(replaceRules, packageName));
-            }
-        }
-        if (!text.isEmpty()) text = applyReplaceRules(text, packageName, replaceRules);
-        if (!text.isEmpty() && shouldStripTrailingPeriod(context, editorInfo, packageName)) {
-            text = stripTrailingPeriod(text);
-        }
-        if (matchedAction == 0 && !text.trim().isEmpty()
-                && RamblerEnhancementsSettings.readAutoSearchOnCommitEnabled(context)
-                && RamblerEnhancementsSettings.isAutoSearchAppSelected(context, packageName)) {
-            int searchBarAction = supportedSearchBarAction(editorInfo);
-            if (searchBarAction != 0) matchedAction = searchBarAction;
-        }
-        return new ProcessedCommit(text, matchedAction);
+        return finishProductivityStages(ctx, text, ed, pkg, matched, steps);
     }
 
-    private static ProcessedCommit detectAndStripDirectActionSuffix(Context context, String text, EditorInfo editorInfo) {
-        if (context == null || text == null || text.isEmpty()) return new ProcessedCommit(text == null ? "" : text, 0);
-        int supportedAction = supportedDirectAction(editorInfo);
-        if (supportedAction == EditorInfo.IME_ACTION_SEND && RamblerEnhancementsSettings.readVoiceSendEnabled(context)) {
-            String stripped = stripMatchingSuffixCompiled(text, getCachedMergedTriggerPatterns(
-                    RamblerEnhancementsSettings.readVoiceSendTriggers(context), true, DEFAULT_BANGLA_SEND_TRIGGERS));
-            if (stripped != null) return new ProcessedCommit(stripped, EditorInfo.IME_ACTION_SEND);
-        } else if (supportedAction == EditorInfo.IME_ACTION_SEARCH && RamblerEnhancementsSettings.readVoiceSearchEnabled(context)) {
-            String stripped = stripMatchingSuffixCompiled(text, getCachedMergedTriggerPatterns(
-                    RamblerEnhancementsSettings.readVoiceSearchTriggers(context), false, DEFAULT_BANGLA_SEARCH_TRIGGERS));
-            if (stripped != null) return new ProcessedCommit(stripped, EditorInfo.IME_ACTION_SEARCH);
+    private static ProcessedCommit finishProductivityStages(Context ctx, String curr, EditorInfo ed, String pkg, int matchedAction, List<StageStep> steps) {
+        boolean trace = steps != null;
+        if (!curr.isEmpty()) {
+            long t0 = trace ? System.nanoTime() : 0L; String b = curr;
+            List<SnippetRule> snips = readSnippets(ctx);
+            curr = applySnippets(curr, snips);
+            if (trace) addStep(steps, "Voice Snippets", b, curr, snips.isEmpty() ? "No snippets configured" : (curr.equals(b) ? "No match" : "Expanded snippet"), t0);
+        }
+        List<ReplaceRule> rules = curr.isEmpty() ? Collections.emptyList() : readReplaceRules(ctx);
+        if (!curr.isEmpty() && readAutoLearnFixesEnabled(ctx)) {
+            long t0 = trace ? System.nanoTime() : 0L; String b = curr;
+            List<RamblerLearnedFixes.FixRecord> learned = RamblerLearnedFixes.readActiveFixes(ctx);
+            if (!learned.isEmpty()) curr = RamblerLearnedFixes.apply(learned, curr, buildManualReplaceKeys(rules, pkg));
+            if (trace) addStep(steps, "Auto-Learned Fixes", b, curr, curr.equals(b) ? "No active fix matched" : "Applied learned fix", t0);
+        }
+        if (!curr.isEmpty()) {
+            long t0 = trace ? System.nanoTime() : 0L; String b = curr;
+            curr = applyReplaceRules(curr, pkg, rules);
+            if (trace) addStep(steps, "Find & Replace", b, curr, rules.isEmpty() ? "No rules configured" : (curr.equals(b) ? "No match" : "Applied replace rule"), t0);
+        }
+        if (!curr.isEmpty()) {
+            long t0 = trace ? System.nanoTime() : 0L; String b = curr;
+            boolean strip = shouldStripTrailingPeriod(ctx, ed, pkg);
+            if (strip) curr = stripTrailingPeriod(curr);
+            if (trace) addStep(steps, "Strip Trailing Period", b, curr, !strip ? "Off for this field" : (curr.equals(b) ? "No trailing period" : "Stripped trailing period/dari"), t0);
+        }
+        if (matchedAction == 0 && !curr.trim().isEmpty() && readAutoSearchOnCommitEnabled(ctx) && isAutoSearchAppSelected(ctx, pkg)) {
+            int sa = supportedSearchBarAction(ed);
+            if (sa != 0) { matchedAction = sa; if (trace) steps.add(new StageStep("Auto-Search on Commit", curr, curr, "Would dispatch IME_ACTION_SEARCH", true, 0L)); }
+        }
+        return new ProcessedCommit(curr, matchedAction);
+    }
+
+    private static void addStep(List<StageStep> steps, String name, String before, String after, String note, long startNs) {
+        steps.add(new StageStep(name, before, after, note, !after.equals(before), (System.nanoTime() - startNs) / 1000L));
+    }
+
+    private static ProcessedCommit detectAndStripDirectActionSuffix(Context ctx, String text, EditorInfo ed) {
+        if (ctx == null || text == null || text.isEmpty()) return new ProcessedCommit(text == null ? "" : text, 0);
+        int action = supportedDirectAction(ed);
+        if (action == EditorInfo.IME_ACTION_SEND && readVoiceSendEnabled(ctx)) {
+            String s = stripMatchingSuffixCompiled(text, getCachedMergedTriggerPatterns(readVoiceSendTriggers(ctx), true, DEFAULT_BANGLA_SEND_TRIGGERS));
+            if (s != null) return new ProcessedCommit(s, EditorInfo.IME_ACTION_SEND);
+        } else if (action == EditorInfo.IME_ACTION_SEARCH && readVoiceSearchEnabled(ctx)) {
+            String s = stripMatchingSuffixCompiled(text, getCachedMergedTriggerPatterns(readVoiceSearchTriggers(ctx), false, DEFAULT_BANGLA_SEARCH_TRIGGERS));
+            if (s != null) return new ProcessedCommit(s, EditorInfo.IME_ACTION_SEARCH);
         }
         return new ProcessedCommit(text, 0);
     }
 
-    private static List<Pattern> getCachedMergedTriggerPatterns(String raw, boolean isSend, List<String> builtinDefaults) {
+    private static List<Pattern> getCachedMergedTriggerPatterns(String raw, boolean isSend, List<String> defaults) {
         String key = raw == null ? "" : raw;
         synchronized (RULES_CACHE_LOCK) {
             if (isSend && key.equals(cachedSendTriggersRaw)) return cachedSendTriggerPatterns;
             if (!isSend && key.equals(cachedSearchTriggersRaw)) return cachedSearchTriggerPatterns;
         }
         LinkedHashSet<String> merged = new LinkedHashSet<>(parseTriggerPhrases(key));
-        if (builtinDefaults != null) merged.addAll(builtinDefaults);
+        if (defaults != null) merged.addAll(defaults);
         List<String> sorted = new ArrayList<>(merged);
-        Collections.sort(sorted, (a, b) -> Integer.compare(b.length(), a.length()));
+        sorted.sort((a, b) -> Integer.compare(b.length(), a.length()));
         List<Pattern> compiled = new ArrayList<>(sorted.size());
-        for (String trigger : sorted) {
-            Pattern p = buildSuffixTriggerPattern(trigger);
-            if (p != null) compiled.add(p);
-        }
+        for (String t : sorted) { Pattern p = buildSuffixTriggerPattern(t); if (p != null) compiled.add(p); }
         List<Pattern> immutable = Collections.unmodifiableList(compiled);
         synchronized (RULES_CACHE_LOCK) {
             if (isSend) { cachedSendTriggersRaw = key; cachedSendTriggerPatterns = immutable; }
@@ -812,447 +513,254 @@ public final class RamblerTextPipeline {
         return immutable;
     }
 
-    public static PipelineTrace traceTransform(
-            Context ctx, String input, int forcedLayout3, boolean banglaDigits, String mockPkg, boolean mockSearchField) {
+    public static PipelineTrace traceTransform(Context ctx, String input, int forcedLayout3, boolean banglaDigits, String mockPkg, boolean mockSearch) {
         long totalStartNs = System.nanoTime();
-        String raw = input == null ? "" : input;
-        String pkg = (mockPkg == null || mockPkg.trim().isEmpty()) ? null : mockPkg.trim();
+        String raw = input == null ? "" : input, pkg = isBlank(mockPkg) ? null : mockPkg.trim(), curr = raw;
         List<StageStep> steps = new ArrayList<>();
-        boolean productivityOn = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
-        boolean banglaOn = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC;
-
-        EditorInfo mockEditor = new EditorInfo();
-        mockEditor.packageName = pkg;
-        mockEditor.inputType = mockSearchField
-                ? InputType.TYPE_CLASS_TEXT : (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        mockEditor.imeOptions = mockSearchField ? EditorInfo.IME_ACTION_SEARCH : EditorInfo.IME_ACTION_SEND;
-
-        String effectivePromptPreview = buildEffectivePromptPreview(ctx, forcedLayout3, banglaDigits, pkg);
-        String curr = raw;
+        boolean prodOn = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS, banglaOn = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC;
+        EditorInfo ed = new EditorInfo();
+        ed.packageName = pkg; ed.inputType = mockSearch ? InputType.TYPE_CLASS_TEXT : (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        ed.imeOptions = mockSearch ? EditorInfo.IME_ACTION_SEARCH : EditorInfo.IME_ACTION_SEND;
+        String promptPreview = buildEffectivePromptPreview(ctx, forcedLayout3, banglaDigits, pkg);
         int matchedAction = 0;
 
-        if (productivityOn && ctx != null && !curr.isEmpty()) {
-            long t0 = System.nanoTime();
-            String before = curr;
-            ProcessedCommit preDirect = detectAndStripDirectActionSuffix(ctx, curr, mockEditor);
-            if (preDirect.imeActionToTrigger != 0) { curr = preDirect.text; matchedAction = preDirect.imeActionToTrigger; }
-            steps.add(new StageStep("Voice Send / Search", before, curr,
-                    matchedAction == EditorInfo.IME_ACTION_SEND ? "Matched SEND trigger"
-                            : (matchedAction == EditorInfo.IME_ACTION_SEARCH ? "Matched SEARCH trigger" : "No suffix trigger"),
-                    matchedAction != 0 || !curr.equals(before), (System.nanoTime() - t0) / 1000L));
+        if (prodOn && ctx != null && !curr.isEmpty()) {
+            long t0 = System.nanoTime(); String b = curr;
+            ProcessedCommit d = detectAndStripDirectActionSuffix(ctx, curr, ed);
+            if (d.imeActionToTrigger != 0) { curr = d.text; matchedAction = d.imeActionToTrigger; }
+            steps.add(new StageStep("Voice Send / Search", b, curr,
+                    matchedAction == EditorInfo.IME_ACTION_SEND ? "Matched SEND trigger" : (matchedAction == EditorInfo.IME_ACTION_SEARCH ? "Matched SEARCH trigger" : "No suffix trigger"),
+                    matchedAction != 0 || !curr.equals(b), (System.nanoTime() - t0) / 1000L));
         }
-
-        boolean banglaEnabled = ctx == null ? GboardRamblerScriptFixSettings.isEnabled() : GboardRamblerScriptFixSettings.isEnabled(ctx);
-        int effectiveLayout = (forcedLayout3 >= 1 && forcedLayout3 <= 3) ? forcedLayout3 : GboardRamblerScriptFix.currentLayout3();
-        if (banglaOn && banglaEnabled && !curr.isEmpty()) {
-            boolean itnEnabled = ctx == null ? GboardRamblerScriptFixSettings.isBanglaItnEnabled()
-                    : GboardRamblerScriptFixSettings.isBanglaItnEnabled(ctx);
-            PipelineTrace voiceTrace = GboardRamblerScriptFix.traceVoice(
-                    curr, forcedLayout3, banglaDigits, itnEnabled, false, GboardRamblerScriptFixSettings.AUTO_PUNCT_MODE_OFF);
-            for (StageStep step : voiceTrace.steps) if (!"Auto-Punctuation".equals(step.stage)) steps.add(step);
-            curr = voiceTrace.finalText;
+        boolean bnOn = ctx == null ? GboardRamblerScriptFixSettings.isEnabled() : GboardRamblerScriptFixSettings.isEnabled(ctx);
+        int effLayout = (forcedLayout3 >= 1 && forcedLayout3 <= 3) ? forcedLayout3 : GboardRamblerScriptFix.currentLayout3();
+        if (banglaOn && bnOn && !curr.isEmpty()) {
+            boolean itnOn = ctx == null ? GboardRamblerScriptFixSettings.isBanglaItnEnabled() : GboardRamblerScriptFixSettings.isBanglaItnEnabled(ctx);
+            PipelineTrace vt = GboardRamblerScriptFix.traceVoice(curr, forcedLayout3, banglaDigits, itnOn, false, GboardRamblerScriptFixSettings.AUTO_PUNCT_MODE_OFF);
+            for (StageStep s : vt.steps) if (!"Auto-Punctuation".equals(s.stage)) steps.add(s);
+            curr = vt.finalText;
         }
-
-        if (productivityOn && ctx != null && matchedAction == 0 && !curr.isEmpty()) {
-            long t0 = System.nanoTime();
-            String before = curr;
-            ProcessedCommit postDirect = detectAndStripDirectActionSuffix(ctx, curr, mockEditor);
-            if (postDirect.imeActionToTrigger != 0) {
-                curr = postDirect.text;
-                matchedAction = postDirect.imeActionToTrigger;
-                steps.add(new StageStep("Voice Send / Search (Bangla)", before, curr,
-                        matchedAction == EditorInfo.IME_ACTION_SEND ? "Matched Bengali SEND trigger" : "Matched Bengali SEARCH trigger",
-                        true, (System.nanoTime() - t0) / 1000L));
+        if (prodOn && ctx != null && matchedAction == 0 && !curr.isEmpty()) {
+            long t0 = System.nanoTime(); String b = curr;
+            ProcessedCommit pd = detectAndStripDirectActionSuffix(ctx, curr, ed);
+            if (pd.imeActionToTrigger != 0) {
+                curr = pd.text; matchedAction = pd.imeActionToTrigger;
+                addStep(steps, "Voice Send / Search (Bangla)", b, curr, matchedAction == EditorInfo.IME_ACTION_SEND ? "Matched Bengali SEND trigger" : "Matched Bengali SEARCH trigger", t0);
             }
         }
-
-        if ((productivityOn || (banglaOn && banglaEnabled)) && !curr.isEmpty()) {
-            long t0 = System.nanoTime();
-            String before = curr;
-            boolean spokenOn = ctx == null || GboardRamblerScriptFixSettings.isSpokenEditCommandsEnabled(ctx);
-            boolean bnAliases = ctx == null || GboardRamblerScriptFixSettings.isSpokenEditBanglaAliasesEnabled(ctx);
-            boolean allowBreaks = allowSpokenLineBreaks(mockEditor);
-            if (spokenOn) curr = GboardRamblerSpokenCommands.apply(curr, bnAliases, allowBreaks);
-            String note = !spokenOn ? "Disabled" : (!curr.equals(before) ? "Applied spoken command"
-                    : (allowBreaks ? "No command matched" : "No command matched (line breaks off)"));
-            steps.add(new StageStep("Spoken Edit Commands", before, curr, note, !curr.equals(before), (System.nanoTime() - t0) / 1000L));
+        if ((prodOn || (banglaOn && bnOn)) && !curr.isEmpty()) {
+            long t0 = System.nanoTime(); String b = curr;
+            boolean spokenOn = ctx == null || GboardRamblerScriptFixSettings.isSpokenEditCommandsEnabled(ctx), allowBreaks = allowSpokenLineBreaks(ed);
+            if (spokenOn) curr = GboardRamblerSpokenCommands.apply(curr, ctx == null || GboardRamblerScriptFixSettings.isSpokenEditBanglaAliasesEnabled(ctx), allowBreaks);
+            addStep(steps, "Spoken Edit Commands", b, curr, !spokenOn ? "Disabled" : (!curr.equals(b) ? "Applied spoken command" : (allowBreaks ? "No command matched" : "No command matched (line breaks off)")), t0);
         }
-
-        if (banglaOn && banglaEnabled && !curr.isEmpty() && effectiveLayout != 3) {
-            long t0 = System.nanoTime();
-            String before = curr;
-            boolean autoPunctSetting = ctx == null ? GboardRamblerScriptFixSettings.isAutoPunctuationEnabled()
-                    : GboardRamblerScriptFixSettings.isAutoPunctuationEnabled(ctx);
-            String normMode = GboardRamblerScriptFixSettings.normalizeAutoPunctuationMode(
-                    ctx == null ? GboardRamblerScriptFixSettings.getAutoPunctuationMode()
-                            : GboardRamblerScriptFixSettings.getAutoPunctuationMode(ctx));
-            if (autoPunctSetting && !mockSearchField && matchedAction == 0
-                    && !GboardRamblerScriptFixSettings.AUTO_PUNCT_MODE_OFF.equals(normMode)) {
-                String punctuated = GboardRamblerBanglaNormalizer.applyAutoPunctuation(curr, normMode, true);
-                if (punctuated != null) curr = punctuated;
+        if (banglaOn && bnOn && !curr.isEmpty() && effLayout != 3) {
+            long t0 = System.nanoTime(); String b = curr;
+            boolean apOn = ctx == null ? GboardRamblerScriptFixSettings.isAutoPunctuationEnabled() : GboardRamblerScriptFixSettings.isAutoPunctuationEnabled(ctx);
+            String mode = GboardRamblerScriptFixSettings.normalizeAutoPunctuationMode(ctx == null ? GboardRamblerScriptFixSettings.getAutoPunctuationMode() : GboardRamblerScriptFixSettings.getAutoPunctuationMode(ctx));
+            if (apOn && !mockSearch && matchedAction == 0 && !GboardRamblerScriptFixSettings.AUTO_PUNCT_MODE_OFF.equals(mode)) {
+                String p = GboardRamblerBanglaNormalizer.applyAutoPunctuation(curr, mode, true); if (p != null) curr = p;
             }
-            String note = (!autoPunctSetting || GboardRamblerScriptFixSettings.AUTO_PUNCT_MODE_OFF.equals(normMode)) ? "Off"
-                    : mockSearchField ? "Skipped (search bar)"
-                    : matchedAction != 0 ? "Skipped (voice action)"
-                    : "Mode: " + normMode + (curr.equals(before) ? " (unchanged)" : " (applied)");
-            steps.add(new StageStep("Auto-Punctuation", before, curr, note, !curr.equals(before), (System.nanoTime() - t0) / 1000L));
+            addStep(steps, "Auto-Punctuation", b, curr, (!apOn || GboardRamblerScriptFixSettings.AUTO_PUNCT_MODE_OFF.equals(mode)) ? "Off"
+                    : mockSearch ? "Skipped (search bar)" : matchedAction != 0 ? "Skipped (voice action)" : "Mode: " + mode + (curr.equals(b) ? " (unchanged)" : " (applied)"), t0);
         }
-
-        if (productivityOn && ctx != null) {
-            if (!curr.isEmpty()) {
-                long t0 = System.nanoTime();
-                String before = curr;
-                List<SnippetRule> snippets = readSnippets(ctx);
-                curr = applySnippets(curr, snippets);
-                steps.add(new StageStep("Voice Snippets", before, curr,
-                        snippets.isEmpty() ? "No snippets configured" : (curr.equals(before) ? "No match" : "Expanded snippet"),
-                        !curr.equals(before), (System.nanoTime() - t0) / 1000L));
-            }
-            List<ReplaceRule> replaceRules = curr.isEmpty() ? Collections.emptyList() : readReplaceRules(ctx);
-            if (!curr.isEmpty() && RamblerEnhancementsSettings.readAutoLearnFixesEnabled(ctx)) {
-                long t0 = System.nanoTime();
-                String before = curr;
-                List<RamblerLearnedFixes.FixRecord> learned = RamblerLearnedFixes.readActiveFixes(ctx);
-                if (!learned.isEmpty()) curr = RamblerLearnedFixes.apply(learned, curr, buildManualReplaceKeys(replaceRules, pkg));
-                steps.add(new StageStep("Auto-Learned Fixes", before, curr,
-                        curr.equals(before) ? "No active fix matched" : "Applied learned fix",
-                        !curr.equals(before), (System.nanoTime() - t0) / 1000L));
-            }
-            if (!curr.isEmpty()) {
-                long t0 = System.nanoTime();
-                String before = curr;
-                curr = applyReplaceRules(curr, pkg, replaceRules);
-                steps.add(new StageStep("Find & Replace", before, curr,
-                        replaceRules.isEmpty() ? "No rules configured" : (curr.equals(before) ? "No match" : "Applied replace rule"),
-                        !curr.equals(before), (System.nanoTime() - t0) / 1000L));
-            }
-            if (!curr.isEmpty()) {
-                long t0 = System.nanoTime();
-                String before = curr;
-                boolean strip = shouldStripTrailingPeriod(ctx, mockEditor, pkg);
-                if (strip) curr = stripTrailingPeriod(curr);
-                steps.add(new StageStep("Strip Trailing Period", before, curr,
-                        !strip ? "Off for this field" : (curr.equals(before) ? "No trailing period" : "Stripped trailing period/dari"),
-                        !curr.equals(before), (System.nanoTime() - t0) / 1000L));
-            }
-            if (matchedAction == 0 && !curr.trim().isEmpty()
-                    && RamblerEnhancementsSettings.readAutoSearchOnCommitEnabled(ctx)
-                    && RamblerEnhancementsSettings.isAutoSearchAppSelected(ctx, pkg)) {
-                int searchBarAction = supportedSearchBarAction(mockEditor);
-                if (searchBarAction != 0) {
-                    matchedAction = searchBarAction;
-                    steps.add(new StageStep("Auto-Search on Commit", curr, curr, "Would dispatch IME_ACTION_SEARCH", true, 0L));
-                }
-            }
-        }
-        return new PipelineTrace(raw, curr, effectivePromptPreview, (System.nanoTime() - totalStartNs) / 1000L, matchedAction, steps);
+        if (prodOn && ctx != null) { ProcessedCommit fin = finishProductivityStages(ctx, curr, ed, pkg, matchedAction, steps); curr = fin.text; matchedAction = fin.imeActionToTrigger; }
+        return new PipelineTrace(raw, curr, promptPreview, (System.nanoTime() - totalStartNs) / 1000L, matchedAction, steps);
     }
 
-    private static String buildEffectivePromptPreview(Context ctx, int forcedLayout3, boolean banglaDigits, String packageName) {
+    private static String buildEffectivePromptPreview(Context ctx, int forcedLayout3, boolean banglaDigits, String pkg) {
         try {
             int layout = (forcedLayout3 >= 1 && forcedLayout3 <= 3) ? forcedLayout3 : GboardRamblerScriptFix.currentLayout3();
-            String banglaInstr = null;
-            boolean banglaEnabled = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC && (ctx == null
-                    ? GboardRamblerScriptFixSettings.isEnabled() : GboardRamblerScriptFixSettings.isEnabled(ctx));
-            if (banglaEnabled) {
-                if (layout == 1) {
-                    banglaInstr = banglaDigits
-                            ? (RamblerCustomInstructionRules.GEMINI_PURE_BANGLA_INSTRUCTION
-                                    + RamblerCustomInstructionRules.GEMINI_PURE_BANGLA_DIGITS_RULE)
-                            : RamblerCustomInstructionRules.GEMINI_PURE_BANGLA_INSTRUCTION;
-                } else if (layout == 2) {
-                    banglaInstr = RamblerCustomInstructionRules.GEMINI_MIXED_BANGLA_INSTRUCTION;
-                }
+            String bnInstr = null;
+            if (RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC && (ctx == null ? GboardRamblerScriptFixSettings.isEnabled() : GboardRamblerScriptFixSettings.isEnabled(ctx))) {
+                if (layout == 1) bnInstr = banglaDigits ? (RamblerCustomInstructionRules.GEMINI_PURE_BANGLA_INSTRUCTION + RamblerCustomInstructionRules.GEMINI_PURE_BANGLA_DIGITS_RULE) : RamblerCustomInstructionRules.GEMINI_PURE_BANGLA_INSTRUCTION;
+                else if (layout == 2) bnInstr = RamblerCustomInstructionRules.GEMINI_MIXED_BANGLA_INSTRUCTION;
             }
             String resolved = null;
             if (ctx != null) {
-                String defaultInstr = "";
-                try { defaultInstr = RamblerMuseStatsBridge.readCustomInstruction(ctx); } catch (Throwable ignored) {}
-                resolved = RamblerCustomInstructionRules.resolveEffectiveInstruction(
-                        packageName, defaultInstr, RamblerCustomInstructionRules.readRules(ctx),
-                        RamblerCustomInstructionRules.readDisabledApps(ctx));
+                String def = ""; try { def = RamblerMuseStatsBridge.readCustomInstruction(ctx); } catch (Throwable ignored) {}
+                resolved = RamblerCustomInstructionRules.resolveEffectiveInstruction(pkg, def, RamblerCustomInstructionRules.readRules(ctx), RamblerCustomInstructionRules.readDisabledApps(ctx));
             }
-            if (banglaInstr != null && resolved != null && !resolved.isEmpty()) return banglaInstr + "\n" + resolved;
-            return banglaInstr != null ? banglaInstr : (resolved == null ? "" : resolved);
-        } catch (Throwable ignored) {
-            return "";
+            if (bnInstr != null && !isBlank(resolved)) return bnInstr + "\n" + resolved;
+            return bnInstr != null ? bnInstr : (resolved == null ? "" : resolved);
+        } catch (Throwable ignored) { return ""; }
+    }
+
+    public static boolean shouldStripTrailingPeriod(Context ctx, String pkg) { return shouldStripTrailingPeriod(ctx, null, pkg); }
+
+    public static boolean shouldStripTrailingPeriod(Context ctx, EditorInfo ed, String pkg) {
+        if (ctx == null) return false;
+        if (!isBlank(pkg)) {
+            RamblerCustomInstructionRules.BehaviorOverrides ov = RamblerCustomInstructionRules.resolveBehaviorOverrides(ctx, pkg);
+            if (ov.stripTrailingPeriod != RamblerCustomInstructionRules.OVERRIDE_INHERIT) return ov.stripTrailingPeriod == RamblerCustomInstructionRules.OVERRIDE_ON;
         }
+        return readStripTrailingPeriod(ctx) || (readSearchStripTrailingPeriod(ctx) && isSearchBarField(ed));
     }
 
-    public static boolean shouldStripTrailingPeriod(Context context, String packageName) {
-        return shouldStripTrailingPeriod(context, null, packageName);
+    public static int supportedSearchBarAction(EditorInfo ed) {
+        if (ed == null || (ed.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) return 0;
+        int act = ed.imeOptions & EditorInfo.IME_MASK_ACTION;
+        return act == EditorInfo.IME_ACTION_SEARCH ? EditorInfo.IME_ACTION_SEARCH : ((act == EditorInfo.IME_ACTION_GO && isBrowserUriSearchBar(ed)) ? EditorInfo.IME_ACTION_GO : 0);
     }
 
-    public static boolean shouldStripTrailingPeriod(Context context, EditorInfo editorInfo, String packageName) {
-        if (context == null) return false;
-        if (packageName != null && !packageName.trim().isEmpty()) {
-            RamblerCustomInstructionRules.BehaviorOverrides overrides =
-                    RamblerCustomInstructionRules.resolveBehaviorOverrides(context, packageName);
-            if (overrides.stripTrailingPeriod == RamblerCustomInstructionRules.OVERRIDE_ON) return true;
-            if (overrides.stripTrailingPeriod == RamblerCustomInstructionRules.OVERRIDE_OFF) return false;
-        }
-        if (RamblerEnhancementsSettings.readStripTrailingPeriod(context)) return true;
-        return RamblerEnhancementsSettings.readSearchStripTrailingPeriod(context) && isSearchBarField(editorInfo);
+    public static boolean isSearchBarField(EditorInfo ed) {
+        int act = ed == null ? 0 : (ed.imeOptions & EditorInfo.IME_MASK_ACTION);
+        return act == EditorInfo.IME_ACTION_SEARCH || (act == EditorInfo.IME_ACTION_GO && isBrowserUriSearchBar(ed));
     }
 
-    public static int supportedSearchBarAction(EditorInfo editorInfo) {
-        if (editorInfo == null || (editorInfo.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) return 0;
-        int action = editorInfo.imeOptions & EditorInfo.IME_MASK_ACTION;
-        if (action == EditorInfo.IME_ACTION_SEARCH) return EditorInfo.IME_ACTION_SEARCH;
-        return (action == EditorInfo.IME_ACTION_GO && isBrowserUriSearchBar(editorInfo)) ? EditorInfo.IME_ACTION_GO : 0;
+    public static boolean isSingleLineField(EditorInfo ed) {
+        return ed != null && (ed.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
+                && (ed.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0 && (ed.inputType & InputType.TYPE_TEXT_FLAG_IME_MULTI_LINE) == 0;
     }
 
-    public static boolean isSearchBarField(EditorInfo editorInfo) {
-        if (editorInfo == null) return false;
-        int action = editorInfo.imeOptions & EditorInfo.IME_MASK_ACTION;
-        return action == EditorInfo.IME_ACTION_SEARCH || (action == EditorInfo.IME_ACTION_GO && isBrowserUriSearchBar(editorInfo));
+    private static boolean allowSpokenLineBreaks(EditorInfo ed) { return !isSearchBarField(ed) && !isSingleLineField(ed); }
+    private static boolean isBrowserUriSearchBar(EditorInfo ed) { return isSingleLineField(ed) && (ed.inputType & InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_URI; }
+
+    public static int supportedDirectAction(EditorInfo ed) {
+        if (ed == null || (ed.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) return 0;
+        int act = ed.imeOptions & EditorInfo.IME_MASK_ACTION;
+        return (act == EditorInfo.IME_ACTION_SEND || act == EditorInfo.IME_ACTION_SEARCH) ? act : 0;
     }
 
-    public static boolean isSingleLineField(EditorInfo editorInfo) {
-        if (editorInfo == null) return false;
-        int t = editorInfo.inputType;
-        return (t & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
-                && (t & InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0
-                && (t & InputType.TYPE_TEXT_FLAG_IME_MULTI_LINE) == 0;
-    }
-
-    private static boolean allowSpokenLineBreaks(EditorInfo editorInfo) {
-        return !isSearchBarField(editorInfo) && !isSingleLineField(editorInfo);
-    }
-
-    private static boolean isBrowserUriSearchBar(EditorInfo editorInfo) {
-        return isSingleLineField(editorInfo)
-                && (editorInfo.inputType & InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_URI;
-    }
-
-    public static int supportedDirectAction(EditorInfo editorInfo) {
-        if (editorInfo == null || (editorInfo.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) return 0;
-        int action = editorInfo.imeOptions & EditorInfo.IME_MASK_ACTION;
-        return (action == EditorInfo.IME_ACTION_SEND || action == EditorInfo.IME_ACTION_SEARCH) ? action : 0;
-    }
-
-    private static boolean isAsciiWhitespace(char c) {
-        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == 0x0B;
-    }
-
-    private static boolean isTrailingTriggerSep(char c) {
-        return isAsciiWhitespace(c)
-                || c == ',' || c == ';' || c == ':' || c == '-' || c == '\u2014' || c == '\uFF0C';
-    }
+    private static boolean isAsciiWs(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == 0x0B; }
+    private static boolean isTrailingTriggerSep(char c) { return isAsciiWs(c) || c == ',' || c == ';' || c == ':' || c == '-' || c == '\u2014' || c == '\uFF0C'; }
 
     public static List<String> parseTriggerPhrases(String raw) {
         if (raw == null || raw.isEmpty()) return Collections.emptyList();
-        int len = raw.length();
-        LinkedHashSet<String> seen = new LinkedHashSet<>();
-        StringBuilder sb = new StringBuilder();
-        int i = 0;
+        int len = raw.length(), i = 0; LinkedHashSet<String> seen = new LinkedHashSet<>(); StringBuilder sb = new StringBuilder();
         while (i < len) {
-            while (i < len) {
-                char c = raw.charAt(i);
-                if (c != ',' && c != '\r' && c != '\n' && c != ';') break;
-                i++;
-            }
-            if (i >= len) break;
-            int segStart = i;
-            while (i < len) {
-                char c = raw.charAt(i);
-                if (c == ',' || c == '\r' || c == '\n' || c == ';') break;
-                i++;
-            }
-            int s = segStart, e = i;
+            while (i < len && (raw.charAt(i) == ',' || raw.charAt(i) == '\r' || raw.charAt(i) == '\n' || raw.charAt(i) == ';')) i++;
+            int s = i;
+            while (i < len && raw.charAt(i) != ',' && raw.charAt(i) != '\r' && raw.charAt(i) != '\n' && raw.charAt(i) != ';') i++;
+            int e = i;
             while (s < e && raw.charAt(s) <= ' ') s++;
             while (e > s && raw.charAt(e - 1) <= ' ') e--;
             if (s < e) {
-                sb.setLength(0);
-                boolean inWs = false;
-                for (int p = s; p < e; p++) {
-                    char c = raw.charAt(p);
-                    if (isAsciiWhitespace(c)) {
-                        if (!inWs) { sb.append(' '); inWs = true; }
-                    } else {
-                        sb.append(c);
-                        inWs = false;
-                    }
-                }
+                sb.setLength(0); boolean inWs = false;
+                for (int p = s; p < e; p++) { char c = raw.charAt(p); if (isAsciiWs(c)) { if (!inWs) { sb.append(' '); inWs = true; } } else { sb.append(c); inWs = false; } }
                 if (sb.length() > 0) seen.add(sb.toString());
             }
         }
         if (seen.isEmpty()) return Collections.emptyList();
         List<String> list = new ArrayList<>(seen);
-        Collections.sort(list, (a, b) -> Integer.compare(b.length(), a.length()));
+        list.sort((a, b) -> Integer.compare(b.length(), a.length()));
         return list;
     }
 
     private static Pattern compileCached(String regex, int flags) {
         String key = flags + ":" + regex;
-        synchronized (PATTERN_CACHE_LOCK) {
-            Pattern cached = PATTERN_CACHE.get(key);
-            if (cached != null) return cached;
-        }
+        synchronized (PATTERN_CACHE_LOCK) { Pattern p = PATTERN_CACHE.get(key); if (p != null) return p; }
         Pattern compiled = Pattern.compile(regex, flags);
         synchronized (PATTERN_CACHE_LOCK) { PATTERN_CACHE.put(key, compiled); }
         return compiled;
     }
 
     private static Pattern buildSuffixTriggerPattern(String trigger) {
-        if (trigger == null) return null;
-        String trimmed = trigger.trim();
-        if (trimmed.isEmpty()) return null;
-        StringBuilder regex = new StringBuilder("(?i)(?:^|(?<=[\\s,;:.!?\\-\\u2014\\u3002\\uFF0C\\uFF01\\uFF1F\\u0964]))");
-        int n = trimmed.length(), i = 0;
-        boolean first = true;
-        while (i < n) {
-            while (i < n && isAsciiWhitespace(trimmed.charAt(i))) i++;
+        String t = trimOrEmpty(trigger);
+        if (t.isEmpty()) return null;
+        StringBuilder rx = new StringBuilder("(?i)(?:^|(?<=[\\s,;:.!?\\-\\u2014\\u3002\\uFF0C\\uFF01\\uFF1F\\u0964]))");
+        for (int n = t.length(), i = 0, w = 0; i < n; ) {
+            while (i < n && isAsciiWs(t.charAt(i))) i++;
             if (i >= n) break;
             int start = i;
-            while (i < n && !isAsciiWhitespace(trimmed.charAt(i))) i++;
-            if (!first) regex.append("[\\s\\-]+");
-            first = false;
-            regex.append(Pattern.quote(trimmed.substring(start, i)));
+            while (i < n && !isAsciiWs(t.charAt(i))) i++;
+            if (w++ > 0) rx.append("[\\s\\-]+");
+            rx.append(Pattern.quote(t.substring(start, i)));
         }
-        regex.append("[\\s.!?,;\\u2026\\u3002\\uFF01\\uFF1F\\u0964]*$");
-        return compileCached(regex.toString(), 0);
+        return compileCached(rx.append("[\\s.!?,;\\u2026\\u3002\\uFF01\\uFF1F\\u0964]*$").toString(), 0);
     }
 
-    private static String stripByPattern(String text, Pattern pattern) {
-        if (pattern == null) return null;
-        Matcher matcher = pattern.matcher(text);
-        if (!matcher.find()) return null;
-        int end = matcher.start();
+    private static String stripByPattern(String text, Pattern p) {
+        Matcher m = p == null ? null : p.matcher(text);
+        if (m == null || !m.find()) return null;
+        int end = m.start();
         while (end > 0 && isTrailingTriggerSep(text.charAt(end - 1))) end--;
         return text.substring(0, end);
     }
 
     private static String stripMatchingSuffixCompiled(String text, List<Pattern> patterns) {
-        if (text == null || text.trim().isEmpty() || patterns == null || patterns.isEmpty()) return null;
-        for (Pattern pattern : patterns) {
-            String stripped = stripByPattern(text, pattern);
-            if (stripped != null) return stripped;
-        }
+        if (isBlank(text) || patterns == null) return null;
+        for (Pattern p : patterns) { String s = stripByPattern(text, p); if (s != null) return s; }
         return null;
     }
 
     public static String stripMatchingSuffix(String text, List<String> triggers) {
-        if (text == null || text.trim().isEmpty() || triggers == null || triggers.isEmpty()) return null;
-        for (String trigger : triggers) {
-            String stripped = stripByPattern(text, buildSuffixTriggerPattern(trigger));
-            if (stripped != null) return stripped;
-        }
+        if (isBlank(text) || triggers == null) return null;
+        for (String t : triggers) { String s = stripByPattern(text, buildSuffixTriggerPattern(t)); if (s != null) return s; }
         return null;
     }
 
     public static String applySnippets(String text, List<SnippetRule> rules) {
         if (text == null || text.isEmpty() || rules == null || rules.isEmpty()) return text;
         List<SnippetRule> active = new ArrayList<>();
-        for (SnippetRule rule : rules) {
-            if (rule != null && rule.enabled && !rule.trigger.isEmpty()
-                    && rule.expansion.length() <= MAX_SNIPPET_EXPANSION_LEN) active.add(rule);
-        }
+        for (SnippetRule r : rules) if (r != null && r.enabled && !r.trigger.isEmpty() && r.expansion.length() <= MAX_SNIPPET_EXPANSION_LEN) active.add(r);
         if (active.isEmpty()) return text;
-        Collections.sort(active, (a, b) -> Integer.compare(b.trigger.length(), a.trigger.length()));
-        final int maxOutputLen = Math.max(4096, text.length() * 4);
-        String current = text;
-        for (SnippetRule rule : active) {
-            String trigger = rule.trigger;
-            StringBuilder regex = new StringBuilder("(?iu)");
-            char firstChar = trigger.charAt(0);
-            if (Character.isLetterOrDigit(firstChar) || RamblerLearnedFixes.isCombiningMark(firstChar)) {
-                regex.append("(?<![\\p{L}\\p{M}\\p{N}_])");
+        active.sort((a, b) -> Integer.compare(b.trigger.length(), a.trigger.length()));
+        int maxOut = Math.max(4096, text.length() * 4);
+        String curr = text;
+        for (SnippetRule r : active) {
+            String trig = r.trigger; StringBuilder rx = new StringBuilder("(?iu)");
+            char fc = trig.charAt(0), lc = trig.charAt(trig.length() - 1);
+            if (Character.isLetterOrDigit(fc) || RamblerLearnedFixes.isCombiningMark(fc)) rx.append("(?<![\\p{L}\\p{M}\\p{N}_])");
+            int tLen = trig.length(), pos = 0;
+            if (tLen > 0 && isAsciiWs(fc)) { while (pos < tLen && isAsciiWs(trig.charAt(pos))) pos++; if (pos < tLen) rx.append("\\s+"); }
+            for (boolean firstW = true; pos < tLen; firstW = false) {
+                int ws = pos; while (pos < tLen && !isAsciiWs(trig.charAt(pos))) pos++;
+                if (!firstW) rx.append("\\s+");
+                rx.append(Pattern.quote(trig.substring(ws, pos)));
+                while (pos < tLen && isAsciiWs(trig.charAt(pos))) pos++;
             }
-            int tLen = trigger.length(), pos = 0;
-            if (tLen > 0 && isAsciiWhitespace(trigger.charAt(0))) {
-                while (pos < tLen && isAsciiWhitespace(trigger.charAt(pos))) pos++;
-                if (pos < tLen) {
-                    regex.append("\\s+");
-                }
-            }
-            boolean firstWord = true;
-            while (pos < tLen) {
-                int wStart = pos;
-                while (pos < tLen && !isAsciiWhitespace(trigger.charAt(pos))) pos++;
-                if (!firstWord) regex.append("\\s+");
-                firstWord = false;
-                regex.append(Pattern.quote(trigger.substring(wStart, pos)));
-                while (pos < tLen && isAsciiWhitespace(trigger.charAt(pos))) pos++;
-            }
-            char lastChar = trigger.charAt(trigger.length() - 1);
-            if (Character.isLetterOrDigit(lastChar) || RamblerLearnedFixes.isCombiningMark(lastChar)) {
-                regex.append("(?![\\p{L}\\p{M}\\p{N}_])");
-            }
-            try {
-                current = replaceLiteralBounded(compileCached(regex.toString(), 0), current, rule.expansion, maxOutputLen);
-            } catch (Throwable ignored) {}
+            if (Character.isLetterOrDigit(lc) || RamblerLearnedFixes.isCombiningMark(lc)) rx.append("(?![\\p{L}\\p{M}\\p{N}_])");
+            try { curr = replaceLiteralBounded(compileCached(rx.toString(), 0), curr, r.expansion, maxOut); } catch (Throwable ignored) {}
         }
-        return current;
+        return curr;
     }
 
-    private static String replaceLiteralBounded(
-            Pattern pattern, String input, String literalReplacement, int maxOutputLen) {
-        Matcher matcher = pattern.matcher(input);
-        if (!matcher.find()) return input;
-        StringBuilder sb = new StringBuilder(Math.min(maxOutputLen, input.length() + 32));
+    private static String replaceLiteralBounded(Pattern p, String input, String repl, int maxOut) {
+        Matcher m = p.matcher(input);
+        if (!m.find()) return input;
+        StringBuilder sb = new StringBuilder(Math.min(maxOut, input.length() + 32));
         int last = 0;
         do {
-            if (sb.length() + (matcher.start() - last) + literalReplacement.length() > maxOutputLen) return input;
-            sb.append(input, last, matcher.start()).append(literalReplacement);
-            last = matcher.end();
-        } while (matcher.find());
-        if (sb.length() + (input.length() - last) > maxOutputLen) return input;
-        return sb.append(input, last, input.length()).toString();
+            if (sb.length() + (m.start() - last) + repl.length() > maxOut) return input;
+            sb.append(input, last, m.start()).append(repl); last = m.end();
+        } while (m.find());
+        return sb.length() + (input.length() - last) > maxOut ? input : sb.append(input, last, input.length()).toString();
     }
 
-    public static String validateReplaceRulePattern(String find, String replace, boolean regex) {
-        return RamblerRegexSafety.validateReplaceRulePattern(find, replace, regex);
-    }
-
-    static boolean hasUnsafeRegexQuantifier(String pattern) {
-        return RamblerRegexSafety.hasUnsafeRegexQuantifier(pattern);
-    }
+    public static String validateReplaceRulePattern(String find, String replace, boolean regex) { return RamblerRegexSafety.validateReplaceRulePattern(find, replace, regex); }
+    static boolean hasUnsafeRegexQuantifier(String pattern) { return RamblerRegexSafety.hasUnsafeRegexQuantifier(pattern); }
 
     public static String applyReplaceRules(String text, String packageName, List<ReplaceRule> rules) {
         if (text == null || text.isEmpty() || rules == null || rules.isEmpty()) return text;
-        final int maxOutputLen = Math.max(4096, text.length() * 4);
-        String current = text;
-        for (ReplaceRule rule : rules) {
-            if (rule == null || !rule.enabled || rule.find.isEmpty()
-                    || rule.replace.length() > MAX_REPLACE_RULE_REPLACE_LEN
-                    || !rule.appliesToPackage(packageName)) continue;
+        int maxOut = Math.max(4096, text.length() * 4);
+        String curr = text;
+        for (ReplaceRule r : rules) {
+            if (r == null || !r.enabled || r.find.isEmpty() || r.replace.length() > MAX_REPLACE_RULE_REPLACE_LEN || !r.appliesToPackage(packageName)) continue;
             try {
-                int flags = rule.caseSensitive ? 0 : (Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-                if (rule.regex) {
-                    if (rule.find.length() > RamblerRegexSafety.MAX_REGEX_PATTERN_LEN
-                            || current.length() > RamblerRegexSafety.MAX_REGEX_INPUT_LEN
-                            || RamblerRegexSafety.hasUnsafeRegexQuantifier(rule.find)) continue;
-                    Pattern p = compileCached(rule.find, flags);
-                    Matcher m = p.matcher(new RamblerRegexSafety.BoundedCharSequence(
-                            current, new int[] {RamblerRegexSafety.MAX_REGEX_CHAR_ACCESSES}));
+                int flags = r.caseSensitive ? 0 : (Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                if (r.regex) {
+                    if (r.find.length() > RamblerRegexSafety.MAX_REGEX_PATTERN_LEN || curr.length() > RamblerRegexSafety.MAX_REGEX_INPUT_LEN
+                            || RamblerRegexSafety.hasUnsafeRegexQuantifier(r.find)) continue;
+                    Matcher m = compileCached(r.find, flags).matcher(new RamblerRegexSafety.BoundedCharSequence(curr, new int[]{RamblerRegexSafety.MAX_REGEX_CHAR_ACCESSES}));
                     if (m.find()) {
-                        StringBuilder sb = new StringBuilder(Math.min(maxOutputLen, current.length() + 32));
-                        int lastAppendPos = 0;
-                        boolean exceeded = false;
+                        StringBuilder sb = new StringBuilder(Math.min(maxOut, curr.length() + 32));
+                        int last = 0; boolean ok = true;
                         do {
-                            int matchStart = m.start();
-                            if (sb.length() + (matchStart - lastAppendPos) > maxOutputLen) { exceeded = true; break; }
-                            sb.append(current, lastAppendPos, matchStart);
-                            if (!RamblerRegexSafety.appendBoundedReplacement(sb, m, current, rule.replace, maxOutputLen)) {
-                                exceeded = true;
-                                break;
-                            }
-                            lastAppendPos = m.end();
+                            if (sb.length() + (m.start() - last) > maxOut) { ok = false; break; }
+                            sb.append(curr, last, m.start());
+                            if (!RamblerRegexSafety.appendBoundedReplacement(sb, m, curr, r.replace, maxOut)) { ok = false; break; }
+                            last = m.end();
                         } while (m.find());
-                        if (!exceeded && sb.length() + (current.length() - lastAppendPos) <= maxOutputLen) {
-                            current = sb.append(current, lastAppendPos, current.length()).toString();
-                        }
+                        if (ok && sb.length() + (curr.length() - last) <= maxOut) curr = sb.append(curr, last, curr.length()).toString();
                     }
                 } else {
-                    String patternStr = rule.wholeWord
-                            ? ("(?<![\\p{L}\\p{N}\\p{M}_])" + Pattern.quote(rule.find) + "(?![\\p{L}\\p{N}\\p{M}_])")
-                            : Pattern.quote(rule.find);
-                    current = replaceLiteralBounded(compileCached(patternStr, flags), current, rule.replace, maxOutputLen);
+                    String rx = r.wholeWord ? ("(?<![\\p{L}\\p{N}\\p{M}_])" + Pattern.quote(r.find) + "(?![\\p{L}\\p{N}\\p{M}_])") : Pattern.quote(r.find);
+                    curr = replaceLiteralBounded(compileCached(rx, flags), curr, r.replace, maxOut);
                 }
             } catch (Throwable ignored) {}
         }
-        return current;
+        return curr;
     }
 
     public static String stripTrailingPeriod(String text) {
@@ -1260,191 +768,101 @@ public final class RamblerTextPipeline {
         int end = text.length();
         while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) end--;
         if (end <= 1) return text;
-        char last = text.charAt(end - 1);
-        if (!isTrailingPeriodChar(last)) return text;
-        char prev = text.charAt(end - 2);
-        if (isTrailingPeriodChar(prev) || (last == '\u0964' && prev == '\u0965')) return text;
+        char last = text.charAt(end - 1), prev = text.charAt(end - 2);
+        if (!isTrailingPeriodChar(last) || isTrailingPeriodChar(prev) || (last == '\u0964' && prev == '\u0965')) return text;
         String core = text.substring(0, end);
-        if (last == '.' && DOTTED_ABBREVIATION.matcher(core).find()) return text;
-        return core.substring(0, end - 1) + text.substring(end);
+        return (last == '.' && DOTTED_ABBREVIATION.matcher(core).find()) ? text : core.substring(0, end - 1) + text.substring(end);
     }
 
     private static boolean isTrailingPeriodChar(char ch) {
         return ch == '.' || ch == '\u3002' || ch == '\uFF0E' || ch == '\uFF61' || ch == '\u0964' || ch == '\u06D4';
     }
 
-    // ---- Snippets, Find & Replace, and History persistence delegates ----
-
-    public static List<SnippetRule> readSnippets(Context context) { return RamblerRulesStore.readSnippets(context); }
-    public static boolean writeSnippets(Context context, List<SnippetRule> rules) { return RamblerRulesStore.writeSnippets(context, rules); }
-    public static boolean upsertSnippet(Context context, SnippetRule rule) { return RamblerRulesStore.upsertSnippet(context, rule); }
-    public static boolean deleteSnippet(Context context, String id) { return RamblerRulesStore.deleteSnippet(context, id); }
+    public static List<SnippetRule> readSnippets(Context ctx) { return RamblerRulesStore.readSnippets(ctx); }
+    public static boolean writeSnippets(Context ctx, List<SnippetRule> rules) { return RamblerRulesStore.writeSnippets(ctx, rules); }
+    public static boolean upsertSnippet(Context ctx, SnippetRule rule) { return RamblerRulesStore.upsertSnippet(ctx, rule); }
+    public static boolean deleteSnippet(Context ctx, String id) { return RamblerRulesStore.deleteSnippet(ctx, id); }
     static List<SnippetRule> parseSnippetsJson(String raw) { return RamblerRulesStore.parseSnippetsJson(raw); }
     static String serializeSnippetsJson(List<SnippetRule> rules) { return RamblerRulesStore.serializeSnippetsJson(rules); }
-
-    public static List<ReplaceRule> readReplaceRules(Context context) { return RamblerRulesStore.readReplaceRules(context); }
-    public static boolean writeReplaceRules(Context context, List<ReplaceRule> rules) { return RamblerRulesStore.writeReplaceRules(context, rules); }
-    public static boolean upsertReplaceRule(Context context, ReplaceRule rule) { return RamblerRulesStore.upsertReplaceRule(context, rule); }
-    public static boolean deleteReplaceRule(Context context, String id) { return RamblerRulesStore.deleteReplaceRule(context, id); }
+    public static List<ReplaceRule> readReplaceRules(Context ctx) { return RamblerRulesStore.readReplaceRules(ctx); }
+    public static boolean writeReplaceRules(Context ctx, List<ReplaceRule> rules) { return RamblerRulesStore.writeReplaceRules(ctx, rules); }
+    public static boolean upsertReplaceRule(Context ctx, ReplaceRule rule) { return RamblerRulesStore.upsertReplaceRule(ctx, rule); }
+    public static boolean deleteReplaceRule(Context ctx, String id) { return RamblerRulesStore.deleteReplaceRule(ctx, id); }
     static List<ReplaceRule> parseReplaceRulesJson(String raw) { return RamblerRulesStore.parseReplaceRulesJson(raw); }
     static String serializeReplaceRulesJson(List<ReplaceRule> rules) { return RamblerRulesStore.serializeReplaceRulesJson(rules); }
-
-    public static List<HistoryEntry> readHistory(Context context) { return RamblerDictationHistoryStore.readHistory(context); }
-    public static boolean recordHistory(Context context, String packageName, String text, long timestampMs) {
-        return RamblerDictationHistoryStore.recordHistory(context, packageName, text, timestampMs);
-    }
-    public static boolean deleteHistoryEntry(Context context, String entryId) { return RamblerDictationHistoryStore.deleteHistoryEntry(context, entryId); }
-    public static boolean clearHistory(Context context) { return RamblerDictationHistoryStore.clearHistory(context); }
+    public static List<HistoryEntry> readHistory(Context ctx) { return RamblerDictationHistoryStore.readHistory(ctx); }
+    public static boolean recordHistory(Context ctx, String pkg, String text, long ts) { return RamblerDictationHistoryStore.recordHistory(ctx, pkg, text, ts); }
+    public static boolean deleteHistoryEntry(Context ctx, String id) { return RamblerDictationHistoryStore.deleteHistoryEntry(ctx, id); }
+    public static boolean clearHistory(Context ctx) { return RamblerDictationHistoryStore.clearHistory(ctx); }
     static List<HistoryEntry> parseHistoryJson(String raw) { return RamblerDictationHistoryStore.parseHistoryJson(raw); }
     static String serializeHistoryJson(List<HistoryEntry> entries) { return RamblerDictationHistoryStore.serializeHistoryJson(entries); }
 
-    // ---- Reflection helpers for EditorInfo & performEditorAction ----
-
     static boolean dispatchVoiceCommandImeAction(Object pcn, int imeAction) {
         if (pcn == null || imeAction == 0) return false;
-        ActionDispatcher override = actionDispatcherOverrideForTesting;
-        if (override != null) { override.dispatch(pcn, imeAction); return true; }
-        if (ensurePcnMethods(pcn.getClass()).performActionMethod == null) return false;
+        ActionDispatcher ov = actionDispatcherOverrideForTesting;
+        if (ov != null) { ov.dispatch(pcn, imeAction); return true; }
+        ensurePcnMethods(pcn.getClass());
+        if (cachedPcnPerformActionMethod == null) return false;
         dispatchImeAction(pcn, imeAction);
         return true;
     }
 
     private static void dispatchImeAction(Object pcn, int imeAction) {
-        ActionDispatcher override = actionDispatcherOverrideForTesting;
-        if (override != null) { override.dispatch(pcn, imeAction); return; }
+        ActionDispatcher ov = actionDispatcherOverrideForTesting;
+        if (ov != null) { ov.dispatch(pcn, imeAction); return; }
         Runnable task = () -> invokePerformEditorAction(pcn, imeAction);
-        try {
-            Looper mainLooper = Looper.getMainLooper();
-            Handler handler = cachedDispatchMainHandler;
-            if (handler == null || handler.getLooper() != mainLooper) {
-                handler = new Handler(mainLooper);
-                cachedDispatchMainHandler = handler;
-            }
-            handler.postDelayed(task, IME_ACTION_POST_DELAY_MS);
-        } catch (Throwable ignored) {
-            task.run();
-        }
+        try { mainHandler().postDelayed(task, IME_ACTION_POST_DELAY_MS); } catch (Throwable ignored) { task.run(); }
     }
 
     static boolean invokePerformEditorAction(Object pcn, int imeAction) {
         if (pcn == null || imeAction == 0) return false;
         try {
-            Method perform = ensurePcnMethods(pcn.getClass()).performActionMethod;
-            if (perform == null) return false;
-            perform.invoke(pcn, Integer.valueOf(imeAction));
-            logInfoSafely("Hands-free voice action triggered: imeAction=" + imeAction);
+            ensurePcnMethods(pcn.getClass());
+            if (cachedPcnPerformActionMethod == null) return false;
+            cachedPcnPerformActionMethod.invoke(pcn, Integer.valueOf(imeAction));
+            try { Log.i(TAG, "Hands-free voice action triggered: imeAction=" + imeAction); } catch (Throwable ignored) {}
             return true;
-        } catch (Throwable err) {
-            logWarningSafely("Failed to invoke performEditorAction(" + imeAction + ")", err);
-            return false;
-        }
+        } catch (Throwable err) { warn("Failed to invoke performEditorAction(" + imeAction + ")", err); return false; }
     }
 
     private static EditorInfo resolveEditorInfo(Object pcn) {
         if (pcn == null) return activeEditorInfo;
         try {
-            Method getter = ensurePcnMethods(pcn.getClass()).editorInfoMethod;
-            if (getter == null) return activeEditorInfo;
-            Object res = getter.invoke(pcn);
-            if (res instanceof EditorInfo resolved) { activeEditorInfo = resolved; return resolved; }
-            return null;
-        } catch (Throwable ignored) {
-            return null;
-        }
+            ensurePcnMethods(pcn.getClass());
+            return (cachedPcnEditorInfoMethod != null && cachedPcnEditorInfoMethod.invoke(pcn) instanceof EditorInfo ed) ? (activeEditorInfo = ed) : (cachedPcnEditorInfoMethod == null ? activeEditorInfo : null);
+        } catch (Throwable ignored) { return null; }
     }
 
-    private static PcnMethodsCache ensurePcnMethods(Class<?> pcnClass) {
-        PcnMethodsCache cached = pcnMethodsCache;
-        if (cached != null && cached.pcnClass == pcnClass
-                && (cached.editorInfoMethod != null || cached.performActionMethod != null)) return cached;
-
-        Method editorGetter = null;
-        String preferredGetter = RamblerDynamicConfig.PCN_GET_EDITOR_INFO_METHOD;
-        if (preferredGetter != null && !preferredGetter.isEmpty()) {
-            try {
-                Method m = pcnClass.getMethod(preferredGetter);
-                if (m.getReturnType() == EditorInfo.class) { m.setAccessible(true); editorGetter = m; }
-            } catch (Throwable ignored) {}
+    private static void ensurePcnMethods(Class<?> pcnCls) {
+        if (cachedPcnCls == pcnCls && (cachedPcnEditorInfoMethod != null || cachedPcnPerformActionMethod != null)) return;
+        Method ei = !isBlank(RamblerDynamicConfig.PCN_GET_EDITOR_INFO_METHOD) ? findZeroArg(pcnCls, RamblerDynamicConfig.PCN_GET_EDITOR_INFO_METHOD) : null;
+        if (ei != null && ei.getReturnType() != EditorInfo.class) ei = null;
+        if (ei == null) for (Method m : pcnCls.getMethods()) if (!Modifier.isStatic(m.getModifiers()) && m.getParameterTypes().length == 0 && m.getReturnType() == EditorInfo.class) { m.setAccessible(true); ei = m; break; }
+        Method act = null; String paName = RamblerDynamicConfig.PCN_PERFORM_ACTION_METHOD;
+        if (!isBlank(paName)) {
+            Method m = RamblerReflect.findMethod(pcnCls, paName, int.class);
+            if (m == null) try { m = pcnCls.getMethod(paName, int.class); m.setAccessible(true); } catch (Throwable ignored) {}
+            if (m != null && m.getReturnType() == void.class) act = m;
         }
-        if (editorGetter == null) {
-            for (Method m : pcnClass.getMethods()) {
-                if (!Modifier.isStatic(m.getModifiers()) && m.getParameterTypes().length == 0
-                        && m.getReturnType() == EditorInfo.class) {
-                    m.setAccessible(true);
-                    editorGetter = m;
-                    break;
-                }
-            }
-        }
-        Method performMethod = null;
-        String preferredPerform = RamblerDynamicConfig.PCN_PERFORM_ACTION_METHOD;
-        if (preferredPerform != null && !preferredPerform.isEmpty()) {
-            try {
-                Method m = pcnClass.getMethod(preferredPerform, int.class);
-                if (m.getReturnType() == void.class) { m.setAccessible(true); performMethod = m; }
-            } catch (Throwable ignored) {}
-        }
-        PcnMethodsCache next = new PcnMethodsCache(pcnClass, editorGetter, performMethod);
-        pcnMethodsCache = next;
-        return next;
+        cachedPcnEditorInfoMethod = ei; cachedPcnPerformActionMethod = act; cachedPcnCls = pcnCls;
     }
 
     private static Context extractContext(Object ext) {
         if (ext == null) return null;
         try {
             Class<?> cls = ext.getClass();
-            CachedField cached = extContextFieldCache;
-            Field field;
-            if (cached != null && cached.ownerClass == cls) {
-                field = cached.field;
-            } else {
-                field = findContextField(cls, RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD);
-                extContextFieldCache = new CachedField(cls, field);
-            }
-            if (field != null && field.get(ext) instanceof Context ctx) return ctx;
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    private static Field findContextField(Class<?> owner, String preferredName) {
-        if (preferredName != null && !preferredName.isEmpty()) {
-            for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
-                try {
-                    Field f = c.getDeclaredField(preferredName);
-                    if (!Modifier.isStatic(f.getModifiers()) && Context.class.isAssignableFrom(f.getType())) {
-                        f.setAccessible(true);
-                        return f;
-                    }
-                } catch (NoSuchFieldException ignored) {}
-            }
-        }
-        for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Field f : c.getDeclaredFields()) {
-                if (!Modifier.isStatic(f.getModifiers()) && Context.class.isAssignableFrom(f.getType())) {
-                    f.setAccessible(true);
-                    return f;
+            if (cachedExtCtxCls != cls) {
+                Field f = RamblerReflect.findField(cls, RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD);
+                if (f != null && (Modifier.isStatic(f.getModifiers()) || !Context.class.isAssignableFrom(f.getType()))) f = null;
+                for (Class<?> c = cls; c != null && c != Object.class && f == null; c = c.getSuperclass()) {
+                    for (Field cand : c.getDeclaredFields()) if (!Modifier.isStatic(cand.getModifiers()) && Context.class.isAssignableFrom(cand.getType())) { cand.setAccessible(true); f = cand; break; }
                 }
+                cachedExtCtxField = f; cachedExtCtxCls = cls;
             }
-        }
-        return null;
+            return cachedExtCtxField != null && cachedExtCtxField.get(ext) instanceof Context ctx ? ctx : null;
+        } catch (Throwable ignored) { return null; }
     }
 
-    public static String formatDurationLabel(int seconds) {
-        if (seconds <= 0) return "Gboard default";
-        if (seconds % 60 == 0) { int mins = seconds / 60; return mins + (mins == 1 ? " minute" : " minutes"); }
-        return seconds + " seconds";
-    }
-
-    public static String formatDurationBadge(int seconds) {
-        if (seconds <= 0) return "Default";
-        return seconds % 60 == 0 ? ((seconds / 60) + " min") : (seconds + "s");
-    }
-
-    private static void logInfoSafely(String message) {
-        try { Log.i(TAG, message); } catch (Throwable ignored) {}
-    }
-
-    static void logWarningSafely(String message, Throwable throwable) {
-        try { Log.w(TAG, message, throwable); } catch (Throwable ignored) {}
-    }
+    public static String formatDurationLabel(int s) { return s <= 0 ? "Gboard default" : (s % 60 == 0 ? ((s / 60) + (s / 60 == 1 ? " minute" : " minutes")) : (s + " seconds")); }
+    public static String formatDurationBadge(int s) { return s <= 0 ? "Default" : (s % 60 == 0 ? ((s / 60) + " min") : (s + "s")); }
 }

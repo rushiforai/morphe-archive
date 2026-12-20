@@ -34,7 +34,6 @@ public final class DetailsHero {
     static final double HERO_FRACTION = 0.60;
 
     private static final java.util.WeakHashMap<View, Boolean> INITIAL = new java.util.WeakHashMap<>();
-
     private DetailsHero() {
     }
 
@@ -47,17 +46,7 @@ public final class DetailsHero {
             if (SHOWN[slot]) return;
             SHOWN[slot] = true;
         }
-        final Context app = ctx.getApplicationContext();
-        if (app == null) return;
-        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    DebugLog.log(ctx, msg);
-                } catch (Throwable ignored) {
-                }
-            }
-        });
+        DebugLog.log(ctx, msg);
     }
 
     /** Called at the start of the details page binding (p0 = the binding object). */
@@ -84,7 +73,8 @@ public final class DetailsHero {
                         if (page == null) return;
                         Object model = findModel(binding);
                         TmdbImages.Media media = TmdbImages.page(page, model);
-                        TmdbImages.warmPage(page.getContext(),media);
+                        if (!page.isAttachedToWindow() || VisibleWork96.visible(page))
+                            TmdbImages.warmPage(page.getContext(),media);
                         String english = stringField(model, "enTitle");
                         boolean arabic = "ar".equals(java.util.Locale.getDefault().getLanguage());
                         String content = stringField(model, arabic ? "arContent" : "enContent");
@@ -106,18 +96,21 @@ public final class DetailsHero {
                     }
                 }
             };
+            // Keep only the latest completed native bind for each view. Never suppress
+            // a later bind merely because its media identity matches the previous one.
+            boolean enqueue = VisibleWork96.replacePending(root, prepare);
             if (INITIAL.put(root, Boolean.TRUE) == null) {
                 final android.view.ViewTreeObserver observer = root.getViewTreeObserver();
                 observer.addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
                     @Override public boolean onPreDraw() {
                         android.view.ViewTreeObserver live = root.getViewTreeObserver();
                         if (live.isAlive()) live.removeOnPreDrawListener(this);
-                        prepare.run();
+                        VisibleWork96.runPending(root);
                         return false; // remeasure once; never waits for metadata or artwork
                     }
                 });
             }
-            root.post(prepare);
+            if (enqueue) root.post(() -> VisibleWork96.runPending(root));
         } catch (Throwable ignored) {
         }
     }

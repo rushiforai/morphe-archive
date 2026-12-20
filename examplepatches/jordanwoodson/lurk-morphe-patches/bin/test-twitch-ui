@@ -10,7 +10,7 @@ rm -rf "$out/classes" "$out/dex"
 mkdir -p "$out/classes" "$out/dex" "$WORK/tmp"
 export TMPDIR="$WORK/tmp"
 javac --release 17 -classpath "$ANDROID_HOME/platforms/android-36/android.jar" \
-    -d "$out/classes" "$ROOT/tests/twitch/UiBoundaryProbe.java" "$ROOT/tests/twitch/ProbeLocators.java"
+    -d "$out/classes" "$ROOT/tests/shared/ProbeFonts.java" "$ROOT/tests/twitch/UiBoundaryProbe.java" "$ROOT/tests/twitch/ProbeLocators.java"
 "$(build_tool d8)" --min-api 29 --lib "$ANDROID_HOME/platforms/android-36/android.jar" \
     --output "$out/dex" "$out/classes/"*.class
 (cd "$out/dex" && jar cf "$out/probe.jar" classes.dex)

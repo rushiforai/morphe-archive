@@ -10,16 +10,16 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.woyken.reolink"
+group = "app.woyken.patches"
 
 patches {
     about {
-        name = "Reolink Patches"
-        description = "Personal patches for the Reolink Android app: quieter live view and usable picture-in-picture"
-        source = "https://github.com/Woyken/reolink-morphe-patches"
+        name = "Woyken Patches"
+        description = "Personal patches for Reolink and Phone by Google: quieter live view, usable picture-in-picture, and silent call-recording announcements"
+        source = "https://github.com/Woyken/woyken-morphe-patches"
         author = "Woyken"
-        contact = "https://github.com/Woyken/reolink-morphe-patches/issues"
-        website = "https://github.com/Woyken/reolink-morphe-patches"
+        contact = "https://github.com/Woyken/woyken-morphe-patches/issues"
+        website = "https://github.com/Woyken/woyken-morphe-patches"
         license = "GPLv3"
     }
 }

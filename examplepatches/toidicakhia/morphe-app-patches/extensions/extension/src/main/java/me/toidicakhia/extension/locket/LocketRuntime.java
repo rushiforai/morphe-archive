@@ -26,6 +26,7 @@ import org.json.JSONObject;
 import java.util.Map;
 
 import me.toidicakhia.extension.locket.captions.LocketCaptionPresets;
+import me.toidicakhia.extension.locket.captions.LocketCaptionSheetBridge;
 import me.toidicakhia.extension.locket.history.LocketMonthlyRewind;
 
 @SuppressWarnings("unused")
@@ -116,10 +117,6 @@ public final class LocketRuntime {
     private static final String RECORD_VIDEO_KEY = "android_camera_video_recording";
 
     private static final String UNSEND_MESSAGE_KEY = "android_unsend_message_enabled";
-
-    private static final String GHOST_CHAT_KEY = "android_ghost_chat";
-
-    private static final String GHOST_LOCKETS_KEY = "android_mark_moment_as_viewed";
 
     private static final String QR_SCANNER_KEY = "android_qr_code_config";
 
@@ -227,8 +224,6 @@ public final class LocketRuntime {
         addHistoryAdsConfigConstant(values);
         addRecordVideoConfigConstant(values);
         addUnsendMessageConfigConstant(values);
-        addGhostChatConfigConstant(values);
-        addGhostLocketsConfigConstant(values);
         addQrScannerConfigConstant(values);
         addMusicCaptionConfigConstant(values);
         addEmailLoginConfigConstant(values);
@@ -239,6 +234,7 @@ public final class LocketRuntime {
         addCustomQuickReactionsConfigConstant(values);
         addUnlockAllOverlaysConfigConstant(values);
         addHideReferralPopupsConfigConstant(values);
+        addHideBirthdayPromptConfigConstant(values);
         addHideGoldButtonConfigConstant(values);
         addAllShareDestinationsConfigConstants(values);
         addFresherCacheConfigConstants(values);
@@ -426,6 +422,29 @@ public final class LocketRuntime {
         values.put(REFERRAL_POPUP_CONFIG_KEY, "");
     }
 
+    public static void addHideBirthdayPromptConfigConstant(Map<String, String> values) {
+        if (values == null || !LocketSettings.HIDE_BIRTHDAY_PROMPT.isActive()) {
+            return;
+        }
+        String raw = values.get(BIRTHDAY_CONFIG_KEY);
+        if (raw == null || raw.trim().isEmpty()) {
+            return;
+        }
+        try {
+            JSONObject obj = new JSONObject(raw.trim());
+            obj.put("prompt_interval", JSONObject.NULL);
+            values.put(BIRTHDAY_CONFIG_KEY, obj.toString());
+        } catch (Throwable ignored) {
+            // Preserve malformed or non-object values untouched.
+        }
+    }
+
+    public static boolean shouldBlockBirthdayPrompt(Object source) {
+        return LocketSettings.HIDE_BIRTHDAY_PROMPT.isActive()
+                && source instanceof Enum<?>
+                && "FOREGROUND".equals(((Enum<?>) source).name());
+    }
+
     public static void addHideGoldButtonConfigConstant(Map<String, String> values) {
         if (values == null || !LocketSettings.HIDE_GOLD_BUTTON.isActive()) {
             return;
@@ -450,10 +469,11 @@ public final class LocketRuntime {
     }
 
     public static void addCameraRotationConfigConstant(Map<String, String> values) {
-        if (values == null || !LocketSettings.CAMERA_ROTATION.isActive()) {
+        if (values == null || !LocketSettings.CAMERA_ROTATION.isApplied()
+                || LocketSettings.isPaused()) {
             return;
         }
-        values.put(ORIENTATION_ROTATION_KEY, "true");
+        values.put(ORIENTATION_ROTATION_KEY, bool(LocketSettings.CAMERA_ROTATION.get()));
     }
 
     public static void addGroupsHeartbeatConfigConstant(Map<String, String> values) {
@@ -512,7 +532,7 @@ public final class LocketRuntime {
         values.put(GROUPS_MODE_KEY, enabled ? "enabled" : "disabled");
         values.put(GROUPS_LIMIT_KEY, enabled ? "50" : "0");
         values.put(BIRTHDAY_CONFIG_KEY, enabled
-                ? "{\"profile_menu\":true,\"show_frame\":true,\"prompt_interval\":365}" : "");
+                ? "{\"profile_menu\":true,\"show_frame\":true,\"prompt_interval\":null}" : "");
     }
 
     public static void addHideClutterConfigConstants(Map<String, String> values) {
@@ -604,22 +624,20 @@ public final class LocketRuntime {
         values.put(UNSEND_MESSAGE_KEY, bool(!LocketSettings.isPaused() && LocketSettings.UNSEND_MESSAGE.get()));
     }
 
+    /**
+     * Retained as a no-op for compatibility: Ghost Chat operates live via bytecode hooks in
+     * Locket 2.5.2 (no Remote Config flag exists in 2.5.2 DEX).
+     */
     public static void addGhostChatConfigConstant(Map<String, String> values) {
-        if (values == null || LocketSettings.isPaused()
-                || !LocketSettings.GHOST_CHAT.isApplied()) {
-            return;
-        }
-
-        values.put(GHOST_CHAT_KEY, bool(LocketSettings.isGhostChatActive()));
+        // No-op: Ghost Chat is fully live via LocketGhostMode.
     }
 
+    /**
+     * Retained as a no-op for compatibility: Ghost Lockets operates live via bytecode hooks in
+     * Locket 2.5.2 (no Remote Config flag exists in 2.5.2 DEX).
+     */
     public static void addGhostLocketsConfigConstant(Map<String, String> values) {
-        if (values == null || LocketSettings.isPaused()
-                || !LocketSettings.GHOST_LOCKETS.isApplied()) {
-            return;
-        }
-
-        values.put(GHOST_LOCKETS_KEY, bool(!LocketSettings.isGhostLocketsActive()));
+        // No-op: Ghost Lockets is fully live via LocketGhostMode.
     }
 
     public static void addQrScannerConfigConstant(Map<String, String> values) {
@@ -674,6 +692,11 @@ public final class LocketRuntime {
             if (keepHoliday) {
                 stripCaptionDateFields(catalog);
             }
+            // Never allow "Locket Extra" shortcuts into overlay_items so index 0 always stays
+            // stock "General" -> caption:standard ("Add a message") on Capture Review.
+            // Shortcuts are injected solely into the Captions picker bottom sheet via Lst2.h.
+            catalog = LocketCaptionPresets.removeSectionByTitle(
+                    catalog, LocketCaptionSheetBridge.SHORTCUT_SECTION_TITLE);
             if (presets) {
                 catalog = LocketCaptionPresets.removeSectionByTitle(catalog, "\u2728 Ideas");
                 catalog.put(presetSection());

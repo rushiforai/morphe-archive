@@ -34,7 +34,11 @@ private fun hookModifierStackBridges() {
     )
 }
 
-internal fun fillModifierPairBridge(bridgeName: String, ref: MethodReference) {
+internal fun fillModifierPairBridge(
+    bridgeName: String,
+    ref: MethodReference,
+    extensionClass: String = EXTENSION_CLASS,
+) {
     fillBridge(
         bridgeName,
         """
@@ -44,7 +48,7 @@ internal fun fillModifierPairBridge(bridgeName: String, ref: MethodReference) {
             move-result-object p0
             return-object p0
         """,
-        extensionClass = EXTENSION_CLASS,
+        extensionClass = extensionClass,
     )
 }
 
@@ -99,7 +103,7 @@ private fun hookCoordsBridges() {
     )
 }
 
-private fun hookFloatStateBridges() {
+internal fun hookFloatStateBridges(extensionClass: String = EXTENSION_CLASS) {
     val stateRef = MutableFloatStateFingerprint.originalMethod
     val stateType = stateRef.returnType
     fillBridge(
@@ -109,7 +113,7 @@ private fun hookFloatStateBridges() {
             move-result-object p0
             return-object p0
         """,
-        extensionClass = EXTENSION_CLASS,
+        extensionClass = extensionClass,
     )
     fillBridge(
         "stateValue",
@@ -119,7 +123,7 @@ private fun hookFloatStateBridges() {
             move-result-object p0
             return-object p0
         """,
-        extensionClass = EXTENSION_CLASS,
+        extensionClass = extensionClass,
     )
     fillBridge(
         "setStateValue",
@@ -128,7 +132,7 @@ private fun hookFloatStateBridges() {
             invoke-interface { p0, p1 }, $stateType->setValue(Ljava/lang/Object;)V
             return-void
         """,
-        extensionClass = EXTENSION_CLASS,
+        extensionClass = extensionClass,
     )
 }
 
@@ -161,7 +165,11 @@ private fun hookLayerScopeBridges() {
     )
 }
 
-private fun fillFloatLayerBridge(bridgeName: String, ref: MethodReference) {
+internal fun fillFloatLayerBridge(
+    bridgeName: String,
+    ref: MethodReference,
+    extensionClass: String = EXTENSION_CLASS,
+) {
     fillBridge(
         bridgeName,
         """
@@ -169,7 +177,7 @@ private fun fillFloatLayerBridge(bridgeName: String, ref: MethodReference) {
             invoke-virtual { p0, p1 }, ${ref.toSmali()}
             return-void
         """,
-        extensionClass = EXTENSION_CLASS,
+        extensionClass = extensionClass,
     )
 }
 
@@ -189,17 +197,17 @@ private fun findShadowLayerRefs(): ShadowLayerRefs {
     return ShadowLayerRefs(scopeClass, calls[0], calls[1], calls[2])
 }
 
-private fun findLayerResetSetters(scopeClass: String): List<MethodReference> {
+internal fun findLayerResetSetters(scopeClass: String): List<MethodReference> {
     val match = LayerScopeResetFingerprint.match(classDefBy(scopeClass))
     val setters = match.originalMethod.implementation?.instructions?.toList().orEmpty()
         .asSequence()
         .filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .filter { isFloatSetter(it, scopeClass) }
-        .take(6)
+        .take(9)
         .toList()
-    if (setters.size < 6) {
-        throw PatchException("Expected 6 (F)V setters in $scopeClass reset, found ${setters.size}")
+    if (setters.size < 9) {
+        throw PatchException("Expected 9 (F)V setters in $scopeClass reset, found ${setters.size}")
     }
     return setters
 }

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.1.0** (`main`) · **15 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.2.0** (`main`) · **16 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -17,6 +17,7 @@
 | **Nav bar pin limit** | Lets you pin more apps to the car's nav bar. Gearslip allows 3.<br><sub>Options: Pinned apps</sub> |
 | **No route auto-start** | Removes the 5-second countdown on the Go button of a route preview (alternative routes in Waze), so the route only starts when you tap Go, as in Android Auto. |
 | **Notifications button** | Adds a bell to the car's nav bar, left of the clock, that opens a screen with only the phone's notifications and lights up when a new one comes in. The dashboard stays as it is. |
+| **Quiet chats** | Chats whose messages don't pop up on the car screen. They still go to the notifications list (and the bell). Fill in the chat names, such as a WhatsApp group's name, separated by commas.<br><sub>Options: Chats</sub> |
 | **Sharper video** | Sends the car a sharper picture, as Gearslip 0.4 did: up to 25 Mbit/s over a cable and 15 Mbit/s over Wi-Fi, instead of 8. The phone gets warmer; Gearslip still lowers it when the phone is hot. |
 | **Waze hide sound button** | Removes Waze's sound button from the top row. Its place stays free, so the other buttons don't move and Waze's trip bar can start in the top-right corner, also in split screen. |
 | **Waze map buttons** | Keeps Waze's trip bar on the right edge clear: the report button moves next to search, the zoom button to the bottom right, and the pan button is removed. |

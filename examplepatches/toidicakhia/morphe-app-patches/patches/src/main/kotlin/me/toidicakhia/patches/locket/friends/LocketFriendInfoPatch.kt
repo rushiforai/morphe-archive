@@ -14,24 +14,24 @@ import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private object UserDeserializerFingerprint : Fingerprint(
-    definingClass = "Lkc5;",
+    definingClass = "Lyc5;",
     name = "c",
-    parameters = listOf("Lgz3;"),
+    parameters = listOf("Lwz3;"),
     returnType = "Ljava/lang/Object;"
 )
 
 private object FirestoreProfileParserFingerprint : Fingerprint(
-    definingClass = "Lvy3;",
+    definingClass = "Llz3;",
     name = "D",
     parameters = listOf("Ljava/lang/String;"),
-    returnType = "Lul0;"
+    returnType = "Lmm0;"
 )
 
 private object CachedProfileParserFingerprint : Fingerprint(
-    definingClass = "Ll4c;",
+    definingClass = "Lq5c;",
     name = "a",
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
-    returnType = "Lmc5;"
+    returnType = "Lad5;"
 )
 
 private const val FRIEND_INFO =
@@ -53,7 +53,7 @@ val locketFriendInfoPatch = bytecodePatch(
         val body = deser.instructions.toList()
         val returnIndex = body.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
         if (returnIndex < 0) {
-            throw PatchException("Could not find return-object in Lkc5;->c.")
+            throw PatchException("Could not find return-object in Lyc5;->c.")
         }
         val retReg = (body[returnIndex] as OneRegisterInstruction).registerA
         deser.addInstructions(
@@ -67,7 +67,7 @@ val locketFriendInfoPatch = bytecodePatch(
         val parseBody = parser.instructions.toList()
         val parseReturn = parseBody.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
         if (parseReturn < 0) {
-            throw PatchException("Could not find return-object in Lvy3;->D.")
+            throw PatchException("Could not find return-object in Llz3;->D.")
         }
         val parsedReg = (parseBody[parseReturn] as OneRegisterInstruction).registerA
         parser.addInstructions(
@@ -87,7 +87,7 @@ val locketFriendInfoPatch = bytecodePatch(
                 }
             }
         if (cachedReturns.isEmpty()) {
-            throw PatchException("Could not find return-object in Ll4c;->a.")
+            throw PatchException("Could not find return-object in Lq5c;->a.")
         }
         for ((index, register) in cachedReturns.asReversed()) {
             cachedParser.addInstructions(

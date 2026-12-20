@@ -1,3 +1,88 @@
+## [2.1.0](https://github.com/Ayufa/ayufa-patches/compare/v2.0.0...v2.1.0) (2026-12-20)
+
+### ✨ New Features
+
+* **twitch:** add auto fallback relay, split patches by feature, and polish chat UI ([1c8fe70](https://github.com/Ayufa/ayufa-patches/commit/1c8fe701b08a6751877fdf69d6add26f6d936d6c))
+* **twitch:** add VOD hold-2x speed, reload button, hide share/promotions patches and auto-tucking chat room state ([0ff0ceb](https://github.com/Ayufa/ayufa-patches/commit/0ff0ceb40dccd4d31a957228b42807d265e37c13))
+
+### 🐛 Bug Fixes
+
+* **twitch:** dismiss chat-mode settings tooltip, collapse empty chat header band, and reset room-state banner per stream ([14249e4](https://github.com/Ayufa/ayufa-patches/commit/14249e4835deca2010a5c4481d1a4e835800a92a))
+* **twitch:** fix live reload button placement, popup tooltip dismissal, and IRC ROOMSTATE strip ([894ee6e](https://github.com/Ayufa/ayufa-patches/commit/894ee6efb0ca4ee663b916ca88cbc0744d0ee5c4))
+* **twitch:** format parameter registers as pN in Smali hooks for methods with >32 registers ([131d412](https://github.com/Ayufa/ayufa-patches/commit/131d41227cfe75f1fd3ed88d7452c4312ea4c265))
+* **twitch:** move reload button to bottom-right, hide clip/cast/audience notices, and hook chat restriction renderer directly ([1f76ad2](https://github.com/Ayufa/ayufa-patches/commit/1f76ad298884f6ba7023c932671aefb37193a0d8))
+* **twitch:** never hide settings gear when dismissing chat-mode tooltip and recheck popup after tap ([ef06750](https://github.com/Ayufa/ayufa-patches/commit/ef067501091e3be7d040475694cdc5250a2c806b))
+* **twitch:** reset strip/tooltip state and clean up dev hooks ([0289c47](https://github.com/Ayufa/ayufa-patches/commit/0289c476ee64151272ffc58f0e7cef443ec753b2))
+* **twitch:** restore initial room-state visibility, suppress player tap tooltip, and hide Get Bits & gift leaderboards ([bfab25f](https://github.com/Ayufa/ayufa-patches/commit/bfab25facaf00b83e38ae9d1340e60f7be0d5f73))
+* **twitch:** route live streams to native player, place stock-styled reload button beside speaker, and group per-button settings ([8e44fc5](https://github.com/Ayufa/ayufa-patches/commit/8e44fc5ddf7bade712a246e5ddf398c4383c3ff7))
+* **twitch:** verify compiled Smali via toInstructions before insertion to avoid switch alignment nop false positives ([981e31e](https://github.com/Ayufa/ayufa-patches/commit/981e31e110a34799c409f4650baa64403c26cef8))
+
+## [2.1.0-dev.11](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0-dev.10...v2.1.0-dev.11) (2026-12-20)
+
+### ✨ New Features
+
+* **twitch:** add auto fallback relay, split patches by feature, and polish chat UI ([1c8fe70](https://github.com/Ayufa/ayufa-patches/commit/1c8fe701b08a6751877fdf69d6add26f6d936d6c))
+
+## [2.1.0-dev.10](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0-dev.9...v2.1.0-dev.10) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **twitch:** reset strip/tooltip state and clean up dev hooks ([0289c47](https://github.com/Ayufa/ayufa-patches/commit/0289c476ee64151272ffc58f0e7cef443ec753b2))
+
+## [2.1.0-dev.9](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0-dev.8...v2.1.0-dev.9) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **twitch:** verify compiled Smali via toInstructions before insertion to avoid switch alignment nop false positives ([981e31e](https://github.com/Ayufa/ayufa-patches/commit/981e31e110a34799c409f4650baa64403c26cef8))
+
+## [2.1.0-dev.8](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0-dev.7...v2.1.0-dev.8) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **twitch:** format parameter registers as pN in Smali hooks for methods with >32 registers ([131d412](https://github.com/Ayufa/ayufa-patches/commit/131d41227cfe75f1fd3ed88d7452c4312ea4c265))
+
+## [2.1.0-dev.7](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0-dev.6...v2.1.0-dev.7) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **twitch:** fix live reload button placement, popup tooltip dismissal, and IRC ROOMSTATE strip ([894ee6e](https://github.com/Ayufa/ayufa-patches/commit/894ee6efb0ca4ee663b916ca88cbc0744d0ee5c4))
+
+## [2.1.0-dev.6](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0-dev.5...v2.1.0-dev.6) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **twitch:** never hide settings gear when dismissing chat-mode tooltip and recheck popup after tap ([ef06750](https://github.com/Ayufa/ayufa-patches/commit/ef067501091e3be7d040475694cdc5250a2c806b))
+
+## [2.1.0-dev.5](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0-dev.4...v2.1.0-dev.5) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **twitch:** dismiss chat-mode settings tooltip, collapse empty chat header band, and reset room-state banner per stream ([14249e4](https://github.com/Ayufa/ayufa-patches/commit/14249e4835deca2010a5c4481d1a4e835800a92a))
+
+## [2.1.0-dev.4](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0-dev.3...v2.1.0-dev.4) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **twitch:** restore initial room-state visibility, suppress player tap tooltip, and hide Get Bits & gift leaderboards ([bfab25f](https://github.com/Ayufa/ayufa-patches/commit/bfab25facaf00b83e38ae9d1340e60f7be0d5f73))
+
+## [2.1.0-dev.3](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0-dev.2...v2.1.0-dev.3) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **twitch:** route live streams to native player, place stock-styled reload button beside speaker, and group per-button settings ([8e44fc5](https://github.com/Ayufa/ayufa-patches/commit/8e44fc5ddf7bade712a246e5ddf398c4383c3ff7))
+
+## [2.1.0-dev.2](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0-dev.1...v2.1.0-dev.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **twitch:** move reload button to bottom-right, hide clip/cast/audience notices, and hook chat restriction renderer directly ([1f76ad2](https://github.com/Ayufa/ayufa-patches/commit/1f76ad298884f6ba7023c932671aefb37193a0d8))
+
+## [2.1.0-dev.1](https://github.com/Ayufa/ayufa-patches/compare/v2.0.0...v2.1.0-dev.1) (2026-12-15)
+
+### ✨ New Features
+
+* **twitch:** add VOD hold-2x speed, reload button, hide share/promotions patches and auto-tucking chat room state ([0ff0ceb](https://github.com/Ayufa/ayufa-patches/commit/0ff0ceb40dccd4d31a957228b42807d265e37c13))
+
 ## [2.0.0](https://github.com/Ayufa/ayufa-patches/compare/v1.8.2...v2.0.0) (2026-12-14)
 
 ### 🎉 New App Added

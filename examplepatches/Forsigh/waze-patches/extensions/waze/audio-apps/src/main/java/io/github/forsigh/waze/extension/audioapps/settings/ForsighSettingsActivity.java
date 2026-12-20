@@ -33,6 +33,7 @@ import android.widget.TextView;
 public final class ForsighSettingsActivity extends Activity {
 
     private static final String ISSUES = "https://github.com/Forsigh/waze-patches/issues";
+    private static final String SUPPORT = "https://buymeacoffee.com/forsigh";
 
     private Brand.Palette palette;
     private boolean night;
@@ -187,6 +188,32 @@ public final class ForsighSettingsActivity extends Activity {
                     "radars_map_icons", true, false));
             list.addView(unitsRow());
         }
+        if (presentIds().contains("stop-signs")) {
+            if (!alertsSection) {
+                list.addView(section(Tr.t("Alerts")));
+                alertsSection = true;
+            }
+            list.addView(switchRow(Tr.t("Stop signs on the map"),
+                    Tr.t("OpenStreetMap stop signs from an offline pack, shown at junctions on the map."),
+                    "stop_signs_on", false, false));
+            list.addView(linkRow(Tr.t("Stop signs database"),
+                    Tr.f("%1$s. Tap to import an offline SQLite pack (stop_signs: lat_e6, lon_e6).",
+                            io.github.forsigh.waze.extension.audioapps.radars.StopSigns.packLabel(this)),
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            openStopSignsImport();
+                        }
+                    }));
+            list.addView(linkRow(Tr.t("Fetch stop signs for a city or country"),
+                    Tr.t("Downloads OpenStreetMap stop signs over the internet, then keeps them offline."),
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            showStopSignsFetchDialog();
+                        }
+                    }));
+        }
         if (hasCarAlertCard) {
             if (!alertsSection) {
                 list.addView(section(Tr.t("Alerts")));
@@ -227,11 +254,20 @@ public final class ForsighSettingsActivity extends Activity {
             }
         }
 
-        if (feature("resume_drive_prompt")) {
+        boolean showResume = feature("resume_drive_prompt");
+        boolean showHideRecents = presentIds().contains("hide-recent-destinations");
+        if (showResume || showHideRecents) {
             list.addView(section(Tr.t("Driving")));
+        }
+        if (showResume) {
             list.addView(switchRow(Tr.t("Resume drive prompt"),
                     Tr.t("Offer your last trip when Waze starts. Off keeps the map clean."),
-                    ForsighSettings.KEY_RESUME_DRIVE_PROMPT, false, true));
+                    ForsighSettings.KEY_RESUME_DRIVE_PROMPT, true, true));
+        }
+        if (showHideRecents) {
+            list.addView(switchRow(Tr.t("Hide recent destinations"),
+                    Tr.t("Past destinations stay out of the recent lists. Waze still stores them. Off shows them as Waze does."),
+                    ForsighSettings.KEY_HIDE_RECENTS, false, false));
         }
 
         addCatalogueRows(list);
@@ -246,15 +282,26 @@ public final class ForsighSettingsActivity extends Activity {
                         openLogs();
                     }
                 }));
-        // Very last row on purpose: a complaint should never need scrolling past a wall of switches.
-        list.addView(linkRow(Tr.t("Report an issue"), ISSUES, new Runnable() {
-            @Override
-            public void run() {
-                reportIssue();
-            }
-        }));
-        // Very last row on purpose: the panel's own language switch closes the menu.
+        // A complaint should never need scrolling past a wall of switches.
+        list.addView(linkRow(Tr.t("Report an issue"),
+                Tr.t("Browse existing issues before opening a new one."),
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        openUrl(ISSUES);
+                    }
+                }));
+        // The panel's own language switch lives at the foot of the menu.
         list.addView(languageRow());
+        // Quiet, optional support link at the very bottom; never shown anywhere else.
+        list.addView(linkRow(Tr.t("Support Forsigh Patches"),
+                Tr.t("Optional — buy me a coffee if these patches help you."),
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        openUrl(SUPPORT);
+                    }
+                }));
 
         scroll.addView(list);
         page.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -422,6 +469,7 @@ public final class ForsighSettingsActivity extends Activity {
             new String[]{"disable-play-store-updates", "Disable Play Store updates"},
             new String[]{"enable-police-enforcement-alerts", "Enable police & enforcement alerts"},
             new String[]{"extra-map-info", "Extra map info"},
+            new String[]{"extra-map-info-tolls", "Toll prices on route"},
             new String[]{"hide-recent-destinations", "Hide recent destinations"},
             new String[]{"instrument-cluster-support", "Instrument cluster support"},
             new String[]{"keep-waze-alive", "Keep Waze alive"},
@@ -463,7 +511,8 @@ public final class ForsighSettingsActivity extends Activity {
         WHAT.put("car-map-zoom", "Zooms the map on the car screen.");
         WHAT.put("car-trip-screen-text", "Arrival time and time left in the car screen's trip bar.");
         WHAT.put("enable-police-enforcement-alerts", "Police and enforcement alerts, even where Waze hides them.");
-        WHAT.put("extra-map-info", "Compass always on the phone map (Waze has none on Android Auto) and toll prices on routes, as chosen when patching.");
+        WHAT.put("extra-map-info", "Keeps the compass on the phone map. Off: Waze's own behaviour.");
+        WHAT.put("extra-map-info-tolls", "Shows the toll price on each route. Off: hidden.");
         WHAT.put("instrument-cluster-support", "Map, next turn, arrival time and alerts on the car's cluster screen.");
         WHAT.put("keep-waze-alive", "Waze keeps running in the background instead of closing.");
         WHAT.put("lane-guidance", "Shows which lane to take, keep-straight hints included.");
@@ -534,6 +583,10 @@ public final class ForsighSettingsActivity extends Activity {
             } else {
                 if (feature("audio_apps") && id.contains("audio-partner")) {
                     // Reached through the Audio apps picker; a dead name here is clutter.
+                    continue;
+                }
+                // Switched on the panel itself (Driving section), not on the read-only screen.
+                if (built && ("hide-recent-destinations".equals(id) || "resume-drive-prompt".equals(id))) {
                     continue;
                 }
                 runtimeTitles.add(title);
@@ -669,10 +722,10 @@ public final class ForsighSettingsActivity extends Activity {
         }, "forsigh-log").start();
     }
 
-    /** The issue tracker, opened in whatever browser the phone has. */
-    private void reportIssue() {
+    /** Opens [url] in whatever browser the phone has. */
+    private void openUrl(String url) {
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(ISSUES));
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
         } catch (Throwable ignored) {
@@ -785,6 +838,12 @@ public final class ForsighSettingsActivity extends Activity {
         CHOICES.put("CONFIG_VALUE_MAP_SPEEDOMETER_STYLE", new Choice("Limit sign style",
                 new String[]{"As patched", "Rectangle (US)", "Circle (Europe & world)"},
                 new String[]{null, "us", "world"}));
+        String[] minutesLabels = {"As patched", "5 min", "15 min", "30 min", "60 min"};
+        String[] minutesValues = {null, "300000", "900000", "1800000", "3600000"};
+        CHOICES.put("CONFIG_VALUE_POWER_BACKGROUND_TIMEOUT_MS", new Choice("Phone background time",
+                minutesLabels, minutesValues));
+        CHOICES.put("CONFIG_VALUE_AAP_SHUTDOWN_DELAY_ON_MAIN_SERVICE_DESTROY_MS",
+                new Choice("Android Auto reconnect time", minutesLabels, minutesValues));
     }
 
     private static String[] translated(String[] english) {
@@ -889,7 +948,7 @@ public final class ForsighSettingsActivity extends Activity {
 
         boolean allOn = true;
         for (String key : keys) {
-            allOn &= ForsighSettings.flag("cfg_" + key, true);
+            allOn &= ForsighSettings.flag("cfg_" + key, ConfigGate.defaultOn(key));
         }
         final boolean[] on = {allOn};
         final View thumb = new View(this);
@@ -980,6 +1039,12 @@ public final class ForsighSettingsActivity extends Activity {
                 if ("radars_on".equals(key) || "radars_map_icons".equals(key)) {
                     try {
                         io.github.forsigh.waze.extension.audioapps.radars.Radars.mapIconsChanged();
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if ("stop_signs_on".equals(key)) {
+                    try {
+                        io.github.forsigh.waze.extension.audioapps.radars.StopSigns.onToggle();
                     } catch (Throwable ignored) {
                     }
                 }
@@ -1309,6 +1374,63 @@ public final class ForsighSettingsActivity extends Activity {
         System.exit(0);
     }
 
+    private void openStopSignsImport() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try {
+            startActivityForResult(intent, 45);
+        } catch (Throwable t) {
+            android.widget.Toast.makeText(this, Tr.t("No file picker available"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showStopSignsFetchDialog() {
+        final android.widget.EditText input = new android.widget.EditText(this);
+        input.setSingleLine(true);
+        input.setHint(Tr.t("e.g. Netherlands or Berlin"));
+        android.widget.FrameLayout wrap = new android.widget.FrameLayout(this);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        wrap.setPadding(pad, pad / 2, pad, 0);
+        wrap.addView(input);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(Tr.t("Fetch stop signs"))
+                .setMessage(Tr.t("Enter a city or country name. Uses OpenStreetMap Overpass once; the pack stays offline."))
+                .setView(wrap)
+                .setPositiveButton(Tr.t("Fetch"), new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        final String region = input.getText().toString().trim();
+                        if (region.length() < 2) {
+                            android.widget.Toast.makeText(ForsighSettingsActivity.this,
+                                    Tr.t("Enter a city or country name"), android.widget.Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        android.widget.Toast.makeText(ForsighSettingsActivity.this,
+                                Tr.f("Fetching stop signs for %1$s...", region), android.widget.Toast.LENGTH_SHORT).show();
+                        io.github.forsigh.waze.extension.audioapps.radars.StopSigns.fetchArea(
+                                ForsighSettingsActivity.this, region,
+                                new io.github.forsigh.waze.extension.audioapps.radars.StopSigns.FetchDone() {
+                                    @Override
+                                    public void done(final boolean ok, final int count, final String message) {
+                                        runOnUiThread(new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                if (isFinishing()) return;
+                                                android.widget.Toast.makeText(ForsighSettingsActivity.this,
+                                                        message, android.widget.Toast.LENGTH_LONG).show();
+                                                if (ok) recreate();
+                                            }
+                                        });
+                                    }
+                                });
+                    }
+                })
+                .setNegativeButton(Tr.t("Cancel"), null)
+                .show();
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -1319,6 +1441,23 @@ public final class ForsighSettingsActivity extends Activity {
         if (requestCode == 42 && resultCode == RESULT_OK) {
             // The picker wrote the preference and parked the change; redraw so the row shows it.
             recreate();
+        }
+        if (requestCode == 45 && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            boolean ok = false;
+            try {
+                java.io.InputStream in = getContentResolver().openInputStream(data.getData());
+                if (in != null) {
+                    ok = io.github.forsigh.waze.extension.audioapps.radars.StopSigns
+                            .importDatabase(this, in);
+                    in.close();
+                }
+            } catch (Throwable t) {
+                ok = false;
+            }
+            android.widget.Toast.makeText(this,
+                    ok ? Tr.t("Stop signs database imported") : Tr.t("Not a stop signs database"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            if (ok) recreate();
         }
     }
 

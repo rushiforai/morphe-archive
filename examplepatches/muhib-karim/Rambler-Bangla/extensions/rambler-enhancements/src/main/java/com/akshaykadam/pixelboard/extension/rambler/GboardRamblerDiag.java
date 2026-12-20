@@ -11,47 +11,32 @@ import android.content.SharedPreferences;
 public final class GboardRamblerDiag {
     private GboardRamblerDiag() {}
 
-    private static SharedPreferences appPrefs() {
+    private static SharedPreferences appPrefs(boolean checkSuppress) {
+        if (checkSuppress && GboardRamblerScriptFixSettings.isSuppressingSideEffects()) return null;
         return GboardRamblerScriptFixSettings.prefsOrNull(GboardRamblerScriptFixSettings.currentApplication());
     }
 
     public static void bump(String key) {
-        if (GboardRamblerScriptFixSettings.isSuppressingSideEffects()) return;
-        try {
-            SharedPreferences prefs = appPrefs();
-            if (prefs != null) prefs.edit().putInt(key, prefs.getInt(key, 0) + 1).apply();
-        } catch (Throwable ignored) {}
+        try { SharedPreferences p = appPrefs(true); if (p != null) p.edit().putInt(key, p.getInt(key, 0) + 1).apply(); }
+        catch (Throwable ignored) {}
     }
 
     public static void note(String key, String value) {
-        if (GboardRamblerScriptFixSettings.isSuppressingSideEffects()) return;
-        try {
-            SharedPreferences prefs = appPrefs();
-            if (prefs != null) prefs.edit().putString(key, value == null ? "" : value).apply();
-        } catch (Throwable ignored) {}
+        try { SharedPreferences p = appPrefs(true); if (p != null) p.edit().putString(key, value == null ? "" : value).apply(); }
+        catch (Throwable ignored) {}
     }
 
     public static void appendGate(String entry) {
-        if (GboardRamblerScriptFixSettings.isSuppressingSideEffects()) return;
         try {
-            SharedPreferences prefs = appPrefs();
-            if (prefs == null) return;
-            String existing = prefs.getString("diag_gate_history", "");
-            if (existing == null) existing = "";
-            String updated = existing.isEmpty() ? entry : (existing + " | " + entry);
+            SharedPreferences p = appPrefs(true); if (p == null) return;
+            String cur = p.getString("diag_gate_history", ""), updated = (cur == null || cur.isEmpty()) ? entry : (cur + " | " + entry);
             if (updated.length() > 600) updated = updated.substring(updated.length() - 600);
-            prefs.edit().putString("diag_gate_history", updated).apply();
+            p.edit().putString("diag_gate_history", updated).apply();
         } catch (Throwable ignored) {}
     }
 
     public static String readString(String key) {
-        try {
-            SharedPreferences prefs = appPrefs();
-            if (prefs == null) return "";
-            String val = prefs.getString(key, "");
-            return val == null ? "" : val;
-        } catch (Throwable ignored) {
-            return "";
-        }
+        try { SharedPreferences p = appPrefs(false); String v = p == null ? null : p.getString(key, ""); return v == null ? "" : v; }
+        catch (Throwable ignored) { return ""; }
     }
 }

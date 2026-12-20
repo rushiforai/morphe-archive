@@ -52,7 +52,7 @@ class ClaudeMicroGPatchTest {
         assertEquals(40, sha1Opt.default!!.length)
         // Default is the lowercase form of the SHA-1 the Spoof Firebase
         // signing certificate patch reports (verified with apksigner
-        // against the 1.261216.19 base APK).
+        // against the 1.261217.19 base APK).
         assertEquals("A2FC9DB5A6A9FE2E3694A33CF32AAA9941FD5A1D", sha1Opt.default!!.uppercase())
         try {
             sha1Opt.value = "A2FC9DB5A6A9FE2E3694A33CF32AAA9941FD5A1D"
@@ -111,6 +111,7 @@ class ClaudeMicroGPatchTest {
             .map { (manifest.getElementsByTagName("uses-permission").item(it) as Element).getAttribute("android:name") }
         assertTrue("org.microg.android.c2dm.permission.RECEIVE" in perms)
         assertTrue("org.microg.android.gms.permission.AD_ID" in perms)
+        assertTrue("org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE" in perms)
 
         val receiver = manifest.getElementsByTagName("receiver").item(0) as Element
         assertEquals("org.microg.android.c2dm.permission.SEND", receiver.getAttribute("android:permission"))

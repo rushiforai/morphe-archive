@@ -14,8 +14,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import kotlin.jvm.functions.Function0;
 
 public final class QuickButtonsPatch {
+
+    interface FeedActionCallback {
+        void onResult(boolean done, Object continuation);
+    }
 
     private static final String KEY_SLOT_1 = "quick_button_1";
     private static final String KEY_SLOT_2 = "quick_button_2";
@@ -41,6 +46,7 @@ public final class QuickButtonsPatch {
     private static volatile boolean iconInitOk;
     private static volatile String pendingAction;
     private static volatile String pendingFeedAction;
+    private static volatile FeedActionCallback pendingFeedCallback;
     private static volatile Field fContinuationThis0;
     private static volatile WeakReference<Object> shareSheetViewModelRef;
     private static volatile Object originalShare;
@@ -132,13 +138,42 @@ public final class QuickButtonsPatch {
         }
     }
 
+    static boolean runFeedAction(Object longClick, String action, FeedActionCallback callback) {
+        if (longClick == null || action == null) {
+            return false;
+        }
+        pendingFeedAction = action;
+        pendingFeedCallback = callback;
+        try {
+            ((Function0<?>) longClick).invoke();
+            return true;
+        } catch (Throwable ignored) {
+            pendingFeedAction = null;
+            pendingFeedCallback = null;
+            return false;
+        }
+    }
+
     public static boolean onFeedOverflowReady(Object continuation) {
         String action = pendingFeedAction;
+        FeedActionCallback callback = pendingFeedCallback;
+        pendingFeedAction = null;
+        pendingFeedCallback = null;
         if (action == null) {
             return false;
         }
-        pendingFeedAction = null;
-        return QuickButtonsOverflow.onFeedOverflowReady(continuation, action);
+        boolean done = QuickButtonsOverflow.onFeedOverflowReady(continuation, action);
+        if (callback != null) {
+            try {
+                callback.onResult(done, continuation);
+            } catch (Throwable ignored) {
+            }
+        }
+        return done;
+    }
+
+    static boolean isHidePending() {
+        return "hide".equals(pendingFeedAction);
     }
 
     static Object getDetailLink(Object viewModel) {
@@ -757,6 +792,7 @@ public final class QuickButtonsPatch {
             if (QuickButtonsOverflow.onPostDetailAction(target, action)) {
                 return kotlinUnit();
             }
+            pendingFeedCallback = null;
             pendingFeedAction = action;
             boolean opened = false;
             try {

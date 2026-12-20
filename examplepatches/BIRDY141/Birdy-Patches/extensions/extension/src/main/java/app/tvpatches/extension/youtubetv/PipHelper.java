@@ -1,11 +1,14 @@
 package app.tvpatches.extension.youtubetv;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.PictureInPictureParams;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 import android.util.Rational;
@@ -13,6 +16,7 @@ import android.view.KeyEvent;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
+import java.util.List;
 
 /**
  * Picture-in-Picture (PiP) helper for BirdyTV.
@@ -23,6 +27,8 @@ import java.lang.ref.WeakReference;
 public final class PipHelper {
     private static volatile boolean pipEnabled = true;
     private static volatile boolean videoPlaying = false;
+    private static volatile long enteringPipUntil = 0L;
+    private static volatile long lastPipAttemptAt = 0L;
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
 
     private PipHelper() {
@@ -30,6 +36,38 @@ public final class PipHelper {
 
     public static void setActivity(Activity activity) {
         activityRef = new WeakReference<>(activity);
+        clearExcludeFromRecents(activity);
+    }
+
+    /**
+     * Stock YouTube TV's ShellActivity sets android:excludeFromRecents="true", which is inherited
+     * by the entire task so BirdyTV does not appear in Recent Apps / third-party launchers.
+     * Clear the flag on the running AppTask so BirdyTV always shows up in Recents.
+     */
+    static void clearExcludeFromRecents(Activity activity) {
+        if (activity == null || Build.VERSION.SDK_INT < 21) return;
+        try {
+            ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return;
+            List<ActivityManager.AppTask> tasks = am.getAppTasks();
+            if (tasks == null) return;
+            for (ActivityManager.AppTask task : tasks) {
+                if (task != null) task.setExcludeFromRecents(false);
+            }
+        } catch (Throwable t) {
+            Log.w(TvScripts.TAG, "recents: could not clear excludeFromRecents: " + t);
+        }
+    }
+
+    public static boolean isInPip() {
+        if (SystemClock.elapsedRealtime() < enteringPipUntil) return true;
+        Activity activity = activityRef.get();
+        if (activity == null || Build.VERSION.SDK_INT < 26) return false;
+        try {
+            return activity.isInPictureInPictureMode();
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     public static void setPipEnabled(boolean enabled) {
@@ -45,8 +83,12 @@ public final class PipHelper {
     }
 
     public static void enterPipNow() {
-        Activity activity = activityRef.get();
-        if (activity != null) enterPip(activity);
+        final Activity activity = activityRef.get();
+        if (activity == null) return;
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastPipAttemptAt < 1000L) return;
+        lastPipAttemptAt = now;
+        activity.runOnUiThread(() -> enterPip(activity));
     }
 
     public static void sendSearchKey() {
@@ -168,19 +210,41 @@ public final class PipHelper {
     }
 
     private static void enterPip(Activity activity) {
-        if (activity == null || Build.VERSION.SDK_INT < 26) return;
+        if (activity == null || Build.VERSION.SDK_INT < 26) {
+            if (activity != null) {
+                try { Toast.makeText(activity, "Picture-in-Picture requires Android 8+", Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
+            }
+            return;
+        }
         try {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             if (activity.isInPictureInPictureMode()) return;
             PackageManager pm = activity.getPackageManager();
-            if (pm != null && !pm.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return;
+            if (pm != null && !pm.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+                try { Toast.makeText(activity, "Picture-in-Picture is not supported on this device", Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
+                return;
+            }
+            // Mark PiP active before entering so Cobalt's synchronous onPause() does not freeze
+            // WebContents or mark the page hidden while transitioning into the PiP window.
+            enteringPipUntil = SystemClock.elapsedRealtime() + 2500L;
+            TvScripts.evaluate("window.birdyBackgroundPlaySetActive && window.birdyBackgroundPlaySetActive(true);");
             PictureInPictureParams params = new PictureInPictureParams.Builder()
                     .setAspectRatio(new Rational(16, 9))
                     .build();
-            activity.enterPictureInPictureMode(params);
-            Log.i(TvScripts.TAG, "pip: entered picture-in-picture mode");
+            boolean entered = activity.enterPictureInPictureMode(params);
+            if (entered) {
+                Log.i(TvScripts.TAG, "pip: entered picture-in-picture mode");
+            } else {
+                enteringPipUntil = 0L;
+                TvScripts.evaluate("window.birdyBackgroundPlaySetActive && window.birdyBackgroundPlaySetActive(false);");
+                Log.w(TvScripts.TAG, "pip: enterPictureInPictureMode returned false");
+                try { Toast.makeText(activity, "Picture-in-Picture is disabled in system settings", Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
+            }
         } catch (Throwable t) {
+            enteringPipUntil = 0L;
+            TvScripts.evaluate("window.birdyBackgroundPlaySetActive && window.birdyBackgroundPlaySetActive(false);");
             Log.w(TvScripts.TAG, "pip: failed to enter PiP: " + t);
+            try { Toast.makeText(activity, "Picture-in-Picture could not start", Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
         }
     }
 }

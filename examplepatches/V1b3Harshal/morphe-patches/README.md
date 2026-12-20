@@ -1,6 +1,6 @@
 # V1b3Harshal Morphe Patches
 
-Morphe patch bundle for **VPN Gate** (`com.giamping.sevpn`).
+Morphe patch bundle for **VPN Gate** (`com.giamping.sevpn`) and **Imou Life** (`com.mm.android.smartlifeiot`).
 
 [![Release](https://img.shields.io/github/v/release/V1b3Harshal/morphe-patches?style=flat-square)](https://github.com/V1b3Harshal/morphe-patches/releases)
 [![License](https://img.shields.io/github/license/V1b3Harshal/morphe-patches?style=flat-square)](LICENSE)
@@ -14,6 +14,7 @@ Morphe patch bundle for **VPN Gate** (`com.giamping.sevpn`).
 | App | Package | Versions | Patches |
 | --- | --- | --- | --- |
 | VPN Gate | `com.giamping.sevpn` | `20270101` | Enable premium, Remove anti-robot prompt, Mark used servers |
+| Imou Life | `com.mm.android.smartlifeiot` | `10.10.0` | Enable Imou premium, Lock main stream and UHD quality, Disable trackers, Block telemetry and promo pushes, Disable tracker providers and register evidence receiver, Capture raw .dav evidence |
 
 ## Install
 
@@ -25,9 +26,11 @@ https://github.com/V1b3Harshal/morphe-patches
 
 Or use the one-tap link: <https://morphe.software/add-source?github=V1b3Harshal/morphe-patches>
 
-Then select VPN Gate and patch. All three patches are enabled by default.
+Then select VPN Gate or Imou Life and patch. All patches are enabled by default.
 
 ## What the patches do
+
+### VPN Gate
 
 **Enable premium**
 
@@ -54,14 +57,46 @@ Then select VPN Gate and patch. All three patches are enabled by default.
 The patches do not create a purchase, order ID, or fake server response. They
 change the app's own entitlement checks and ad calls.
 
+### Imou Life
+
+**Enable Imou premium**
+
+- Unlocks VAS/premium rights (storage, cloud record, AI, alarm, pet, vehicle,
+  parcel and human detection) through the app's own entitlement checks.
+
+**Lock main stream and UHD quality**
+
+- Forces main-stream selection and the highest clarity constant (UHD/4K) for
+  exports, downloads and playback.
+
+**Disable trackers**
+
+- No-ops SensorsData analytics and Facebook SDK auto-init/AppEvents while
+  preserving FCM and Google account login.
+
+**Block telemetry and promo pushes**
+
+- No-ops the remaining telemetry sinks and filters promotional pushes.
+  Alarm, ring and SOS pushes are kept.
+
+**Disable tracker providers and register evidence receiver**
+
+- Disables the SensorsData and Facebook manifest providers, adds Facebook
+  opt-out metadata and registers the DUMP-protected evidence trigger receiver.
+
+**Capture raw .dav evidence**
+
+- Captures raw `.dav` parts and manifests before MP4 combine and exposes the
+  root-only `ACTION_PROBE` / `ACTION_CAPTURE` trigger.
+
 ## Compatibility
 
 - Morphe Manager 2.8+ (dex bundle) and Morphe Desktop.
 - VPN Gate `20270101`.
+- Imou Life `10.10.0` (`500601`, APKS bundle).
 
-When VPN Gate updates, add the new version to `SUPPORTED_VERSIONS` in
-[`Constants.kt`](patches/src/main/kotlin/app/v1b3harshal/patches/vpngate/shared/Constants.kt)
-and run the check script before releasing.
+When an app updates, add the new version to its `Constants.kt` and run the
+check script before releasing.
 
 ## Development
 
@@ -79,7 +114,8 @@ The first build downloads the Morphe patcher, Kotlin compiler and R8/D8 into
 Verify a build against an app bundle:
 
 ```bash
-./tools/check.sh /path/to/VPN-Gate.apk
+./tools/check.sh /path/to/imou-stock.apks
+./tools/check.sh /path/to/imou-stock.apks "Enable Imou premium"
 ```
 
 Release a new version:
@@ -104,8 +140,22 @@ patches/src/main/kotlin/app/v1b3harshal/patches/vpngate/
 │   ├── MarkUsedServersPatch.kt # adds ★ to servers in DATA-HISTORY
 │   └── Fingerprints.kt         # app methods those patches match
 └── shared/Constants.kt         # supported versions and app metadata
+
+patches/src/main/kotlin/app/v1b3harshal/patches/imou/
+├── premium/EnablePremiumPatch.kt
+├── quality/MainStreamUhdPatch.kt
+├── privacy/DisableTrackersPatch.kt
+├── privacy/ManifestPrivacyPatch.kt
+├── telemetry/TelemetryPushFilterPatch.kt
+├── evidence/EvidenceCapturePatch.kt
+└── shared/Constants.kt         # compatibility, lookup helpers and body replacement
+
+extensions/
+├── imou-evidence.mpe           # raw DEX bundled for the evidence hook classes
+└── imou-evidence/src/          # hook sources
+
 tools/                          # portable build, check and release scripts
-patches-list.json               # generated patch index
+patches-list.json               # generated 9-patch index
 patches-bundle.json             # release metadata for indexers
 ```
 

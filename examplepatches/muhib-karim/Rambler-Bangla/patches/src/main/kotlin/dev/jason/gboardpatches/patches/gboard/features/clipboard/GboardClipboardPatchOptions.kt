@@ -1,7 +1,6 @@
 package dev.jason.gboardpatches.patches.gboard.features.clipboard
 
-import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
-import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
+import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.*
 
 internal val CLIPBOARD_RUNTIME_CLASS = RuntimeAbiCatalog.abi(
     RuntimeCallId.CLIPBOARD_RUNTIME_AFTER_ADAPTER_TRIM,

@@ -696,6 +696,7 @@ final class ChatSearchMode implements TextWatcher, ChatFilters.Listener, ChatSea
                 renderUi(false);
             }
             content.addView(root, new FrameLayout.LayoutParams(-1, -1));
+            if (Diagnostics.RECORDING) Diagnostics.event("search surface attached");
             registerBack();
 
             if (hydrated) {
@@ -886,6 +887,7 @@ final class ChatSearchMode implements TextWatcher, ChatFilters.Listener, ChatSea
         progressBar = new ChatLoadingBar(header, accent(ctx), dp(ctx, 2));
 
         back = iconButton(ctx, "icon_arrow_back_24", iconColor, "close");
+        if (Diagnostics.RECORDING) Diagnostics.watch(back, "search.back");
         back.setOnClickListener(v -> onBack());
         header.addView(back, new LinearLayout.LayoutParams(dp(ctx, 48), dp(ctx, 48)));
 
@@ -941,6 +943,7 @@ final class ChatSearchMode implements TextWatcher, ChatFilters.Listener, ChatSea
                 renderUi(false);
             }
         });
+        if (Diagnostics.RECORDING) Diagnostics.watch(input, "search.editor");
         input.setOnEditorActionListener((v, action, event) -> {
             if (action != EditorInfo.IME_ACTION_SEARCH) return false;
             if (draftFilter != null) {
@@ -978,6 +981,7 @@ final class ChatSearchMode implements TextWatcher, ChatFilters.Listener, ChatSea
         pill.addView(pillScroller, new LinearLayout.LayoutParams(0, -1, 1f));
 
         View erase = iconButton(ctx, "icon_close_24", hintColor, "clear");
+        if (Diagnostics.RECORDING) Diagnostics.watch(erase, "search.erase");
         erase.setOnClickListener(v -> {
             // Clearing text leaves active filters intact per spec.
             input.setText("");
@@ -998,6 +1002,7 @@ final class ChatSearchMode implements TextWatcher, ChatFilters.Listener, ChatSea
         CharSequence filterDesc = ctx.getText(string(ctx, "action_filters"));
         slidersAnchor.setContentDescription(filterDesc);
         slidersAnchor.setTooltipText(filterDesc);
+        if (Diagnostics.RECORDING) Diagnostics.watch(slidersAnchor, "search.filters");
         slidersAnchor.setOnClickListener(v -> openFilterMenu());
 
         slidersIcon = new ImageView(ctx);
@@ -1032,6 +1037,7 @@ final class ChatSearchMode implements TextWatcher, ChatFilters.Listener, ChatSea
         applySelection.setTextColor(accent(ctx));
         applySelection.setMinWidth(dp(ctx, 48));
         applySelection.setVisibility(View.GONE);
+        if (Diagnostics.RECORDING) Diagnostics.watch(applySelection, "search.apply");
         applySelection.setOnClickListener(v -> commitInlineFilter(draftSelections));
         header.addView(applySelection, new LinearLayout.LayoutParams(-2, dp(ctx, 48)));
 
@@ -1169,6 +1175,7 @@ final class ChatSearchMode implements TextWatcher, ChatFilters.Listener, ChatSea
         ChatResultPage next = new ChatResultPage(ctx, headerBackground, PAGE_SIZE,
                 new ChatSearchRows(ctx, session, this), this::continueSearching);
         ListView list = next.list;
+        if (Diagnostics.RECORDING) Diagnostics.delegated(list, "search.results");
         list.setOnItemClickListener((parent, view, position, id) -> onRowClicked(position));
         list.setOnScrollListener(new AbsListView.OnScrollListener() {
             @Override public void onScrollStateChanged(AbsListView view, int scrollState) {
@@ -1248,12 +1255,16 @@ final class ChatSearchMode implements TextWatcher, ChatFilters.Listener, ChatSea
         controls.addView(count, countParams);
 
         listButton = iconButton(ctx, "icon_list_bulleted", iconColor, "results");
+        if (Diagnostics.RECORDING) Diagnostics.watch(listButton, "matches.list");
         listButton.setOnClickListener(v -> reopen());
         older = iconButton(ctx, "icon_chevron_up", iconColor, "older");
+        if (Diagnostics.RECORDING) Diagnostics.watch(older, "matches.older");
         older.setOnClickListener(v -> stepMatch(1));
         newer = iconButton(ctx, "icon_chevron_down", iconColor, "newer");
+        if (Diagnostics.RECORDING) Diagnostics.watch(newer, "matches.newer");
         newer.setOnClickListener(v -> stepMatch(-1));
         View exit = iconButton(ctx, "icon_close_24", iconColor, "close");
+        if (Diagnostics.RECORDING) Diagnostics.watch(exit, "matches.exit");
         exit.setOnClickListener(v -> close(true));
         bar.setVisibility(View.GONE);
         for (View button : new View[]{listButton, older, newer, exit}) {
@@ -2355,6 +2366,7 @@ final class ChatSearchMode implements TextWatcher, ChatFilters.Listener, ChatSea
             emptyBody.setVisibility(View.VISIBLE);
             emptyAction.setVisibility(View.VISIBLE);
             emptyAction.setText(string(activity, "retry_action"));
+            if (Diagnostics.RECORDING) Diagnostics.watch(emptyAction, "results.emptyAction");
             emptyAction.setOnClickListener(v -> {
                 worker.cache = null;
                 queueQuery(0);
@@ -2404,6 +2416,7 @@ final class ChatSearchMode implements TextWatcher, ChatFilters.Listener, ChatSea
             emptyBody.setText(reached != null ? reached : progressText());
             emptyAction.setVisibility(View.VISIBLE);
             emptyAction.setText(string(activity, "keep_searching"));
+            if (Diagnostics.RECORDING) Diagnostics.watch(emptyAction, "results.emptyAction");
             emptyAction.setOnClickListener(v -> continueSearching());
         } else if (showWork) {
             String progressLabel = progressText();
@@ -2424,10 +2437,12 @@ final class ChatSearchMode implements TextWatcher, ChatFilters.Listener, ChatSea
             if (activeTab.isContentTab() && hasActiveSearch() && !messageMatches.isEmpty()) {
                 emptyAction.setVisibility(View.VISIBLE);
                 emptyAction.setText(string(activity, "search_messages"));
+                if (Diagnostics.RECORDING) Diagnostics.watch(emptyAction, "results.emptyAction");
                 emptyAction.setOnClickListener(v -> selectTab(Tab.MESSAGES));
             } else if (!activeFilters.isEmpty()) {
                 emptyAction.setVisibility(View.VISIBLE);
                 emptyAction.setText(string(activity, "clear_filters"));
+                if (Diagnostics.RECORDING) Diagnostics.watch(emptyAction, "results.emptyAction");
                 emptyAction.setOnClickListener(v -> filters.clearAll());
             }
         }

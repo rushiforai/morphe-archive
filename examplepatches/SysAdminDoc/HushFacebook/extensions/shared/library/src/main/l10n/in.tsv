@@ -407,7 +407,7 @@ With %1$s on, Facebook will open on %2$s.	Saat %1$s menyala, Facebook akan terbu
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	Feed Diikuti di Beranda
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	Beranda menampilkan postingan terbaru dari teman, grup, dan Halaman yang kamu ikuti, seperti Semua di tab Feed atau filter yang kamu pilih di bawah. Filter di tab Feed tidak berubah.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	Beranda menampilkan postingan terbaru dari teman, grup, dan Halaman yang kamu ikuti, seperti Semua di tab Feed atau filter yang kamu pilih di bawah. Filter di tab Feed tidak berubah. Facebook mungkin tidak menampilkan baris Reels di beranda ini.
 Jump to a section	Lompat ke bagian
 Go straight to one group of settings. Back returns to where you were.	Langsung ke satu kelompok setelan. Kembali membawamu ke tempat semula.
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept
@@ -1277,6 +1277,8 @@ Tap Resume, then restart Facebook.	Ketuk Lanjutkan, lalu mulai ulang Facebook.
 Turn off haptics	Matikan haptik
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	Menghentikan getaran kecil yang dibuat Facebook saat kamu mengetuk atau menggeser. Getaran keyboard dan ponsel tidak terpengaruh.
 Turn off screen transitions	Matikan transisi layar
+Black background for photos	Latar belakang hitam untuk foto
+Show plain black around full-screen photos instead of a blurred copy of the photo.	Tampilkan latar hitam di sekeliling foto layar penuh sebagai pengganti salinan foto yang diburamkan.
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	Tab, Menu, foto, dan layar yang terbuka di atas Facebook langsung muncul tanpa efek geser atau zoom. Menggeser antar tab tetap berfungsi.
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	Gambar dalam gambar
@@ -1388,6 +1390,8 @@ With Save any photo on, a post with photos gets Save photo in its three-dot menu
 Search photo	Cari foto
 Search photo with	Cari foto dengan
 Search photo in post menus	Cari foto di menu postingan
+Copy text with Google Lens	Salin teks dengan Google Lens
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	Dari menu tiga titik, pilih aplikasi untuk membaca teks dalam foto atau bingkai video saat ini. Nonaktifkan Izinkan tangkapan layar terlebih dahulu.
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	Dengan Simpan foto apa pun aktif, postingan dengan satu foto mendapat Cari foto di menu titik tiganya. Foto dikirim ke aplikasi yang kamu pilih, seperti Google Lens, untuk mencari tahu isinya atau menyalin teksnya.
 No app on this phone can search with a photo	Tak ada aplikasi untuk mencari dengan foto
 Couldn't get this photo. Try again in a moment.	Foto gagal dimuat. Coba lagi nanti.
@@ -2117,6 +2121,8 @@ Replay feed videos in place	Putar ulang video feed di tempat
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	“Tonton lagi” di akhir video feed memutarnya lagi di situ juga, bukan membukanya di Reels.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	Buka video tersimpan di pemutar video
+Sort saved collections A to Z	Urutkan koleksi tersimpan dari A sampai Z
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	Saat kamu menyimpan postingan atau reel, koleksi akan ditampilkan sesuai abjad. Facebook masih bisa menyarankan satu koleksi di bagian atas.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	Video yang kamu ketuk di Tersimpan diputar di pemutar video, bukan di Reels, yang menampilkan reel saran saat kamu menggeser.
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels
@@ -2837,6 +2843,9 @@ Like "%1$s". A change shows from the next reel.	Misalnya "%1$s". Perubahan terli
 Reel post dates will show how long ago they were posted.	Tanggal posting reel akan menampilkan berapa lama yang lalu diposting.
 Reel post dates will show the day they were posted.	Tanggal posting reel akan menampilkan hari diposting.
 Hide pictures on the Blocked list	Sembunyikan foto di daftar blokir
+Count blocked accounts	Hitung akun yang diblokir
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	Menghitung orang saat halaman Pemblokiran memuat daftar. Gulir ke bawah untuk melihat jumlah total.
+Blocked accounts	Akun yang diblokir
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Orang yang kamu blokir tampil tanpa foto profil di halaman Pemblokiran pada pengaturan Facebook. Buka ulang halaman itu jika sudah terbuka.
 Hide Up next on videos	Sembunyikan Berikutnya di video
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Menghapus bilah BERIKUTNYA berisi video selanjutnya dari bagian bawah video yang kamu buka dari feed, beserta ruang kosong yang disiapkan untuknya, jadi bilah progres tetap di bawah. Perubahan berlaku mulai video berikutnya yang kamu buka.
@@ -2961,6 +2970,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	Bilah tab membulat mempertahankan %1$s persen tingginya.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	Bilah tab kaca
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	Geser di sepanjang bilah tab
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	Geser jari ke samping di sepanjang bilah tab untuk berpindah tab. Setiap tab terbuka saat jari Anda mencapainya, dan tab di bawahnya tetap terbuka saat Anda melepas jari. Ketukan berfungsi seperti biasa.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	Dengan Bilah tab membulat aktif, bilahnya mendapat tepi kaca yang terang dan bayangan lembut, dan sorotan di belakang tab yang sedang kamu buka bergeser ke tab yang kamu pilih.
 # context: title of a row under About that picks how long a dot marks settings an update added
@@ -3513,6 +3526,8 @@ About your account	Tentang akun Anda
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook tidak mengizinkan versi aplikasinya yang diubah. Sejauh ini kami belum melihat laporan akun Facebook diblokir karena menggunakan patch ini. Sakelar dengan tanda ! merah mengubah apa yang dikirim aplikasi ke Meta, jadi Meta dapat melihat saat sakelar itu aktif. Biarkan nonaktif jika Anda lebih suka hal itu tetap pribadi.
 # context: button that closes the notice under the settings header for good
 Got it	Mengerti
+Show About your account	Tampilkan “Tentang akun Anda”
+Puts the card about what Meta can see back at the top of this page.	Mengembalikan kartu tentang apa yang bisa dilihat Meta ke bagian atas halaman ini.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta dapat melihat ini.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
@@ -3807,5 +3822,27 @@ Saving the %1$d photos Facebook sent with the post.	Menyimpan %1$d foto yang dik
 Saving %1$d photos...	Menyimpan %1$d foto...
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	Foto tersimpan: %1$d.
+Photos saved: %1$d of %2$d.	Foto tersimpan: %1$d dari %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Gambar: %1$s, %2$s, lalu %3$s
+Story priorities	Prioritas cerita
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Pilih orang atau Halaman dari deretan cerita. Saat dimuat ulang, nomor yang lebih kecil akan muncul lebih dulu.
+Open Home to load some stories, then come back here.	Buka Beranda untuk memuat cerita, lalu kembali ke sini.
+No priority	Tanpa prioritas
+If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Jika seseorang mengirimkan APK yang sudah dimodifikasi, pasang sendiri patch Facebook dengan Morphe Manager sebelum masuk.
+Fewest views	Jumlah tayangan minimum
+Fewest comments	Jumlah komentar minimum
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Sembunyikan reel di bawah angka ini di tab Reels. Isi dengan angka dari 1 sampai %1$s atau kosongkan untuk mematikan filter. Jika jumlahnya tidak diketahui, reel tetap terlihat.
+Minimum view count of %1$s.	Minimal %1$s tayangan.
+Minimum comment count of %1$s.	Minimal %1$s komentar.
+Reel buttons in a row	Tombol reel berjajar
+Reel buttons in the accent color	Tombol reel dengan warna aksen
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Memindahkan tombol di samping reel ke satu baris di atas keterangan. Jika tidak muat, tombol tetap di samping.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Memakai warna aksen untuk tombol dan angka pada reel, baik berjajar maupun di samping.
+Review sent requests	Tinjau permintaan terkirim
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	Di Permintaan Terkirim, pilih permintaan pertemanan yang ingin dibatalkan. Facebook menerima satu pembatalan setiap 3 detik, maksimal 50 per hari.
+Cancel selected	Batalkan yang dipilih
+Daily cancellation limit reached.	Batas pembatalan harian tercapai.
+The list changed. Review sent requests again.	Daftar berubah. Tinjau lagi permintaan terkirim.
+Keep story order	Pertahankan urutan cerita
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Cerita baru muncul di akhir hingga kamu menarik layar Beranda ke bawah untuk memuat ulang atau memulai ulang Facebook. Prioritas ceritamu tetap berlaku.

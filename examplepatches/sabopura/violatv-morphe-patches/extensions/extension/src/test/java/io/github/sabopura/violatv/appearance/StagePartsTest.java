@@ -134,8 +134,8 @@ public class StagePartsTest {
 
     @Test
     public void everyToolHasALineDrawing() {
-        String[] icons = {Tools.RELOAD, Tools.SLEEP, Tools.QUALITY, Tools.SPEED, Tools.DANMAKU, Tools.MUTE, Tools.LOCK, Tools.CHAPTERS,
-            StageIcon.MORE, StageIcon.PIN, StageIcon.PINNED};
+        String[] icons = {Tools.RELOAD, Tools.SLEEP, Tools.QUALITY, Tools.AUDIO_ONLY, Tools.CAPTIONS, Tools.SPEED,
+            Tools.DANMAKU, Tools.MUTE, Tools.LOCK, Tools.CHAPTERS, StageIcon.MORE, StageIcon.PIN, StageIcon.PINNED};
         for (String icon : icons) {
             for (boolean active : new boolean[] {false, true}) {
                 StageIcon drawing = new StageIcon(icon, 0xFFFFFFFF);

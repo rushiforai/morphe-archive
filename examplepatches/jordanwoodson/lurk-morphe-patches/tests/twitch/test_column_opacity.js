@@ -19,6 +19,7 @@ const modules={react:React,native:{View:'View',Animated:{View:'Animated'},StyleS
  stage:{useClassicStagePresentation:p=>({rootStyle:{backgroundColor:'#181818'},beforePlayerRegion:e(React.Fragment,{children:[e('View',{pointerEvents:'none',accessibilityElementsHidden:true,importantForAccessibility:'no-hide-descendants',children:[e('Animated',{style:{width:'75%',backgroundColor:'#000000'}}),e('Animated',{style:{width:'25%',backgroundColor:'#181818'}})]}),null]}),
   afterPlayerRegion:e(React.Fragment,{children:[e('Animated',{style:{flexDirection:'column',overflow:'hidden',width:'25%',backgroundColor:'#181818'},children:[e('View',{children:'stock header'}),e('View',{style:{flex:1,minHeight:0,overflow:'hidden'},children:p.chat})]}),null,null,null,null]})})}}
 const original=modules.classicColumn.ClassicChatColumn;
+modules.chatData={useChatData:()=>null};modules.completion={createEmoteProvider:()=>null};
 const g={console,__r:id=>modules[id],RN$registerCallableModule:()=>{},setTimeout:()=>1,clearTimeout:()=>{}};g.globalThis=g;
 vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),g);
 const contract=JSON.stringify(Object.fromEntries(Object.keys(modules).map(k=>[k,k])));g.LurkTwitchChat.configure(contract);

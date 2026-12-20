@@ -29,8 +29,8 @@ versionCode `307003`, minSdk 29 — up from 23 in 3.6.5/3.6.6). All of the patch
 features) wait on `FeatureGate.isApplicable()`. With the license forged to Pro, the licensing
 manager never starts, `isApplicable()` stays false, and the paid icon sets disappear (stock
 3.6.6 lists eight sets, the locally patched build listed five — the comparison evidence is in
-`.tmp/solid_explorer/3.6.6/`, which is a decision record outside the three-directory retention
-cap). Upstream fixed the same regression by forcing `isApplicable()` true.
+`.tmp/solid_explorer/3.6.6/`, retained as a decision record). Upstream fixed the same
+regression by forcing `isApplicable()` true.
 
 3.7.0b kept the regression (stock lists eleven icon sets here; a constructor-only patch lists
 the five free ones) and additionally R8-renamed almost everything the patches touch:

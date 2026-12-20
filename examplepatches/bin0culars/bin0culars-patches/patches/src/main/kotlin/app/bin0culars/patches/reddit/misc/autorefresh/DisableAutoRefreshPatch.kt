@@ -1,5 +1,6 @@
 package app.bin0culars.patches.reddit.misc.autorefresh
 
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.FEED_REFRESH
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.FEED
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -35,6 +36,7 @@ val disableAutoRefreshPatch =
                     summary = "Coming back after a while no longer reloads your feed and jumps to the top. The New posts button still lets you refresh by hand.",
                     aiHint = "Keep your scroll position and stop losing your place after switching apps",
                     default = false,
+                    group = FEED_REFRESH,
                 ),
             )
 

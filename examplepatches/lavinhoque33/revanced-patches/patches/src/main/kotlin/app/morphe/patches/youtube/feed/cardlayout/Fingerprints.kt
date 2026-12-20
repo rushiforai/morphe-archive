@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-24
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.feed.cardlayout
@@ -12,6 +13,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.string
@@ -188,3 +190,34 @@ internal object ElementItemConstructorFingerprint : Fingerprint(
     )
 )
 
+
+/**
+ * Finishes a shared element transition of the Elements library. The manager of the transitions is the class
+ * with the tag "ContinuityAnimationManager", which zooms the picture of a tapped element, such as the avatar of
+ * a feed video, into the page that the element opens. Not available on 21.13 and older.
+ */
+internal object ContinuityAnimationFinishFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Ljava/lang/String;"),
+    filters = listOf(
+        string("ContinuityAnimationManager"),
+        string("finishTransition: ")
+    )
+)
+
+/**
+ * Remembers the tapped element that starts a transition of the manager, and forgets it after 5 seconds.
+ * The transition is only started when the target page finds this element.
+ *
+ * @param managerType Class of [ContinuityAnimationFinishFingerprint].
+ */
+internal class ContinuityAnimationSourceFingerprint(managerType: String) : Fingerprint(
+    definingClass = managerType,
+    returnType = "V",
+    parameters = listOf("L"),
+    filters = listOf(
+        methodCall(smali = "Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V"),
+        literal(5000L),
+        methodCall(smali = "Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z")
+    )
+)

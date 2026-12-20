@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
+import app.morphe.util.RegisterLiveness
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
@@ -698,7 +699,7 @@ val feedFilterPatch = bytecodePatch(
             "invoke-static {}, $TAKO_AI_FILTER_CLASS_DESCRIPTOR->shouldHideAskBar()Z",
             "return-void",
         )
-        // 48.2.3 has no roof variant any more, only the trigger above.
+        // 48.3.2 has no roof variant any more, only the trigger above.
         TakoFeedTriggerRoofBindFingerprint.methodOrNull?.guardAtEntry(
             "Feed filter",
             "invoke-static {}, $TAKO_AI_FILTER_CLASS_DESCRIPTOR->shouldHideAskBar()Z",
@@ -1441,6 +1442,7 @@ internal fun MutableMethod.hideTakoTopIconAfterSuper(required: Boolean) {
     }
     if (code.tryBlocks.isNotEmpty()) return skip("has a try block")
     if (code.registerCount - numberOfParameterRegisters < 1) return skip("has no local for the answer")
+    if (0 in RegisterLiveness.of(this).liveInto(1)) return skip("still reads v0 after its super call")
     addInstructionsWithLabels(
         1,
         """

@@ -28,8 +28,8 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 @Suppress("unused")
 val keepAlivePatch = bytecodePatch(
     name = "Keep Waze alive",
-    description = "Stops Waze closing when you leave it.",
-    default = false,
+    description = "Adds a switch to keep Waze running in the background.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)
     category("Experimental")

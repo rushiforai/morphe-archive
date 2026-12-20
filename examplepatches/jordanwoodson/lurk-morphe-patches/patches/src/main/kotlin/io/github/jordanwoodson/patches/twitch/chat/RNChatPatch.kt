@@ -46,6 +46,8 @@ private val rnChatResources = rawResourcePatch {
             "theatreStore" to listOf("useTheatreChatStore"),
             "classicColumn" to listOf("ClassicChatColumn"),
             "chatArea" to listOf("ChatArea"),
+            "chatData" to listOf("useChatData"),
+            "completion" to listOf("createEmoteProvider", "getEmoteMatches"),
         )
         get("assets/lurk-twitch-chat-contract.json").writeText(signatures.entries.joinToString(",", "{", "}") {
             "\"${it.key}\":${twitchHermes.metroModule(it.value, direct = it.key != "native")}" })

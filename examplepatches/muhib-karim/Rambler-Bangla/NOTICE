@@ -34,7 +34,7 @@ Gboard Patches / GboardWu (jasonwu1994/Gboard-patches)
   Author:   Jason Wu (@jasonwu1994)
   Snapshot: v4.6.0 (ac288df) through v4.7.0 + v5.0 Emoji Kitchen Browse (2026-12-07)
   License:  GNU General Public License v3.0 (with Morphe Section 7c notice)
-  Modified: 2026-11-27 to 2026-12-17 by muhib-karim (Rambler Bangla v30.0.0–v41.1.1) —
+  Modified: 2026-11-27 to 2026-12-19 by muhib-karim (Rambler Bangla v30.0.0–v44.0.0) —
             integrated all 49 Gboard 18.5.4 patches (including Second Toolbar Row,
             Snippets & Scripts QuickJS-NG v0.18.0, and Hide Long-Press Accents),
             target-binding compiler, and extensions into the unified Rambler Bangla
@@ -51,7 +51,7 @@ Gboard Rambler Enhancements (abotmaker/gboard-rambler-enhancements)
   Author:   @abotmaker
   Snapshot: v1.3.8 (e1e7406) through v1.3.9–v2.0.0-dev.2 (2026-12-07)
   License:  GNU General Public License v3.0 (incorporating Hex by Anomaly, MIT)
-  Modified: 2026-11-27 to 2026-12-17 by muhib-karim (Rambler Bangla v30.0.0–v41.1.1) —
+  Modified: 2026-11-27 to 2026-12-19 by muhib-karim (Rambler Bangla v30.0.0–v44.0.0) —
             integrated all 7 Rambler enhancement patches, dynamic bytecode
             resolver, and settings hub; added procedural 44.1 kHz Dictation Sounds,
             Strict Name Guard, Dual-Stream Phonetic Arbitration, Per-Language Custom
@@ -111,10 +111,17 @@ the License at:
 
 Full third-party license texts and notices (including Apache-2.0 notices for
 LSPosed AndroidHiddenApiBypass, Google Gson, sherpa-onnx, humming-keyboard,
-shobdo, Helsinki-NLP/opus-mt-{bn-en,mul-en,en-mul}, and shhossain/opus-mt-en-to-bn;
+shobdo, Helsinki-NLP/opus-mt-{bn-en,mul-en,en-mul}, shhossain/opus-mt-en-to-bn,
+and optional user-downloaded unsloth/Qwen3-0.6B-GGUF
+(rev 50968a4468ef4233ed78cd7c3de230dd1d61a56b, SHA-256
+ac2d97712095a58e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a) &
+unsloth/Qwen3-1.7B-GGUF (rev d7f544eead698dbd1f15126ef60b45a1e1933222, SHA-256
+b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897) packs
+(Apache-2.0, never bundled in git or APK);
 MIT notices for Hex by Anomaly, QuickJS-NG, microsoft/onnxruntime v1.28.2,
-org.itadaki:bzip2:0.9.1 jbzip2, and Silero VAD; Apache-2.0 build-time calibration
-credit for csebuetnlp/banglabert_generator; MPL-2.0 for Avro Keyboard; CC-BY-4.0 /
-CC-BY-SA-4.0 linguistic corpus credits; and BSD for CMUdict and smali/baksmali)
-are preserved in THIRD-PARTY-NOTICES.md, ATTRIBUTION.md, docs/LICENSING-AUDIT.md,
-and NOTICE-cmudict.txt.
+ggml-org/llama.cpp b13510, org.itadaki:bzip2:0.9.1 jbzip2, and Silero VAD;
+Apache-2.0 build-time calibration credit for csebuetnlp/banglabert_generator;
+MPL-2.0 for Avro Keyboard; CC-BY-4.0 / CC-BY-SA-4.0 linguistic corpus & on-demand
+SayedShaun/bangla-zipformer-onnx (icefall/k2 Zipformer2) model credits;
+and BSD for CMUdict and smali/baksmali) are preserved in THIRD-PARTY-NOTICES.md,
+ATTRIBUTION.md, docs/LICENSING-AUDIT.md, and NOTICE-cmudict.txt.

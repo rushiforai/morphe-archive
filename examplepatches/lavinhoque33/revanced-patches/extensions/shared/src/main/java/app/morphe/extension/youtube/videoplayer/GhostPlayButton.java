@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/5197
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavin33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -17,6 +17,7 @@ import android.view.View;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.youtube.patches.ghostplay.GhostHistoryDialog;
 import app.morphe.extension.youtube.patches.ghostplay.GhostPlayPatch;
+import app.morphe.extension.youtube.patches.ghostplay.GhostTheme;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.PlayerControlButton;
 
@@ -46,11 +47,14 @@ public final class GhostPlayButton {
         if (control == null || control.imageView() == null) return;
         boolean active = GhostPlayPatch.isCurrentVideoGhost();
         if (lastActive != null && lastActive == active) return;
+        // The first state of a bound button, or one that changed while the overlay was hidden, is not animated.
+        boolean animate = lastActive != null && control.imageView().isShown();
         lastActive = active;
         control.setIcon(active ? "morphe_ghost_play_button_on" : "morphe_ghost_play_button_off");
         control.imageView().setActivated(active);
         control.imageView().setContentDescription(str(active ? "morphe_ghost_play_video_active_toast"
                 : "morphe_ghost_play_dialog_title"));
+        if (animate) GhostTheme.playIconTransition(control.imageView(), active);
     }
 
     public static void setVisibility(boolean visible, boolean animated) {

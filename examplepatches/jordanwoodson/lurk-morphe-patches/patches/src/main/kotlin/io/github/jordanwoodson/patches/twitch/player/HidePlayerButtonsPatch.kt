@@ -136,10 +136,10 @@ internal fun HermesBundle.hidePlayerButtons() {
     returnNull("ChromecastButton", CAST, defaultEnabled = false)
     // PlayerControlsOverlay always renders the share IconButton (disabled without onShare), so its JSX
     // call becomes null in the same register: `onShare !== undefined`, the two props, then Call3.
-    // The registers are the compiler's for the supported version (onShare r35, props object r85, IconButton r86,
-    // jsx r87).
-    replace("PlayerControlsOverlay", SHARE, hex("17 05 23 03 52 55 05 04 52 55 23 05 6f 55 57 03 56 55"),
-        hex("17 05 23 03 52 55 05 04 52 55 23 05 94 55 94 55 94 55"))
+    // The registers are the compiler's for the supported version (onShare r36, props object r86, IconButton r87,
+    // jsx r88).
+    replace("PlayerControlsOverlay", SHARE, hex("17 05 24 03 52 56 05 04 52 56 24 05 6f 56 58 03 57 56"),
+        hex("17 05 24 03 52 56 05 04 52 56 24 05 94 56 94 56 94 56"))
     // SkylineControlsOverlay only renders it when onShare is set.
     falseProperty("SkylineControlsOverlay", "onShare", SHARE)
     // useChatModeCycle's cycle callback ends `ref.current = addSnackbar({ ..., action: Next Mode })`; its Call2 becomes

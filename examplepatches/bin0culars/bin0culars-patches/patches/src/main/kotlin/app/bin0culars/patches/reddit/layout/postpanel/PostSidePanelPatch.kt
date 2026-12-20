@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.layout.postpanel
 
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsChoice
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.POSTS_READING
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -182,6 +183,7 @@ val postSidePanelPatch = patch(
                 summary = "On wide screens, posts open in a panel on the right and the feed stays visible behind it. Tap the dimmed feed or press Back to close the panel.",
                 aiHint = "Open threads in a split-screen drawer beside the feed on tablets",
                 default = true,
+                group = POSTS_READING,
             ),
         )
         addBinocularsModsSetting(
@@ -197,6 +199,7 @@ val postSidePanelPatch = patch(
                     BinocularsModsChoice("two", "Two columns"),
                 ),
                 defaultChoice = "one",
+                group = POSTS_READING,
             ),
         )
         addBinocularsModsSetting(
@@ -208,6 +211,7 @@ val postSidePanelPatch = patch(
                 aiHint = "Keep your custom resized drawer size between threads instead of resetting",
                 parentKey = "post_side_panel",
                 default = true,
+                group = POSTS_READING,
             ),
         )
         addBinocularsModsSetting(
@@ -225,6 +229,7 @@ val postSidePanelPatch = patch(
                     BinocularsModsChoice("strong", "Strong"),
                 ),
                 defaultChoice = "medium",
+                group = POSTS_READING,
             ),
         )
         addBinocularsModsSetting(
@@ -235,6 +240,7 @@ val postSidePanelPatch = patch(
                 summary = "On phones, posts open in a sheet over the feed. Swipe down at the top of a post, or tap the feed above it, to go back.",
                 aiHint = "Pop threads up in a draggable card over the phone feed",
                 default = false,
+                group = POSTS_READING,
             ),
         )
 

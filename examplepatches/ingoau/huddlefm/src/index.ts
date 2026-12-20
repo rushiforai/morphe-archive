@@ -84,7 +84,7 @@ import {
   parseIntegrationMessage,
 } from "./integration.ts";
 import { playWindowMs, skipWindowMs } from "./fatigue.ts";
-import { Store, type SavedSession } from "./store.ts";
+import { resumeDeadline, Store, type SavedSession } from "./store.ts";
 import { StreamRelay } from "./stream-relay.ts";
 import { forgetPreparedMedia, TrackCatalog } from "./tracks.ts";
 import { Jellyfin } from "./jellyfin.ts";
@@ -105,11 +105,32 @@ const resumeTtlMs = 3 * 60_000;
 // Media on a media host plays on through a restart for as long as the host
 // waits for the app (MEDIA_HOST_ORPHAN_MINUTES, 10 by default).
 const hostedResumeTtlMs = 10 * 60_000;
+// A session a crash or power cut interrupted saved no deadline. It is kept if
+// the app is back within this long of when it was last known alive, which a
+// heartbeat keeps current while it plays; its resume window then starts once
+// Slack can be reached again.
+const interruptedResumeLimitMs = 30 * 60_000;
+const sessionHeartbeatMs = 60_000;
 const log = logger.child({ component: "app" });
 process.on("uncaughtExceptionMonitor", (err) => {
   log.fatal({ event: "uncaught_exception", err }, "Uncaught exception");
   flushLogs();
 });
+/**
+ * Awaits startup work the app cannot run without. Its failure ends the app,
+ * said as such, rather than reaching the top-level await unhandled, which Bun
+ * reports as an uncaught exception. Network outages never get here: startup
+ * waits them out.
+ */
+async function startupStep<T>(step: string, work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (err) {
+    log.fatal({ event: "startup_failed", step, err }, "Startup failed");
+    flushLogs();
+    process.exit(1);
+  }
+}
 // Bun exits on a rejection nothing handles, which would take every huddle
 // down for one session's stray failure. A listener keeps the process up.
 process.on("unhandledRejection", (reason) => {
@@ -245,9 +266,10 @@ if (mediaHost)
       "Could not reach the media host; sessions are restored once it answers",
     );
   }
+const sessionsLoadedAt = Date.now();
 const saved = store.resumableSessions(
-  Date.now(),
-  resumeTtlMs,
+  sessionsLoadedAt,
+  interruptedResumeLimitMs,
   new Set(hosted.keys()),
 );
 // Media no saved session is waiting for leaves its huddle.
@@ -403,6 +425,7 @@ let companions: CompanionChannels;
 let restoreTimer: ReturnType<typeof setInterval> | undefined;
 let canvasTimer: ReturnType<typeof setInterval> | undefined;
 let reconcileTimer: ReturnType<typeof setInterval> | undefined;
+let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
 // Follow-up participant checks, one per session, pushed back by each request.
 const participantRecheckTimers = new Map<
   string,
@@ -2990,11 +3013,14 @@ slackApp.onAction = async (interaction) => {
         : (coordinatorFor(interaction)?.action(interaction) ??
           endedBeforeConfirming(interaction));
 };
-[botUserId] = await Promise.all([
-  verifySlackIdentity(config),
-  catalog.initialize(),
-  slackApp.start(),
-]);
+[botUserId] = await startupStep(
+  "connect",
+  Promise.all([
+    verifySlackIdentity(config),
+    catalog.initialize(),
+    slackApp.start(),
+  ]),
+);
 companions = new CompanionChannels(store, slackHuddle, slackApp, botUserId);
 companions.start();
 for (const sessionId of saved.expiredIds) {
@@ -3007,7 +3033,16 @@ started.resolve();
 // tracked participants are reconciled with Slack's actual huddle membership.
 slackHuddle.onConnected = reconcileAllParticipants;
 reconcileTimer = setInterval(reconcileAllParticipants, 60_000);
-await slackHuddle.start((event) => {
+heartbeatTimer = setInterval(
+  () =>
+    store.touchSessions(
+      [...runtimes.values()].flatMap((runtime) =>
+        runtime.coordinator ? [runtime.coordinator.id] : [],
+      ),
+    ),
+  sessionHeartbeatMs,
+);
+const huddleConnected = slackHuddle.start((event) => {
   if (event.type === "DirectMessage") {
     void handleIntegrationDm(event).catch((error) =>
       log.warn(
@@ -3315,13 +3350,26 @@ await slackHuddle.start((event) => {
   }
   if (event.type === "HuddleEnded") void runtime.coordinator.endFromSlack();
 });
+await startupStep("slack_huddle_connect", huddleConnected);
 if (config.canvasId) {
   void updateCanvas();
   canvasTimer = setInterval(() => void updateCanvas(), 15 * 60_000);
 }
 for (const session of store.restorableSessions())
   scheduleEndCleanup(session.id);
-for (const session of saved.sessions) pendingRestores.set(session.id, session);
+// Slack is reachable now. However long that took, as after a power cut, each
+// saved session's window to be restored starts from here.
+const restoresReadyAt = Date.now();
+for (const session of saved.sessions) {
+  session.resumeUntil = resumeDeadline(session, {
+    loadedAt: sessionsLoadedAt,
+    readyAt: restoresReadyAt,
+    ttlMs: mediaHost ? hostedResumeTtlMs : resumeTtlMs,
+  });
+  // Kept, so a restart while it waits to be restored leaves it its window.
+  store.extendResumeDeadline(session.id, session.resumeUntil);
+  pendingRestores.set(session.id, session);
+}
 await retryRestores();
 if (pendingRestores.size)
   restoreTimer ??= setInterval(
@@ -3401,6 +3449,7 @@ async function shutdownSteps() {
   clearInterval(canvasTimer);
   clearTimeout(canvasDelay);
   clearInterval(reconcileTimer);
+  clearInterval(heartbeatTimer);
   for (const timer of participantRecheckTimers.values()) clearTimeout(timer);
   participantRecheckTimers.clear();
   companions.stop();

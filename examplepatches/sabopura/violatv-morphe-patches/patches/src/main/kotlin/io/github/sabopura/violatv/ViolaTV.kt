@@ -75,7 +75,20 @@ val violaTvPatch = bytecodePatch(name = Group.CORE.patchName, description = Grou
 
     execute {
         applyFeature(Registry.selfRepair) {
-            hook(find(applicationCreate).method, Hook.SkipIf(Ext(STARTUP, "onCreate"), listOf(Arg.This), Result.Void))
+            val appCreate = find(applicationCreate).method
+            hook(appCreate, Hook.SkipIf(Ext(STARTUP, "onCreate"), listOf(Arg.This), Result.Void))
+            val appClass = mutableClassDefBy(appCreate.definingClass)
+            val skipIsolated = Hook.SkipIf(Ext(STARTUP, "skipInIsolatedAsr"), listOf(), Result.Void)
+            appClass.methods.singleOrNull {
+                it.name == "onConfigurationChanged" &&
+                    it.returnType == "V" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/res/Configuration;")
+            }?.let { hook(it, skipIsolated) }
+            appClass.methods.singleOrNull {
+                it.name == "onTrimMemory" &&
+                    it.returnType == "V" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("I")
+            }?.let { hook(it, skipIsolated) }
         }
         applyFeature(Registry.pushNotifications) {
             hook(find(firebaseInstallationsConnection).method, Hook.ReplaceCalls(ADD_HEADER, Ext(PUSH, "addRequestProperty")))

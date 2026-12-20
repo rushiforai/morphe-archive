@@ -3,7 +3,12 @@ import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { huddleBlockMaxAgeMs, recentTrackLimit, Store } from "./store.ts";
+import {
+  huddleBlockMaxAgeMs,
+  recentTrackLimit,
+  resumeDeadline,
+  Store,
+} from "./store.ts";
 
 function createSession(
   store: Store,
@@ -443,6 +448,100 @@ test("restores suspended sessions for three minutes", () => {
   });
   store.close();
   rmSync(directory, { recursive: true });
+});
+
+test("keeps a session a power cut interrupted while it was recently alive", () => {
+  const store = new Store(":memory:");
+  createSession(store);
+  createSession(store, { id: "stale", huddleId: "stale", callId: "stale" });
+  createSession(store, { id: "ended", huddleId: "ended", callId: "ended" });
+  store.activateSession("session", "playing");
+  store.activateSession("stale", "playing");
+  store.activateSession("ended", "ended");
+  // Both played on, but only one was still alive when the power went.
+  const limit = 30 * 60_000;
+  const cutAt = 1_000_000_000;
+  store.db
+    .query("UPDATE sessions SET updated_at = ?")
+    .run(cutAt - limit - 60_000);
+  store.touchSessions(["session", "ended"], cutAt);
+
+  const saved = store.resumableSessions(cutAt + 10 * 60_000, limit);
+  expect(saved.sessions.map((session) => session.id)).toEqual(["session"]);
+  expect(saved.sessions[0]).toEqual(
+    expect.objectContaining({ interrupted: true, resumeUntil: cutAt + limit }),
+  );
+  expect(saved.expiredIds).toEqual(["stale"]);
+  // The window it is given once Slack answers outlasts another restart.
+  store.extendResumeDeadline("session", cutAt + limit + 60_000);
+  expect(
+    store.resumableSessions(cutAt + limit + 30_000, limit).sessions,
+  ).toEqual([
+    expect.objectContaining({
+      id: "session",
+      resumeUntil: cutAt + limit + 60_000,
+    }),
+  ]);
+  // A session a person ended never comes back.
+  expect(
+    store.db.query("SELECT updated_at FROM sessions WHERE id = 'ended'").get(),
+  ).toEqual({ updated_at: cutAt - limit - 60_000 });
+  store.close();
+});
+
+test("marks only sessions that saved no deadline as interrupted", () => {
+  const store = new Store(":memory:");
+  createSession(store);
+  store.suspendSession(
+    "session",
+    {
+      state: "paused",
+      playbackSeconds: 0,
+      displayMode: "default",
+      anchorEnabled: false,
+      queue: [],
+    },
+    180_000,
+  );
+  // A suspended session's own deadline is never moved by the heartbeat.
+  store.touchSessions(["session"], 170_000);
+  const [saved] = store.resumableSessions(1, 30 * 60_000).sessions;
+  expect(saved?.resumeUntil).toBe(180_000);
+  expect(saved).not.toHaveProperty("interrupted");
+  // A deadline moved on while waiting for Slack outlasts another restart,
+  // and is never moved back.
+  store.extendResumeDeadline("session", 600_000);
+  store.extendResumeDeadline("session", 300_000);
+  expect(store.resumableSessions(500_000, 30 * 60_000).sessions).toEqual([
+    expect.objectContaining({ id: "session", resumeUntil: 600_000 }),
+  ]);
+  store.close();
+});
+
+test("starts a saved session's restore window once Slack can be reached", () => {
+  const loadedAt = 100_000;
+  const readyAt = loadedAt + 5 * 60_000;
+  const ttlMs = 3 * 60_000;
+  // A power cut left no deadline: the window opens when Slack answers.
+  expect(
+    resumeDeadline(
+      { resumeUntil: loadedAt - 60_000, interrupted: true },
+      { loadedAt, readyAt, ttlMs },
+    ),
+  ).toBe(readyAt + ttlMs);
+  // A shutdown's deadline moves on by however long Slack took to answer.
+  expect(
+    resumeDeadline(
+      { resumeUntil: loadedAt + 60_000 },
+      { loadedAt, readyAt, ttlMs },
+    ),
+  ).toBe(readyAt + 60_000);
+  expect(
+    resumeDeadline(
+      { resumeUntil: loadedAt + 60_000 },
+      { loadedAt, readyAt: loadedAt, ttlMs },
+    ),
+  ).toBe(loadedAt + 60_000);
 });
 
 test("retains ended sessions until their restore window expires", () => {

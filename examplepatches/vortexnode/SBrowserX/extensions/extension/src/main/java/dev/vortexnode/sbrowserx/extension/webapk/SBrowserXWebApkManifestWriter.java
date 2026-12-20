@@ -276,7 +276,7 @@ public final class SBrowserXWebApkManifestWriter {
     private static void writeMetaRef(ByteArrayOutputStream out, Pool pool, String key, int resId) throws IOException {
         List<Attr> attrs = new ArrayList<>();
         attrs.add(new Attr(ANDROID_NS, "name", key));
-        attrs.add(new Attr(ANDROID_NS, "value", TYPE_REFERENCE, resId));
+        attrs.add(new Attr(ANDROID_NS, "value", TYPE_INT_DEC, resId));
         writeStartTag(out, pool, "meta-data", attrs);
         writeEndTag(out, pool, "meta-data");
     }

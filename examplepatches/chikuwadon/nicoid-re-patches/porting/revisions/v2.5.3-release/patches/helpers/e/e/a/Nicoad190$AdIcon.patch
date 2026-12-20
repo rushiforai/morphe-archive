@@ -1,0 +1,20 @@
+--- a/e/e/a/Nicoad190$AdIcon.smali
++++ b/e/e/a/Nicoad190$AdIcon.smali
+@@ -51,6 +51,17 @@
+ 
+     invoke-static {p0}, Le/e/a/Ui110;->circle(Landroid/view/View;)V
+ 
++    # Preserve the circular outline and state-driven Z ordering while suppressing
++    # only the shadow cast by this button's original platform outline.
++    invoke-virtual {p0}, Le/e/a/Nicoad190$AdIcon;->getOutlineProvider()Landroid/view/ViewOutlineProvider;
++    move-result-object p1
++    if-eqz p1, :no_outline
++
++    new-instance v0, Le/e/a/FlatUi191$FlatOutline;
++    invoke-direct {v0, p1}, Le/e/a/FlatUi191$FlatOutline;-><init>(Landroid/view/ViewOutlineProvider;)V
++    invoke-virtual {p0, v0}, Le/e/a/Nicoad190$AdIcon;->setOutlineProvider(Landroid/view/ViewOutlineProvider;)V
++
++    :no_outline
+     return-void
+ .end method
+ 

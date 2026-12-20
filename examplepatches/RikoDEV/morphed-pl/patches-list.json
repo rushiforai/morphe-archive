@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.8",
+  "version": "1.8.9",
   "patches": [
     {
       "name": "Auto claim coupons",
@@ -70,6 +70,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -91,6 +100,16 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.8.1",
+              "versionCodes": {
+                "ARM64_V8A": 6001507,
+                "ARMEABI_V7A": 6001507
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.9.0",
               "versionCodes": {
@@ -294,6 +313,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -393,6 +421,15 @@
               "version": "5.190.0",
               "versionCodes": {
                 "ARM64_V8A": 8500
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.191.4",
+              "versionCodes": {
+                "ARM64_V8A": 8529
               },
               "isExperimental": false,
               "minSdk": null,
@@ -517,6 +554,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "4.53.2",
+              "versionCodes": {
+                "ARM64_V8A": 61791,
+                "ARMEABI_V7A": 61791,
+                "X86_64": 61791,
+                "X86": 61791
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -538,6 +587,16 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.8.1",
+              "versionCodes": {
+                "ARM64_V8A": 6001507,
+                "ARMEABI_V7A": 6001507
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.9.0",
               "versionCodes": {
@@ -712,6 +771,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -806,6 +874,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "4.53.2",
+              "versionCodes": {
+                "ARM64_V8A": 61791,
+                "ARMEABI_V7A": 61791,
+                "X86_64": 61791,
+                "X86": 61791
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -886,6 +966,15 @@
               "version": "17.14.24",
               "versionCodes": {
                 "ARM64_V8A": 1470410452
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1049,6 +1138,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "5.191.4",
+              "versionCodes": {
+                "ARM64_V8A": 8529
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1089,6 +1187,18 @@
                 "ARMEABI_V7A": 61033,
                 "X86_64": 61033,
                 "X86": 61033
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.53.2",
+              "versionCodes": {
+                "ARM64_V8A": 61791,
+                "ARMEABI_V7A": 61791,
+                "X86_64": 61791,
+                "X86": 61791
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1167,6 +1277,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1207,6 +1326,18 @@
                 "ARMEABI_V7A": 61033,
                 "X86_64": 61033,
                 "X86": 61033
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.53.2",
+              "versionCodes": {
+                "ARM64_V8A": 61791,
+                "ARMEABI_V7A": 61791,
+                "X86_64": 61791,
+                "X86": 61791
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1412,6 +1543,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1482,6 +1622,15 @@
               "version": "17.14.24",
               "versionCodes": {
                 "ARM64_V8A": 1470410452
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1624,6 +1773,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1694,6 +1852,15 @@
               "version": "17.14.24",
               "versionCodes": {
                 "ARM64_V8A": 1470410452
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1772,6 +1939,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1842,6 +2018,15 @@
               "version": "17.14.24",
               "versionCodes": {
                 "ARM64_V8A": 1470410452
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1920,6 +2105,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1990,6 +2184,15 @@
               "version": "17.14.24",
               "versionCodes": {
                 "ARM64_V8A": 1470410452
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2124,6 +2327,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -2198,6 +2410,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -2268,6 +2489,15 @@
               "version": "17.14.24",
               "versionCodes": {
                 "ARM64_V8A": 1470410452
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2348,6 +2578,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "4.53.2",
+              "versionCodes": {
+                "ARM64_V8A": 61791,
+                "ARMEABI_V7A": 61791,
+                "X86_64": 61791,
+                "X86": 61791
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -2369,6 +2611,16 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.8.1",
+              "versionCodes": {
+                "ARM64_V8A": 6001507,
+                "ARMEABI_V7A": 6001507
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.9.0",
               "versionCodes": {
@@ -2457,6 +2709,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.8.1",
+              "versionCodes": {
+                "ARM64_V8A": 6001507,
+                "ARMEABI_V7A": 6001507
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.9.0",
               "versionCodes": {
                 "ARM64_V8A": 6001512
@@ -2490,7 +2752,7 @@
     },
     {
       "name": "Remove Yanosik radio",
-      "description": "Removes the built-in Radio Yanosik from the main screen and the map button, and stops its player, so the app no longer takes over the media controls (the player stays on 26.9.0).",
+      "description": "Removes the built-in Radio Yanosik from the main screen and the map button, and stops its player, so the app no longer takes over the media controls (the player stays on 26.8.1 and 26.9.0).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2503,6 +2765,16 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.8.1",
+              "versionCodes": {
+                "ARM64_V8A": 6001507,
+                "ARMEABI_V7A": 6001507
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.9.0",
               "versionCodes": {
@@ -2654,6 +2926,89 @@
     },
     {
       "name": "Spoof signing certificate",
+      "description": "Reports Lidl's original signing certificate to Firebase, so features set up by remote configuration (such as the bottle deposit screen) work after the app is re-signed by patching.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.lidl.eci.lidlplus",
+          "name": "Lidl Plus",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0050AA",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.13.6",
+              "versionCodes": {
+                "ARM64_V8A": 1470410212
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.6",
+              "versionCodes": {
+                "ARM64_V8A": 1470410272
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.7",
+              "versionCodes": {
+                "ARM64_V8A": 1470410282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.21",
+              "versionCodes": {
+                "ARM64_V8A": 1470410422
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.23",
+              "versionCodes": {
+                "ARM64_V8A": 1470410442
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.24",
+              "versionCodes": {
+                "ARM64_V8A": 1470410452
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spoof signing certificate",
       "description": "Reports Żabka's original signing certificate to Firebase, so login works after the app is re-signed by patching.",
       "default": true,
       "category": null,
@@ -2698,6 +3053,18 @@
                 "ARMEABI_V7A": 61033,
                 "X86_64": 61033,
                 "X86": 61033
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.53.2",
+              "versionCodes": {
+                "ARM64_V8A": 61791,
+                "ARMEABI_V7A": 61791,
+                "X86_64": 61791,
+                "X86": 61791
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2752,6 +3119,16 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.8.1",
+              "versionCodes": {
+                "ARM64_V8A": 6001507,
+                "ARMEABI_V7A": 6001507
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.9.0",
               "versionCodes": {

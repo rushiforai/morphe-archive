@@ -2,6 +2,7 @@ package app.bin0culars.patches.reddit.layout.feedcards
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.InstructionLocation.MatchBeforeAnywhere
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.anyInstruction
@@ -271,6 +272,26 @@ object SpacedByFingerprint : Fingerprint(
     custom = { method, _ ->
         method.returnType == SpacedAlignedToStringFingerprint.originalClassDef.type
     },
+)
+
+// Finds any inlined Arrangement.spacedBy call so we can reuse its alignment lambda type.
+object SpacedByLambdaFingerprint : Fingerprint(
+    filters = listOf(
+        newInstance({ SpacedAlignedToStringFingerprint.originalClassDef.type }),
+        methodCall(
+            name = "<init>",
+            parameters = listOf("Z"),
+            returnType = "V",
+            location = MatchAfterWithin(10),
+        ),
+        methodCall(
+            definingClass = { SpacedAlignedToStringFingerprint.originalClassDef.type },
+            name = "<init>",
+            parameters = listOf("F", "Z", "L"),
+            returnType = "V",
+            location = MatchAfterWithin(10),
+        ),
+    ),
 )
 
 object WrapContentHeightFingerprint : Fingerprint(

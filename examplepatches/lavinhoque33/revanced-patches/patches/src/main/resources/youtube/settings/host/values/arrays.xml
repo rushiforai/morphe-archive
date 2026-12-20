@@ -1291,6 +1291,16 @@
         <item>ALWAYS_ON</item>
         <item>ALWAYS_OFF</item>
     </string-array>
+    <string-array name="revanced_font_source_entries">
+        <item>@string/revanced_font_source_entry_default</item>
+        <item>@string/revanced_font_source_entry_system</item>
+        <item>@string/revanced_font_source_entry_custom</item>
+    </string-array>
+    <string-array name="revanced_font_source_entry_values" translatable="false">
+        <item>DEFAULT</item>
+        <item>SYSTEM</item>
+        <item>CUSTOM</item>
+    </string-array>
     <string-array name="morphe_skip_silence_minimum_pause_entries" translatable="false">
         <item>0.5 seconds</item>
         <item>0.7 seconds</item>

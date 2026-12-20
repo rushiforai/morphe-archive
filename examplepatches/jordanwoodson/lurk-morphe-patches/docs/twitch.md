@@ -16,6 +16,12 @@ including live ad muting and video stats, apply only when IVS is playing.
 
 ## Player
 
+**Emotes in the picker** adds enabled providers to the picker and to suggestions after a colon.
+**Autocomplete without ':'** also finds provider emotes when the picker switch is off. Twitch's own
+emotes take precedence when the names match. In offline chat, the composer loads the channel’s emotes
+even before the first message arrives. With **Emote and badge info** enabled, tapping a third-party
+emote opens its details in Lurk.
+
 **Hide landscape chat header** hides the header above live messages and the Chat Replay header on recorded
 videos in the native player. Turning the phone upright brings the header back. **Hide chat input** applies
 only to live chat.
@@ -82,6 +88,8 @@ Registration alone does not confirm that Twitch sent an alert or that the device
 ## Development
 
 Native patches match Android bytecode. Home and parts of chat also use a Hermes v99 React Native bundle.
-Check both players when changing a shared feature. The signed-in Home feed was not tested on the 32.4.0 emulator.
+Check both players when changing a shared feature. Twitch 32.5.0 played a live stream with chat while signed out
+on Android 17. The offline composer was checked with simulated input and the Android bridge.
+Signed-in Home and offline chat still need an account test.
 
 [Patch sources and fingerprints](../patches/src/main/kotlin/io/github/jordanwoodson/patches/twitch) · [Tests](../tests/twitch) · [Earlier implementation notes](https://github.com/jordanwoodson/lurk-morphe-patches/blob/88637d06c9e562c9a6f6659cae3396b5f22261a6/docs/twitch.md)

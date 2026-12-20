@@ -315,6 +315,7 @@ public final class Layer extends Drawable implements Runnable {
 
     @Override
     public void draw(Canvas canvas) {
+        if (flights.isEmpty()) return;
         long now = SystemClock.uptimeMillis();
         long duration = duration(Settings.choice(Features.CHOICE_DANMAKU_CHAT_SPEED));
         int alpha = Math.round(opacity(Settings.choice(Features.CHOICE_DANMAKU_CHAT_OPACITY)) * fade(fadeFrom, fadeTo, now - fadeStart));

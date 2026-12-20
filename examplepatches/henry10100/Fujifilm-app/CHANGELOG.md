@@ -1,3 +1,178 @@
+## [1.7.126](https://github.com/henry10100/Fujifilm-app/compare/v1.7.125...v1.7.126) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* 入口app修改 ([db95d87](https://github.com/henry10100/Fujifilm-app/commit/db95d87c4d4b61c10b36e5cc61a21ccc185db2ef))
+
+## [1.7.125](https://github.com/henry10100/Fujifilm-app/compare/v1.7.124...v1.7.125) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* 入口app修改 ([41fd67f](https://github.com/henry10100/Fujifilm-app/commit/41fd67ff9f4dda6fa273a5776f839077f57e2bb3))
+
+## [1.7.124](https://github.com/henry10100/Fujifilm-app/compare/v1.7.123...v1.7.124) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* 入口app修改 ([d605952](https://github.com/henry10100/Fujifilm-app/commit/d6059527c3747b43e8f84db068a8f40552d5df47))
+
+## [1.7.123](https://github.com/henry10100/Fujifilm-app/compare/v1.7.122...v1.7.123) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* ui調整 ([cbebf35](https://github.com/henry10100/Fujifilm-app/commit/cbebf355ff259511a5682f34964e04c5f3846a8d))
+
+## [1.7.122](https://github.com/henry10100/Fujifilm-app/compare/v1.7.121...v1.7.122) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* ui調整 ([7724c3e](https://github.com/henry10100/Fujifilm-app/commit/7724c3e51b40f645b652f827aac2d5e02b7d74e6))
+
+## [1.7.121](https://github.com/henry10100/Fujifilm-app/compare/v1.7.120...v1.7.121) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* ui調整 ([1a32e2b](https://github.com/henry10100/Fujifilm-app/commit/1a32e2b28597b2b9b80448bd70d0256870283530))
+
+## [1.7.120](https://github.com/henry10100/Fujifilm-app/compare/v1.7.119...v1.7.120) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 登入畫面修改 ([38996e0](https://github.com/henry10100/Fujifilm-app/commit/38996e038f887161583188562a587888427ee008))
+
+## [1.7.119](https://github.com/henry10100/Fujifilm-app/compare/v1.7.118...v1.7.119) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢不清除 ([b033587](https://github.com/henry10100/Fujifilm-app/commit/b033587ceb93e23e8d5054bacee5e1424beeaa09))
+
+## [1.7.118](https://github.com/henry10100/Fujifilm-app/compare/v1.7.117...v1.7.118) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢深色 ([fe26119](https://github.com/henry10100/Fujifilm-app/commit/fe261192ff1812c1aa1a77e0705935aed662290a))
+
+## [1.7.117](https://github.com/henry10100/Fujifilm-app/compare/v1.7.116...v1.7.117) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢深色 ([17a0d51](https://github.com/henry10100/Fujifilm-app/commit/17a0d5139c7b295439096af74378aefdeaded7e7))
+
+## [1.7.116](https://github.com/henry10100/Fujifilm-app/compare/v1.7.115...v1.7.116) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 入口app返回不登出 ([b701aba](https://github.com/henry10100/Fujifilm-app/commit/b701abaa4a1dd627575f5e1b21a679a53f7487e5))
+
+## [1.7.115](https://github.com/henry10100/Fujifilm-app/compare/v1.7.114...v1.7.115) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* FTR介面修改 ([76d59f0](https://github.com/henry10100/Fujifilm-app/commit/76d59f011c981d218651b794bd554805b0c29083))
+
+## [1.7.114](https://github.com/henry10100/Fujifilm-app/compare/v1.7.113...v1.7.114) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* icon縮小 ([34ace48](https://github.com/henry10100/Fujifilm-app/commit/34ace48b8fc91567bf259452dc51ab4a244bcfb9))
+
+## [1.7.113](https://github.com/henry10100/Fujifilm-app/compare/v1.7.112...v1.7.113) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* CustomResourceOverlayPatch.kt拆分 ([0a1afc0](https://github.com/henry10100/Fujifilm-app/commit/0a1afc079f742d1e43a27c976860fb9cd172510f))
+
+## [1.7.112](https://github.com/henry10100/Fujifilm-app/compare/v1.7.111...v1.7.112) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 入口app修改 ([94d327a](https://github.com/henry10100/Fujifilm-app/commit/94d327aaf3f6e8560257ff52aaf466e875db6aa8))
+
+## [1.7.111](https://github.com/henry10100/Fujifilm-app/compare/v1.7.110...v1.7.111) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 入口app修改 ([c226356](https://github.com/henry10100/Fujifilm-app/commit/c22635627787c85d30694b52ab91474f04bb2faf))
+
+## [1.7.110](https://github.com/henry10100/Fujifilm-app/compare/v1.7.109...v1.7.110) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 入口app修改 ([adc7bb6](https://github.com/henry10100/Fujifilm-app/commit/adc7bb67a1fc286c8d7661986895981b55a559fd))
+
+## [1.7.109](https://github.com/henry10100/Fujifilm-app/compare/v1.7.108...v1.7.109) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 入口app修改 ([49ad71b](https://github.com/henry10100/Fujifilm-app/commit/49ad71bbcd8d7cac1e2bdf9ecf55567988e3c8ad))
+
+## [1.7.108](https://github.com/henry10100/Fujifilm-app/compare/v1.7.107...v1.7.108) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 入口app深色 ([8e7b3f5](https://github.com/henry10100/Fujifilm-app/commit/8e7b3f50198eae9ed4c279f9c216a732c97a8c66))
+
+## [1.7.107](https://github.com/henry10100/Fujifilm-app/compare/v1.7.106...v1.7.107) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢深色 ([df8a03e](https://github.com/henry10100/Fujifilm-app/commit/df8a03eb22336213239270cd08ca4c441f93e3f1))
+
+## [1.7.106](https://github.com/henry10100/Fujifilm-app/compare/v1.7.105...v1.7.106) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢深色 ([da70dc4](https://github.com/henry10100/Fujifilm-app/commit/da70dc4a30ca493d19bd4fc04b4279dae7a0e027))
+
+## [1.7.105](https://github.com/henry10100/Fujifilm-app/compare/v1.7.104...v1.7.105) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢深色 ([19d8dbd](https://github.com/henry10100/Fujifilm-app/commit/19d8dbdae2835cbb1795234f1d0ac9d87d896ebd))
+
+## [1.7.104](https://github.com/henry10100/Fujifilm-app/compare/v1.7.103...v1.7.104) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢深色 ([3d40486](https://github.com/henry10100/Fujifilm-app/commit/3d4048618203535c0f8f3e9add47e391d0b7e461))
+
+## [1.7.103](https://github.com/henry10100/Fujifilm-app/compare/v1.7.102...v1.7.103) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢深色 ([0c8f7fd](https://github.com/henry10100/Fujifilm-app/commit/0c8f7fd543f84c710dc54b69fa56648e34b570f0))
+
+## [1.7.102](https://github.com/henry10100/Fujifilm-app/compare/v1.7.101...v1.7.102) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢深色 ([5c885b5](https://github.com/henry10100/Fujifilm-app/commit/5c885b574c4e12caafb3705e7a0310b5272c74bc))
+
+## [1.7.101](https://github.com/henry10100/Fujifilm-app/compare/v1.7.100...v1.7.101) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢深色 ([37bb08a](https://github.com/henry10100/Fujifilm-app/commit/37bb08a7242c155dc503f9db596175ae62e6043d))
+
+## [1.7.100](https://github.com/henry10100/Fujifilm-app/compare/v1.7.99...v1.7.100) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢深色 ([36d3fc8](https://github.com/henry10100/Fujifilm-app/commit/36d3fc8d588f639ffdac1f381ad5497be4bc94b1))
+
+## [1.7.99](https://github.com/henry10100/Fujifilm-app/compare/v1.7.98...v1.7.99) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢不登入 ([5d8c866](https://github.com/henry10100/Fujifilm-app/commit/5d8c866d7498fa55a94749730d5d7b54ecce1309))
+* 員工查詢不登入 ([8be18ea](https://github.com/henry10100/Fujifilm-app/commit/8be18ea15b4ed29e6390a79d6ec708dd4572dc8f))
+
+## [1.7.98](https://github.com/henry10100/Fujifilm-app/compare/v1.7.97...v1.7.98) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* 員工查詢深色 ([05dfa12](https://github.com/henry10100/Fujifilm-app/commit/05dfa12c16fda7ec44269a78a8c5ab5ddc8cd5de))
+
 ## [1.7.97](https://github.com/henry10100/Fujifilm-app/compare/v1.7.96...v1.7.97) (2026-12-18)
 
 ### 🐛 Bug Fixes

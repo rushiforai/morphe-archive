@@ -4,18 +4,16 @@
  */
 package me.toidicakhia.patches.claude.internal
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
-import me.toidicakhia.patches.claude.network.InternalSettingsFlagValueFingerprint
-import me.toidicakhia.patches.claude.network.forceInternalFlagSmali
+import me.toidicakhia.patches.claude.network.forceInternalFlag
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 
 /**
  * This build ships the full internal-settings screens (GrowthBook override
  * editor, endpoint selection, network/usage simulation, push settings).
  * Visibility is gated by the GrowthBook flag
- * `internal_settings_bubble_enabled` (property index 8 in the holder's
- * delegate array), which the server only enables for employee accounts.
+ * `internal_settings_bubble_enabled` (delegate field `Q`), which the
+ * server only enables for employee accounts.
  * Forcing that flag on makes the floating shortcut appear; the screens
  * then let you override any GrowthBook feature flag locally (persisted in
  * the internal-settings preferences).
@@ -35,9 +33,6 @@ val claudeEnableInternalSettingsPatch = bytecodePatch(
     compatibleWith(CLAUDE_COMPATIBILITY)
 
     execute {
-        InternalSettingsFlagValueFingerprint.match().method.addInstructions(
-            0,
-            forceInternalFlagSmali(8, "bubble")
-        )
+        forceInternalFlag(delegateField = "Q", label = "bubble")
     }
 }

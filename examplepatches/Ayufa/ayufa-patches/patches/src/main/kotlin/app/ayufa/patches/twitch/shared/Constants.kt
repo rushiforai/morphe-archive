@@ -11,6 +11,11 @@ internal const val TWITCH_AD_BLOCKER = "Lapp/ayufa/extension/twitch/TwitchAdBloc
 internal const val TWITCH_FEATURES = "Lapp/ayufa/extension/twitch/TwitchFeatures;"
 internal const val TWITCH_DROPS = "Lapp/ayufa/extension/twitch/TwitchDrops;"
 internal const val TWITCH_I18N = "Lapp/ayufa/extension/twitch/TwitchI18n;"
+internal const val TWITCH_HOLD_SPEED = "Lapp/ayufa/extension/twitch/TwitchHoldSpeed;"
+internal const val TWITCH_RELOAD_BUTTON = "Lapp/ayufa/extension/twitch/TwitchReloadButton;"
+internal const val TWITCH_STREAM_UI = "Lapp/ayufa/extension/twitch/TwitchStreamUi;"
+internal const val TWITCH_CHAT_ROOM_STATE = "Lapp/ayufa/extension/twitch/TwitchChatRoomState;"
+internal const val TWITCH_LANDING_ACTIVITY = "Ltv/twitch/android/feature/viewer/landing/ViewerLandingActivity;"
 
 object Constants {
     val COMPATIBILITY_TWITCH = Compatibility(

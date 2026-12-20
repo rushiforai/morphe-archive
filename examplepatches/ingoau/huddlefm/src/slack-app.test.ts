@@ -263,7 +263,7 @@ test("names a listener by display name, and keeps full names for records", async
   expect(await adapter.displayName("U4")).toBe("dee");
 });
 
-test("fails a connect whose socket closes before hello, and reconnects once", async () => {
+test("starts through a first socket that closes before hello, connecting again once", async () => {
   let connections = 0;
   const reconnected = Promise.withResolvers<void>();
   const server = Bun.serve({
@@ -288,9 +288,9 @@ test("fails a connect whose socket closes before hello, and reconnects once", as
     })) as unknown as typeof fetch;
   const adapter = new SlackAppAdapter({ xapp: "xapp-1", xoxp: "xoxp-1" });
   try {
-    await expect(adapter.start()).rejects.toThrow("closed before hello");
+    await adapter.start({ initialDelayMs: 10 });
     await reconnected.promise;
-    await sleep(200);
+    await sleep(1_500);
     expect(connections).toBe(2);
   } finally {
     await adapter.stop();
@@ -298,3 +298,70 @@ test("fails a connect whose socket closes before hello, and reconnects once", as
     globalThis.fetch = originalFetch;
   }
 }, 20_000);
+
+test("waits for the network to open Socket Mode, connecting once more per failure", async () => {
+  const originalFetch = globalThis.fetch;
+  const sockets = { opened: 0 };
+  const server = Bun.serve({
+    port: 0,
+    fetch(request, server) {
+      return server.upgrade(request) ? undefined : new Response("no");
+    },
+    websocket: {
+      open(socket) {
+        // The first socket is dropped before Slack says hello.
+        if (++sockets.opened === 1) socket.close(1000, "bye");
+        else socket.send(JSON.stringify({ type: "hello" }));
+      },
+      message() {},
+    },
+  });
+  const outcomes: (() => Response)[] = [
+    () => {
+      throw Object.assign(new TypeError("ECONNREFUSED: Unable to connect"), {
+        code: "ECONNREFUSED",
+      });
+    },
+    () => new Response("Bad gateway", { status: 502 }),
+  ];
+  let requests = 0;
+  globalThis.fetch = (async () => {
+    requests++;
+    const next = outcomes.shift();
+    return next
+      ? next()
+      : Response.json({ ok: true, url: `ws://localhost:${server.port}/` });
+  }) as unknown as typeof fetch;
+  const adapter = new SlackAppAdapter({ xapp: "xapp-1", xoxp: "xoxp-1" });
+  try {
+    await adapter.start({ initialDelayMs: 10 });
+    expect(requests).toBe(4);
+    // The dropped socket's close schedules no reconnect beside the retry.
+    await sleep(1_500);
+    expect(sockets.opened).toBe(2);
+    expect(requests).toBe(4);
+  } finally {
+    await adapter.stop();
+    server.stop(true);
+    globalThis.fetch = originalFetch;
+  }
+}, 20_000);
+
+test("fails at once to start Socket Mode with a token Slack rejects", async () => {
+  const originalFetch = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = (async () => {
+    requests++;
+    return Response.json({ ok: false, error: "invalid_auth" });
+  }) as unknown as typeof fetch;
+  const adapter = new SlackAppAdapter({ xapp: "xapp-1", xoxp: "xoxp-1" });
+  try {
+    await expect(adapter.start({ sleep: async () => {} })).rejects.toThrow(
+      "apps.connections.open failed: invalid_auth",
+    );
+    expect(requests).toBe(1);
+  } finally {
+    await adapter.stop();
+    globalThis.fetch = originalFetch;
+  }
+});

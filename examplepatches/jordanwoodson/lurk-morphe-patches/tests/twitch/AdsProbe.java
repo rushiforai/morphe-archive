@@ -124,10 +124,7 @@ public final class AdsProbe {
 
     private static Context systemContext() throws Exception {
         Class<?> threadType = Class.forName("android.app.ActivityThread");
-        Constructor<?> constructor = threadType.getDeclaredConstructor();
-        constructor.setAccessible(true);
-        Object thread = constructor.newInstance();
-        set(null, threadType, "sCurrentActivityThread", thread);
+        Object thread = threadType.getMethod("systemMain").invoke(null);
         Method context = threadType.getDeclaredMethod("getSystemContext");
         context.setAccessible(true);
         return (Context) context.invoke(thread);
@@ -174,6 +171,7 @@ public final class AdsProbe {
     public static void main(String[] args) throws Exception {
         ProbeLocators.load(args[0]);
         Looper.prepareMainLooper();
+        ProbeFonts.install();
         settings();
         Class<?> ads = Class.forName(ADS);
 

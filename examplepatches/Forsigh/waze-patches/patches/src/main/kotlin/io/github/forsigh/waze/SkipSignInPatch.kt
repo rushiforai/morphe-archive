@@ -140,6 +140,22 @@ internal val ConsentApprovedV3Fingerprint = Fingerprint(
     returnType = "Z",
 )
 
+/** 5.30.0.0: the consent impl moved again, bm/b -> bn/b (i() still reads isPrivacyConsentApprovedNTV). */
+internal val ConsentApprovedV5Fingerprint = Fingerprint(
+    definingClass = "Lcom/waze/bn/b;",
+    name = "i",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/** 5.30.0.0: bump moved with the impl; j() reads GDPR_CONSENT_BUMP_ENABLED. */
+internal val ConsentBumpV5Fingerprint = Fingerprint(
+    definingClass = "Lcom/waze/bn/b;",
+    name = "j",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
 /** bg/b (privacy consent impl): j() = consent bump (policy update) applies. */
 internal val ConsentBumpFingerprint = Fingerprint(
     definingClass = "Lcom/waze/bg/b;",
@@ -207,6 +223,22 @@ internal val Nd4cEnabledV3Fingerprint = Fingerprint(
 /** 5.26.90.901: j() reads ND4C_APPROVED_VER - approval still pending. */
 internal val Nd4cNeedsApprovalV3Fingerprint = Fingerprint(
     definingClass = "Lcom/waze/bc/a;",
+    name = "j",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/** 5.30.0.0: ND4C impl moved again, bd/a -> be/a (i() reads SIGNUP_ND4C_ENABLED). */
+internal val Nd4cEnabledV5Fingerprint = Fingerprint(
+    definingClass = "Lcom/waze/be/a;",
+    name = "i",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/** 5.30.0.0: j() reads ND4C_APPROVED_VER. */
+internal val Nd4cNeedsApprovalV5Fingerprint = Fingerprint(
+    definingClass = "Lcom/waze/be/a;",
     name = "j",
     parameters = listOf(),
     returnType = "Z",
@@ -400,20 +432,20 @@ val skipSignInPatch = bytecodePatch(
 
         // Consents: report approved, and never a pending bump or screen.
         resolveAnchor(
-            "privacy consent approved", ConsentApprovedFingerprint, ConsentApprovedV2Fingerprint,
-            ConsentApprovedV3Fingerprint, ConsentApprovedV4Fingerprint,
+            "privacy consent approved", ConsentApprovedV5Fingerprint, ConsentApprovedFingerprint,
+            ConsentApprovedV2Fingerprint, ConsentApprovedV3Fingerprint, ConsentApprovedV4Fingerprint,
         ).addInstructions(0, TRUE_SNIPPET)
         resolveAnchor(
-            "privacy consent bump", ConsentBumpFingerprint, ConsentBumpV2Fingerprint,
-            ConsentBumpV3Fingerprint, ConsentBumpV4Fingerprint,
+            "privacy consent bump", ConsentBumpV5Fingerprint, ConsentBumpFingerprint,
+            ConsentBumpV2Fingerprint, ConsentBumpV3Fingerprint, ConsentBumpV4Fingerprint,
         ).addInstructions(0, FALSE_SNIPPET)
         resolveAnchor(
-            "ND4C enabled", Nd4cEnabledFingerprint, Nd4cEnabledV2Fingerprint, Nd4cEnabledV3Fingerprint,
-            Nd4cEnabledV4Fingerprint,
+            "ND4C enabled", Nd4cEnabledV5Fingerprint, Nd4cEnabledV4Fingerprint, Nd4cEnabledFingerprint,
+            Nd4cEnabledV2Fingerprint, Nd4cEnabledV3Fingerprint,
         ).addInstructions(0, FALSE_SNIPPET)
         resolveAnchor(
-            "ND4C needs approval", Nd4cNeedsApprovalFingerprint, Nd4cNeedsApprovalV2Fingerprint,
-            Nd4cNeedsApprovalV3Fingerprint, Nd4cNeedsApprovalV4Fingerprint,
+            "ND4C needs approval", Nd4cNeedsApprovalV5Fingerprint, Nd4cNeedsApprovalV4Fingerprint,
+            Nd4cNeedsApprovalFingerprint, Nd4cNeedsApprovalV2Fingerprint, Nd4cNeedsApprovalV3Fingerprint,
         ).addInstructions(0, FALSE_SNIPPET)
         AgeConfirmedFingerprint.method.addInstructions(0, TRUE_SNIPPET)
         println(

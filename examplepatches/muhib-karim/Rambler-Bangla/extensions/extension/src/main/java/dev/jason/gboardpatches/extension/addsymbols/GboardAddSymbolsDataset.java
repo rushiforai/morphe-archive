@@ -1,34 +1,16 @@
 package dev.jason.gboardpatches.extension.addsymbols;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 public final class GboardAddSymbolsDataset {
-    public static final String KEY_POPULAR = "POPULAR";
-    public static final String KEY_COMMON = "COMMON";
-    public static final String KEY_TYPOGRAPHY = "TYPOGRAPHY";
-    public static final String KEY_PEOPLE = "PEOPLE";
-    public static final String KEY_ANIMALS = "ANIMALS";
-    public static final String KEY_STARS = "STARS";
-    public static final String KEY_ARROWS = "ARROWS";
-    public static final String KEY_SHAPES = "SHAPES";
-    public static final String KEY_MATHEMATICS = "MATHEMATICS";
-    public static final String KEY_LANGUAGE = "LANGUAGE";
-    public static final String KEY_CURRENCY = "CURRENCY";
+    public static final String KEY_POPULAR = "POPULAR", KEY_COMMON = "COMMON", KEY_TYPOGRAPHY = "TYPOGRAPHY",
+            KEY_PEOPLE = "PEOPLE", KEY_ANIMALS = "ANIMALS", KEY_STARS = "STARS", KEY_ARROWS = "ARROWS",
+            KEY_SHAPES = "SHAPES", KEY_MATHEMATICS = "MATHEMATICS", KEY_LANGUAGE = "LANGUAGE",
+            KEY_CURRENCY = "CURRENCY";
 
     public static final String[] CATEGORY_KEYS = {
-            KEY_POPULAR,
-            KEY_COMMON,
-            KEY_TYPOGRAPHY,
-            KEY_PEOPLE,
-            KEY_ANIMALS,
-            KEY_STARS,
-            KEY_ARROWS,
-            KEY_SHAPES,
-            KEY_MATHEMATICS,
-            KEY_LANGUAGE,
-            KEY_CURRENCY
+            KEY_POPULAR, KEY_COMMON, KEY_TYPOGRAPHY, KEY_PEOPLE, KEY_ANIMALS, KEY_STARS,
+            KEY_ARROWS, KEY_SHAPES, KEY_MATHEMATICS, KEY_LANGUAGE, KEY_CURRENCY
     };
 
     private static final String[] POPULAR_SYMBOLS = splitSymbols(
@@ -120,8 +102,13 @@ public final class GboardAddSymbolsDataset {
             "$ ¢ € £ ¥ ₩ ₽ ₹ ¤ ₱ ₦ ƒ ₮ ৲ ৳ ₨ ௹ ฿ ៛ ₪ ₫ ₭ ₲ ₴ ₵ ﷼ ≋ ₿ Ł Ð ₳"
     );
 
-    private GboardAddSymbolsDataset() {
-    }
+    private static final String[][] SYMBOLS_BY_CATEGORY = {
+            POPULAR_SYMBOLS, COMMON_SYMBOLS, TYPOGRAPHY_SYMBOLS, PEOPLE_SYMBOLS,
+            ANIMALS_SYMBOLS, STARS_SYMBOLS, ARROWS_SYMBOLS, SHAPES_SYMBOLS,
+            MATHEMATICS_SYMBOLS, LANGUAGE_SYMBOLS, CURRENCY_SYMBOLS
+    };
+
+    private GboardAddSymbolsDataset() {}
 
     public static String defaultCategoryKey() {
         return KEY_POPULAR;
@@ -132,58 +119,20 @@ public final class GboardAddSymbolsDataset {
     }
 
     public static int indexOf(String categoryKey) {
-        if (categoryKey == null || categoryKey.isBlank()) {
-            return -1;
-        }
+        if (categoryKey == null || categoryKey.trim().isEmpty()) return -1;
         for (int i = 0; i < CATEGORY_KEYS.length; i++) {
-            if (CATEGORY_KEYS[i].equals(categoryKey)) {
-                return i;
-            }
+            if (CATEGORY_KEYS[i].equals(categoryKey)) return i;
         }
         return -1;
     }
 
     public static List<String> symbolsFor(String categoryKey) {
-        if (KEY_POPULAR.equals(categoryKey)) {
-            return Arrays.asList(POPULAR_SYMBOLS);
-        }
-        if (KEY_COMMON.equals(categoryKey)) {
-            return Arrays.asList(COMMON_SYMBOLS);
-        }
-        if (KEY_TYPOGRAPHY.equals(categoryKey)) {
-            return Arrays.asList(TYPOGRAPHY_SYMBOLS);
-        }
-        if (KEY_PEOPLE.equals(categoryKey)) {
-            return Arrays.asList(PEOPLE_SYMBOLS);
-        }
-        if (KEY_ANIMALS.equals(categoryKey)) {
-            return Arrays.asList(ANIMALS_SYMBOLS);
-        }
-        if (KEY_STARS.equals(categoryKey)) {
-            return Arrays.asList(STARS_SYMBOLS);
-        }
-        if (KEY_ARROWS.equals(categoryKey)) {
-            return Arrays.asList(ARROWS_SYMBOLS);
-        }
-        if (KEY_SHAPES.equals(categoryKey)) {
-            return Arrays.asList(SHAPES_SYMBOLS);
-        }
-        if (KEY_MATHEMATICS.equals(categoryKey)) {
-            return Arrays.asList(MATHEMATICS_SYMBOLS);
-        }
-        if (KEY_LANGUAGE.equals(categoryKey)) {
-            return Arrays.asList(LANGUAGE_SYMBOLS);
-        }
-        if (KEY_CURRENCY.equals(categoryKey)) {
-            return Arrays.asList(CURRENCY_SYMBOLS);
-        }
-        return Collections.emptyList();
+        int index = indexOf(categoryKey);
+        return index >= 0 ? Arrays.asList(SYMBOLS_BY_CATEGORY[index]) : Collections.emptyList();
     }
 
     private static String[] splitSymbols(String joinedSymbols) {
-        if (joinedSymbols == null || joinedSymbols.isBlank()) {
-            return new String[0];
-        }
+        if (joinedSymbols == null || joinedSymbols.trim().isEmpty()) return new String[0];
         return joinedSymbols.trim().split(" +");
     }
 }

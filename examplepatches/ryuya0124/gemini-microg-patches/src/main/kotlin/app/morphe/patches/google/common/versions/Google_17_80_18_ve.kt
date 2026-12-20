@@ -32,9 +32,13 @@ val google178018Ve = google177814.copy(
             "Lgtpi;->o:Lhhkg;", "Lgtpi;->i:Z"
         ),
         HookId.GEMINI_NATIVE_UI to TargetSpec(
-            expectedMatches = 27,
+            expectedMatches = 32,
             values = mapOf(
                 "45753285" to "Lxqc;->mx()Z",
+                "45711848" to "Lxqc;->mm()Z",
+                "45716822" to "Lxpi;->iu()Z",
+                "45752743" to "Lhsow;->d()Z",
+                "45755069" to "Lxqc;->mt()Z",
                 "45755070" to "Lxqc;->ms()Z",
                 "45755071" to "Lxqc;->mu()Z",
                 "45756089" to "Lxqc;->lL()Z",
@@ -49,6 +53,7 @@ val google178018Ve = google177814.copy(
                 "45808993" to "Lxta;->l()Lbxxg;",
                 "45819415" to "Lxqc;->oi()Z",
                 "45828457" to "Lhsow;->ah()Z",
+                "45827031" to "Lxpv;->mn()Z",
                 "45832874" to "Lxqb;->bg()Z",
                 "45835592" to "Lhsns;->d()Z",
                 "45843081" to "Lhsop;->ay(Lxnu;)Z",
@@ -76,6 +81,7 @@ val google178018Ve = google177814.copy(
                 "serviceField" to "c",
                 "serviceClass" to "Latut;",
                 "goalsMethod" to "cA",
+                "combinedHistoryField" to "h",
                 "historyPageClass" to "Laorz;",
                 "rowsField" to "a",
                 "chatTokenField" to "b",
@@ -117,7 +123,11 @@ val google178018Ve = google177814.copy(
             anchorStrings = listOf("#FCF: Managed profile check status : %s"),
             expectedMatches = 1, description = "App-local Gemini managed-profile gate."
         ),
-        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget("Layuu;", "c", "d", "Layuv;"),
+        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget(
+            "Layuu;", "c", "d", "Layuv;",
+            "Levgo;->j(Levgl;Ljava/lang/String;I)Lhajb;",
+            "Levgo;->d:Levhh;", "Levgo;->b:Levfx;"
+        ),
         HookId.GEMINI_PRIMARY_LOCALE to primaryLocaleTarget("Laoav;", "d", "(Ljava/util/Locale;Lhvxd;)Ljava/lang/Object;", "e", "f"),
         HookId.GEMINI_TASK_SWITCH to taskSwitchTarget("Lhsns;->bb()Z", 4),
         HookId.CONVERSATION_UPDATE_WARNING to conversationUpdateTarget(

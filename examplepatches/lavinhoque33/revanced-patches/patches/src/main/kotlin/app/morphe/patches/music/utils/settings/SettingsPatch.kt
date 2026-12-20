@@ -519,6 +519,12 @@ val settingsPatch = resourcePatch(
             tag = "app.morphe.extension.shared.settings.preference.SeekBarPreference",
         )
 
+        addCustomPreference(
+            category = CategoryType.MISC,
+            key = "morphe_settings_new_indicator_clear",
+            tag = "app.morphe.extension.shared.settings.preference.ClearNewSettingsIndicatorPreference",
+        )
+
         addSwitchPreference(
             category = CategoryType.MISC,
             key = "revanced_settings_show_slider_summaries",

@@ -4,22 +4,13 @@ import android.content.Context;
 import android.os.Build;
 import android.os.Environment;
 
-/** Android shared-storage gate for the module-owned /sdcard FTP backend. */
 public final class LanFtpAllFilesAccess {
-    private LanFtpAllFilesAccess() {
-    }
+    private LanFtpAllFilesAccess() {}
 
     public static boolean isGranted(Context context) {
-        if (context == null) {
+        if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             return false;
         }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            return false;
-        }
-        try {
-            return Environment.isExternalStorageManager();
-        } catch (Throwable ignored) {
-            return false;
-        }
+        try { return Environment.isExternalStorageManager(); } catch (Throwable ignored) { return false; }
     }
 }

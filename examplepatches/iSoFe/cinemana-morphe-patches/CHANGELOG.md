@@ -1,3 +1,93 @@
+## [1.59.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.59.0...v1.59.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **ui:** match Astra toolbar to rounded account cards (stage 106) ([bf49e21](https://github.com/iSoFe/cinemana-morphe-patches/commit/bf49e21491fd101816aec0cb94968ae2a8045eee))
+
+## [1.59.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.58.1...v1.59.0) (2026-12-19)
+
+### ✨ New Features
+
+* **ui:** Astra identity on native branded main toolbar (stage 105) ([97c8a72](https://github.com/iSoFe/cinemana-morphe-patches/commit/97c8a72f75a92bd5eb0dacbbecc4f38cddc3c866))
+
+## [1.58.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.58.0...v1.58.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **downloads:** correct bulk pause resume targets (stage 104) ([5213f92](https://github.com/iSoFe/cinemana-morphe-patches/commit/5213f92b60fee51438fbb4a7aacbf3c7296e6cc4))
+
+## [1.58.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.57.2...v1.58.0) (2026-12-19)
+
+### ✨ New Features
+
+* **downloads:** split queue dashboard and native metrics (stage 103) ([3ee502b](https://github.com/iSoFe/cinemana-morphe-patches/commit/3ee502b38f235f2a7b3c6bf1d2a4f5bf06c1515f))
+
+## [1.57.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.57.1...v1.57.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **player:** single-tap subtitles and editable download wait (stage 102) ([1417cba](https://github.com/iSoFe/cinemana-morphe-patches/commit/1417cbabecbb205af21fca935cbd8127c2d62512))
+
+## [1.57.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.57.0...v1.57.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **downloads:** native queue states and subtitle preferences (stage 101) ([02e3089](https://github.com/iSoFe/cinemana-morphe-patches/commit/02e3089e9e8e255d5a60c6a47d5047895e17d14c))
+
+## [1.57.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.56.1...v1.57.0) (2026-12-19)
+
+### ✨ New Features
+
+* **downloads:** direct episode downloads and safe waiting queue (stage 100) ([276470c](https://github.com/iSoFe/cinemana-morphe-patches/commit/276470cfefd32ffbc378f63530279f55ca88ed88))
+
+## [1.56.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.56.0...v1.56.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **ui:** compact single-line continue watching labels (stage 99) ([f4a51b8](https://github.com/iSoFe/cinemana-morphe-patches/commit/f4a51b81a2b0c68c99186ee80e650d93d66e1936))
+
+## [1.56.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.55.0...v1.56.0) (2026-12-19)
+
+### ✨ New Features
+
+* **ui:** refine continue watching and direct native downloads (stage 98) ([1e514d1](https://github.com/iSoFe/cinemana-morphe-patches/commit/1e514d10a8278717a5bf550017468bcbf935fb66))
+
+## [1.55.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.5...v1.55.0) (2026-12-19)
+
+### ✨ New Features
+
+* **ui:** refine episode and continue watching cards (stage 97) ([a08e100](https://github.com/iSoFe/cinemana-morphe-patches/commit/a08e100bda5d87ee250a72a7960b84c2b99fb0bc))
+
+## [1.54.5](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.4...v1.54.5) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **performance:** lifecycle hygiene and file-only diagnostics (stage 96) ([4dbde0d](https://github.com/iSoFe/cinemana-morphe-patches/commit/4dbde0d793b81e296c6eb3bcebd153ed09e08bac))
+
+## [1.54.4](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.3...v1.54.4) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **details:** isolate chrome to foreground tab (stage 95) ([f541f13](https://github.com/iSoFe/cinemana-morphe-patches/commit/f541f137d109055e4f6b3e516bfd85268748084b))
+
+## [1.54.3](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.2...v1.54.3) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **player:** correct episode layers and restore controls (stage 94) ([d8e73b8](https://github.com/iSoFe/cinemana-morphe-patches/commit/d8e73b82ef1f67a3e594b875488eb2b91f5b5135))
+
+## [1.54.2](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.1...v1.54.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **player:** modernize subtitles and isolate overlays (stage 92) ([7ee6c76](https://github.com/iSoFe/cinemana-morphe-patches/commit/7ee6c76f08b6d581dc41f74e2134ffd060279c8c))
+
+## [1.54.1](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.54.0...v1.54.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **player:** synchronize seek choices and selection (stage 91) ([970a100](https://github.com/iSoFe/cinemana-morphe-patches/commit/970a1008058d843875cfdffa2d4770bb044193ee))
+
 ## [1.54.0](https://github.com/iSoFe/cinemana-morphe-patches/compare/v1.53.0...v1.54.0) (2026-12-19)
 
 ### ✨ New Features

@@ -121,4 +121,68 @@ public class GboardCustomHoldPopupsSettingsTest {
                 GboardCustomHoldPopupsSettings.MIN_HOLD_DURATION_MS,
                 GboardCustomHoldPopupsSettings.MAX_HOLD_DURATION_MS));
     }
+
+    @Test
+    public void testActionTokenParsingAndRoundTrip() {
+        for (GboardCustomHoldPopupsAction action : GboardCustomHoldPopupsAction.values()) {
+            String token = action.toToken();
+            assertTrue(GboardCustomHoldPopupsAction.isActionToken(token));
+            assertEquals(action, GboardCustomHoldPopupsAction.fromToken(token));
+            assertEquals(action, GboardCustomHoldPopupsAction.fromToken("  " + token.toUpperCase() + "  "));
+            assertEquals("Action: " + action.displayName,
+                    GboardCustomHoldPopupsAction.formatForDisplay(token));
+        }
+
+        assertFalse(GboardCustomHoldPopupsAction.isActionToken(null));
+        assertFalse(GboardCustomHoldPopupsAction.isActionToken(""));
+        assertFalse(GboardCustomHoldPopupsAction.isActionToken("action:"));
+        assertFalse(GboardCustomHoldPopupsAction.isActionToken("action:unknown"));
+        assertFalse(GboardCustomHoldPopupsAction.isActionToken("copy"));
+        assertEquals("€", GboardCustomHoldPopupsAction.formatForDisplay("€"));
+
+        // Verify all 16 actions are covered across the 3 categories
+        int totalInCategories = 0;
+        for (GboardCustomHoldPopupsAction.Category cat : GboardCustomHoldPopupsAction.Category.values()) {
+            List<GboardCustomHoldPopupsAction> list =
+                    GboardCustomHoldPopupsAction.actionsInCategory(cat);
+            assertFalse(list.isEmpty());
+            totalInCategories += list.size();
+        }
+        assertEquals(GboardCustomHoldPopupsAction.values().length, totalInCategories);
+    }
+
+    @Test
+    public void testSerializeAndParseRulesWithActionTokens() {
+        Map<String, String> cMod = new LinkedHashMap<String, String>();
+        cMod.put("ç", GboardCustomHoldPopupsAction.COPY.toToken());
+        List<String> cAdd = Arrays.asList(
+                GboardCustomHoldPopupsAction.COPY_ALL.toToken(),
+                GboardCustomHoldPopupsAction.PASTE_PLAIN.toToken());
+
+        Map<String, GboardCustomHoldPopupsSettings.KeyHoldRules> rules =
+                new LinkedHashMap<String, GboardCustomHoldPopupsSettings.KeyHoldRules>();
+        rules.put("c", new GboardCustomHoldPopupsSettings.KeyHoldRules("c", cMod, cAdd));
+
+        String json = GboardCustomHoldPopupsSettings.serializeRulesJson(rules);
+        Map<String, GboardCustomHoldPopupsSettings.KeyHoldRules> parsed =
+                GboardCustomHoldPopupsSettings.parseRulesJson(json);
+
+        GboardCustomHoldPopupsSettings.KeyHoldRules parsedC = parsed.get("c");
+        assertNotNull(parsedC);
+        assertEquals(GboardCustomHoldPopupsAction.COPY,
+                GboardCustomHoldPopupsAction.fromToken(parsedC.modifiedDefaults.get("ç")));
+        assertEquals(Arrays.asList("action:copy_all", "action:paste_plain"), parsedC.addedSymbols);
+    }
+
+    @Test
+    public void testComputeDeleteWordLength() {
+        assertEquals(0, GboardCustomHoldPopupsAction.computeDeleteWordLength(null));
+        assertEquals(0, GboardCustomHoldPopupsAction.computeDeleteWordLength(""));
+        assertEquals(5, GboardCustomHoldPopupsAction.computeDeleteWordLength("hello world"));
+        assertEquals(7, GboardCustomHoldPopupsAction.computeDeleteWordLength("hello world  "));
+        assertEquals(3, GboardCustomHoldPopupsAction.computeDeleteWordLength("hello..."));
+        assertEquals(1, GboardCustomHoldPopupsAction.computeDeleteWordLength("hello\n"));
+        assertEquals(2, GboardCustomHoldPopupsAction.computeDeleteWordLength("hello\n  "));
+        assertEquals(3, GboardCustomHoldPopupsAction.computeDeleteWordLength("   "));
+    }
 }

@@ -1,0 +1,2443 @@
+--- a/e/e/a/TabRoutes228.smali
++++ b/e/e/a/TabRoutes228.smali
+@@ -1,6 +1,8 @@
+ .class public final Le/e/a/TabRoutes228;
+ .super Ljava/lang/Object;
+ .source "TabRoutes228.java"
++
++.implements Ljava/lang/Runnable;
+ 
+ 
+ # static fields
+@@ -30,6 +32,19 @@
+ .end field
+ 
+ 
++
++.field private static final LIST:Ljava/lang/String; = "com.sauzask.nicoid.NicoidVideoListActivity"
++.field private static final NONCE:Ljava/lang/String; = "nicoid_popup_information_253"
++.field private static final TTL:J = 0x1194L
++.field private static pending:Le/e/a/TabRoutes228;
++.field private final id:Ljava/lang/String;
++.field private final nonce:Ljava/lang/String;
++.field private final player:Ljava/lang/ref/WeakReference;
++.field private received:Ljava/lang/ref/WeakReference;
++.field private final sent:J
++.field private final service:Ljava/lang/ref/WeakReference;
++.field private final title:Ljava/lang/String;
++
+ # direct methods
+ .method static constructor <clinit>()V
+     .registers 2
+@@ -187,7 +202,7 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_1
++    if-eqz v0, :cond_3f
+ 
+     sget-object v0, Le/e/a/TabRoutes228;->ROOTS:Ljava/util/Map;
+ 
+@@ -199,7 +214,7 @@
+ 
+     check-cast v0, Ljava/util/LinkedHashMap;
+ 
+-    if-nez v0, :cond_0
++    if-nez v0, :cond_2a
+ 
+     new-instance v0, Ljava/util/LinkedHashMap;
+ 
+@@ -211,8 +226,8 @@
+ 
+     invoke-interface {v1, v2, v0}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ 
+-    :cond_0
+-    :try_start_0
++    :cond_2a
++    :try_start_2a
+     iget-object v1, p0, Le/e/a/MultiTabs227$Host;->a:Landroid/app/Activity;
+ 
+     invoke-static {v1}, Le/e/a/TabRoutes228;->screen(Landroid/app/Activity;)Ljava/lang/String;
+@@ -230,16 +245,16 @@
+     check-cast p0, Landroid/view/View;
+ 
+     invoke-virtual {v0, v1, p0}, Ljava/util/LinkedHashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+-    :try_end_0
+-    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
+-
+-    goto :goto_0
+-
+-    :catch_0
++    :try_end_3d
++    .catch Ljava/lang/Exception; {:try_start_2a .. :try_end_3d} :catch_3e
++
++    goto :goto_3f
++
++    :catch_3e
+     move-exception p0
+ 
+-    :cond_1
+-    :goto_0
++    :cond_3f
++    :goto_3f
+     return-void
+ .end method
+ 
+@@ -257,7 +272,7 @@
+ 
+     iput p2, p0, Le/e/a/SavedTabs227$Tab;->kind:I
+ 
+-    packed-switch p1, :pswitch_data_0
++    packed-switch p1, :pswitch_data_3c
+ 
+     new-instance p0, Ljava/lang/IllegalArgumentException;
+ 
+@@ -265,27 +280,27 @@
+ 
+     throw p0
+ 
+-    :pswitch_0
++    :pswitch_13
+     const-string p1, "following"
+ 
+-    goto :goto_0
+-
+-    :pswitch_1
++    goto :goto_2a
++
++    :pswitch_16
+     const-string p1, "mypage"
+ 
+-    goto :goto_0
+-
+-    :pswitch_2
++    goto :goto_2a
++
++    :pswitch_19
+     const-string p1, "cache"
+ 
+-    goto :goto_0
+-
+-    :pswitch_3
++    goto :goto_2a
++
++    :pswitch_1c
+     const-string p1, "nicorepo"
+ 
+-    goto :goto_0
+-
+-    :pswitch_4
++    goto :goto_2a
++
++    :pswitch_1f
+     const/16 p1, 0x9
+ 
+     iput p1, p0, Le/e/a/SavedTabs227$Tab;->type:I
+@@ -294,50 +309,50 @@
+ 
+     iput-object p1, p0, Le/e/a/SavedTabs227$Tab;->url:Ljava/lang/String;
+ 
+-    goto :goto_2
+-
+-    :pswitch_5
++    goto :goto_3a
++
++    :pswitch_28
+     const-string p1, "mylist"
+ 
+-    :goto_0
++    :goto_2a
+     iput-object p1, p0, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+-    goto :goto_2
+-
+-    :pswitch_6
++    goto :goto_3a
++
++    :pswitch_2d
+     const-string p1, "playlist"
+ 
+     iput-object p1, p0, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+     const/4 p1, 0x2
+ 
+-    goto :goto_1
+-
+-    :pswitch_7
++    goto :goto_38
++
++    :pswitch_33
+     const/16 p1, 0x8
+ 
+     iput p1, p0, Le/e/a/SavedTabs227$Tab;->type:I
+ 
+     const/4 p1, 0x1
+ 
+-    :goto_1
++    :goto_38
+     iput p1, p0, Le/e/a/SavedTabs227$Tab;->kind:I
+ 
+-    :goto_2
++    :goto_3a
+     return-object p0
+ 
+     nop
+ 
+-    :pswitch_data_0
++    :pswitch_data_3c
+     .packed-switch 0x1
+-        :pswitch_7
+-        :pswitch_6
+-        :pswitch_5
+-        :pswitch_4
+-        :pswitch_3
+-        :pswitch_2
+-        :pswitch_1
+-        :pswitch_0
++        :pswitch_33
++        :pswitch_2d
++        :pswitch_28
++        :pswitch_1f
++        :pswitch_1c
++        :pswitch_19
++        :pswitch_16
++        :pswitch_13
+     .end packed-switch
+ .end method
+ 
+@@ -359,13 +374,13 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_0
++    if-eqz v1, :cond_14
+ 
+     const-string p0, "NicoidVideoListActivity"
+ 
+-    goto :goto_0
+-
+-    :cond_0
++    goto :goto_3d
++
++    :cond_14
+     iget-object v1, p0, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+     const-string v2, "mylist"
+@@ -374,13 +389,13 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_1
++    if-eqz v1, :cond_21
+ 
+     const-string p0, "NicoidMylistGroupActivity"
+ 
+-    goto :goto_0
+-
+-    :cond_1
++    goto :goto_3d
++
++    :cond_21
+     iget-object v1, p0, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+     const-string v2, "following"
+@@ -389,13 +404,13 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_2
++    if-eqz v1, :cond_2e
+ 
+     const-string p0, "NicoidFavUserActivity"
+ 
+-    goto :goto_0
+-
+-    :cond_2
++    goto :goto_3d
++
++    :cond_2e
+     iget-object p0, p0, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+     const-string v1, "cache"
+@@ -404,16 +419,16 @@
+ 
+     move-result p0
+ 
+-    if-eqz p0, :cond_3
++    if-eqz p0, :cond_3b
+ 
+     const-string p0, "NicoidCacheManagerActivity"
+ 
+-    goto :goto_0
+-
+-    :cond_3
++    goto :goto_3d
++
++    :cond_3b
+     const-string p0, "NicoidNicorepoActivity"
+ 
+-    :goto_0
++    :goto_3d
+     invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ 
+     move-result-object p0
+@@ -435,7 +450,7 @@
+ 
+     const/4 v1, 0x0
+ 
+-    if-eqz v0, :cond_5
++    if-eqz v0, :cond_7d
+ 
+     invoke-static {p0}, Le/e/a/TabRoutes228;->screen(Landroid/app/Activity;)Ljava/lang/String;
+ 
+@@ -445,11 +460,11 @@
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_0
+-
+-    goto :goto_0
+-
+-    :cond_0
++    if-nez v0, :cond_12
++
++    goto :goto_7d
++
++    :cond_12
+     sget-object v0, Le/e/a/MultiTabs227;->HOSTS:Ljava/util/Map;
+ 
+     invoke-interface {v0, p0}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
+@@ -466,13 +481,13 @@
+ 
+     check-cast v2, Ljava/util/LinkedHashMap;
+ 
+-    if-eqz v0, :cond_5
+-
+-    if-nez v2, :cond_1
+-
+-    goto :goto_0
+-
+-    :cond_1
++    if-eqz v0, :cond_7d
++
++    if-nez v2, :cond_27
++
++    goto :goto_7d
++
++    :cond_27
+     invoke-static {p0}, Le/e/a/TabRoutes228;->screen(Landroid/app/Activity;)Ljava/lang/String;
+ 
+     move-result-object v0
+@@ -483,7 +498,7 @@
+ 
+     check-cast v0, Landroid/view/View;
+ 
+-    if-eqz v0, :cond_5
++    if-eqz v0, :cond_7d
+ 
+     invoke-virtual {v0}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+ 
+@@ -491,7 +506,7 @@
+ 
+     instance-of v3, v3, Landroid/widget/FrameLayout;
+ 
+-    if-eqz v3, :cond_5
++    if-eqz v3, :cond_7d
+ 
+     invoke-virtual {v0}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+ 
+@@ -509,11 +524,11 @@
+ 
+     move-result v3
+ 
+-    if-nez v3, :cond_2
+-
+-    goto :goto_0
+-
+-    :cond_2
++    if-nez v3, :cond_4e
++
++    goto :goto_7d
++
++    :cond_4e
+     invoke-virtual {v0}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+ 
+     move-result-object v1
+@@ -522,18 +537,18 @@
+ 
+     const/4 v3, 0x1
+ 
+-    if-ne p1, v0, :cond_3
++    if-ne p1, v0, :cond_58
+ 
+     return v3
+ 
+-    :cond_3
++    :cond_58
+     invoke-virtual {p1}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+ 
+     move-result-object v4
+ 
+     instance-of v4, v4, Landroid/view/ViewGroup;
+ 
+-    if-eqz v4, :cond_4
++    if-eqz v4, :cond_69
+ 
+     invoke-virtual {p1}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+ 
+@@ -543,7 +558,7 @@
+ 
+     invoke-virtual {v4, p1}, Landroid/view/ViewGroup;->removeView(Landroid/view/View;)V
+ 
+-    :cond_4
++    :cond_69
+     invoke-virtual {v1, v0}, Landroid/widget/FrameLayout;->removeView(Landroid/view/View;)V
+ 
+     new-instance v0, Landroid/widget/FrameLayout$LayoutParams;
+@@ -562,8 +577,8 @@
+ 
+     return v3
+ 
+-    :cond_5
+-    :goto_0
++    :cond_7d
++    :goto_7d
+     return v1
+ .end method
+ 
+@@ -588,7 +603,7 @@
+ 
+     const/4 v1, 0x0
+ 
+-    if-eqz v0, :cond_1
++    if-eqz v0, :cond_30
+ 
+     invoke-interface {p1}, Landroid/view/MenuItem;->getItemId()I
+ 
+@@ -596,12 +611,12 @@
+ 
+     const v0, 0x102002c
+ 
+-    if-eq p1, v0, :cond_0
+-
+-    goto :goto_0
+-
+-    :cond_0
+-    :try_start_0
++    if-eq p1, v0, :cond_11
++
++    goto :goto_30
++
++    :cond_11
++    :try_start_11
+     const-string p1, "u"
+ 
+     invoke-static {p0, p1}, Le/e/a/MultiTabs227;->get(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
+@@ -627,18 +642,18 @@
+     move-result-object v2
+ 
+     invoke-static {p0, p1, v0, v2}, Le/e/a/MultiTabs227;->invoke(Ljava/lang/Object;Ljava/lang/String;[Ljava/lang/Class;[Ljava/lang/Object;)Ljava/lang/Object;
+-    :try_end_0
+-    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
++    :try_end_2d
++    .catch Ljava/lang/Exception; {:try_start_11 .. :try_end_2d} :catch_2f
+ 
+     const/4 p0, 0x1
+ 
+     return p0
+ 
+-    :catch_0
++    :catch_2f
+     move-exception p0
+ 
+-    :cond_1
+-    :goto_0
++    :cond_30
++    :goto_30
+     return v1
+ .end method
+ 
+@@ -664,20 +679,20 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_0
++    if-eqz v1, :cond_16
+ 
+     const/4 v1, 0x0
+ 
+-    goto :goto_0
+-
+-    :cond_0
++    goto :goto_1c
++
++    :cond_16
+     iget-object v1, p1, Le/e/a/SavedTabs227$Tab;->url:Ljava/lang/String;
+ 
+     invoke-static {v1}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
+ 
+     move-result-object v1
+ 
+-    :goto_0
++    :goto_1c
+     const-string v2, "android.intent.action.VIEW"
+ 
+     invoke-direct {v0, v2, v1}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V
+@@ -748,13 +763,13 @@
+ 
+     const/4 v1, 0x1
+ 
+-    if-eqz v0, :cond_1
++    if-eqz v0, :cond_69
+ 
+     const-string v0, "nicoid_local_playlists"
+ 
+     invoke-virtual {p0, v0, v1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
+ 
+-    :cond_1
++    :cond_69
+     invoke-static {p0, p1}, Le/e/a/TabFolderNav214;->localIntent(Landroid/content/Intent;Ljava/lang/Object;)V
+ 
+     iget-object p1, p1, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+@@ -765,13 +780,13 @@
+ 
+     move-result p1
+ 
+-    if-eqz p1, :cond_2
++    if-eqz p1, :cond_7b
+ 
+     const-string p1, "nicoid_my_page"
+ 
+     invoke-virtual {p0, p1, v1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Z)Landroid/content/Intent;
+ 
+-    :cond_2
++    :cond_7b
+     return-object p0
+ .end method
+ 
+@@ -785,7 +800,7 @@
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_0
++    if-nez v0, :cond_1a
+ 
+     const-string v0, "mypage"
+ 
+@@ -793,7 +808,7 @@
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_0
++    if-nez v0, :cond_1a
+ 
+     const-string v0, "nicorepo"
+ 
+@@ -801,13 +816,13 @@
+ 
+     move-result p0
+ 
+-    if-nez p0, :cond_0
++    if-nez p0, :cond_1a
+ 
+     const/4 p0, 0x0
+ 
+     return p0
+ 
+-    :cond_0
++    :cond_1a
+     const/4 p0, 0x1
+ 
+     return p0
+@@ -825,11 +840,11 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_0
+-
+-    return-void
+-
+-    :cond_0
++    if-eqz v0, :cond_b
++
++    return-void
++
++    :cond_b
+     iget-object v0, p1, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+     const-string v1, "playlist"
+@@ -838,13 +853,13 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_1
++    if-eqz v0, :cond_17
+ 
+     const/4 v0, 0x2
+ 
+-    goto :goto_0
+-
+-    :cond_1
++    goto :goto_55
++
++    :cond_17
+     iget-object v0, p1, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+     const-string v1, "mylist"
+@@ -853,13 +868,13 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_2
++    if-eqz v0, :cond_23
+ 
+     const/4 v0, 0x3
+ 
+-    goto :goto_0
+-
+-    :cond_2
++    goto :goto_55
++
++    :cond_23
+     iget-object v0, p1, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+     const-string v1, "nicorepo"
+@@ -868,13 +883,13 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_3
++    if-eqz v0, :cond_2f
+ 
+     const/4 v0, 0x5
+ 
+-    goto :goto_0
+-
+-    :cond_3
++    goto :goto_55
++
++    :cond_2f
+     iget-object v0, p1, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+     const-string v1, "cache"
+@@ -883,13 +898,13 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_4
++    if-eqz v0, :cond_3b
+ 
+     const/4 v0, 0x6
+ 
+-    goto :goto_0
+-
+-    :cond_4
++    goto :goto_55
++
++    :cond_3b
+     iget-object v0, p1, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+     const-string v1, "mypage"
+@@ -898,13 +913,13 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_5
++    if-eqz v0, :cond_47
+ 
+     const/4 v0, 0x7
+ 
+-    goto :goto_0
+-
+-    :cond_5
++    goto :goto_55
++
++    :cond_47
+     iget-object v0, p1, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+     const-string v1, "following"
+@@ -913,17 +928,17 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_6
++    if-eqz v0, :cond_54
+ 
+     const/16 v0, 0x8
+ 
+-    goto :goto_0
+-
+-    :cond_6
++    goto :goto_55
++
++    :cond_54
+     const/4 v0, -0x1
+ 
+-    :goto_0
+-    if-ltz v0, :cond_7
++    :goto_55
++    if-ltz v0, :cond_61
+ 
+     invoke-static {p0}, Le/e/a/TabRoutes228;->addLabels(Landroid/app/Activity;)[Ljava/lang/String;
+ 
+@@ -935,7 +950,7 @@
+ 
+     iput-object p0, p1, Le/e/a/SavedTabs227$Tab;->label:Ljava/lang/String;
+ 
+-    :cond_7
++    :cond_61
+     return-void
+ .end method
+ 
+@@ -961,23 +976,32 @@
+ .method public static newIntent(Landroid/app/Activity;Landroid/content/Intent;)V
+     .registers 5
+ 
++    invoke-static {p0, p1}, Le/e/a/TabRoutes228;->newIntentPopupInfo253(Landroid/app/Activity;Landroid/content/Intent;)Z
++
++    move-result v0
++
++    if-eqz v0, :not_popup_info_253
++
++    return-void
++
++    :not_popup_info_253
+     invoke-static {p0, p1}, Le/e/a/VideoTabInlineController248;->acceptReturn248(Landroid/app/Activity;Landroid/content/Intent;)Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_0
++    if-eqz v0, :cond_7
+ 
+     return-void
+ 
+     .line 32
+-    :cond_0
++    :cond_7
+     invoke-static {}, Le/e/a/MultiTabs227;->enabled()Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_5
+-
+-    if-eqz p1, :cond_5
++    if-eqz v0, :cond_4d
++
++    if-eqz p1, :cond_4d
+ 
+     const-string v0, "nicoid_saved_tab_id"
+ 
+@@ -985,11 +1009,11 @@
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_1
+-
+-    goto :goto_1
+-
+-    :cond_1
++    if-nez v1, :cond_18
++
++    goto :goto_4d
++
++    :cond_18
+     invoke-static {}, Le/e/a/MultiTabs227;->data()Le/e/a/SavedTabs227;
+ 
+     move-result-object v1
+@@ -1002,11 +1026,11 @@
+ 
+     move-result-object v0
+ 
+-    if-nez v0, :cond_2
+-
+-    return-void
+-
+-    :cond_2
++    if-nez v0, :cond_27
++
++    return-void
++
++    :cond_27
+     sget-object v1, Le/e/a/MultiTabs227;->HOSTS:Ljava/util/Map;
+ 
+     invoke-interface {v1, p0}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
+@@ -1015,35 +1039,35 @@
+ 
+     check-cast v1, Le/e/a/MultiTabs227$Host;
+ 
+-    if-eqz v1, :cond_4
+-
+-    :try_start_0
++    if-eqz v1, :cond_41
++
++    :try_start_31
+     invoke-static {p0}, Le/e/a/MultiTabs227;->lists(Landroid/app/Activity;)Z
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_3
++    if-eqz v2, :cond_3d
+ 
+     iget-object v0, v0, Le/e/a/SavedTabs227$Tab;->id:Ljava/lang/String;
+ 
+     invoke-virtual {v1, v0}, Le/e/a/MultiTabs227$Host;->activate(Ljava/lang/String;)V
+ 
+-    goto :goto_0
+-
+-    :cond_3
++    goto :goto_41
++
++    :cond_3d
+     invoke-static {v1, v0}, Le/e/a/TabRoutes228;->open(Le/e/a/MultiTabs227$Host;Le/e/a/SavedTabs227$Tab;)V
+ 
+-    goto :goto_1
+-
+-    :cond_4
+-    :goto_0
++    goto :goto_4d
++
++    :cond_41
++    :goto_41
+     invoke-virtual {p0, p1}, Landroid/app/Activity;->setIntent(Landroid/content/Intent;)V
+-    :try_end_0
+-    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
+-
+-    goto :goto_1
+-
+-    :catch_0
++    :try_end_44
++    .catch Ljava/lang/Exception; {:try_start_31 .. :try_end_44} :catch_45
++
++    goto :goto_4d
++
++    :catch_45
+     move-exception p0
+ 
+     const-string p1, "nicoid-tabs"
+@@ -1052,8 +1076,8 @@
+ 
+     invoke-static {p1, v0, p0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+ 
+-    :cond_5
+-    :goto_1
++    :cond_4d
++    :goto_4d
+     return-void
+ .end method
+ 
+@@ -1084,7 +1108,7 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_1
++    if-eqz v0, :cond_3b
+ 
+     iget-object v0, p1, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+@@ -1092,13 +1116,13 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_0
++    if-eqz v0, :cond_20
+ 
+     invoke-static {p0, p1}, Le/e/a/TabRoutes228;->switchPage(Le/e/a/MultiTabs227$Host;Le/e/a/SavedTabs227$Tab;)V
+ 
+     return-void
+ 
+-    :cond_0
++    :cond_20
+     iget-object v0, p1, Le/e/a/SavedTabs227$Tab;->id:Ljava/lang/String;
+ 
+     iput-object v0, p0, Le/e/a/MultiTabs227$Host;->currentId:Ljava/lang/String;
+@@ -1126,7 +1150,7 @@
+     return-void
+ 
+     .line 20
+-    :cond_1
++    :cond_3b
+     iget-object v0, p0, Le/e/a/MultiTabs227$Host;->a:Landroid/app/Activity;
+ 
+     iget-object v1, p0, Le/e/a/MultiTabs227$Host;->a:Landroid/app/Activity;
+@@ -1159,9 +1183,9 @@
+     .line 5
+     const/4 v0, 0x0
+ 
+-    if-eqz p0, :cond_2
+-
+-    if-eqz p1, :cond_2
++    if-eqz p0, :cond_56
++
++    if-eqz p1, :cond_56
+ 
+     .line 6
+     const-string v1, "nicoid_creator_page"
+@@ -1170,13 +1194,13 @@
+ 
+     move-result v2
+ 
+-    if-nez v2, :cond_1
++    if-nez v2, :cond_55
+ 
+     invoke-virtual {p1, v1}, Landroid/content/Intent;->hasExtra(Ljava/lang/String;)Z
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_1
++    if-nez v1, :cond_55
+ 
+     const-string v1, "nicoid_channel_page"
+ 
+@@ -1184,13 +1208,13 @@
+ 
+     move-result v2
+ 
+-    if-nez v2, :cond_1
++    if-nez v2, :cond_55
+ 
+     invoke-virtual {p1, v1}, Landroid/content/Intent;->hasExtra(Ljava/lang/String;)Z
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_1
++    if-nez v1, :cond_55
+ 
+     .line 7
+     const-string v1, "nicoid_local_playlists"
+@@ -1203,7 +1227,7 @@
+ 
+     move-result v1
+ 
+-    if-ne v2, v1, :cond_0
++    if-ne v2, v1, :cond_53
+ 
+     .line 8
+     const-string v1, "nicoid_my_page"
+@@ -1216,7 +1240,7 @@
+ 
+     move-result v1
+ 
+-    if-ne v2, v1, :cond_0
++    if-ne v2, v1, :cond_53
+ 
+     .line 9
+     const-string v1, "nicoid_followed_mylists"
+@@ -1229,7 +1253,7 @@
+ 
+     move-result v1
+ 
+-    if-ne v2, v1, :cond_0
++    if-ne v2, v1, :cond_53
+ 
+     .line 10
+     const-string v1, "nicoid_custom_rankings"
+@@ -1242,25 +1266,25 @@
+ 
+     move-result p1
+ 
+-    if-ne p0, p1, :cond_0
++    if-ne p0, p1, :cond_53
+ 
+     const/4 v0, 0x1
+ 
+-    goto :goto_0
+-
+-    :cond_0
++    goto :goto_54
++
++    :cond_53
+     nop
+ 
+     .line 7
+-    :goto_0
++    :goto_54
+     return v0
+ 
+     .line 6
+-    :cond_1
++    :cond_55
+     return v0
+ 
+     .line 5
+-    :cond_2
++    :cond_56
+     return v0
+ .end method
+ 
+@@ -1282,52 +1306,52 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_0
++    if-eqz v1, :cond_13
+ 
+     const-string p0, "list"
+ 
+     return-object p0
+ 
+-    :cond_0
++    :cond_13
+     const-string v1, "NicoidMylistGroupActivity"
+ 
+     invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_1
++    if-eqz v1, :cond_1e
+ 
+     const-string p0, "mylist"
+ 
+     return-object p0
+ 
+-    :cond_1
++    :cond_1e
+     const-string v1, "NicoidFavUserActivity"
+ 
+     invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_2
++    if-eqz v1, :cond_29
+ 
+     const-string p0, "following"
+ 
+     return-object p0
+ 
+-    :cond_2
++    :cond_29
+     const-string v1, "NicoidCacheManagerActivity"
+ 
+     invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_3
++    if-eqz v1, :cond_34
+ 
+     const-string p0, "cache"
+ 
+     return-object p0
+ 
+-    :cond_3
++    :cond_34
+     const-string v1, "NicoidNicorepoActivity"
+ 
+     invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+@@ -1336,7 +1360,7 @@
+ 
+     const-string v1, ""
+ 
+-    if-eqz v0, :cond_7
++    if-eqz v0, :cond_7d
+ 
+     invoke-virtual {p0}, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
+ 
+@@ -1350,33 +1374,33 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_4
++    if-eqz v0, :cond_4e
+ 
+     const-string p0, "playlist"
+ 
+     return-object p0
+ 
+-    :cond_4
++    :cond_4e
+     const-string v0, "nicoid_my_page"
+ 
+     invoke-virtual {p0, v0, v2}, Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_5
++    if-eqz v0, :cond_59
+ 
+     const-string p0, "mypage"
+ 
+     return-object p0
+ 
+-    :cond_5
++    :cond_59
+     const-string v0, "nicoid_followed_mylists"
+ 
+     invoke-virtual {p0, v0, v2}, Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_7
++    if-nez v0, :cond_7d
+ 
+     const-string v0, "nicoid_creator_page"
+ 
+@@ -1384,7 +1408,7 @@
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_7
++    if-nez v0, :cond_7d
+ 
+     const-string v0, "nicoid_channel_page"
+ 
+@@ -1392,7 +1416,7 @@
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_7
++    if-nez v0, :cond_7d
+ 
+     const-string v0, "nicoid_custom_rankings"
+ 
+@@ -1400,17 +1424,17 @@
+ 
+     move-result p0
+ 
+-    if-eqz p0, :cond_6
+-
+-    goto :goto_0
+-
+-    :cond_6
++    if-eqz p0, :cond_7a
++
++    goto :goto_7d
++
++    :cond_7a
+     const-string p0, "nicorepo"
+ 
+     return-object p0
+ 
+-    :cond_7
+-    :goto_0
++    :cond_7d
++    :goto_7d
+     return-object v1
+ .end method
+ 
+@@ -1426,19 +1450,19 @@
+ 
+     check-cast v0, Landroid/app/Activity;
+ 
+-    if-eqz v0, :cond_0
++    if-eqz v0, :cond_12
+ 
+     invoke-static {v0}, Le/e/a/MiniSession225;->settings(Landroid/app/Activity;)Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_0
++    if-eqz v0, :cond_12
+ 
+     const/4 v0, 0x1
+ 
+     return v0
+ 
+-    :cond_0
++    :cond_12
+     const/4 v0, 0x0
+ 
+     return v0
+@@ -1456,7 +1480,7 @@
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_0
++    if-nez v0, :cond_16
+ 
+     invoke-virtual {p0}, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
+ 
+@@ -1466,13 +1490,13 @@
+ 
+     move-result p0
+ 
+-    if-nez p0, :cond_0
++    if-nez p0, :cond_16
+ 
+     const/4 p0, 0x1
+ 
+     return p0
+ 
+-    :cond_0
++    :cond_16
+     const/4 p0, 0x0
+ 
+     return p0
+@@ -1499,7 +1523,7 @@
+ 
+     check-cast v1, Ljava/util/LinkedHashMap;
+ 
+-    if-nez v1, :cond_0
++    if-nez v1, :cond_19
+ 
+     new-instance v1, Ljava/util/LinkedHashMap;
+ 
+@@ -1509,7 +1533,7 @@
+ 
+     invoke-interface {v2, v0, v1}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ 
+-    :cond_0
++    :cond_19
+     invoke-static {v0}, Le/e/a/TabRoutes228;->screen(Landroid/app/Activity;)Ljava/lang/String;
+ 
+     move-result-object v2
+@@ -1534,7 +1558,7 @@
+ 
+     check-cast v2, Landroid/view/ViewGroup;
+ 
+-    if-eqz v2, :cond_b
++    if-eqz v2, :cond_190
+ 
+     .line 27
+     invoke-virtual {v4}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+@@ -1547,7 +1571,7 @@
+ 
+     const/4 v6, -0x1
+ 
+-    if-eqz v2, :cond_1
++    if-eqz v2, :cond_58
+ 
+     invoke-virtual {v4}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+ 
+@@ -1563,7 +1587,7 @@
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_1
++    if-eqz v2, :cond_58
+ 
+     invoke-virtual {v4}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+ 
+@@ -1571,16 +1595,16 @@
+ 
+     check-cast v2, Landroid/widget/FrameLayout;
+ 
+-    goto :goto_0
+-
+-    :cond_1
++    goto :goto_7f
++
++    :cond_58
+     invoke-virtual {v4}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+ 
+     move-result-object v2
+ 
+     check-cast v2, Landroid/view/ViewGroup;
+ 
+-    if-eqz v2, :cond_a
++    if-eqz v2, :cond_188
+ 
+     invoke-virtual {v2, v4}, Landroid/view/ViewGroup;->indexOfChild(Landroid/view/View;)I
+ 
+@@ -1609,7 +1633,7 @@
+     move-object v2, v9
+ 
+     .line 28
+-    :goto_0
++    :goto_7f
+     invoke-static {v0, p1}, Le/e/a/TabRoutes228;->intent(Landroid/app/Activity;Le/e/a/SavedTabs227$Tab;)Landroid/content/Intent;
+ 
+     move-result-object v5
+@@ -1628,7 +1652,7 @@
+ 
+     check-cast v5, Landroid/view/View;
+ 
+-    if-nez v5, :cond_6
++    if-nez v5, :cond_126
+ 
+     iget-object v5, p1, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+@@ -1640,7 +1664,7 @@
+ 
+     const/4 v7, 0x0
+ 
+-    if-eqz v5, :cond_2
++    if-eqz v5, :cond_bb
+ 
+     const-string v5, "e.e.a.LocalPlaylists"
+ 
+@@ -1666,9 +1690,9 @@
+ 
+     invoke-virtual {v5, v7, v8}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+ 
+-    goto :goto_1
+-
+-    :cond_2
++    goto :goto_f6
++
++    :cond_bb
+     iget-object v5, p1, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+     const-string v8, "mypage"
+@@ -1679,7 +1703,7 @@
+ 
+     const-string v8, "load"
+ 
+-    if-eqz v5, :cond_3
++    if-eqz v5, :cond_df
+ 
+     const-string v5, "e.e.a.AccountPage"
+ 
+@@ -1703,9 +1727,9 @@
+ 
+     invoke-virtual {v5, v7, v8}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+ 
+-    goto :goto_1
+-
+-    :cond_3
++    goto :goto_f6
++
++    :cond_df
+     const-string v5, "e.e.a.FollowFeed"
+ 
+     invoke-static {v5}, Ljava/lang/Class;->forName(Ljava/lang/String;)Ljava/lang/Class;
+@@ -1728,7 +1752,7 @@
+ 
+     invoke-virtual {v5, v7, v8}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+ 
+-    :goto_1
++    :goto_f6
+     invoke-static {v0, v3}, Le/e/a/MultiTabs227;->get(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
+ 
+     move-result-object v3
+@@ -1737,7 +1761,7 @@
+ 
+     check-cast v5, Landroid/view/View;
+ 
+-    if-eq v5, v4, :cond_5
++    if-eq v5, v4, :cond_11e
+ 
+     iget-object v3, p1, Le/e/a/SavedTabs227$Tab;->screen:Ljava/lang/String;
+ 
+@@ -1749,7 +1773,7 @@
+ 
+     instance-of v1, v1, Landroid/view/ViewGroup;
+ 
+-    if-eqz v1, :cond_4
++    if-eqz v1, :cond_115
+ 
+     invoke-virtual {v5}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+ 
+@@ -1759,16 +1783,16 @@
+ 
+     invoke-virtual {v1, v5}, Landroid/view/ViewGroup;->removeView(Landroid/view/View;)V
+ 
+-    :cond_4
++    :cond_115
+     new-instance v1, Landroid/widget/FrameLayout$LayoutParams;
+ 
+     invoke-direct {v1, v6, v6}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+ 
+     invoke-virtual {v2, v5, v1}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+ 
+-    goto :goto_2
+-
+-    :cond_5
++    goto :goto_129
++
++    :cond_11e
+     new-instance p0, Ljava/lang/IllegalStateException;
+ 
+     const-string p1, "Native page did not change"
+@@ -1777,21 +1801,21 @@
+ 
+     throw p0
+ 
+-    :cond_6
++    :cond_126
+     invoke-static {v0, v3, v5}, Le/e/a/MultiTabs227;->set(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;)V
+ 
+     .line 29
+-    :goto_2
++    :goto_129
+     const/4 v1, 0x0
+ 
+     move v3, v1
+ 
+-    :goto_3
++    :goto_12b
+     invoke-virtual {v2}, Landroid/widget/FrameLayout;->getChildCount()I
+ 
+     move-result v4
+ 
+-    if-lt v3, v4, :cond_8
++    if-lt v3, v4, :cond_174
+ 
+     .line 30
+     iget-object v1, p1, Le/e/a/SavedTabs227$Tab;->id:Ljava/lang/String;
+@@ -1814,18 +1838,18 @@
+ 
+     const/16 v4, 0x8
+ 
+-    if-ne v3, v4, :cond_7
++    if-ne v3, v4, :cond_14c
+ 
+     invoke-static {v1}, Le/e/a/UiStrings;->translate(Ljava/lang/String;)Ljava/lang/String;
+ 
+     move-result-object v1
+ 
+-    :cond_7
++    :cond_14c
+     move-object v5, v1
+ 
+     invoke-virtual {v0, v1}, Landroid/app/Activity;->setTitle(Ljava/lang/CharSequence;)V
+ 
+-    :try_start_0
++    :try_start_150
+     const-string v1, "O"
+ 
+     invoke-static {v0, v1}, Le/e/a/MultiTabs227;->get(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
+@@ -1843,15 +1867,15 @@
+     const-string v3, ""
+ 
+     invoke-static {v1, v2, v3}, Le/e/a/TabChrome228;->bar(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/CharSequence;)V
+-    :try_end_0
+-    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
+-
+-    goto :goto_4
+-
+-    :catch_0
++    :try_end_163
++    .catch Ljava/lang/Exception; {:try_start_150 .. :try_end_163} :catch_164
++
++    goto :goto_165
++
++    :catch_164
+     move-exception v1
+ 
+-    :goto_4
++    :goto_165
+     invoke-virtual {v0}, Landroid/app/Activity;->invalidateOptionsMenu()V
+ 
+     invoke-static {v0}, Le/e/a/Dev111;->enteredPage(Landroid/app/Activity;)V
+@@ -1866,7 +1890,7 @@
+     return-void
+ 
+     .line 29
+-    :cond_8
++    :cond_174
+     invoke-virtual {v2, v3}, Landroid/widget/FrameLayout;->getChildAt(I)Landroid/view/View;
+ 
+     move-result-object v4
+@@ -1875,24 +1899,24 @@
+ 
+     move-result-object v6
+ 
+-    if-ne v6, v5, :cond_9
++    if-ne v6, v5, :cond_180
+ 
+     move v6, v1
+ 
+-    goto :goto_5
+-
+-    :cond_9
++    goto :goto_182
++
++    :cond_180
+     const/16 v6, 0x8
+ 
+-    :goto_5
++    :goto_182
+     invoke-virtual {v4, v6}, Landroid/view/View;->setVisibility(I)V
+ 
+     add-int/lit8 v3, v3, 0x1
+ 
+-    goto :goto_3
++    goto :goto_12b
+ 
+     .line 27
+-    :cond_a
++    :cond_188
+     new-instance p0, Ljava/lang/IllegalStateException;
+ 
+     const-string p1, "Missing native page parent"
+@@ -1902,7 +1926,7 @@
+     throw p0
+ 
+     .line 26
+-    :cond_b
++    :cond_190
+     new-instance p0, Ljava/lang/IllegalStateException;
+ 
+     const-string p1, "Missing native drawer shell"
+@@ -1922,3 +1946,979 @@
+ 
+     return-object p0
+ .end method
++
++
++.method private constructor <init>(Lcom/sauzask/nicoid/NicoidPopupViewService;Ljava/lang/String;)V
++    .registers 5
++
++    .line 29
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    .line 26
++    invoke-static {}, Ljava/util/UUID;->randomUUID()Ljava/util/UUID;
++
++    move-result-object v0
++
++    invoke-virtual {v0}, Ljava/util/UUID;->toString()Ljava/lang/String;
++
++    move-result-object v0
++
++    iput-object v0, p0, Le/e/a/TabRoutes228;->nonce:Ljava/lang/String;
++
++    .line 27
++    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
++
++    move-result-wide v0
++
++    iput-wide v0, p0, Le/e/a/TabRoutes228;->sent:J
++
++    .line 30
++    new-instance v0, Ljava/lang/ref/WeakReference;
++
++    invoke-direct {v0, p1}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
++
++    iput-object v0, p0, Le/e/a/TabRoutes228;->service:Ljava/lang/ref/WeakReference;
++
++    .line 31
++    new-instance v0, Ljava/lang/ref/WeakReference;
++
++    iget-object v1, p1, Lcom/sauzask/nicoid/NicoidPopupViewService;->e:Lcom/devbrackets/android/exomedia/ui/widget/VideoView;
++
++    invoke-direct {v0, v1}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
++
++    iput-object v0, p0, Le/e/a/TabRoutes228;->player:Ljava/lang/ref/WeakReference;
++
++    .line 32
++    iput-object p2, p0, Le/e/a/TabRoutes228;->id:Ljava/lang/String;
++
++    .line 33
++    iget-object p2, p1, Lcom/sauzask/nicoid/NicoidPopupViewService;->M:Ljava/lang/String;
++
++    if-nez p2, :cond_2c
++
++    const-string p1, ""
++
++    goto :goto_2e
++
++    :cond_2c
++    iget-object p1, p1, Lcom/sauzask/nicoid/NicoidPopupViewService;->M:Ljava/lang/String;
++
++    :goto_2e
++    iput-object p1, p0, Le/e/a/TabRoutes228;->title:Ljava/lang/String;
++
++    .line 34
++    return-void
++.end method
++
++.method private static clearPopupInfo253()V
++    .registers 2
++
++    .line 55
++    sget-object v0, Le/e/a/TabRoutes228;->pending:Le/e/a/TabRoutes228;
++
++    .line 56
++    const/4 v1, 0x0
++
++    sput-object v1, Le/e/a/TabRoutes228;->pending:Le/e/a/TabRoutes228;
++
++    .line 57
++    if-eqz v0, :cond_c
++
++    sget-object v1, Le/e/a/MultiTabs227;->MAIN:Landroid/os/Handler;
++
++    invoke-virtual {v1, v0}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
++
++    .line 58
++    :cond_c
++    return-void
++.end method
++
++.method private currentPopupInfo253()Z
++    .registers 8
++
++    .line 36
++    iget-object v0, p0, Le/e/a/TabRoutes228;->service:Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++
++    move-result-object v0
++
++    check-cast v0, Lcom/sauzask/nicoid/NicoidPopupViewService;
++
++    .line 37
++    iget-object v1, p0, Le/e/a/TabRoutes228;->player:Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {v1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++
++    move-result-object v1
++
++    .line 38
++    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
++
++    move-result-wide v2
++
++    iget-wide v4, p0, Le/e/a/TabRoutes228;->sent:J
++
++    sub-long/2addr v2, v4
++
++    const-wide/16 v4, 0x1194
++
++    cmp-long v6, v2, v4
++
++    if-gez v6, :cond_2f
++
++    if-eqz v0, :cond_2f
++
++    if-eqz v1, :cond_2f
++
++    .line 39
++    iget-object v2, v0, Lcom/sauzask/nicoid/NicoidPopupViewService;->e:Lcom/devbrackets/android/exomedia/ui/widget/VideoView;
++
++    if-ne v1, v2, :cond_2f
++
++    iget-object v1, p0, Le/e/a/TabRoutes228;->id:Ljava/lang/String;
++
++    iget-object v0, v0, Lcom/sauzask/nicoid/NicoidPopupViewService;->f:Ljava/lang/String;
++
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_2f
++
++    .line 38
++    const/4 v0, 0x1
++
++    return v0
++
++    :cond_2f
++    const/4 v0, 0x0
++
++    return v0
++.end method
++
++.method private static hostIntentPopupInfo253(Landroid/content/Context;)Landroid/content/Intent;
++    .registers 5
++
++    .line 70
++    new-instance v0, Landroid/content/Intent;
++
++    new-instance v1, Ljava/lang/StringBuilder;
++
++    const-string v2, "https://sp.nicovideo.jp/api/ranking/genre/all?term="
++
++    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
++
++    .line 71
++    invoke-static {p0}, Le/e/a/RankingPeriod;->savedTerm(Landroid/content/Context;)Ljava/lang/String;
++
++    move-result-object v2
++
++    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v1
++
++    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v1
++
++    .line 70
++    invoke-static {v1}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
++
++    move-result-object v1
++
++    const-string v2, "android.intent.action.VIEW"
++
++    invoke-direct {v0, v2, v1}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V
++
++    .line 71
++    const-string v1, "com.sauzask.nicoid.NicoidVideoListActivity"
++
++    invoke-virtual {v0, p0, v1}, Landroid/content/Intent;->setClassName(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;
++
++    move-result-object v0
++
++    const-string v1, "type"
++
++    const/4 v2, 0x6
++
++    invoke-virtual {v0, v1, v2}, Landroid/content/Intent;->putExtra(Ljava/lang/String;I)Landroid/content/Intent;
++
++    move-result-object v0
++
++    .line 72
++    const-string v1, "All"
++
++    const-string v2, "\u7d9c\u5408"
++
++    const-string v3, "\u7dcf\u5408"
++
++    invoke-static {p0, v3, v1, v2}, Le/e/a/PanelUi;->tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v1
++
++    const-string v2, "name"
++
++    invoke-virtual {v0, v2, v1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
++
++    move-result-object v0
++
++    .line 73
++    const-string v1, "Ranking"
++
++    const-string v2, "\u6392\u884c\u699c"
++
++    const-string v3, "\u30e9\u30f3\u30ad\u30f3\u30b0"
++
++    invoke-static {p0, v3, v1, v2}, Le/e/a/PanelUi;->tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object p0
++
++    const-string v1, "subtitle"
++
++    invoke-virtual {v0, v1, p0}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
++
++    move-result-object p0
++
++    .line 70
++    return-object p0
++.end method
++
++.method private static legacyPopupInfo253(Landroid/content/Context;)Z
++    .registers 4
++
++    .line 61
++    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
++
++    const-string v0, "legacy"
++
++    invoke-static {p0}, Le/e/a/VideoTabLinkSettings248;->read(Landroid/content/Context;)Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v0
++
++    const/4 v1, 0x1
++
++    if-eqz v0, :cond_10
++
++    return v1
++
++    .line 63
++    :cond_10
++    :try_start_10
++    invoke-static {p0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
++
++    move-result-object p0
++
++    const-string v0, "multiple_video_tabs"
++
++    const/4 v2, 0x0
++
++    invoke-interface {p0, v0, v2}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
++
++    move-result p0
++    :try_end_1b
++    .catch Ljava/lang/ClassCastException; {:try_start_10 .. :try_end_1b} :catch_1d
++
++    xor-int/2addr p0, v1
++
++    return p0
++
++    .line 64
++    :catch_1d
++    move-exception p0
++
++    return v1
++.end method
++
++.method private static listPopupInfo253(Landroid/app/Activity;)Z
++    .registers 3
++
++    .line 50
++    if-eqz p0, :cond_26
++
++    invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
++
++    move-result-object v0
++
++    invoke-virtual {v0}, Ljava/lang/Class;->getName()Ljava/lang/String;
++
++    move-result-object v0
++
++    const-string v1, "com.sauzask.nicoid.NicoidVideoListActivity"
++
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_26
++
++    invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z
++
++    move-result v0
++
++    if-nez v0, :cond_26
++
++    .line 51
++    invoke-virtual {p0}, Landroid/app/Activity;->isDestroyed()Z
++
++    move-result v0
++
++    if-nez v0, :cond_26
++
++    invoke-virtual {p0}, Landroid/app/Activity;->isChangingConfigurations()Z
++
++    move-result p0
++
++    if-nez p0, :cond_26
++
++    .line 50
++    const/4 p0, 0x1
++
++    return p0
++
++    :cond_26
++    const/4 p0, 0x0
++
++    return p0
++.end method
++
++.method private static matchesPopupInfo253(Le/e/a/TabRoutes228;Landroid/app/Activity;Landroid/content/Intent;)Z
++    .registers 7
++
++    .line 116
++    const/4 v0, 0x0
++
++    if-eqz p0, :cond_4e
++
++    invoke-direct {p0}, Le/e/a/TabRoutes228;->currentPopupInfo253()Z
++
++    move-result v1
++
++    if-eqz v1, :cond_4e
++
++    invoke-static {p1}, Le/e/a/TabRoutes228;->listPopupInfo253(Landroid/app/Activity;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_4e
++
++    if-eqz p2, :cond_4e
++
++    const-string v1, "android.intent.action.VIEW"
++
++    invoke-virtual {p2}, Landroid/content/Intent;->getAction()Ljava/lang/String;
++
++    move-result-object v2
++
++    invoke-virtual {v1, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_4e
++
++    .line 117
++    invoke-virtual {p2}, Landroid/content/Intent;->getComponent()Landroid/content/ComponentName;
++
++    move-result-object v1
++
++    .line 118
++    if-eqz v1, :cond_4d
++
++    const-string v2, "com.sauzask.nicoid.NicoidVideoListActivity"
++
++    invoke-virtual {v1}, Landroid/content/ComponentName;->getClassName()Ljava/lang/String;
++
++    move-result-object v3
++
++    invoke-virtual {v2, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v2
++
++    if-eqz v2, :cond_4d
++
++    invoke-virtual {p1}, Landroid/app/Activity;->getPackageName()Ljava/lang/String;
++
++    move-result-object p1
++
++    invoke-virtual {v1}, Landroid/content/ComponentName;->getPackageName()Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {p1, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p1
++
++    if-eqz p1, :cond_4d
++
++    .line 119
++    iget-object p0, p0, Le/e/a/TabRoutes228;->nonce:Ljava/lang/String;
++
++    const-string p1, "nicoid_popup_information_253"
++
++    invoke-virtual {p2, p1}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object p1
++
++    invoke-virtual {p0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_4d
++
++    .line 118
++    const/4 p0, 0x1
++
++    return p0
++
++    :cond_4d
++    return v0
++
++    .line 116
++    :cond_4e
++    return v0
++.end method
++
++.method static newIntentPopupInfo253(Landroid/app/Activity;Landroid/content/Intent;)Z
++    .registers 4
++
++    .line 123
++    sget-object v0, Le/e/a/TabRoutes228;->pending:Le/e/a/TabRoutes228;
++
++    .line 124
++    invoke-static {v0, p0, p1}, Le/e/a/TabRoutes228;->matchesPopupInfo253(Le/e/a/TabRoutes228;Landroid/app/Activity;Landroid/content/Intent;)Z
++
++    move-result v1
++
++    if-nez v1, :cond_a
++
++    const/4 p0, 0x0
++
++    return p0
++
++    .line 125
++    :cond_a
++    new-instance v1, Ljava/lang/ref/WeakReference;
++
++    invoke-direct {v1, p0}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
++
++    iput-object v1, v0, Le/e/a/TabRoutes228;->received:Ljava/lang/ref/WeakReference;
++
++    .line 126
++    const-string v0, "nicoid_popup_information_253"
++
++    invoke-virtual {p1, v0}, Landroid/content/Intent;->removeExtra(Ljava/lang/String;)V
++
++    .line 127
++    sget-object p1, Le/e/a/TabRoutes228;->foreground:Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {p1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++
++    move-result-object p1
++
++    if-ne p1, p0, :cond_21
++
++    invoke-static {p0}, Le/e/a/TabRoutes228;->resumedPopupInfo253(Landroid/app/Activity;)V
++
++    .line 128
++    :cond_21
++    const/4 p0, 0x1
++
++    return p0
++.end method
++
++.method private static noticePopupInfo253(Landroid/content/Context;)V
++    .registers 4
++
++    .line 152
++    nop
++
++    .line 153
++    nop
++
++    .line 152
++    const-string v0, "\u52d5\u753b\u30bf\u30d6\u3092\u958b\u3051\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u3082\u3046\u4e00\u5ea6\u304a\u8a66\u3057\u304f\u3060\u3055\u3044"
++
++    const-string v1, "Couldn\'t open the video tab. Try again"
++
++    const-string v2, "\u7121\u6cd5\u958b\u555f\u5f71\u7247\u5206\u9801\uff0c\u8acb\u518d\u8a66\u4e00\u6b21"
++
++    invoke-static {p0, v0, v1, v2}, Le/e/a/PanelUi;->tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v0
++
++    .line 154
++    nop
++
++    .line 152
++    const/4 v1, 0x0
++
++    invoke-static {p0, v0, v1}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
++
++    move-result-object p0
++
++    .line 154
++    invoke-virtual {p0}, Landroid/widget/Toast;->show()V
++
++    .line 155
++    return-void
++.end method
++
++.method static resumedPopupInfo253(Landroid/app/Activity;)V
++    .registers 4
++
++    .line 132
++    sget-object v0, Le/e/a/TabRoutes228;->pending:Le/e/a/TabRoutes228;
++
++    .line 133
++    if-eqz v0, :cond_5a
++
++    invoke-static {p0}, Le/e/a/TabRoutes228;->listPopupInfo253(Landroid/app/Activity;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_5a
++
++    sget-object v1, Le/e/a/TabRoutes228;->foreground:Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {v1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++
++    move-result-object v1
++
++    if-ne v1, p0, :cond_5a
++
++    .line 134
++    sget-object v1, Le/e/a/MultiTabs227;->HOSTS:Ljava/util/Map;
++
++    invoke-interface {v1, p0}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
++
++    move-result-object v1
++
++    if-eqz v1, :cond_5a
++
++    invoke-direct {v0}, Le/e/a/TabRoutes228;->currentPopupInfo253()Z
++
++    move-result v1
++
++    if-eqz v1, :cond_5a
++
++    .line 135
++    iget-object v1, v0, Le/e/a/TabRoutes228;->received:Ljava/lang/ref/WeakReference;
++
++    if-eqz v1, :cond_2d
++
++    .line 136
++    iget-object v1, v0, Le/e/a/TabRoutes228;->received:Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {v1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++
++    move-result-object v1
++
++    if-eq v1, p0, :cond_3d
++
++    return-void
++
++    .line 138
++    :cond_2d
++    invoke-virtual {p0}, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
++
++    move-result-object v1
++
++    .line 139
++    invoke-static {v0, p0, v1}, Le/e/a/TabRoutes228;->matchesPopupInfo253(Le/e/a/TabRoutes228;Landroid/app/Activity;Landroid/content/Intent;)Z
++
++    move-result v2
++
++    if-nez v2, :cond_38
++
++    return-void
++
++    .line 140
++    :cond_38
++    const-string v2, "nicoid_popup_information_253"
++
++    invoke-virtual {v1, v2}, Landroid/content/Intent;->removeExtra(Ljava/lang/String;)V
++
++    .line 142
++    :cond_3d
++    invoke-static {}, Le/e/a/TabRoutes228;->clearPopupInfo253()V
++
++    .line 144
++    :try_start_40
++    iget-object v1, v0, Le/e/a/TabRoutes228;->id:Ljava/lang/String;
++
++    iget-object v0, v0, Le/e/a/TabRoutes228;->title:Ljava/lang/String;
++
++    const/4 v2, 0x1
++
++    invoke-static {p0, v1, v0, v2}, Le/e/a/VideoTabInlineController248;->open(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;I)Z
++
++    move-result v0
++    :try_end_49
++    .catch Ljava/lang/RuntimeException; {:try_start_40 .. :try_end_49} :catch_4e
++    .catch Ljava/lang/LinkageError; {:try_start_40 .. :try_end_49} :catch_4c
++
++    if-eqz v0, :cond_56
++
++    return-void
++
++    .line 145
++    :catch_4c
++    move-exception v0
++
++    goto :goto_4f
++
++    :catch_4e
++    move-exception v0
++
++    .line 146
++    :goto_4f
++    const-string v1, "nicoid-tabs"
++
++    const-string v2, "Cannot dispatch popup video information"
++
++    invoke-static {v1, v2, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    .line 148
++    :cond_56
++    invoke-static {p0}, Le/e/a/TabRoutes228;->noticePopupInfo253(Landroid/content/Context;)V
++
++    .line 149
++    return-void
++
++    .line 134
++    :cond_5a
++    return-void
++.end method
++
++.method public static startPopupInfo253(Lcom/sauzask/nicoid/NicoidPopupViewService;Landroid/content/Intent;)V
++    .registers 7
++
++    .line 77
++    if-eqz p0, :cond_d0
++
++    if-eqz p1, :cond_d0
++
++    .line 78
++    invoke-static {p0}, Le/e/a/TabRoutes228;->legacyPopupInfo253(Landroid/content/Context;)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_14
++
++    .line 79
++    invoke-static {}, Le/e/a/TabRoutes228;->clearPopupInfo253()V
++
++    .line 81
++    const/4 v0, 0x0
++
++    sput-object v0, Lcom/sauzask/nicoid/NicoidPopupViewService;->l0:Le/e/a/l3/i;
++
++    .line 82
++    invoke-virtual {p0, p1}, Lcom/sauzask/nicoid/NicoidPopupViewService;->startActivity(Landroid/content/Intent;)V
++
++    .line 83
++    return-void
++
++    .line 85
++    :cond_14
++    iget-object p1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->e:Lcom/devbrackets/android/exomedia/ui/widget/VideoView;
++
++    if-eqz p1, :cond_cf
++
++    iget-object p1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->f:Ljava/lang/String;
++
++    invoke-static {p1}, Le/e/a/VideoTabHistory248;->isVideoId(Ljava/lang/String;)Z
++
++    move-result p1
++
++    if-eqz p1, :cond_cf
++
++    .line 86
++    sget-object p1, Le/e/a/TabRoutes228;->pending:Le/e/a/TabRoutes228;
++
++    if-eqz p1, :cond_43
++
++    sget-object p1, Le/e/a/TabRoutes228;->pending:Le/e/a/TabRoutes228;
++
++    invoke-direct {p1}, Le/e/a/TabRoutes228;->currentPopupInfo253()Z
++
++    move-result p1
++
++    if-eqz p1, :cond_43
++
++    sget-object p1, Le/e/a/TabRoutes228;->pending:Le/e/a/TabRoutes228;
++
++    iget-object p1, p1, Le/e/a/TabRoutes228;->service:Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {p1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++
++    move-result-object p1
++
++    if-ne p1, p0, :cond_43
++
++    .line 87
++    sget-object p1, Le/e/a/TabRoutes228;->pending:Le/e/a/TabRoutes228;
++
++    iget-object p1, p1, Le/e/a/TabRoutes228;->id:Ljava/lang/String;
++
++    iget-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->f:Ljava/lang/String;
++
++    invoke-virtual {p1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p1
++
++    if-eqz p1, :cond_43
++
++    return-void
++
++    .line 88
++    :cond_43
++    invoke-static {}, Le/e/a/TabRoutes228;->clearPopupInfo253()V
++
++    .line 90
++    :try_start_46
++    sget-object p1, Le/e/a/TabRoutes228;->foreground:Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {p1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++
++    move-result-object p1
++
++    check-cast p1, Landroid/app/Activity;
++
++    .line 91
++    invoke-static {p1}, Le/e/a/TabRoutes228;->listPopupInfo253(Landroid/app/Activity;)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_6f
++
++    sget-object v0, Le/e/a/MultiTabs227;->HOSTS:Ljava/util/Map;
++
++    invoke-interface {v0, p1}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_6f
++
++    .line 92
++    iget-object v0, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->f:Ljava/lang/String;
++
++    .line 93
++    iget-object v1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->M:Ljava/lang/String;
++
++    if-nez v1, :cond_65
++
++    const-string v1, ""
++
++    goto :goto_67
++
++    :cond_65
++    iget-object v1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->M:Ljava/lang/String;
++
++    .line 92
++    :goto_67
++    const/4 v2, 0x1
++
++    invoke-static {p1, v0, v1, v2}, Le/e/a/VideoTabInlineController248;->open(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;I)Z
++
++    move-result v0
++
++    .line 93
++    if-eqz v0, :cond_6f
++
++    return-void
++
++    .line 94
++    :cond_6f
++    new-instance v0, Le/e/a/TabRoutes228;
++
++    iget-object v1, p0, Lcom/sauzask/nicoid/NicoidPopupViewService;->f:Ljava/lang/String;
++
++    invoke-direct {v0, p0, v1}, Le/e/a/TabRoutes228;-><init>(Lcom/sauzask/nicoid/NicoidPopupViewService;Ljava/lang/String;)V
++
++    .line 95
++    invoke-static {p0}, Le/e/a/TabRoutes228;->hostIntentPopupInfo253(Landroid/content/Context;)Landroid/content/Intent;
++
++    move-result-object v1
++
++    const-string v2, "nicoid_popup_information_253"
++
++    iget-object v3, v0, Le/e/a/TabRoutes228;->nonce:Ljava/lang/String;
++
++    invoke-virtual {v1, v2, v3}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
++
++    move-result-object v1
++
++    .line 96
++    const/high16 v2, 0x20020000
++
++    invoke-virtual {v1, v2}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
++
++    move-result-object v1
++
++    .line 95
++    nop
++
++    .line 97
++    sput-object v0, Le/e/a/TabRoutes228;->pending:Le/e/a/TabRoutes228;
++
++    .line 98
++    sget-object v2, Le/e/a/MultiTabs227;->MAIN:Landroid/os/Handler;
++
++    const-wide/16 v3, 0x1194
++
++    invoke-virtual {v2, v0, v3, v4}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
++
++    move-result v0
++
++    if-nez v0, :cond_9c
++
++    .line 99
++    invoke-static {}, Le/e/a/TabRoutes228;->clearPopupInfo253()V
++
++    .line 100
++    invoke-static {p0}, Le/e/a/TabRoutes228;->noticePopupInfo253(Landroid/content/Context;)V
++
++    .line 101
++    return-void
++
++    .line 103
++    :cond_9c
++    if-eqz p1, :cond_b4
++
++    invoke-virtual {p1}, Landroid/app/Activity;->isFinishing()Z
++
++    move-result v0
++
++    if-nez v0, :cond_b4
++
++    invoke-virtual {p1}, Landroid/app/Activity;->isDestroyed()Z
++
++    move-result v0
++
++    if-nez v0, :cond_b4
++
++    invoke-virtual {p1}, Landroid/app/Activity;->isChangingConfigurations()Z
++
++    move-result v0
++
++    if-nez v0, :cond_b4
++
++    .line 104
++    invoke-virtual {p1, v1}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V
++
++    .line 105
++    goto :goto_ce
++
++    .line 106
++    :cond_b4
++    const/high16 p1, 0x10000000
++
++    invoke-virtual {v1, p1}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
++
++    move-result-object p1
++
++    invoke-virtual {p0, p1}, Lcom/sauzask/nicoid/NicoidPopupViewService;->startActivity(Landroid/content/Intent;)V
++    :try_end_bd
++    .catch Ljava/lang/RuntimeException; {:try_start_46 .. :try_end_bd} :catch_c0
++    .catch Ljava/lang/LinkageError; {:try_start_46 .. :try_end_bd} :catch_be
++
++    .line 108
++    goto :goto_ce
++
++    :catch_be
++    move-exception p1
++
++    goto :goto_c1
++
++    :catch_c0
++    move-exception p1
++
++    .line 109
++    :goto_c1
++    invoke-static {}, Le/e/a/TabRoutes228;->clearPopupInfo253()V
++
++    .line 110
++    const-string v0, "nicoid-tabs"
++
++    const-string v1, "Cannot open popup video information in tabs"
++
++    invoke-static {v0, v1, p1}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
++
++    .line 111
++    invoke-static {p0}, Le/e/a/TabRoutes228;->noticePopupInfo253(Landroid/content/Context;)V
++
++    .line 113
++    :goto_ce
++    return-void
++
++    .line 85
++    :cond_cf
++    return-void
++
++    .line 77
++    :cond_d0
++    return-void
++.end method
++
++.method public run()V
++    .registers 4
++
++    .line 42
++    sget-object v0, Le/e/a/TabRoutes228;->pending:Le/e/a/TabRoutes228;
++
++    if-eq v0, p0, :cond_5
++
++    return-void
++
++    .line 43
++    :cond_5
++    const/4 v0, 0x0
++
++    sput-object v0, Le/e/a/TabRoutes228;->pending:Le/e/a/TabRoutes228;
++
++    .line 44
++    iget-object v0, p0, Le/e/a/TabRoutes228;->service:Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++
++    move-result-object v0
++
++    check-cast v0, Lcom/sauzask/nicoid/NicoidPopupViewService;
++
++    .line 45
++    iget-object v1, p0, Le/e/a/TabRoutes228;->player:Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {v1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++
++    move-result-object v1
++
++    .line 46
++    if-eqz v0, :cond_2b
++
++    if-eqz v1, :cond_2b
++
++    iget-object v2, v0, Lcom/sauzask/nicoid/NicoidPopupViewService;->e:Lcom/devbrackets/android/exomedia/ui/widget/VideoView;
++
++    if-ne v1, v2, :cond_2b
++
++    iget-object v1, p0, Le/e/a/TabRoutes228;->id:Ljava/lang/String;
++
++    iget-object v2, v0, Lcom/sauzask/nicoid/NicoidPopupViewService;->f:Ljava/lang/String;
++
++    invoke-virtual {v1, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_2b
++
++    invoke-static {v0}, Le/e/a/TabRoutes228;->noticePopupInfo253(Landroid/content/Context;)V
++
++    .line 47
++    :cond_2b
++    return-void
++.end method

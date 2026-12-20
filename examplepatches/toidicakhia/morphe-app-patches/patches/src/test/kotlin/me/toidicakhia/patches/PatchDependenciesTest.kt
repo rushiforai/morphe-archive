@@ -13,6 +13,7 @@ import me.toidicakhia.patches.gnav.watch.gnavUnlockHuaweiHealthPatch
 import me.toidicakhia.patches.gnav.watch.gnavUnlockMiFitnessPatch
 import me.toidicakhia.patches.locket.camera.*
 import me.toidicakhia.patches.locket.debug.locketUploadSizePatch
+import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.locket.locketCameraControlsPatch
 import me.toidicakhia.patches.locket.locketConfigConstantsPatch
 import me.toidicakhia.patches.locket.locketSettingsInitPatch
@@ -47,6 +48,8 @@ class PatchDependenciesTest {
         assertTrue(locketCameraControlsPatch in locketFlashlightPatch.dependencies)
         assertTrue(locketSettingsInitPatch in locketCustomZoomStopsPatch.dependencies)
         assertTrue(locketSettingsInitPatch in locketHideFromRecentsPatch.dependencies)
+        assertTrue(locketSettingsInitPatch in locketExtraMenuPatch.dependencies)
+        assertTrue(locketSettingsInitPatch in locketConfigConstantsPatch.dependencies)
     }
 
     @Test

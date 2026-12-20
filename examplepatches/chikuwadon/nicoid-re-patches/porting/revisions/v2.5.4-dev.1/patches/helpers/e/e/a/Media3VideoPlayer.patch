@@ -1,0 +1,15 @@
+--- Media3VideoPlayer.smali
++++ Media3VideoPlayer.smali
+@@ -3040,6 +3040,12 @@
+     .line 342
+     iput-object v0, p0, Le/e/a/Media3VideoPlayer;->surface:Landroid/view/Surface;
+ 
++    iput-object v0, p0, Le/e/a/Media3VideoPlayer;->renderedOutput:Ljava/lang/Object;
++
++    iput-object v0, p0, Le/e/a/Media3VideoPlayer;->completedFrameSurface:Landroid/view/Surface;
++
++    iput-object v0, p0, Le/e/a/Media3VideoPlayer;->handoffOutput:Landroid/view/Surface;
++
+     .line 343
+     iput-object v0, p0, Le/e/a/Media3VideoPlayer;->listeners:Lcom/devbrackets/android/exomedia/core/ListenerMux;
+ 

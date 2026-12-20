@@ -47,6 +47,7 @@ final class SettingsSearch {
         input.setHintTextColor(meta);
         input.setHint(SettingsPage.string(context, "search"));
         input.setPaddingRelative(dp(context, 8), 0, dp(context, 8), 0);
+        if (Diagnostics.RECORDING) Diagnostics.watch(input, "settings.editor");
         input.setOnEditorActionListener((view, action, event) -> {
             InputMethodManager keyboard = context.getSystemService(InputMethodManager.class);
             if (keyboard != null) keyboard.hideSoftInputFromWindow(view.getWindowToken(), 0);
@@ -62,6 +63,7 @@ final class SettingsSearch {
         clear.setScaleType(ImageView.ScaleType.CENTER);
         clear.setBackgroundResource(ChatSearchUi.attribute(context, android.R.attr.selectableItemBackgroundBorderless));
         clear.setVisibility(View.GONE);
+        if (Diagnostics.RECORDING) Diagnostics.watch(clear, "settings.clear");
         clear.setOnClickListener(v -> input.getText().clear());
         bar.addView(clear, dp(context, 40), -1);
 

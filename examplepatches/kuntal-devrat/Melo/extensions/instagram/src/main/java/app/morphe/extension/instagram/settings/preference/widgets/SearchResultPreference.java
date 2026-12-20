@@ -11,6 +11,7 @@ import android.preference.Preference;
 import android.view.View;
 import android.view.ViewGroup;
 
+import app.morphe.extension.instagram.settings.AccountRiskWarnings;
 import app.morphe.extension.instagram.settings.ActivityHook;
 import app.morphe.extension.instagram.settings.SettingsSearchIndex;
 
@@ -25,6 +26,7 @@ public final class SearchResultPreference extends Preference {
         this.result = result;
         setTitle(result.title);
         setSummary(result.summary);
+        AccountRiskWarnings.markRiskKeyIfRisky(this, result.preferenceKey);
         setOnPreferenceClickListener(new OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(Preference preference) {

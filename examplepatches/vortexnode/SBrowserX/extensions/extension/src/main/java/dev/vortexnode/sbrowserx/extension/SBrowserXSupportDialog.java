@@ -60,10 +60,6 @@ public final class SBrowserXSupportDialog {
             boolean uk = "uk".equals(lang);
             String boostySub = ru ? "Visa / Mastercard / СБП • Разовый донат"
                     : (uk ? "Visa / Mastercard • Разовий донат" : "Visa / Mastercard • One-time donation");
-            String ghSub = ru ? "Исходный код, релизы и issues"
-                    : (uk ? "Вихідний код, релізи та issues" : "Source code, releases & issues");
-            String tgSub = ru ? "Новости, анонсы и скорая обратная связь"
-                    : (uk ? "Новини, анонси та швидкий зворотний зв'язок" : "News, announcements & upcoming feedback");
             String tapToCopy = ru ? "Нажмите, чтобы скопировать"
                     : (uk ? "Натисніть, щоб скопіювати" : "Tap to copy");
 
@@ -122,49 +118,26 @@ public final class SBrowserXSupportDialog {
                         dlg.dismiss();
                     }));
 
-            // 2. USDT (TRC20)
-            list.addView(buildCryptoCard(act, d, cardBg, cardBorder, night ? 0xFF34D399 : 0xFF059669,
+            // 2. USDT (TRC20) - highlighted emerald green
+            list.addView(buildCryptoCard(act, d,
+                    night ? 0x3010B981 : 0x1610B981,
+                    night ? 0x8834D399 : 0x66059669,
+                    night ? 0xFF34D399 : 0xFF059669,
                     textPrimary, textSecondary, "USDT (TRC20)", USDT_TRC20, tapToCopy));
 
-            // 3. USDT (TON)
-            list.addView(buildCryptoCard(act, d, cardBg, cardBorder, oneUiBlue,
+            // 3. USDT (TON) - highlighted One UI blue
+            list.addView(buildCryptoCard(act, d,
+                    night ? 0x300381FE : 0x140381FE,
+                    night ? 0x883E82F7 : 0x660381FE,
+                    oneUiBlue,
                     textPrimary, textSecondary, "USDT (TON)", USDT_TON, tapToCopy));
 
-            // 4. Bitcoin (BTC)
-            list.addView(buildCryptoCard(act, d, cardBg, cardBorder, night ? 0xFFFBBF24 : 0xFFD97706,
+            // 4. Bitcoin (BTC) - highlighted amber/gold
+            list.addView(buildCryptoCard(act, d,
+                    night ? 0x30F59E0B : 0x16F59E0B,
+                    night ? 0x88FBBF24 : 0x66D97706,
+                    night ? 0xFFFBBF24 : 0xFFD97706,
                     textPrimary, textSecondary, "Bitcoin (BTC)", BTC_ADDR, tapToCopy));
-
-            // 5. GitHub repository
-            list.addView(buildActionCard(act, d, night ? 0x308B5CF6 : 0x166D28D9,
-                    night ? 0x88A78BFA : 0x666D28D9, night ? 0xFFA78BFA : 0xFF6D28D9,
-                    textPrimary, textSecondary, "GitHub (vortexnode/SBrowserX)", ghSub, "→", v -> {
-                        try {
-                            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL));
-                            i.setPackage(act.getPackageName());
-                            act.startActivity(i);
-                        } catch (Throwable t) {
-                            try {
-                                act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL)));
-                            } catch (Throwable ignored) {}
-                        }
-                        dlg.dismiss();
-                    }));
-
-            // 6. Telegram channel
-            list.addView(buildActionCard(act, d, night ? 0x2E26A5E4 : 0x1626A5E4,
-                    night ? 0x8838BDF8 : 0x660284C7, night ? 0xFF38BDF8 : 0xFF0284C7,
-                    textPrimary, textSecondary, "Telegram (@vortex_node)", tgSub, "→", v -> {
-                        try {
-                            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(TELEGRAM_URL));
-                            i.setPackage(act.getPackageName());
-                            act.startActivity(i);
-                        } catch (Throwable t) {
-                            try {
-                                act.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(TELEGRAM_URL)));
-                            } catch (Throwable ignored) {}
-                        }
-                        dlg.dismiss();
-                    }));
 
             sv.addView(list);
             root.addView(sv, new LinearLayout.LayoutParams(

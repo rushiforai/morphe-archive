@@ -7,21 +7,15 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/** Bounded serial lifecycle lane with an emergency fail-closed shutdown path. */
 final class LanFtpLifecycleExecutor {
     private final ThreadFactory threadFactory;
     private final ThreadPoolExecutor executor;
 
     LanFtpLifecycleExecutor(ThreadFactory threadFactory) {
         this.threadFactory = Objects.requireNonNull(threadFactory, "threadFactory");
-        executor = new ThreadPoolExecutor(
-                1,
-                1,
-                0L,
-                TimeUnit.MILLISECONDS,
-                new ArrayBlockingQueue<>(1),
-                threadFactory,
-                new ThreadPoolExecutor.AbortPolicy());
+        this.executor = new ThreadPoolExecutor(
+                1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(1),
+                threadFactory, new ThreadPoolExecutor.AbortPolicy());
     }
 
     synchronized boolean submit(Runnable task) {
@@ -40,15 +34,11 @@ final class LanFtpLifecycleExecutor {
 
     synchronized void replaceQueueWithShutdown(Runnable cleanup) {
         executor.getQueue().clear();
-        if (submit(cleanup)) {
-            return;
-        }
+        if (submit(cleanup)) return;
         Thread emergency = threadFactory.newThread(cleanup);
         emergency.setName("LanFtpShutdown");
         emergency.start();
     }
 
-    synchronized void shutdown() {
-        executor.shutdown();
-    }
+    synchronized void shutdown() { executor.shutdown(); }
 }

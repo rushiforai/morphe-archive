@@ -17,7 +17,6 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -51,8 +50,6 @@ internal object FilteredWorks {
     /** Five search pages worth, which is more than a session of paging ever shows at once. */
     private const val MAX_WORKS = 200
 
-    /** The button answers "what did I just miss?" while the grid is live, then gets out of the way. */
-    private const val VISIBLE_MILLIS = 30_000L
     private const val FADE_MILLIS = 160L
 
     private const val FAB_SIZE_DP = 48f
@@ -102,21 +99,23 @@ internal object FilteredWorks {
     private val main = Handler(Looper.getMainLooper())
 
     private val autoReveal = Runnable { reveal() }
-    private val autoHide = Runnable { hide() }
     private val autoBadge = Runnable { button?.get()?.let { bindCount(it) } }
 
     /** Weak, so a dismissed activity is not kept alive by the button that was last shown over it. */
     private var button: WeakReference<View>? = null
     private var buttonActivity: WeakReference<Activity>? = null
 
+    /** The screen the filtered works belong to: the button lives and dies with it. */
+    private var searchActivity: WeakReference<Activity>? = null
+
+    /** True while the list page is over that screen; the button waits behind it instead of hiding. */
+    private var pageOpen = false
+
     /** The activity the app reported as resumed; only the lifecycle callbacks below write it. */
     private var rememberedActivity: WeakReference<Activity>? = null
 
     private val lifecycleLock = Any()
     private var followingLifecycle = false
-
-    /** Main-thread clock of the last reveal: tells an abandoned fade from one that was overtaken. */
-    private var revealedAt = 0L
 
     private val imagePool = Executors.newFixedThreadPool(3) { runnable ->
         Thread(runnable, "pixiv-filtered-thumbs").apply { isDaemon = true }
@@ -135,8 +134,7 @@ internal object FilteredWorks {
      * number the subtitle shows.
      *
      * [show] is false for a page handed over from the cache. Such a page adds nothing the list does
-     * not already hold, and restarting the button's countdown on it would keep the button on screen
-     * for as long as the user kept scrolling back.
+     * not already hold, so it only updates the count on a button that is already there.
      *
      * Safe to call from any thread: the batch is published under a lock and everything that touches
      * a view is posted to the main looper.
@@ -191,14 +189,25 @@ internal object FilteredWorks {
         )
     }
 
+    /**
+     * Puts the button on the search screen and leaves it there: it describes the page the user is
+     * reading, so it stays as long as that page does. Only the list page opening over it
+     * ([dismissForPage]) and the search screen going away ([forget]) take it off again.
+     */
     private fun reveal() {
+        if (pageOpen || snapshot.works.isEmpty()) return
         val activity = currentActivity() ?: return
+        val owner = searchActivity?.get()
+        // A search page the user already left is not the one the list describes: the next arrival
+        // on another screen claims instead of drawing the old list under a heading it does not match.
+        if (owner == null || !alive(owner)) {
+            searchActivity = WeakReference(activity)
+        } else if (owner !== activity) {
+            return
+        }
         val fab = attach(activity) ?: return
         bindCount(fab)
-        revealedAt = SystemClock.uptimeMillis()
-        fab.animate().alpha(1f).setDuration(FADE_MILLIS).start()
-        main.removeCallbacks(autoHide)
-        main.postDelayed(autoHide, VISIBLE_MILLIS)
+        if (fab.alpha < 1f) fab.animate().alpha(1f).setDuration(FADE_MILLIS).start()
     }
 
     private fun attach(activity: Activity): View? {
@@ -224,23 +233,29 @@ internal object FilteredWorks {
         return fab
     }
 
-    private fun hide() {
-        val at = revealedAt
+    /** The list page is about to cover the screen: the button slides out under it and waits. */
+    private fun dismissForPage() {
+        pageOpen = true
         val fab = button?.get() ?: return
         fab.animate().alpha(0f).setDuration(FADE_MILLIS).withEndAction {
-            // A page that arrived while the button faded has re-shown it already: the same view now
-            // carries a newer result, and taking it off the screen would hide a current count.
-            if (revealedAt != at) return@withEndAction
-            (fab.parent as? ViewGroup)?.removeView(fab)
+            // A page that closed before the fade ended has re-shown the button already.
+            if (pageOpen) (fab.parent as? ViewGroup)?.removeView(fab)
         }.start()
     }
 
     private fun detach() {
-        main.removeCallbacks(autoHide)
         val fab = button?.get()
         button = null
         buttonActivity = null
         (fab?.parent as? ViewGroup)?.removeView(fab)
+    }
+
+    /** The search screen is gone: neither the button nor the list describes anything on screen. */
+    private fun forget() {
+        synchronized(lock) { snapshot = Snapshot("", 0, "", emptyList()) }
+        pageOpen = false
+        searchActivity = null
+        detach()
     }
 
     private fun bindCount(fab: View) {
@@ -296,16 +311,19 @@ internal object FilteredWorks {
     }
 
     private fun openPage(anchor: View) {
-        hide()
-        // The page is built by whoever ends up owning it: from the search grid there is no host yet,
-        // and the host that opens here builds its first page itself, so a page built before that
-        // call would be a second copy of the whole list, thrown away before it was ever shown.
-        var hosted = false
-        PageHost.open(anchor) { activity ->
-            hosted = true
-            buildPage(activity)
+        if (pageOpen) return
+        dismissForPage()
+        // The page is built by the host itself, in the callback it gets: a page built here and
+        // handed over would be a second copy of the whole list, thrown away before it was ever shown.
+        val opened = PageHost.open(anchor, onClosed = {
+            pageOpen = false
+            main.post(autoReveal)
+        }) { activity -> buildPage(activity) }
+        if (!opened) {
+            // No window of ours went up, so nothing will report a close: the button comes back.
+            pageOpen = false
+            main.post(autoReveal)
         }
-        if (!hosted) PageHost.push(buildPage(anchor.context))
     }
 
     private fun buildPage(context: Context): View {
@@ -583,17 +601,43 @@ internal object FilteredWorks {
                 Application.ActivityLifecycleCallbacks {
                 override fun onActivityResumed(activity: Activity) {
                     rememberedActivity = WeakReference(activity)
+                    val owner = searchActivity?.get()
+                    // Back on the screen the button belongs to: the search the list describes is on
+                    // screen again, so the button is too.
+                    if (owner === activity) {
+                        reveal()
+                    } else if (owner == null || !alive(owner)) {
+                        // A rebuild hands the same search to a new activity; the list it describes
+                        // is the same one, so the button follows it instead of being left behind.
+                        searchActivity = null
+                        reveal()
+                    }
                 }
 
                 override fun onActivityPaused(activity: Activity) {
                     if (rememberedActivity?.get() === activity) rememberedActivity = null
+                    // A detail screen over the search leaves the list behind; it comes back with
+                    // the search screen, not while a work is covering it.
+                    if (searchActivity?.get() === activity) detach()
+                }
+
+                override fun onActivityDestroyed(activity: Activity) {
+                    if (searchActivity?.get() !== activity) return
+                    // A rotation destroys the same screen it is about to rebuild: the list still
+                    // describes what the next activity will show, so only the button is let go. The
+                    // list page went with the window it was drawn in, and will never report closing.
+                    if (activity.isChangingConfigurations) {
+                        pageOpen = false
+                        detach()
+                    } else {
+                        forget()
+                    }
                 }
 
                 override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
                 override fun onActivityStarted(activity: Activity) = Unit
                 override fun onActivityStopped(activity: Activity) = Unit
                 override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
-                override fun onActivityDestroyed(activity: Activity) = Unit
             })
             followingLifecycle = true
         }

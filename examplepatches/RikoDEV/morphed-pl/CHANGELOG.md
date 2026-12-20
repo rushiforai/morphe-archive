@@ -1,3 +1,12 @@
+## [1.8.9](https://github.com/RikoDEV/morphed-pl/compare/v1.8.8...v1.8.9) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* add Lidl Plus 17.14.25, OLX 5.191.4 and Żappka 4.53.2 support ([1051f76](https://github.com/RikoDEV/morphed-pl/commit/1051f766ba5a3261d7385ecb0d7a5b3105367667)), closes [#65](https://github.com/RikoDEV/morphed-pl/issues/65) [#66](https://github.com/RikoDEV/morphed-pl/issues/66) [#67](https://github.com/RikoDEV/morphed-pl/issues/67)
+* add Yanosik 26.8.1 PRO extension state ([060bb10](https://github.com/RikoDEV/morphed-pl/commit/060bb103292997cfabb717dd931de8de24b40b1c))
+* add Yanosik 26.8.1 support ([9fa6306](https://github.com/RikoDEV/morphed-pl/commit/9fa63067c93b611b0b38db568ab0978261552a4b))
+* restore Lidl Plus deposit screen in re-signed builds ([e921fab](https://github.com/RikoDEV/morphed-pl/commit/e921fabcf637fc812218faccea8d52df73545f73)), closes [#63](https://github.com/RikoDEV/morphed-pl/issues/63)
+
 ## [1.8.8](https://github.com/RikoDEV/morphed-pl/compare/v1.8.7...v1.8.8) (2026-12-10)
 
 ### 🐛 Bug Fixes

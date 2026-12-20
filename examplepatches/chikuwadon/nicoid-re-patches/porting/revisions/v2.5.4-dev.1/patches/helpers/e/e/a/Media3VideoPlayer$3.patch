@@ -1,0 +1,15 @@
+--- Media3VideoPlayer$3.smali
++++ Media3VideoPlayer$3.smali
+@@ -155,6 +155,12 @@
+     .line 116
+     iget-object p1, p0, Le/e/a/Media3VideoPlayer$3;->this$0:Le/e/a/Media3VideoPlayer;
+ 
++    invoke-static {p1}, Le/e/a/Media3VideoPlayer;->access$4(Le/e/a/Media3VideoPlayer;)Z
++
++    move-result p3
++
++    if-nez p3, :cond_0
++
+     invoke-static {p1, p2}, Le/e/a/Media3VideoPlayer;->access$9(Le/e/a/Media3VideoPlayer;Ljava/lang/Object;)V
+ 
+     .line 117

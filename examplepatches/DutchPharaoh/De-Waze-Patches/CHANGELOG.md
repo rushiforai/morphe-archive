@@ -1,3 +1,9 @@
+## [2.2.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.1.0...v2.2.0) (2026-12-19)
+
+### ✨ New Features
+
+* **gearslip:** Quiet chats, without a popup on the car screen ([6824c08](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/6824c0807e8d2723ef7d66f8402cd05c8c7a3b07))
+
 ## [2.1.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.0.6...v2.1.0) (2026-12-17)
 
 ### ✨ New Features

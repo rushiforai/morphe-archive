@@ -49,7 +49,7 @@ private val READ_PATTERNS = mapOf(
 )
 
 private val EXPECTED_PATCHED_BUNDLE_SHA256 =
-    "1402348e7396a9c20e315402e18280c02c7ab6194e39f7f860b179e37e3633e1"
+    "0048e02e46a622e2528d1be437c36547c0f3c28b5d58ddea6b705975e47e3c0b"
 
 private val EXPECTED_DARK_BUNDLE_SHA256 =
     "fb01c705921a988320bfbf59d88a3516ef12809f04d9b54bf29dd4745e198e40"
@@ -159,9 +159,9 @@ private fun testHermesBundlePatch() {
 }
 
 private fun testDeveloperRoleSelectorPatch() {
-    val roleGetter = (
+    val roleGetterHex =
         "89010144010100d745020101a8889400160002009301b1090045010202708a7601"
-        ).hex()
+    val roleGetter = roleGetterHex.hex()
     val branch = "9418b4b300000010441b152aa4451a20".hex()
     val size = 0x140000
     val original = ByteArray(size)
@@ -187,30 +187,38 @@ private fun testDeveloperRoleSelectorPatch() {
     val callbackHeader = controlHeader + 36
     val donorControlHeader = callbackHeader + 36
     val donorCallbackHeader = donorControlHeader + 36
+    val roleGetterIds = intArrayOf(17192, 17195, 17197, 17199, 17203, 17205, 17223)
     setLargeHeader(6334, moduleHeader, 0x110000, 0xdc1)
     setLargeHeader(6355, optionsHeader, 0x111000, 0x523)
     setLargeHeader(22107, controlHeader, 0x112000, 0x10)
     setLargeHeader(23407, callbackHeader, 0x113000, 0x10)
     setLargeHeader(41719, donorControlHeader, 0x114000, 0x10)
     setLargeHeader(60816, donorCallbackHeader, 0x115000, 0x10)
+    roleGetterIds.forEachIndexed { index, functionId ->
+        val getterHeader = donorCallbackHeader + 36 + index * 36
+        setLargeHeader(functionId, getterHeader, 0x125000, 0x21)
+        header.putInt(getterHeader + 32, 0x5000003)
+    }
     original[0x110000 + 0xdc1 - 2] = 0x76
     original[0x110000 + 0xdc1 - 1] = 0x01
     bytesOf("09012c00").copyInto(original, 0x111000 + 0x10d)
     roleGetter.copyInto(original, 0x125000)
     branch.copyInto(original, 0x126000)
+    bytesOf("100b07b3100b01070e14848052070e00100b07").copyInto(original, 0x127000)
     original.sha1(0, size - 20).copyInto(original, size - 20)
 
     val patched = patchDeveloperRoleSelectorBundle(original, "8.0.3")
-    val added = (0xdc1 + 14) + (0x523 + 64) + 119 + 55
+    val newGetter = "3d0045000003568bb305007600$roleGetterHex"
+    val added = (0xdc1 + 14) + (0x523 + 64) + 580 + 87 + newGetter.length / 2
     check(patched.size == original.size + added)
     check(patched.u32LE(32) == patched.size)
     check(patched.u32LE(108) == 0x130000 + added)
-    check(patched.copyOfRange(0x125000, 0x125000 + roleGetter.size).contentEquals(
-        ("3d0045000000568bb109009100511101007600" + "0000000000000000000000000000").hex(),
-    )) { "Role list getter was not replaced with the global role override." }
     check(patched.copyOfRange(0x126000, 0x126010).contentEquals(
         "9418941894189418441b152aa4451a20".hex(),
     )) { "Settings developer options condition was not relaxed." }
+    check(patched.copyOfRange(0x127000, 0x127013).contentEquals(
+        ("960baf11" + "00".repeat(15)).hex(),
+    )) { "Route plan developer settings branch was not skipped." }
 
     fun largeHeader(functionId: Int): Int {
         val small = 0x80 + functionId * 12
@@ -226,9 +234,56 @@ private fun testDeveloperRoleSelectorPatch() {
     check(patched.u32LE(options) == 0x130000 + 0xdc1 + 14)
     check(patched.u32LE(options + 12) == 0x523 + 64)
     check(patched.u32LE(control) == 0x130000 + (0xdc1 + 14) + (0x523 + 64))
-    check(patched.u32LE(control + 12) == 119)
-    check(patched.u32LE(callback) == patched.u32LE(control) + 119)
-    check(patched.u32LE(callback + 12) == 55)
+    check(patched.u32LE(control + 12) == 580)
+    check(patched.u32LE(control + 28) == 27)
+    check(patched[control + 32] == 6.toByte())
+    check(patched[control + 33] == 1.toByte())
+    check(patched.u32LE(callback) == patched.u32LE(control) + 580)
+    check(patched.u32LE(callback + 12) == 87)
+    check(patched.u32LE(callback + 28) == 18)
+    check(patched[callback + 32] == 2.toByte())
+    check(patched[callback + 33] == 1.toByte())
+    verifyRoleFunctionBytecode(
+        patched.copyOfRange(patched.u32LE(control), patched.u32LE(control) + 580),
+        patched.u32LE(control + 28),
+        patched[control + 32].toInt() and 0xff,
+        patched[control + 33].toInt() and 0xff,
+        "role control",
+    )
+    verifyRoleFunctionBytecode(
+        patched.copyOfRange(patched.u32LE(callback), patched.u32LE(callback) + 87),
+        patched.u32LE(callback + 28),
+        patched[callback + 32].toInt() and 0xff,
+        patched[callback + 33].toInt() and 0xff,
+        "role callback",
+    )
+    val optionsBody = patched.u32LE(options)
+    check(patched[optionsBody + 0x10f] == 0x2d.toByte()) {
+        "Developer options array length was not extended from 44 to 45."
+    }
+    val optionInsert = (
+        "0206f50a000043040d00" +
+            "9107568b000052060700" +
+            "9107ac36010052060701" +
+            "91071e1b000052060702" +
+            "91074429000052060703" +
+            "45080400568b52060805" +
+            "5a01062c"
+        ).hex()
+    check(patched.copyOfRange(optionsBody + 0x505, optionsBody + 0x505 + optionInsert.size)
+        .contentEquals(optionInsert)) {
+        "Role dropdown option was not inserted with template shape 2805 and Control on slot 5."
+    }
+    val getterOffset = patched.u32LE(callback) + 87
+    check(patched.copyOfRange(getterOffset, getterOffset + newGetter.length / 2).contentEquals(newGetter.hex()))
+    roleGetterIds.forEach { functionId ->
+        val getterHeader = largeHeader(functionId)
+        check(patched.u32LE(getterHeader) == getterOffset)
+        check(patched.u32LE(getterHeader + 12) == newGetter.length / 2)
+        check(patched[getterHeader + 32] == 4.toByte()) {
+            "Role getter property cache count was not increased for function #$functionId."
+        }
+    }
     check(patched.sha1(0, patched.size - 20).contentEquals(patched.copyOfRange(patched.size - 20, patched.size))) {
         "Patched Hermes footer was not refreshed."
     }
@@ -237,6 +292,93 @@ private fun testDeveloperRoleSelectorPatch() {
     }
     val missing = original.copyOf().also { it.fill(0, 0x125000, 0x125000 + roleGetter.size) }
     expectFailure { patchDeveloperRoleSelectorBundle(missing, "8.0.3") }
+}
+
+private fun verifyRoleFunctionBytecode(
+    code: ByteArray,
+    frameSize: Int,
+    readCacheSize: Int,
+    writeCacheSize: Int,
+    what: String,
+) {
+    var maxReg = -1
+    var maxReadCache = -1
+    var maxWriteCache = -1
+    val starts = HashSet<Int>()
+    val jumps = ArrayList<Pair<Int, Int>>()
+    var pc = 0
+    fun u16(offset: Int) = (code[offset].toInt() and 0xff) or
+        ((code[offset + 1].toInt() and 0xff) shl 8)
+    fun u32(offset: Int) = (code[offset].toInt() and 0xff) or
+        ((code[offset + 1].toInt() and 0xff) shl 8) or
+        ((code[offset + 2].toInt() and 0xff) shl 16) or
+        ((code[offset + 3].toInt() and 0xff) shl 24)
+    while (pc < code.size) {
+        val start = pc
+        starts.add(start)
+        val op = code[pc].toInt() and 0xff
+        fun reg(offset: Int) {
+            maxReg = maxOf(maxReg, code[start + offset].toInt() and 0xff)
+        }
+        val length = when (op) {
+            0x93, 0x95, 0x96, 0x76, 0x3d -> { reg(1); 2 }
+            0x34, 0x40, 0x89, 0xad -> { reg(1); 3 }
+            0x3b -> { reg(1); reg(2); 4 }
+            0x37 -> { reg(1); reg(3); 4 }
+            0x44 -> {
+                reg(1); reg(2)
+                maxReadCache = maxOf(maxReadCache, code[start + 3].toInt() and 0xff)
+                5
+            }
+            0x45 -> {
+                reg(1); reg(2)
+                maxReadCache = maxOf(maxReadCache, code[start + 3].toInt() and 0xff)
+                6
+            }
+            0x4b -> {
+                reg(1); reg(2)
+                maxWriteCache = maxOf(maxWriteCache, code[start + 3].toInt() and 0xff)
+                6
+            }
+            0x6c -> { reg(1); reg(2); reg(3); 4 }
+            0x6e -> { reg(1); reg(2); reg(3); reg(4); 5 }
+            0x6f -> { reg(1); reg(2); reg(3); reg(4); reg(5); 6 }
+            0x84 -> { reg(1); reg(2); 5 }
+            0x91 -> { reg(1); 6 }
+            0x02 -> { reg(1); 10 }
+            0x09 -> { reg(1); 4 }
+            0x52, 0x5a -> { reg(1); reg(2); 4 }
+            0x10 -> { reg(1); reg(2); 3 }
+            0xab -> { reg(1); reg(2); 3 }
+            0xac, 0x17 -> { reg(1); reg(2); reg(3); 4 }
+            0xb1 -> {
+                reg(2)
+                jumps.add(start to start + (code[start + 1].toInt() and 0xff))
+                3
+            }
+            0xb7 -> {
+                reg(5)
+                jumps.add(start to start + u32(start + 1))
+                8
+            }
+            else -> error("Unsupported Hermes opcode 0x${op.toString(16)} in $what bytecode")
+        }
+        pc += length
+    }
+    check(pc == code.size) { "$what bytecode decoder ended at $pc instead of ${code.size}." }
+    check(maxReg >= 0 && frameSize >= maxReg + 10) {
+        "$what frameSize $frameSize is too small for highest register r$maxReg " +
+            "(9-slot call area requires >= ${maxReg + 10})."
+    }
+    check(readCacheSize > maxReadCache) {
+        "$what readCacheSize $readCacheSize does not cover read cache index $maxReadCache."
+    }
+    check(writeCacheSize > maxWriteCache) {
+        "$what writeCacheSize $writeCacheSize does not cover write cache index $maxWriteCache."
+    }
+    jumps.forEach { (from, target) ->
+        check(target in starts) { "$what jump at $from targets non-instruction offset $target." }
+    }
 }
 
 private fun ByteArray.u32LE(offset: Int): Int =

@@ -8,6 +8,7 @@ on:
       - 'dev/**'
       - 'feat/**'
       - 'codex/**'
+      - 'release/**'
   pull_request:
     branches:
       - dev
@@ -33,6 +34,35 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libclang-dev
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          NDK_DIR="$SDK_ROOT/ndk/30.0.16248370"
+          if [ ! -d "$NDK_DIR" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            yes | "$SDKMANAGER" "ndk;30.0.16248370" || test "${PIPESTATUS[1]}" -eq 0
+          fi
+          echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned Mornye Rust crates
+        run: bash spotify/scripts/fetch-mornye.sh
+
+      - name: Setup Rust (ARM64 Android)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: spotify/native -> target
+          key: mornye-arm64-ndk30
+
+      - name: Build SongCraft native Mornye engine
+        run: bash spotify/scripts/build-native.sh
 
       - name: Test photography settings and rendering
         run: |
@@ -64,8 +94,8 @@ jobs:
           expected = re.search(r"^version\s*=\s*(\S+)\s*$", properties, re.M).group(1)
           delivery = pathlib.Path("delivery") / expected
 
-          stable_mpp = delivery / f"filmcraft-{expected}-stable.mpp"
-          candidate_mpp = delivery / f"filmcraft-{expected}-candidate.mpp"
+          stable_mpp = delivery / f"craft-{expected}-stable.mpp"
+          candidate_mpp = delivery / f"craft-{expected}-candidate.mpp"
           assert stable_mpp.is_file(), f"Missing {stable_mpp}"
           assert candidate_mpp.is_file(), f"Missing {candidate_mpp}"
           assert not any(
@@ -77,43 +107,81 @@ jobs:
           assert stable_sha != candidate_sha, "Stable and candidate bundles must differ"
 
           for path, expected_name in [
-              (stable_mpp, "FilmCraft Custom Patches"),
-              (candidate_mpp, "FilmCraft Custom Patches (NeoFilm 1.6.5/1.6.6/1.7.1 Testing)"),
+              (stable_mpp, "Craft — Creative Patches"),
+              (candidate_mpp, "Craft — Creative Patches (NeoFilm Testing)"),
           ]:
               with zipfile.ZipFile(path) as zf:
                   names = set(zf.namelist())
-                  assert "classes.dex" in names, f"{path} missing classes.dex"
-                  assert "extensions/neofilm.mpe" in names, f"{path} missing extension"
-                  assert "dev/filmcraft/patches/neofilm/shared/PairIpCompatibilityPatchKt.class" in names, (
-                      f"{path} missing internal PairIpCompatibilityPatch"
-                  )
+                  for required_entry in [
+                      "classes.dex",
+                      "extensions/neofilm.mpe",
+                      "extensions/spotify.mpe",
+                      "extensions/mornye_bridge.dex",
+                      "native/arm64-v8a/libfilmcraft_mornye.so",
+                      "dev/filmcraft/patches/neofilm/shared/PairIpCompatibilityPatchKt.class",
+                      "dev/filmcraft/patches/spotify/MornyeDownloaderPatchKt.class",
+                  ]:
+                      assert required_entry in names, f"{path} missing {required_entry}"
                   manifest = zf.read("META-INF/MANIFEST.MF").decode("utf-8")
                   assert f"Name: {expected_name}" in manifest, f"Wrong manifest Name in {path}: {manifest}"
 
+          expected_neofilm_patches = {
+              "Analog imperfections",
+              "Camera hardware info",
+              "Custom export filenames",
+              "Customize camera feedback",
+              "FilmCraft Color Lab",
+              "FilmCraft settings",
+              "Free-only mode",
+              "Remember camera preferences",
+          }
+          expected_spotify_patches = {
+              "Built-in song downloads via Mornye": True,
+              "SongCraft Spotify Dev clone": False,
+          }
+
           stable_cat = json.loads(pathlib.Path("patches-list.json").read_text())
           cand_cat = json.loads((delivery / "patches-list-candidate.json").read_text())
-          assert stable_cat["version"] == expected
-          assert cand_cat["version"] == expected
-          assert len(stable_cat["patches"]) == 8
-          assert len(cand_cat["patches"]) == 8
-          assert all("[REQUIRED]" not in p["name"] for p in stable_cat["patches"] + cand_cat["patches"]), (
-              "Internal PairIP compatibility patch must not be exposed as a user-visible patch"
-          )
-          for p in stable_cat["patches"] + cand_cat["patches"]:
-              targets = {(t["version"], next(iter(t["versionCodes"].values()))) for c in p["compatiblePackages"] for t in c["targets"]}
-              assert ("1.6.5", 52) in targets and ("1.6.6", 53) in targets and ("1.7.1", 55) in targets, (
-                  f"{p['name']} missing expected targets: {targets}"
+          for label, cat in [("stable", stable_cat), ("candidate", cand_cat)]:
+              assert cat["version"] == expected, f"{label} version mismatch: {cat['version']}"
+              assert len(cat["patches"]) == 10, f"{label} expected 10 patches, got {len(cat['patches'])}"
+              assert all("[REQUIRED]" not in p["name"] for p in cat["patches"]), (
+                  "Internal PairIP compatibility patch must not be exposed as a user-visible patch"
               )
-          print(f"Verified isolated bundles for {expected}: stable={stable_sha[:12]}, candidate={candidate_sha[:12]}")
+              by_name = {p["name"]: p for p in cat["patches"]}
+              assert expected_neofilm_patches <= set(by_name), f"{label} missing NeoFilm patches"
+              assert set(expected_spotify_patches) <= set(by_name), f"{label} missing Spotify patches"
+              for name in expected_neofilm_patches:
+                  targets = {
+                      (t["version"], next(iter(t["versionCodes"].values())), t["isExperimental"])
+                      for c in by_name[name]["compatiblePackages"]
+                      if c["packageName"] == "com.zerodev.neofilm"
+                      for t in c["targets"]
+                  }
+                  assert {("1.6.5", 52, False), ("1.6.6", 53, False), ("1.7.1", 55, False)} <= targets, (
+                      f"{name} missing expected NeoFilm targets: {targets}"
+                  )
+              for name, expected_default in expected_spotify_patches.items():
+                  assert by_name[name]["default"] is expected_default, f"{name} unexpected default flag"
+                  targets = {
+                      (t["version"], next(iter(t["versionCodes"].values())), t["isExperimental"])
+                      for c in by_name[name]["compatiblePackages"]
+                      if c["packageName"] == "com.spotify.music"
+                      for t in c["targets"]
+                  }
+                  assert ("9.2.4.2644", 148916300, False) in targets, (
+                      f"{name} missing expected Spotify target: {targets}"
+                  )
+          print(f"Verified unified Craft bundles for {expected}: stable={stable_sha[:12]}, candidate={candidate_sha[:12]}")
           PY
 
       - name: Upload stable catalog and bundle for review
         uses: actions/upload-artifact@v4
         with:
-          name: filmcraft-stable-bundle
+          name: craft-stable-bundle
           path: |
             patches-list.json
-            delivery/*/filmcraft-*-stable.mpp
+            delivery/*/craft-*-stable.mpp
             delivery/*/patches-list-stable.json
           if-no-files-found: error
           retention-days: 14
@@ -121,9 +189,9 @@ jobs:
       - name: Upload candidate catalog and bundle for review
         uses: actions/upload-artifact@v4
         with:
-          name: filmcraft-candidate-bundle
+          name: craft-candidate-bundle
           path: |
-            delivery/*/filmcraft-*-candidate.mpp
+            delivery/*/craft-*-candidate.mpp
             delivery/*/patches-list-candidate.json
           if-no-files-found: error
           retention-days: 14

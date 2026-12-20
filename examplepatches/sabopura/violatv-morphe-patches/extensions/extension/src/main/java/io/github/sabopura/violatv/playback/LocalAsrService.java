@@ -27,9 +27,9 @@ import java.util.function.Supplier;
 import io.github.sabopura.violatv.core.Guard;
 
 /**
- * Isolated :asr process service inside ViolaTV that runs Cohere Transcribe 2.0 Nano locally via
- * libviolatv_asr.so. Receives 16 kHz mono PCM16 over an OS pipe and pushes captions & 30s recaps
- * back to the main process over a plain-Java Binder callback.
+ * Isolated :asr process service inside ViolaTV that runs Cohere Transcribe 2.0 Nano and Silero VAD v6.2
+ * locally via libviolatv_asr.so. Receives 16 kHz mono PCM16 over an OS pipe and pushes captions & 30s
+ * recaps back to the main process over a plain-Java Binder callback.
  */
 public final class LocalAsrService extends Service {
     static final String DESCRIPTOR = "io.github.sabopura.violatv.playback.ILocalAsrService";
@@ -57,12 +57,14 @@ public final class LocalAsrService extends Service {
     private final Object sessionLock = new Object();
     private final Object queueLock = new Object();
 
-    private final AudioChunker chunker = new AudioChunker(30);
+    private final AudioChunker chunker = new AudioChunker(30, this::detectSpeech);
     private final ArrayDeque<float[]> pendingFinals = new ArrayDeque<>(4);
     private float[] pendingPartial;
     private boolean pendingRecap;
 
     private volatile String activeModelPath = "";
+    private volatile File activeVadFile;
+    private volatile boolean vadOpenAttempted;
     private volatile int activeThreads = 4;
     private volatile String activeLanguage = "auto";
     private volatile boolean activeCleanStyle = true;
@@ -77,17 +79,19 @@ public final class LocalAsrService extends Service {
 
     final Runnable idleUnload = () -> {
         if (!sessionActive && GLOBAL_ACTIVE.get() == 0) {
-            Thread t = new Thread(() -> {
-                synchronized (sessionLock) {
-                    if (sessionActive || GLOBAL_ACTIVE.get() > 0) return;
-                    LocalAsrEngine.close();
-                }
-                Log.i(Guard.TAG, "LocalAsrService unloaded idle model");
-            }, "ViolaTV asr-unload");
+            Thread t = new Thread(this::unloadIfIdle, "ViolaTV asr-unload");
             t.setDaemon(true);
             t.start();
         }
     };
+
+    void unloadIfIdle() {
+        synchronized (sessionLock) {
+            if (sessionActive || GLOBAL_ACTIVE.get() > 0) return;
+            LocalAsrEngine.close();
+        }
+        Log.i(Guard.TAG, "LocalAsrService unloaded idle model");
+    }
 
     private final Binder binder = new Binder() {
         @Override
@@ -133,6 +137,7 @@ public final class LocalAsrService extends Service {
             }
             if (code == TX_RESET_STREAM) {
                 data.enforceInterface(DESCRIPTOR);
+                LocalAsrEngine.resetVad();
                 chunker.reset();
                 synchronized (queueLock) {
                     pendingFinals.clear();
@@ -154,9 +159,30 @@ public final class LocalAsrService extends Service {
         }
     };
 
+    float detectSpeech(float[] samples, int offset, int length) {
+        if (!LocalAsrEngine.isVadLoaded()) {
+            tryOpenVad();
+        }
+        return LocalAsrEngine.isVadLoaded() ? LocalAsrEngine.feedVad(samples, offset, length) : -2.0f;
+    }
+
+    private void tryOpenVad() {
+        File vf = activeVadFile;
+        if (vf == null || vadOpenAttempted) return;
+        if (LocalAsrEngine.isVadLoaded(vf)) {
+            vadOpenAttempted = true;
+            return;
+        }
+        if (vf.isFile()) {
+            vadOpenAttempted = true;
+            LocalAsrEngine.openVad(vf);
+        }
+    }
+
     private ParcelFileDescriptor startSession(String modelPath, int threads, String lang,
                                               boolean clean, boolean emitPartials, IBinder cb) {
-        if (modelPath == null || !new File(modelPath).isFile()) {
+        File modelFile = modelPath == null ? null : new File(modelPath);
+        if (modelFile == null || !modelFile.isFile()) {
             sendState(cb, STATE_NO_MODEL, "No model");
             return null;
         }
@@ -164,10 +190,13 @@ public final class LocalAsrService extends Service {
             stopSessionLocked(false);
             mainHandler.removeCallbacks(idleUnload);
             activeModelPath = modelPath;
+            activeVadFile = new File(modelFile.getParent(), AsrModels.VAD.fileName);
+            vadOpenAttempted = false;
             activeThreads = threads > 0 ? threads : 4;
             activeLanguage = (lang != null && !lang.isEmpty()) ? lang : "auto";
             activeCleanStyle = clean;
             callback = cb;
+            LocalAsrEngine.resetVad();
             chunker.reset();
             chunker.setEmitPartials(emitPartials);
             synchronized (queueLock) {
@@ -270,6 +299,7 @@ public final class LocalAsrService extends Service {
                     sendState(callback, STATE_ERROR, "Failed to open model");
                     return;
                 }
+                tryOpenVad();
                 if (sessionGen.get() != myGen) return;
                 sendState(callback, STATE_RUNNING, modelFile.getName());
 
@@ -280,7 +310,7 @@ public final class LocalAsrService extends Service {
 
                     synchronized (queueLock) {
                         while (sessionGen.get() == myGen && !pendingRecap && pendingFinals.isEmpty() && pendingPartial == null) {
-                            if (!AsrClient.waitLocked(queueLock, 250L)) break;
+                            AsrClient.waitLocked(queueLock, 250L);
                         }
                         if (sessionGen.get() != myGen) break;
                         if (pendingRecap) {
@@ -349,7 +379,7 @@ public final class LocalAsrService extends Service {
         sessionActive = false;
         sessionGen.incrementAndGet();
         if (wasActive) {
-            GLOBAL_ACTIVE.updateAndGet(v -> v > 0 ? v - 1 : 0);
+            GLOBAL_ACTIVE.decrementAndGet();
         }
         LocalAsrEngine.requestAbort();
 
@@ -441,7 +471,6 @@ public final class LocalAsrService extends Service {
     }
 
     private static void sendRecap(IBinder cb, String text, long durationMs, String error) {
-        if (cb == null) return;
         Parcel data = parcelObtain.get();
         try {
             data.writeInterfaceToken(CB_DESCRIPTOR);

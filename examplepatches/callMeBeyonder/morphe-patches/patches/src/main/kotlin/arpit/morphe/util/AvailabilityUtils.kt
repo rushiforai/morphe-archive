@@ -18,3 +18,16 @@ val requireRootMount = AvailabilityResolver { installerType, _ ->
         PatchAvailability.UNAVAILABLE
     }
 }
+
+/**
+ * Availability resolver for patches that ship as a normal re-signed sideload (standard
+ * or Shizuku install) and must not be offered for root + mount installs, where the
+ * genuine Play-signed APK stays underneath and PairIP's VM keeps running.
+ */
+val requireSideload = AvailabilityResolver { installerType, _ ->
+    if (installerType == InstallerType.MOUNT) {
+        PatchAvailability.UNAVAILABLE
+    } else {
+        PatchAvailability.ENABLED
+    }
+}

@@ -202,6 +202,8 @@ private fun BytecodePatchContext.patchNgEditGesture(version: String) {
         return-void
         :restore_gesture_registry
         move-object/from16 v$scratch, p0
+        invoke-static {v$scratch, v${lookup.registerD}}, Lapp/morphe/extension/chmate/ChMateMultiGesture;->resolveNative(Landroid/view/View;I)I
+        move-result v${lookup.registerD}
         iget-object v$scratch, v$scratch, ${owner.type}->${registry.name}:${registry.type}
     """.trimIndent())
     // Native completion overwrites parameter registers before the registry lookup.
@@ -228,6 +230,282 @@ private fun BytecodePatchContext.patchNgEditGesture(version: String) {
     draw.addInstructions(previewIndex + 2, """
         invoke-static {p0, v${previewLookup.registerD}, v${previewResult.registerA}}, Lapp/morphe/extension/chmate/NgEditGesture;->preview(Landroid/view/View;ILjava/lang/Object;)Ljava/lang/Object;
         move-result-object v${previewResult.registerA}
+    """.trimIndent())
+
+    // Add the multi-assignment control to ChMate's own capture dialog. The dialog
+    // preference remains the primary assignment; extra codes are stored separately
+    // and translated back to that primary code at native dispatch time.
+    val captureDialogs = mutableListOf<ClassDef>()
+    classDefForEach { cls ->
+        if (cls.methods.any { method ->
+                method.name == "onCreateView"
+                    && method.parameterTypes == listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;")
+                    && method.returnType == "Landroid/view/View;"
+                    && method.implementation?.instructions?.any { instruction ->
+                        ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type ==
+                            "Ljp/syoboi/a2chMate/ui/setting/preference/gesture/GesturePreference;"
+                    } == true
+            }) captureDialogs.add(cls)
+    }
+    check(captureDialogs.size == 1) { "$version gesture capture dialog changed (${captureDialogs.size})" }
+    val captureClass = mutableClassDefBy(captureDialogs.single())
+    val captureMethods = captureClass.methods.filter {
+        it.name == "onCreateView"
+            && it.parameterTypes == listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;")
+            && it.returnType == "Landroid/view/View;"
+    }
+    check(captureMethods.size == 1) { "$version gesture dialog view method changed (${captureMethods.size})" }
+    val capture = captureMethods.single()
+    val captureReturns = capture.implementation!!.instructions.withIndex()
+        .filter { it.value.opcode == Opcode.RETURN_OBJECT }.toList().asReversed()
+    check(captureReturns.isNotEmpty()) { "$version gesture dialog has no view return" }
+    val captureParameterCount = capture.parameterTypes.size +
+        if (capture.accessFlags and com.android.tools.smali.dexlib2.AccessFlags.STATIC.value == 0) 1 else 0
+    val captureLocalCount = capture.implementation!!.registerCount - captureParameterCount
+
+    val gesturePreference = mutableClassDefBy(
+        "Ljp/syoboi/a2chMate/ui/setting/preference/gesture/GesturePreference;",
+    )
+    val formatterMethods = gesturePreference.methods.mapNotNull { method ->
+        if (method.parameterTypes.isNotEmpty() || method.returnType != "Ljava/lang/CharSequence;"
+            || method.accessFlags and com.android.tools.smali.dexlib2.AccessFlags.STATIC.value != 0) return@mapNotNull null
+        val references = method.implementation?.instructions?.mapNotNull { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf {
+                it.parameterTypes == listOf("I") && it.returnType == "Ljava/lang/String;"
+                    && it.definingClass != gesturePreference.type
+            }
+        }?.distinctBy { it.definingClass to it.name }.orEmpty()
+        references.singleOrNull()?.let { method to it }
+    }
+    check(formatterMethods.size == 1) { "$version gesture label formatter changed (${formatterMethods.size})" }
+    val summaryMethod = formatterMethods.single().first
+    val formatter = formatterMethods.single().second
+    // ChMate encodes each direction as one decimal digit in an int. Its original
+    // weight table stops at seven directions; extend it to nine (the largest
+    // sequence that safely fits this native int representation).
+    val directionCodec = mutableClassDefBy(formatter.definingClass)
+    val directionWeightFields = directionCodec.fields.filter { it.type == "[I" }
+    check(directionWeightFields.size == 1) { "$version gesture direction weight field changed" }
+    val directionWeights = directionWeightFields.single()
+    val directionEncoder = directionCodec.methods.singleOrNull {
+        it.parameterTypes == listOf("I", "I", "I") && it.returnType == "I"
+    } ?: error("$version gesture direction encoder changed")
+    val directionDecoder = directionCodec.methods.singleOrNull {
+        it.parameterTypes == listOf("I", "I") && it.returnType == "I"
+    } ?: error("$version gesture direction decoder changed")
+    val directionInitializer = directionCodec.methods.singleOrNull {
+        it.name == "<clinit>" && it.parameterTypes.isEmpty() && it.returnType == "V"
+    } ?: error("$version gesture direction initializer missing")
+    val weightAssignments = directionInitializer.implementation!!.instructions.withIndex().filter { entry ->
+        entry.value.opcode == Opcode.SPUT_OBJECT
+                && ((entry.value as? ReferenceInstruction)?.reference as? FieldReference)?.let {
+            it.definingClass == directionWeights.definingClass && it.name == directionWeights.name && it.type == "[I"
+        } == true
+    }
+    check(weightAssignments.size == 1) { "$version gesture direction weights initializer changed" }
+    val weightAssignment = weightAssignments.single()
+    val weightRegister = (weightAssignment.value as OneRegisterInstruction).registerA
+    directionInitializer.addInstructions(weightAssignment.index + 1, """
+        invoke-static {v$weightRegister}, Lapp/morphe/extension/chmate/ChMateMultiGesture;->extendDirectionWeights([I)[I
+        move-result-object v$weightRegister
+        sput-object v$weightRegister, ${directionWeights.definingClass}->${directionWeights.name}:[I
+    """.trimIndent())
+
+    // The recognizer itself rejects a fourth direction even though the decimal
+    // encoder can represent nine. Raise its explicit direction-count guard too.
+    val directionRecognizers = mutableListOf<Pair<ClassDef, Method>>()
+    classDefForEach { cls ->
+        cls.methods.filter { method ->
+            method.parameterTypes == listOf("Landroid/view/MotionEvent;") && method.returnType == "Z"
+        }.forEach { method ->
+            val instructions = method.implementation?.instructions?.toList().orEmpty()
+            val callsEncoder = instructions.any { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == formatter.definingClass && it.name == directionEncoder.name
+                        && it.parameterTypes == listOf("I", "I", "I") && it.returnType == "I"
+                } == true
+            }
+            val callsDecoder = instructions.any { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == formatter.definingClass && it.name == directionDecoder.name
+                        && it.parameterTypes == listOf("I", "I") && it.returnType == "I"
+                } == true
+            }
+            if (callsEncoder && callsDecoder && instructions.any {
+                    it.opcode in setOf(Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE)
+                }) {
+                directionRecognizers += cls to method
+            }
+        }
+    }
+    check(directionRecognizers.size == 1) {
+        "$version gesture direction-count guard changed (${directionRecognizers.size})"
+    }
+    val (recognizerClassDef, recognizerMethodDef) = directionRecognizers.single()
+    val recognizerClass = mutableClassDefBy(recognizerClassDef)
+    val recognizerMethod = recognizerClass.methods.single {
+        it.name == recognizerMethodDef.name && it.parameterTypes == recognizerMethodDef.parameterTypes
+            && it.returnType == recognizerMethodDef.returnType
+    }
+    val recognizerInstructions = recognizerMethod.implementation!!.instructions.toList()
+    val countGuards = recognizerInstructions.indices.filter { index ->
+        val branch = recognizerInstructions[index]
+        if (branch.opcode !in setOf(Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE))
+            return@filter false
+        val compare = branch as? TwoRegisterInstruction ?: return@filter false
+        val recentCountRegisters = (maxOf(0, index - 6) until index).mapNotNull { prior ->
+            val instruction = recognizerInstructions[prior]
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            if (instruction.opcode == Opcode.IGET && field?.definingClass == recognizerClassDef.type && field.type == "I")
+                (instruction as? TwoRegisterInstruction)?.registerA
+            else null
+        }.toSet()
+        val countRegister = listOf(compare.registerA, compare.registerB).firstOrNull { it in recentCountRegisters }
+            ?: return@filter false
+        val thresholdRegister = if (countRegister == compare.registerA) compare.registerB else compare.registerA
+        (0 until index).any { prior ->
+            val instruction = recognizerInstructions[prior]
+            val opcode = instruction.opcode
+            opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+                && (instruction as? OneRegisterInstruction)?.registerA == thresholdRegister
+                && (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 3
+        }
+    }
+    check(countGuards.size == 1) { "$version gesture direction-count guard instruction changed (${countGuards.size})" }
+    val guardIndex = countGuards.single()
+    val guard = recognizerInstructions[guardIndex] as TwoRegisterInstruction
+    val recentCountRegisters = (maxOf(0, guardIndex - 6) until guardIndex).mapNotNull { prior ->
+        val instruction = recognizerInstructions[prior]
+        val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+        if (instruction.opcode == Opcode.IGET && field?.definingClass == recognizerClassDef.type && field.type == "I")
+            (instruction as? TwoRegisterInstruction)?.registerA
+        else null
+    }.toSet()
+    val countRegister = listOf(guard.registerA, guard.registerB).single { it in recentCountRegisters }
+    val thresholdRegister = if (countRegister == guard.registerA) guard.registerB else guard.registerA
+    val thresholdInitializers = (0 until guardIndex).filter { index ->
+        val instruction = recognizerInstructions[index]
+        val opcode = instruction.opcode
+        opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+            && (instruction as? OneRegisterInstruction)?.registerA == thresholdRegister
+            && (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 3
+    }
+    check(thresholdInitializers.isNotEmpty()) { "$version gesture direction limit constant changed" }
+    val limitIndex = thresholdInitializers.last()
+    recognizerMethod.replaceInstruction(limitIndex, "const/16 v$thresholdRegister, 0x9")
+
+    val summaryReturns = summaryMethod.implementation!!.instructions.withIndex()
+        .filter { it.value.opcode == Opcode.RETURN_OBJECT }.toList().asReversed()
+    check(summaryReturns.isNotEmpty()) { "$version gesture summary has no object return" }
+    summaryReturns.forEach { returned ->
+        val returnRegister = (returned.value as OneRegisterInstruction).registerA
+        val receiverRegister = summaryMethod.implementation!!.registerCount - 1
+        check(returnRegister != receiverRegister && returnRegister < 16 && receiverRegister < 16) {
+            "$version gesture summary registers changed (return=$returnRegister receiver=$receiverRegister)"
+        }
+        summaryMethod.addInstructions(returned.index, """
+            invoke-static {p0, v$returnRegister}, Lapp/morphe/extension/chmate/ChMateMultiGesture;->appendAliases(Ljava/lang/Object;Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+            move-result-object v$returnRegister
+        """.trimIndent())
+    }
+    captureReturns.forEach { captureReturn ->
+        val captureRoot = (captureReturn.value as OneRegisterInstruction).registerA
+        val formatterRegisters = (0 until minOf(captureLocalCount, 16))
+            .filter { it != captureRoot }.take(2)
+        check(formatterRegisters.size == 2) { "$version gesture dialog has no spare formatter registers" }
+        capture.addInstructions(captureReturn.index, """
+            const-string v${formatterRegisters[0]}, "${formatter.definingClass.removePrefix("L").removeSuffix(";").replace('/', '.')}"
+            const-string v${formatterRegisters[1]}, "${formatter.name}"
+            invoke-static {v${formatterRegisters[0]}, v${formatterRegisters[1]}}, Lapp/morphe/extension/chmate/ChMateMultiGesture;->configureFormatter(Ljava/lang/String;Ljava/lang/String;)V
+            invoke-static {p0, v$captureRoot}, Lapp/morphe/extension/chmate/ChMateMultiGesture;->install(Ljava/lang/Object;Landroid/view/View;)V
+        """.trimIndent())
+    }
+
+    // Hook the listener actually installed by this capture dialog. In 191/226
+    // ChMate writes the recognized int to the dialog fragment; 242 carries it in
+    // GestureData and passes it to the dialog. Looking up the concrete listener
+    // from setOnGestureListener keeps both callback shapes tied to the right UI.
+    val listenerCalls = capture.implementation!!.instructions.withIndex().filter { entry ->
+        val reference = (entry.value as? ReferenceInstruction)?.reference as? MethodReference
+        reference?.name == "setOnGestureListener" && reference.parameterTypes.size == 1
+    }
+    check(listenerCalls.size == 1) { "$version gesture listener installation changed (${listenerCalls.size})" }
+    val listenerCallIndex = listenerCalls.single().index
+    val listenerCall = capture.implementation!!.instructions[listenerCallIndex] as FiveRegisterInstruction
+    val listenerRegister = listenerCall.registerD
+    val listenerType = (listenerCallIndex - 1 downTo 0).firstNotNullOfOrNull { index ->
+        val instruction = capture.implementation!!.instructions[index]
+        if (instruction.opcode == Opcode.NEW_INSTANCE
+            && (instruction as? OneRegisterInstruction)?.registerA == listenerRegister) {
+            ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type
+        } else null
+    } ?: error("$version gesture listener instance changed")
+    val callbackOwner = mutableClassDefBy(listenerType)
+    val callbackMethods = callbackOwner.methods.filter {
+        it.parameterTypes.size == 3 && it.parameterTypes[1] == "I" && it.returnType == "Z"
+            && it.implementation != null
+    }
+    check(callbackMethods.size == 1) { "$version gesture completion callback changed (${callbackMethods.size})" }
+    val callbackMethod = callbackMethods.single()
+    val callbackInstructions = callbackMethod.implementation!!.instructions.toList()
+    val capturedCodeStores = callbackInstructions.withIndex().filter { entry ->
+        entry.value.opcode == Opcode.IPUT
+            && ((entry.value as? ReferenceInstruction)?.reference as? FieldReference)?.let {
+                it.definingClass == captureClass.type && it.type == "I"
+            } == true
+    }
+    val capturedCodeRegister: Int
+    val captureAt: Int
+    var capturedCodeReceiver: Int? = null
+    if (capturedCodeStores.size == 1) {
+        val store = capturedCodeStores.single().value as TwoRegisterInstruction
+        capturedCodeRegister = store.registerA
+        capturedCodeReceiver = store.registerB
+        captureAt = capturedCodeStores.single().index + 1
+    } else {
+        check(capturedCodeStores.isEmpty()) { "$version gesture completion store changed (${capturedCodeStores.size})" }
+        val gestureDataFields = callbackInstructions.withIndex().filter { entry ->
+            entry.value.opcode == Opcode.IGET
+                && ((entry.value as? ReferenceInstruction)?.reference as? FieldReference)?.let {
+                    it.definingClass == callbackMethod.parameterTypes[2] && it.type == "I"
+                } == true
+        }
+        check(gestureDataFields.isNotEmpty()) { "$version gesture data field changed (${gestureDataFields.size})" }
+        // Some callbacks read the same gesture code once to validate it and
+        // again to store it. The first read is already the recognized value.
+        val fieldRead = gestureDataFields.first()
+        capturedCodeRegister = (fieldRead.value as TwoRegisterInstruction).registerA
+        captureAt = fieldRead.index + 1
+    }
+    val captureHook = if (capturedCodeReceiver != null) {
+        val gestureField = (capturedCodeStores.single().value as ReferenceInstruction).reference as FieldReference
+        """
+            invoke-static/range {v$capturedCodeRegister .. v$capturedCodeRegister}, Lapp/morphe/extension/chmate/ChMateMultiGesture;->captureRecognized(I)I
+            move-result v$capturedCodeRegister
+            iput v$capturedCodeRegister, v$capturedCodeReceiver, ${gestureField.definingClass}->${gestureField.name}:${gestureField.type}
+        """.trimIndent()
+    } else {
+        """
+            invoke-static/range {v$capturedCodeRegister .. v$capturedCodeRegister}, Lapp/morphe/extension/chmate/ChMateMultiGesture;->captureRecognized(I)I
+            move-result v$capturedCodeRegister
+        """.trimIndent()
+    }
+    callbackMethod.addInstructions(captureAt, captureHook)
+
+    // Native gesture dispatch and its preview both resolve through the original
+    // registry. Convert each additional code to the action's primary code there.
+    val currentDraw = draw.implementation!!.instructions.toList()
+    val nativePreviewLookups = currentDraw.indices.filter { position ->
+        val ref = (currentDraw[position] as? ReferenceInstruction)?.reference as? MethodReference
+        ref?.definingClass == lookupReference.definingClass && ref.name == lookupReference.name
+            && ref.parameterTypes == lookupReference.parameterTypes && ref.returnType == lookupReference.returnType
+    }
+    check(nativePreviewLookups.size == 1) { "$version native gesture preview lookup changed (${nativePreviewLookups.size})" }
+    val nativePreviewLookup = nativePreviewLookups.single()
+    val nativePreview = currentDraw[nativePreviewLookup] as FiveRegisterInstruction
+    draw.addInstructions(nativePreviewLookup, """
+        invoke-static {p0, v${nativePreview.registerD}}, Lapp/morphe/extension/chmate/ChMateMultiGesture;->resolveNative(Landroid/view/View;I)I
+        move-result v${nativePreview.registerD}
     """.trimIndent())
 
     val listBase = mutableClassDefBy(if (version == "0.8.10.191 dev")

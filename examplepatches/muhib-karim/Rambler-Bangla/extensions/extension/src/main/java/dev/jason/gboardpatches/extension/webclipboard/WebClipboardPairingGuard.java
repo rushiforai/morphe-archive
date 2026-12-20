@@ -1,118 +1,36 @@
 package dev.jason.gboardpatches.extension.webclipboard;
 
 import java.net.InetAddress;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
-/**
- * Limits pairing code guesses per network source.
- *
- * <p>After {@link #MAX_FAILED_ATTEMPTS} different wrong codes from one source, that source is
- * blocked for {@link #BLOCK_DURATION_MS}. While blocked, even the correct code is refused. State
- * lives in memory only, so a new instance (the portal restarting) starts with no blocks.
- *
- * <p>A correct code does not clear earlier wrong codes. Several devices can share one source,
- * and a paired browser sends the correct code every few seconds; clearing on success would let
- * a guesser behind the same source try without ever reaching the limit. Wrong codes are
- * forgotten once the source has sent no new wrong code for {@link #FAILURE_MEMORY_MS}.
- *
- * <p>A source is one IPv4 address or one IPv6 /64 network, because a single device can use any
- * address inside its /64.
- *
- * <p>At most {@link #MAX_TRACKED_SOURCES} sources are tracked. A source's record can only be
- * dropped to make room once it is not blocked and holds no remembered wrong code. When no
- * record can be dropped, every untracked source shares one extra record, so each wrong guess is
- * always counted somewhere and the total guess rate stays bounded no matter how many addresses
- * are used.
- */
 public final class WebClipboardPairingGuard {
-    public static final int MAX_FAILED_ATTEMPTS = 5;
-    public static final long BLOCK_DURATION_MS = 60_000L;
-    public static final long FAILURE_MEMORY_MS = 10L * 60_000L;
-    public static final int MAX_TRACKED_SOURCES = 256;
-    private static final String UNKNOWN_SOURCE = "unknown";
+    public static final int MAX_FAILED_ATTEMPTS = 5, MAX_TRACKED_SOURCES = 256;
+    public static final long BLOCK_DURATION_MS = 60_000L, FAILURE_MEMORY_MS = 10L * 60_000L;
+    private static final String UNKNOWN = "unknown";
 
-    public interface Clock {
-        /** Milliseconds from a clock that never goes backwards. */
-        long monotonicMs();
-
-        /** Milliseconds since the epoch, used only to label when a block started. */
-        long wallMs();
-    }
-
-    public interface BlockListener {
-        void onSourceBlocked(String source, long blockedAtWallMs);
-    }
-
-    public enum Verdict {
-        AUTHORIZED,
-        REJECTED,
-        BLOCKED
-    }
+    public interface Clock { long monotonicMs(); long wallMs(); }
+    public interface BlockListener { void onSourceBlocked(String source, long blockedAtWallMs); }
+    public enum Verdict { AUTHORIZED, REJECTED, BLOCKED }
 
     public static final class Decision {
-        private static final Decision AUTHORIZED = new Decision(Verdict.AUTHORIZED, 0L);
-        private static final Decision REJECTED = new Decision(Verdict.REJECTED, 0L);
-
-        public final Verdict verdict;
-        public final long retryAfterMs;
-
-        private Decision(Verdict verdict, long retryAfterMs) {
-            this.verdict = verdict;
-            this.retryAfterMs = retryAfterMs;
-        }
-
-        public boolean isAuthorized() {
-            return verdict == Verdict.AUTHORIZED;
-        }
-
-        public boolean isBlocked() {
-            return verdict == Verdict.BLOCKED;
-        }
-
-        /** Whole seconds until the block ends, rounded up; 0 when not blocked. */
-        public int retryAfterSeconds() {
-            return toSeconds(retryAfterMs);
-        }
+        private static final Decision AUTHORIZED = new Decision(Verdict.AUTHORIZED, 0L), REJECTED = new Decision(Verdict.REJECTED, 0L);
+        public final Verdict verdict; public final long retryAfterMs;
+        private Decision(Verdict v, long r) { verdict = v; retryAfterMs = r; }
+        public boolean isAuthorized() { return verdict == Verdict.AUTHORIZED; }
+        public boolean isBlocked() { return verdict == Verdict.BLOCKED; }
+        public int retryAfterSeconds() { return toSeconds(retryAfterMs); }
     }
 
     public static final class ActiveBlock {
-        public final String source;
-        public final long remainingMs;
-
-        private ActiveBlock(String source, long remainingMs) {
-            this.source = source;
-            this.remainingMs = remainingMs;
-        }
-
-        public int remainingSeconds() {
-            return toSeconds(remainingMs);
-        }
+        public final String source; public final long remainingMs;
+        private ActiveBlock(String s, long r) { source = s; remainingMs = r; }
+        public int remainingSeconds() { return toSeconds(remainingMs); }
     }
 
-    private static final class SourceState {
-        private final Set<String> wrongAttempts = new HashSet<>();
-        private boolean blocked;
-        private long blockedUntilMs;
-        private long lastFailureMs;
-    }
-
+    private static final class SourceState { final Set<String> wrongAttempts = new HashSet<>(); boolean blocked; long blockedUntilMs, lastFailureMs; }
     private static final Clock SYSTEM_CLOCK = new Clock() {
-        @Override
-        public long monotonicMs() {
-            return System.nanoTime() / 1_000_000L;
-        }
-
-        @Override
-        public long wallMs() {
-            return System.currentTimeMillis();
-        }
+        @Override public long monotonicMs() { return System.nanoTime() / 1_000_000L; }
+        @Override public long wallMs() { return System.currentTimeMillis(); }
     };
 
     private final Object lock = new Object();
@@ -121,209 +39,91 @@ public final class WebClipboardPairingGuard {
     private final SourceState overflow = new SourceState();
     private volatile BlockListener blockListener;
 
-    public WebClipboardPairingGuard() {
-        this(SYSTEM_CLOCK);
-    }
+    public WebClipboardPairingGuard() { this(SYSTEM_CLOCK); }
+    public WebClipboardPairingGuard(Clock clock) { this.clock = clock == null ? SYSTEM_CLOCK : clock; }
+    public void setBlockListener(BlockListener listener) { blockListener = listener; }
 
-    public WebClipboardPairingGuard(Clock clock) {
-        this.clock = clock == null ? SYSTEM_CLOCK : clock;
-    }
-
-    public void setBlockListener(BlockListener listener) {
-        blockListener = listener;
-    }
-
-    /**
-     * Checks one supplied pairing code. The block check, the comparison and the failure count
-     * happen under one lock, so parallel requests cannot get more guesses than the limit.
-     *
-     * <p>An empty supplied code is refused without counting as a guess.
-     */
     public Decision authorize(InetAddress address, String expectedCode, String suppliedCode) {
-        String source = sourceKey(address);
-        String supplied = suppliedCode == null ? "" : suppliedCode.trim();
+        String source = sourceKey(address), supplied = suppliedCode == null ? "" : suppliedCode.trim();
         long blockedAtWallMs;
         synchronized (lock) {
-            long nowMs = clock.monotonicMs();
+            long now = clock.monotonicMs();
             SourceState state = sources.get(source);
-            if (state == null && !hasRoomForNewSource(nowMs)) {
-                state = overflow;
-            }
-            long remainingMs = remainingBlockMs(state, nowMs);
-            if (remainingMs > 0L) {
-                return new Decision(Verdict.BLOCKED, remainingMs);
-            }
-            if (supplied.isEmpty()) {
-                return Decision.REJECTED;
-            }
-            if (WebClipboardPairingCodePolicy.matches(expectedCode, supplied)) {
-                // The source's wrong codes stay counted; see the class comment.
-                return Decision.AUTHORIZED;
-            }
-            forgetStaleAttempts(state, nowMs);
-            if (state == null) {
-                state = admit(source, nowMs);
-            }
+            if (state == null && !hasRoom(now)) state = overflow;
+            long rem = remainingBlockMs(state, now);
+            if (rem > 0L) return new Decision(Verdict.BLOCKED, rem);
+            if (supplied.isEmpty()) return Decision.REJECTED;
+            if (WebClipboardPairingCodePolicy.matches(expectedCode, supplied)) return Decision.AUTHORIZED;
+            forgetStale(state, now);
+            if (state == null) state = admit(source, now);
             state.wrongAttempts.add(WebClipboardPairingCodePolicy.attemptIdentity(supplied));
-            state.lastFailureMs = nowMs;
-            if (state.wrongAttempts.size() < MAX_FAILED_ATTEMPTS) {
-                return Decision.REJECTED;
-            }
-            state.wrongAttempts.clear();
-            state.blocked = true;
-            state.blockedUntilMs = nowMs + BLOCK_DURATION_MS;
+            state.lastFailureMs = now;
+            if (state.wrongAttempts.size() < MAX_FAILED_ATTEMPTS) return Decision.REJECTED;
+            state.wrongAttempts.clear(); state.blocked = true; state.blockedUntilMs = now + BLOCK_DURATION_MS;
             blockedAtWallMs = clock.wallMs();
         }
-        notifyBlocked(source, blockedAtWallMs);
+        BlockListener l = blockListener;
+        if (l != null) try { l.onSourceBlocked(source, blockedAtWallMs); } catch (Throwable ignored) {}
         return new Decision(Verdict.BLOCKED, BLOCK_DURATION_MS);
     }
 
-    /** Sources that are blocked right now, in the order they were first tracked. */
     public List<ActiveBlock> activeBlocks() {
         List<ActiveBlock> blocks = new ArrayList<>();
         synchronized (lock) {
-            long nowMs = clock.monotonicMs();
-            for (Map.Entry<String, SourceState> entry : sources.entrySet()) {
-                long remainingMs = remainingBlockMs(entry.getValue(), nowMs);
-                if (remainingMs > 0L) {
-                    blocks.add(new ActiveBlock(entry.getKey(), remainingMs));
-                }
+            long now = clock.monotonicMs();
+            for (Map.Entry<String, SourceState> e : sources.entrySet()) {
+                long rem = remainingBlockMs(e.getValue(), now);
+                if (rem > 0L) blocks.add(new ActiveBlock(e.getKey(), rem));
             }
         }
         return Collections.unmodifiableList(blocks);
     }
 
-    /**
-     * Stable name of the network source behind an address: the dotted IPv4 address, or the
-     * first four groups of an IPv6 address followed by {@code ::/64}.
-     */
     public static String sourceKey(InetAddress address) {
-        if (address == null) {
-            return UNKNOWN_SOURCE;
-        }
-        byte[] bytes = address.getAddress();
-        if (bytes == null) {
-            return UNKNOWN_SOURCE;
-        }
-        if (bytes.length == 4) {
-            return dottedQuad(bytes, 0);
-        }
-        if (bytes.length != 16) {
-            return UNKNOWN_SOURCE;
-        }
-        if (isIpv4Mapped(bytes)) {
-            return dottedQuad(bytes, 12);
-        }
-        StringBuilder builder = new StringBuilder(24);
-        for (int group = 0; group < 4; group++) {
-            int value = ((bytes[group * 2] & 0xFF) << 8) | (bytes[group * 2 + 1] & 0xFF);
-            builder.append(Integer.toHexString(value)).append(':');
-        }
-        return builder.append(":/64").toString();
+        byte[] b = address == null ? null : address.getAddress();
+        if (b == null) return UNKNOWN;
+        if (b.length == 4) return quad(b, 0);
+        if (b.length != 16) return UNKNOWN;
+        boolean mapped = true;
+        for (int i = 0; i < 10; i++) if (b[i] != 0) { mapped = false; break; }
+        if (mapped && (b[10] & 0xFF) == 0xFF && (b[11] & 0xFF) == 0xFF) return quad(b, 12);
+        StringBuilder sb = new StringBuilder(24);
+        for (int g = 0; g < 4; g++) sb.append(Integer.toHexString(((b[g * 2] & 0xFF) << 8) | (b[g * 2 + 1] & 0xFF))).append(':');
+        return sb.append(":/64").toString();
     }
 
-    private long remainingBlockMs(SourceState state, long nowMs) {
-        if (state == null || !state.blocked) {
-            return 0L;
-        }
-        long remainingMs = state.blockedUntilMs - nowMs;
-        if (remainingMs <= 0L) {
-            state.blocked = false;
-            state.blockedUntilMs = 0L;
-            return 0L;
-        }
-        if (remainingMs > BLOCK_DURATION_MS) {
-            // The clock stepped backwards; never hold a block longer than its duration.
-            state.blockedUntilMs = nowMs + BLOCK_DURATION_MS;
-            return BLOCK_DURATION_MS;
-        }
-        return remainingMs;
+    private long remainingBlockMs(SourceState s, long now) {
+        if (s == null || !s.blocked) return 0L;
+        long rem = s.blockedUntilMs - now;
+        if (rem <= 0L) { s.blocked = false; s.blockedUntilMs = 0L; return 0L; }
+        if (rem > BLOCK_DURATION_MS) { s.blockedUntilMs = now + BLOCK_DURATION_MS; return BLOCK_DURATION_MS; }
+        return rem;
     }
 
-    private boolean hasRoomForNewSource(long nowMs) {
-        if (sources.size() < MAX_TRACKED_SOURCES) {
-            return true;
-        }
-        for (SourceState state : sources.values()) {
-            if (isDroppable(state, nowMs)) {
-                return true;
-            }
-        }
+    private boolean hasRoom(long now) {
+        if (sources.size() < MAX_TRACKED_SOURCES) return true;
+        for (SourceState s : sources.values()) if (isDroppable(s, now)) return true;
         return false;
     }
 
-    /** Only called after {@link #hasRoomForNewSource} returned true under the same lock. */
-    private SourceState admit(String source, long nowMs) {
+    private SourceState admit(String source, long now) {
         if (sources.size() >= MAX_TRACKED_SOURCES) {
-            Iterator<SourceState> iterator = sources.values().iterator();
-            while (iterator.hasNext()) {
-                if (isDroppable(iterator.next(), nowMs)) {
-                    iterator.remove();
-                    break;
-                }
-            }
+            for (Iterator<SourceState> it = sources.values().iterator(); it.hasNext(); ) if (isDroppable(it.next(), now)) { it.remove(); break; }
         }
-        SourceState state = new SourceState();
-        sources.put(source, state);
-        return state;
+        SourceState s = new SourceState(); sources.put(source, s); return s;
     }
 
-    /**
-     * A record may be dropped once forgetting it cannot give its source extra guesses: it is not
-     * blocked and holds no remembered wrong code.
-     */
-    private boolean isDroppable(SourceState state, long nowMs) {
-        if (remainingBlockMs(state, nowMs) > 0L) {
-            return false;
-        }
-        forgetStaleAttempts(state, nowMs);
-        return state.wrongAttempts.isEmpty();
+    private boolean isDroppable(SourceState s, long now) {
+        if (remainingBlockMs(s, now) > 0L) return false;
+        forgetStale(s, now); return s.wrongAttempts.isEmpty();
     }
 
-    /** Clears the wrong codes of a source that sent none for {@link #FAILURE_MEMORY_MS}. */
-    private void forgetStaleAttempts(SourceState state, long nowMs) {
-        if (state == null || state.wrongAttempts.isEmpty()) {
-            return;
-        }
-        long idleMs = nowMs - state.lastFailureMs;
-        if (idleMs < 0L) {
-            // The clock stepped backwards; keep the wrong codes and restart their idle time.
-            state.lastFailureMs = nowMs;
-        } else if (idleMs >= FAILURE_MEMORY_MS) {
-            state.wrongAttempts.clear();
-        }
+    private void forgetStale(SourceState s, long now) {
+        if (s == null || s.wrongAttempts.isEmpty()) return;
+        long idle = now - s.lastFailureMs;
+        if (idle < 0L) s.lastFailureMs = now; else if (idle >= FAILURE_MEMORY_MS) s.wrongAttempts.clear();
     }
 
-    private void notifyBlocked(String source, long blockedAtWallMs) {
-        BlockListener listener = blockListener;
-        if (listener == null) {
-            return;
-        }
-        try {
-            listener.onSourceBlocked(source, blockedAtWallMs);
-        } catch (Throwable ignored) {
-            // Recording the block is best effort; the block itself is already in force.
-        }
-    }
-
-    private static boolean isIpv4Mapped(byte[] bytes) {
-        for (int index = 0; index < 10; index++) {
-            if (bytes[index] != 0) {
-                return false;
-            }
-        }
-        return (bytes[10] & 0xFF) == 0xFF && (bytes[11] & 0xFF) == 0xFF;
-    }
-
-    private static String dottedQuad(byte[] bytes, int offset) {
-        return (bytes[offset] & 0xFF) + "." + (bytes[offset + 1] & 0xFF)
-                + "." + (bytes[offset + 2] & 0xFF) + "." + (bytes[offset + 3] & 0xFF);
-    }
-
-    private static int toSeconds(long durationMs) {
-        if (durationMs <= 0L) {
-            return 0;
-        }
-        return (int) Math.min(Integer.MAX_VALUE, (durationMs + 999L) / 1_000L);
-    }
+    private static String quad(byte[] b, int o) { return (b[o] & 0xFF) + "." + (b[o + 1] & 0xFF) + "." + (b[o + 2] & 0xFF) + "." + (b[o + 3] & 0xFF); }
+    private static int toSeconds(long ms) { return ms <= 0L ? 0 : (int) Math.min(Integer.MAX_VALUE, (ms + 999L) / 1_000L); }
 }

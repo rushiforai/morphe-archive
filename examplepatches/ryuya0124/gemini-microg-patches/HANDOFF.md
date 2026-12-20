@@ -335,3 +335,9 @@ PR #14 を含む Google 10 版・Gemini 4 版の構成。Morphe の表示リス�
 ## 2026-12-15 v0.3.26-dev.2
 
 Android 17 の文字アイコンはキャッシュなしで再現し、写真取得の修正後に再表示を確認した。dev.1 の全変更を含む。動画カテゴリ・縦横比、標準サービス未導入 ROM、One UI 見出し、報告者固有の会話は引き続き要確認。安定版は v0.3.25。
+
+- [Google 17.84.16.ve / 17.85.19.ve の対応と検証](docs/testing/google-17.85.19.md)
+
+- [Gemini 444 の版名変更、検出とエミュレーター検証](docs/testing/gemini-444.md)
+
+- [Task の進捗パネル修正と動画の縦横比の調査](docs/testing/task-panel-video.md)（0.3.28-dev.1、ローカル検証）

@@ -1,195 +1,93 @@
 package dev.jason.gboardpatches.extension.websearch;
 
 import android.content.Context;
-
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Set;
-
+import java.lang.reflect.*;
+import java.util.*;
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.core.GboardReflect;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 public final class GboardFloatingWebSearchAccessPointContribution {
-    public static final GboardFloatingWebSearchAccessPointContribution INSTANCE =
-            new GboardFloatingWebSearchAccessPointContribution();
+    public static final GboardFloatingWebSearchAccessPointContribution INSTANCE = new GboardFloatingWebSearchAccessPointContribution();
     public static final String TOKEN = "web_search";
     static final int GOOGLE_G_DRAWABLE_ID = 0x7f080467;
     static final String ENGLISH_LABEL = "Web Search";
-
     private static volatile Handles handles;
 
-    private GboardFloatingWebSearchAccessPointContribution() {
-    }
+    private GboardFloatingWebSearchAccessPointContribution() {}
 
     public Object extendOrderCatalog(Context context, Object original) {
         try {
-            if (!GboardFloatingWebSearchRuntime.isEnabled(context)
-                    || !(original instanceof Set<?> collection)) {
-                return original;
-            }
-            Class<?> immutableCollection = Class.forName(
-                    "wpa", false, original.getClass().getClassLoader());
-            if (!immutableCollection.isInstance(original)) return original;
-            List<String> values = copyStrings(collection);
-            if (values.size() != collection.size() || values.contains(TOKEN)) return original;
+            if (!GboardFloatingWebSearchRuntime.isEnabled(context) || !(original instanceof Set<?> col)) return original;
+            Class<?> immu = GboardReflect.classOrNull("wpa", original.getClass().getClassLoader());
+            if (immu == null || !immu.isInstance(original)) return original;
+            List<String> values = copyStrings(col);
+            if (values.size() != col.size() || values.contains(TOKEN)) return original;
             values.add(TOKEN);
-            Method copy = immutableCollection.getDeclaredMethod("n", Collection.class);
-            if (copy.getReturnType() != immutableCollection
-                    || !Modifier.isStatic(copy.getModifiers())) return original;
-            copy.setAccessible(true);
-            return copy.invoke(null, values);
-        } catch (Throwable ignored) {
-            return original;
-        }
+            Method copy = GboardReflect.findMethod(immu, "n", Collection.class);
+            return copy != null && copy.getReturnType() == immu && Modifier.isStatic(copy.getModifiers()) ? copy.invoke(null, values) : original;
+        } catch (Throwable ignored) { return original; }
     }
 
     public void register(Object controller, Context context) {
         try {
-            if (controller == null || context == null
-                    || !GboardFloatingWebSearchRuntime.isEnabled(context)) {
-                return;
-            }
-            if (!isGoogleIcon(context)) return;
-            Context application = context.getApplicationContext();
-            Context safeContext = application != null ? application : context;
-            Handles active = handles(controller.getClass().getClassLoader());
-            if (!active.controllerClass.isInstance(controller)) return;
-            Object builder = active.descriptorBuilderFactory.invoke(null);
-            active.builderTokenMethod.invoke(builder, TOKEN);
-            active.builderIconResourceMethod.invoke(builder, GOOGLE_G_DRAWABLE_ID);
-            active.builderLabelTextField.set(builder, label(safeContext));
-            active.builderRunnableMethod.invoke(builder, new OpenAction(safeContext));
-            Object descriptor = active.builderBuildMethod.invoke(builder);
-            active.controllerRegisterMethod.invoke(controller, descriptor, false);
-        } catch (Throwable ignored) {
-            // A synthetic Access Point must fail closed.
-        }
+            if (controller == null || context == null || !GboardFloatingWebSearchRuntime.isEnabled(context)
+                    || !"drawable".equals(context.getResources().getResourceTypeName(GOOGLE_G_DRAWABLE_ID))) return;
+            String iconName = context.getResources().getResourceEntryName(GOOGLE_G_DRAWABLE_ID);
+            if (!"APKTOOL_RENAMED_0x7f080467".equals(iconName) && !"drawable_0x7f080467".equals(iconName)) return;
+            Context app = context.getApplicationContext(), safeCtx = app != null ? app : context;
+            Handles h = handles(controller.getClass().getClassLoader());
+            if (!h.ctrl.isInstance(controller)) return;
+            Object b = h.factory.invoke(null);
+            h.tok.invoke(b, TOKEN); h.ico.invoke(b, GOOGLE_G_DRAWABLE_ID); h.lbl.set(b, label(safeCtx));
+            h.run.invoke(b, (Runnable) new OpenAction(safeCtx));
+            h.reg.invoke(controller, h.build.invoke(b), false);
+        } catch (Throwable ignored) {}
     }
 
-    /** Access Menu label in the patches settings language; English when none is packaged. */
-    static String label(Context context) {
-        return GboardSettingsText.packagedOrDefault(context,
-                R.string.gboard_patches_floating_web_search_ap_label, ENGLISH_LABEL);
-    }
-
-    private static boolean isGoogleIcon(Context context) {
-        if (!"drawable".equals(context.getResources().getResourceTypeName(GOOGLE_G_DRAWABLE_ID))) {
-            return false;
-        }
-        String name = context.getResources().getResourceEntryName(GOOGLE_G_DRAWABLE_ID);
-        return "APKTOOL_RENAMED_0x7f080467".equals(name)
-                || "drawable_0x7f080467".equals(name);
-    }
+    static String label(Context ctx) { return GboardSettingsText.packagedOrDefault(ctx, R.string.gboard_patches_floating_web_search_ap_label, ENGLISH_LABEL); }
 
     static List<String> copyStrings(Collection<?> values) {
-        List<String> result = new ArrayList<>();
-        if (values != null) {
-            for (Object value : values) {
-                if (value instanceof String stringValue && !result.contains(stringValue)) {
-                    result.add(stringValue);
-                }
-            }
-        }
-        return result;
+        List<String> out = new ArrayList<>();
+        if (values != null) for (Object v : values) if (v instanceof String s && !out.contains(s)) out.add(s);
+        return out;
     }
 
-    private static Handles handles(ClassLoader classLoader) throws Throwable {
-        Handles current = handles;
-        if (current != null && current.classLoader == classLoader) {
-            return current;
-        }
+    private static Handles handles(ClassLoader cl) throws Throwable {
+        Handles cur = handles; if (cur != null && cur.cl == cl) return cur;
         synchronized (GboardFloatingWebSearchAccessPointContribution.class) {
-            current = handles;
-            if (current == null || current.classLoader != classLoader) {
-                current = Handles.resolve(classLoader);
-                handles = current;
-            }
-            return current;
+            return (cur = handles) != null && cur.cl == cl ? cur : (handles = new Handles(cl));
         }
     }
 
     private static final class OpenAction implements Runnable {
-        private final WeakReference<Context> contextReference;
-
-        OpenAction(Context context) {
-            contextReference = new WeakReference<>(context);
-        }
-
-        @Override
-        public void run() {
-            Context context = null;
-            try {
-                context = contextReference.get();
-                GboardFloatingWebSearchRuntime.open(context);
-            } catch (Throwable ignored) {
-                GboardFloatingWebSearchRuntime.showUnavailable(context);
-            }
+        private final WeakReference<Context> ref;
+        OpenAction(Context ctx) { ref = new WeakReference<>(ctx); }
+        @Override public void run() {
+            Context ctx = null;
+            try { GboardFloatingWebSearchRuntime.open(ctx = ref.get()); }
+            catch (Throwable ignored) { GboardFloatingWebSearchRuntime.showUnavailable(ctx); }
         }
     }
 
     private static final class Handles {
-        final ClassLoader classLoader;
-        final Class<?> controllerClass;
-        final Method descriptorBuilderFactory;
-        final Method builderTokenMethod;
-        final Method builderRunnableMethod;
-        final Method builderBuildMethod;
-        final Method builderIconResourceMethod;
-        final Field builderLabelTextField;
-        final Method controllerRegisterMethod;
-
-        Handles(ClassLoader classLoader, Class<?> controllerClass, Method descriptorBuilderFactory,
-                Method builderTokenMethod, Method builderRunnableMethod,
-                Method builderBuildMethod, Method builderIconResourceMethod,
-                Field builderLabelTextField,
-                Method controllerRegisterMethod) {
-            this.classLoader = classLoader;
-            this.controllerClass = controllerClass;
-            this.descriptorBuilderFactory = descriptorBuilderFactory;
-            this.builderTokenMethod = builderTokenMethod;
-            this.builderRunnableMethod = builderRunnableMethod;
-            this.builderBuildMethod = builderBuildMethod;
-            this.builderIconResourceMethod = builderIconResourceMethod;
-            this.builderLabelTextField = builderLabelTextField;
-            this.controllerRegisterMethod = controllerRegisterMethod;
+        final ClassLoader cl; final Class<?> ctrl; final Method factory, tok, run, build, ico, reg; final Field lbl;
+        Handles(ClassLoader cl) throws ReflectiveOperationException {
+            this.cl = cl; Class<?> desc = reqC(cl, "mtr"), bld = reqC(cl, "mtm"); ctrl = reqC(cl, "mwv");
+            Field f = GboardReflect.findField(bld, "d");
+            if (f == null || f.getType() != String.class || Modifier.isStatic(f.getModifiers())) throw new NoSuchFieldException("mtm.d:String");
+            lbl = f; factory = reqM(desc, "c", bld, true); tok = reqM(bld, "l", void.class, false, String.class);
+            run = reqM(bld, "q", void.class, false, Runnable.class); build = reqM(bld, "a", desc, false);
+            ico = reqM(bld, "i", void.class, false, int.class); reg = reqM(ctrl, "g", void.class, false, desc, boolean.class);
         }
-
-        static Handles resolve(ClassLoader classLoader) throws Throwable {
-            Class<?> descriptor = Class.forName("mtr", false, classLoader);
-            Class<?> builder = Class.forName("mtm", false, classLoader);
-            Class<?> controller = Class.forName("mwv", false, classLoader);
-            Method descriptorBuilderFactory = method(descriptor, "c", builder, true);
-            Method builderTokenMethod = method(builder, "l", void.class, false, String.class);
-            Method builderRunnableMethod = method(builder, "q", void.class, false, Runnable.class);
-            Method builderBuildMethod = method(builder, "a", descriptor, false);
-            Method builderIconResourceMethod = method(builder, "i", void.class, false, int.class);
-            Field builderLabelTextField = builder.getDeclaredField("d");
-            if (builderLabelTextField.getType() != String.class
-                    || Modifier.isStatic(builderLabelTextField.getModifiers())) {
-                throw new NoSuchFieldException("mtm.d:String");
-            }
-            Method controllerRegisterMethod = method(
-                    controller, "g", void.class, false, descriptor, boolean.class);
-            builderLabelTextField.setAccessible(true);
-            return new Handles(classLoader, controller, descriptorBuilderFactory, builderTokenMethod,
-                    builderRunnableMethod, builderBuildMethod, builderIconResourceMethod,
-                    builderLabelTextField, controllerRegisterMethod);
+        private static Class<?> reqC(ClassLoader cl, String n) throws ClassNotFoundException {
+            Class<?> c = GboardReflect.classOrNull(n, cl); if (c == null) throw new ClassNotFoundException(n); return c;
         }
-
-        private static Method method(Class<?> owner, String name, Class<?> result,
-                boolean isStatic, Class<?>... parameters) throws ReflectiveOperationException {
-            Method method = owner.getDeclaredMethod(name, parameters);
-            if (method.getReturnType() != result
-                    || Modifier.isStatic(method.getModifiers()) != isStatic) {
-                throw new NoSuchMethodException(owner.getName() + "." + name);
-            }
-            method.setAccessible(true);
-            return method;
+        private static Method reqM(Class<?> o, String n, Class<?> r, boolean st, Class<?>... p) throws NoSuchMethodException {
+            Method m = GboardReflect.findMethod(o, n, p);
+            if (m == null || m.getReturnType() != r || Modifier.isStatic(m.getModifiers()) != st) throw new NoSuchMethodException(o.getName() + "." + n);
+            return m;
         }
     }
 }

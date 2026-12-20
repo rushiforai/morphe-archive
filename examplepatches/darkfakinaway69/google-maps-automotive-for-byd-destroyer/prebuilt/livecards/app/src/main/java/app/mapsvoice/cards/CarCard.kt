@@ -7,6 +7,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -127,7 +130,7 @@ private fun Large(car: Bundle, own: Bundle?, dark: Boolean, hidden: Set<String>,
                     Level(Icons.Bolt, "Battery", car.int("battery"), null, car.int("range_electric"), Modifier.weight(1f))
                     Level(Icons.Fuel, "Fuel", car.int("fuel"), car.litres(own), car.int("range_fuel"), Modifier.weight(1f))
                 }
-                "range" -> car.combinedRange()?.let { CombinedRange(it) }
+                "range" -> GearAndRange(car.getString("gear"), car.combinedRange())
                 "tyres" -> Tyres(car, own, dark)
                 "fuel_use" -> FuelUse(car)
                 "distance" -> Distance(car)
@@ -159,6 +162,41 @@ private fun Level(icon: ImageVector, name: String, percent: Int?, litres: Pair<S
         Largest(litres?.first ?: percent(percent), litres?.second)
         Bar(percent, 12.dp, Modifier.padding(vertical = 6.dp))
         Range(range)
+    }
+}
+
+/**
+ * The gear and the combined range as two tiles, like Battery and Fuel above them (owner, 2026-12-19); with BYD Destroyer
+ * Services older than 1.4.10 (no gear), the combined range alone across the card as before.
+ */
+@Composable
+private fun GearAndRange(gear: String?, km: Int?) {
+    if (gear == null) { km?.let { CombinedRange(it) }; return }
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Gear(gear, Modifier.weight(1f).fillMaxHeight())
+        if (km != null) Tile(Modifier.weight(1f).fillMaxHeight()) {
+            Title("Combined range")
+            Largest(km.toString(), "km")
+        } else Spacer(Modifier.weight(1f))
+    }
+}
+
+/** P R N D, the current gear in a filled circle (another letter the car reports, such as S, added after them). */
+@Composable
+private fun Gear(gear: String, modifier: Modifier) = Tile(modifier) {
+    Title("Gear")
+    val letters = listOf("P", "R", "N", "D").let { if (gear in it) it else it + gear }
+    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        for (g in letters) {
+            val on = g == gear
+            Box(
+                Modifier.size(36.dp).then(if (on) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(g, style = MaterialTheme.typography.titleLarge, maxLines = 1,
+                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 

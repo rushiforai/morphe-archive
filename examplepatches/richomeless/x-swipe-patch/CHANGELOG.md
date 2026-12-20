@@ -1,3 +1,21 @@
+## [1.7.23](https://github.com/richomeless/x-swipe-patch/compare/v1.7.22...v1.7.23) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** update patches for X 12.53.0-prod.01 ([1511194](https://github.com/richomeless/x-swipe-patch/commit/15111946b93ad4ffbac06994fff7d1d9b6461a4e))
+
+## [1.7.22](https://github.com/richomeless/x-swipe-patch/compare/v1.7.21...v1.7.22) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** no touch tracking outside the viewer, ambient works alone ([012d12b](https://github.com/richomeless/x-swipe-patch/commit/012d12b283894f666d0d0182be66dc33ceb58795))
+
+## [1.7.21](https://github.com/richomeless/x-swipe-patch/compare/v1.7.20...v1.7.21) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** stop ambient polling while viewer is closed ([8ccca1e](https://github.com/richomeless/x-swipe-patch/commit/8ccca1eb5b790139b57421dc2a3f79440fbe74b9))
+
 ## [1.7.20](https://github.com/richomeless/x-swipe-patch/compare/v1.7.19...v1.7.20) (2026-12-19)
 
 ### 🐛 Bug Fixes

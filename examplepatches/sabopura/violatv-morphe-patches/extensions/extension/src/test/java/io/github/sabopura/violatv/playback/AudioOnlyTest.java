@@ -132,10 +132,14 @@ public class AudioOnlyTest {
 
     private static void reset() {
         PlayerFixture.write(AudioOnly.class, "dropped", new WeakReference<>(null));
+        PlayerFixture.write(AudioOnly.class, "manualPresenter", new WeakReference<>(null));
+        PlayerFixture.write(AudioOnly.class, "manualSeenAudio", false);
+        PlayerFixture.write(AudioOnly.class, "suppressedPresenter", new WeakReference<>(null));
         PlayerFixture.write(AudioOnly.class, "before", null);
         PlayerFixture.write(AudioOnly.class, "wanted", false);
         PlayerFixture.write(AudioOnly.class, "pending", false);
         PlayerFixture.write(AudioOnly.class, "watching", false);
+        PlayerFixture.write(AudioOnly.class, "hasLifecycle", false);
         PlayerFixture.write(AudioOnly.class, "sensors", null);
         PlayerFixture.write(AudioOnly.class, "sensing", false);
         PlayerFixture.write(AudioOnly.class, "downSince", 0L);
@@ -545,5 +549,253 @@ public class AudioOnlyTest {
         assertSame(audio, AudioOnly.audioOf(withNull));
         assertSame(hd, AudioOnly.named(withNull, "720p60"));
         assertNull(AudioOnly.named(withNull, "missing"));
+    }
+
+    @Test
+    public void manualToggleWorksWithAutomaticSwitchOffRespectsAutomaticAndResetsOnStreamOrQualityChange() {
+        // Automatic switch is OFF: 1-tap manual toggle still works from PlayerMenu and Clear Stage
+        Switches.set(Features.PLAYBACK_AUDIO_ONLY, false);
+        assertTrue(AudioOnly.menuShown());
+        assertFalse(AudioOnly.active());
+        assertEquals("Audio only: Off", AudioOnly.menuLabel());
+
+        AudioOnly.manualToggle();
+        assertSame(audio, playing);
+        assertTrue(AudioOnly.active());
+        assertTrue(AudioOnly.holding());
+        assertEquals("Audio only: On", AudioOnly.menuLabel());
+        java.util.Locale.setDefault(java.util.Locale.JAPANESE);
+        assertEquals("音声のみ：オン", AudioOnly.menuLabel());
+        java.util.Locale.setDefault(java.util.Locale.ENGLISH);
+
+        // Reload while manual audio-only is active (even with automatic switch off) re-drops once PLAYING
+        playing = sd;
+        fixture.events.when(() -> PlayerEvents.stateOf(media)).thenReturn("PLAYING");
+        Object wrapper = PlayerEvents.wrapperOf(player);
+        AudioOnly.loading(wrapper);
+        fixture.runPosted();
+        assertSame(audio, playing);
+
+        // Second tap restores previous quality immediately when automatic wanted is false
+        AudioOnly.manualToggle();
+        assertSame(sd, playing);
+        assertFalse(AudioOnly.active());
+        assertFalse(AudioOnly.holding());
+        assertEquals("Audio only: Off", AudioOnly.menuLabel());
+        java.util.Locale.setDefault(java.util.Locale.JAPANESE);
+        assertEquals("音声のみ：オフ", AudioOnly.menuLabel());
+        java.util.Locale.setDefault(java.util.Locale.ENGLISH);
+
+        // If viewer picked audio_only in Twitch's own quality sheet (!wanted && onAudio), manualToggle restores auto video
+        playing = audio;
+        assertTrue(AudioOnly.active());
+        AudioOnly.manualToggle();
+        assertTrue(auto);
+        auto = false;
+        playing = hd;
+
+        // Manual ON + viewer manually picks a video quality (sd) in Twitch's gear menu -> clears manual mode on next check
+        AudioOnly.manualToggle();
+        assertSame(audio, playing);
+        playing = sd;
+        assertFalse(AudioOnly.active());
+
+        // Manual ON + switching to a new stream presenter clears manual mode automatically
+        playing = hd;
+        AudioOnly.manualToggle();
+        assertSame(audio, playing);
+        Object nextPresenter = new Object();
+        Object nextMedia = new Object();
+        ivs.when(() -> AudioOnly.qualities(nextMedia)).thenReturn(qualities);
+        ivs.when(() -> AudioOnly.quality(nextMedia)).thenReturn(hd);
+        fixture.onScreen(nextPresenter, view, nextMedia, 0);
+        AudioOnly.attached(view);
+        assertFalse(AudioOnly.active());
+
+        // Respects automatic wanted when playback.audio_only is ON and on metered mobile data:
+        // tapping while automatic audio-only is active suppresses auto for this stream and restores video at once!
+        fixture.onScreen(player, view, media, 0);
+        playing = hd;
+        Switches.set(Features.PLAYBACK_AUDIO_ONLY, true);
+        when(connectivity.isActiveNetworkMetered()).thenReturn(true);
+        AudioOnly.look(); // automatic metered rule drops to audio
+        assertSame(audio, playing);
+        assertTrue(AudioOnly.active());
+        AudioOnly.manualToggle(); // suppresses automatic rule for current stream -> restores hd immediately!
+        assertSame(hd, playing);
+        assertFalse(AudioOnly.active());
+        AudioOnly.manualToggle(); // re-tap clears suppression -> automatic metered rule takes back over without locking manual
+        assertSame(audio, playing);
+        assertTrue(AudioOnly.active());
+        when(connectivity.isActiveNetworkMetered()).thenReturn(false);
+        AudioOnly.look(); // leaving metered mobile data onto Wi-Fi still auto-restores video!
+        assertSame(hd, playing);
+
+        // Clip without audio_only rendition hides menuShown and clears manual mode
+        qualities.remove(audio);
+        assertFalse(AudioOnly.menuShown());
+        AudioOnly.manualToggle();
+        assertFalse(AudioOnly.active());
+        qualities.add(audio);
+
+        // Non-Application context fallback (hasLifecycle == false) + missing player / Guard.failed / exception branches
+        reset();
+        Switches.set(Features.PLAYBACK_AUDIO_ONLY, false);
+        View plainView = fixture.theatreView();
+        when(plainView.getWindowVisibility()).thenReturn(View.VISIBLE);
+        fixture.onScreen(player, plainView, media, 0);
+        AudioOnly.manualToggle();
+        assertSame(audio, playing);
+        when(plainView.getWindowVisibility()).thenReturn(View.INVISIBLE);
+        AudioOnly.look();
+        when(plainView.getWindowVisibility()).thenReturn(View.VISIBLE);
+        AudioOnly.manualToggle();
+
+        Fields.noPlayer();
+        assertFalse(AudioOnly.menuShown());
+        assertFalse(AudioOnly.active());
+        AudioOnly.manualToggle();
+
+        fixture.onScreen(player, plainView, media, 0);
+        ivs.when(() -> AudioOnly.qualities(media)).thenThrow(new IllegalStateException("ivs err"));
+        assertFalse(AudioOnly.menuShown());
+        assertTrue(Guard.failed(Features.PLAYBACK_AUDIO_ONLY));
+        assertFalse(AudioOnly.menuShown());
+        assertFalse(AudioOnly.active());
+        AudioOnly.manualToggle();
+
+        Switches.reset();
+        assertFalse(AudioOnly.active());
+        assertTrue(Guard.failed(Features.PLAYBACK_AUDIO_ONLY));
+
+        Switches.reset();
+        View badView = fixture.theatreView();
+        when(badView.getContext()).thenThrow(new IllegalStateException("ctx err"));
+        fixture.onScreen(player, badView, media, 0);
+        AudioOnly.manualToggle();
+        assertTrue(Guard.failed(Features.PLAYBACK_AUDIO_ONLY));
+    }
+
+    @Test
+    public void asyncIvsSmoothDropBackgroundReturnSuppressionAndGlobalPauseRestoreWork() {
+        Object prefsBefore = PlayerFixture.read(io.github.sabopura.violatv.core.Settings.class, "preferences");
+        PlayerFixture.write(io.github.sabopura.violatv.core.Settings.class, "preferences",
+                new io.github.sabopura.violatv.core.MemoryPreferences());
+        try {
+            // 1. Real IVS SMOOTH_DROP=true drains buffered video asynchronously (2-6s) before quality(media) flips to audio.
+            watch();
+            Switches.set(Features.PLAYBACK_AUDIO_ONLY, false);
+            Object[] queuedSmooth = {null};
+            ivs.when(() -> AudioOnly.setQuality(eq(media), any(), anyBoolean())).thenAnswer(call -> {
+                boolean smooth = call.getArgument(2);
+                if (smooth) {
+                    queuedSmooth[0] = call.getArgument(1);
+                } else {
+                    playing = call.getArgument(1);
+                    queuedSmooth[0] = null;
+                }
+                auto = false;
+                return null;
+            });
+
+            AudioOnly.manualToggle();
+            assertSame("IVS smooth drop queued audio while still draining 720p60 buffer", audio, queuedSmooth[0]);
+            assertSame(hd, playing);
+            // Immediate PlayerMenu.refresh / active() / 2s tick must NOT self-clear manual mode or re-spam drop()
+            assertTrue(AudioOnly.active());
+            assertEquals("Audio only: On", AudioOnly.menuLabel());
+            AudioOnly.tick(view);
+            ivs.verify(() -> AudioOnly.setQuality(media, audio, AudioOnly.SMOOTH_DROP), times(1));
+
+            // Leaving to background and coming back before buffer drained preserves manual mode and re-drops if needed
+            leave();
+            back();
+            assertTrue(AudioOnly.active());
+
+            // Buffer finishes draining -> IVS now reports audio_only -> manualSeenAudio becomes true
+            playing = audio;
+            assertTrue(AudioOnly.active());
+            // Now viewer manually picks 360p30 in Twitch's quality menu -> manual mode yields to viewer's quality pick!
+            playing = sd;
+            assertFalse(AudioOnly.active());
+
+            // 1b. Cancelling mid-SMOOTH_DROP (before IVS drained buffered video so playing == hd and queuedSmooth == audio)
+            // immediately cancels the queued smooth drop via SMOOTH_RESTORE=false and restores hd video!
+            playing = hd;
+            queuedSmooth[0] = null;
+            AudioOnly.manualToggle(); // queues SMOOTH_DROP to audio while playing is still hd
+            assertSame(audio, queuedSmooth[0]);
+            assertSame(hd, playing);
+            AudioOnly.manualToggle(); // cancel before buffer drains -> restore() must fire SMOOTH_RESTORE=false!
+            assertNull("queued smooth drop to audio must be cancelled", queuedSmooth[0]);
+            assertSame(hd, playing);
+            assertFalse(AudioOnly.active());
+
+            // Restore synchronous mock behavior for remaining scenarios
+            ivs.when(() -> AudioOnly.setQuality(eq(media), any(), anyBoolean())).thenAnswer(call -> {
+                playing = call.getArgument(1);
+                auto = false;
+                return null;
+            });
+
+            // 1c. Manual audio-only enabled on Wi-Fi, then user moves onto mobile data (automatic rule also holds):
+            // 1 single tap on manualToggle() turns off manual mode AND suppresses automatic mode for this stream!
+            playing = hd;
+            Switches.set(Features.PLAYBACK_AUDIO_ONLY, true);
+            mobile(false);
+            AudioOnly.manualToggle(); // manual ON on Wi-Fi
+            assertSame(audio, playing);
+            mobile(true); // now automatic mobile rule ALSO holds alongside manual mode
+            AudioOnly.manualToggle(); // 1-tap restore to hd video!
+            assertSame(hd, playing);
+            assertFalse(AudioOnly.active());
+            mobile(false);
+
+            // 2. Suppressed on mobile data -> walks onto Wi-Fi -> taps manualToggle on Wi-Fi -> engages manual audio-only;
+            // and switching streams clears suppressedPresenter
+            playing = hd;
+            Switches.set(Features.PLAYBACK_AUDIO_ONLY, true);
+            mobile(true);
+            assertSame(audio, playing);
+            AudioOnly.manualToggle(); // suppress auto on this stream
+            assertSame(hd, playing);
+            mobile(false); // move to Wi-Fi while suppressed
+            AudioOnly.manualToggle(); // re-tap on Wi-Fi engages manual audio-only
+            assertSame(audio, playing);
+            AudioOnly.manualToggle(); // turn manual off
+            assertSame(hd, playing);
+
+            mobile(true);
+            assertSame(audio, playing);
+            AudioOnly.manualToggle(); // suppress auto on stream 1
+            assertSame(hd, playing);
+            Object stream2 = new Object();
+            Object media2 = new Object();
+            ivs.when(() -> AudioOnly.qualities(media2)).thenReturn(qualities);
+            ivs.when(() -> AudioOnly.quality(media2)).thenReturn(hd);
+            fixture.onScreen(stream2, view, media2, 0);
+            AudioOnly.attached(view); // switching to stream 2 clears stream 1's suppression!
+            ivs.verify(() -> AudioOnly.setQuality(media2, audio, AudioOnly.SMOOTH_DROP));
+
+            // 3. Gate G6 / Settings.pause(ctx, true) hides controls, clears manual/suppressed state, and restores video!
+            fixture.onScreen(player, view, media, 0);
+            mobile(false);
+            Switches.set(Features.PLAYBACK_AUDIO_ONLY, false);
+            playing = hd;
+            AudioOnly.manualToggle();
+            assertSame(audio, playing);
+            assertTrue(AudioOnly.manualAllowed());
+
+            io.github.sabopura.violatv.core.Settings.pause(fixture.context, true);
+            assertFalse(AudioOnly.manualAllowed());
+            assertFalse(AudioOnly.menuShown());
+            assertFalse(AudioOnly.active());
+            AudioOnly.manualToggle(); // no-op while paused
+            AudioOnly.tick(view); // syncManual clears manualPresenter and look() restores hd video immediately!
+            assertSame(hd, playing);
+        } finally {
+            io.github.sabopura.violatv.core.Settings.pause(fixture.context, false);
+            PlayerFixture.write(io.github.sabopura.violatv.core.Settings.class, "preferences", prefsBefore);
+        }
     }
 }

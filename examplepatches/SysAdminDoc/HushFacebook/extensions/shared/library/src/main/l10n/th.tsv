@@ -407,7 +407,7 @@ With %1$s on, Facebook will open on %2$s.	เมื่อเปิด %1$s แ�
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	ฟีดกำลังติดตามบนหน้าหลัก
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	หน้าหลักจะแสดงโพสต์ใหม่ล่าสุดจากเพื่อน กลุ่ม และเพจที่คุณติดตาม เช่นเดียวกับแท็บ "ทั้งหมด" ในฟีด หรือตัวกรองที่คุณเลือกด้านล่างนี้ ทั้งนี้ตัวกรองในแท็บฟีดจะไม่มีการเปลี่ยนแปลง
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	หน้าหลักจะแสดงโพสต์ใหม่ล่าสุดจากเพื่อน กลุ่ม และเพจที่คุณติดตาม เช่นเดียวกับแท็บ "ทั้งหมด" ในฟีด หรือตัวกรองที่คุณเลือกด้านล่างนี้ ทั้งนี้ตัวกรองในแท็บฟีดจะไม่มีการเปลี่ยนแปลง Facebook อาจไม่แสดงแถว Reels ในฟีดนี้
 Jump to a section	ข้ามไปยังส่วนต่างๆ
 Go straight to one group of settings. Back returns to where you were.	ไปยังกลุ่มการตั้งค่าที่ต้องการได้โดยตรง ปุ่มย้อนกลับจะนำคุณกลับไปยังตำแหน่งเดิม
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept
@@ -1277,6 +1277,8 @@ Tap Resume, then restart Facebook.	แตะดำเนินการต่อ
 Turn off haptics	ปิดการตอบสนองแบบสัมผัส
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	หยุดการสั่นเตือนเล็กๆ ที่ Facebook สร้างขึ้นเมื่อคุณแตะหรือปัด การสั่นของแป้นพิมพ์และโทรศัพท์จะไม่ได้รับผลกระทบ
 Turn off screen transitions	ปิดเอฟเฟกต์การเปลี่ยนหน้าจอ
+Black background for photos	พื้นหลังสีดำสำหรับรูปภาพ
+Show plain black around full-screen photos instead of a blurred copy of the photo.	แสดงพื้นหลังสีดำรอบรูปภาพแบบเต็มหน้าจอแทนสำเนาภาพเบลอ
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	แท็บ เมนู รูปภาพ และหน้าจอที่เปิดขึ้นมาบน Facebook จะปรากฏขึ้นทันทีแทนที่จะเลื่อนหรือซูมเข้ามา การปัดสลับระหว่างแท็บจะยังคงใช้งานได้
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	การแสดงภาพซ้อนภาพ
@@ -1388,6 +1390,8 @@ With Save any photo on, a post with photos gets Save photo in its three-dot menu
 Search photo	ค้นหารูปภาพ
 Search photo with	ค้นหารูปภาพด้วย
 Search photo in post menus	ค้นหารูปภาพในเมนูโพสต์
+Copy text with Google Lens	คัดลอกข้อความด้วย Google Lens
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	เลือกแอปจากเมนูสามจุดเพื่ออ่านข้อความในรูปภาพหนึ่งรูปหรือเฟรมวิดีโอปัจจุบัน ปิดอนุญาตให้จับภาพหน้าจอก่อน
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	เมื่อเปิด "บันทึกรูปภาพใดก็ได้" โพสต์ที่มีรูปภาพเดียวจะมี "ค้นหารูปภาพ" ในเมนูสามจุด ซึ่งจะส่งรูปภาพไปยังแอปที่คุณเลือก เช่น Google Lens เพื่อค้นหาสิ่งที่อยู่ในภาพหรือคัดลอกข้อความ
 No app on this phone can search with a photo	ไม่มีแอปบนโทรศัพท์เครื่องนี้ที่สามารถค้นหาด้วยรูปภาพได้
 Couldn't get this photo. Try again in a moment.	ไม่สามารถรับรูปภาพนี้ได้ โปรดลองอีกครั้งในอีกสักครู่
@@ -2117,6 +2121,8 @@ Replay feed videos in place	เล่นวิดีโอในฟีดซ้�
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	ปุ่ม "ดูอีกครั้ง" ที่ส่วนท้ายของวิดีโอในฟีดจะเล่นวิดีโอซ้ำตรงนั้นทันที แทนที่จะเปิดใน Reels
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	เปิดวิดีโอที่บันทึกไว้ในโปรแกรมเล่นวิดีโอ
+Sort saved collections A to Z	เรียงคอลเลกชันที่บันทึกไว้ตามตัวอักษร
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	เมื่อบันทึกโพสต์หรือคลิป Reels คอลเลกชันจะแสดงตามลำดับตัวอักษร Facebook ยังแนะนำคอลเลกชันหนึ่งไว้ด้านบนได้
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	วิดีโอที่คุณแตะใน "รายการที่บันทึกไว้" จะเล่นในโปรแกรมเล่นวิดีโอแทน Reels ซึ่งการปัดครั้งถัดไปจะเป็น Reel แนะนำ
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels
@@ -2837,6 +2843,9 @@ Like "%1$s". A change shows from the next reel.	เช่น "%1$s" การเ
 Reel post dates will show how long ago they were posted.	วันที่โพสต์ Reel จะแสดงว่าโพสต์ไปนานเท่าใดแล้ว
 Reel post dates will show the day they were posted.	วันที่โพสต์ Reel จะแสดงวันที่ที่โพสต์
 Hide pictures on the Blocked list	ซ่อนรูปภาพในรายการที่บล็อก
+Count blocked accounts	นับบัญชีที่ถูกบล็อก
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	นับจำนวนคนขณะที่หน้าการบล็อกโหลดรายชื่อ เลื่อนลงจนสุดเพื่อดูจำนวนทั้งหมด
+Blocked accounts	บัญชีที่ถูกบล็อก
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	บุคคลที่คุณบล็อกจะแสดงโดยไม่มีรูปโปรไฟล์ในหน้าการบล็อกในการตั้งค่าของ Facebook โปรดเปิดหน้านี้ใหม่อีกครั้งหากเปิดค้างไว้อยู่แล้ว
 Hide Up next on videos	ซ่อน "เรื่องถัดไป" ในวิดีโอ
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	นำแถบ "เรื่องถัดไป" (UP NEXT) พร้อมวิดีโอถัดไปออกจากด้านล่างของวิดีโอที่คุณเปิดจากฟีด รวมถึงพื้นที่ว่างที่เว้นไว้ เพื่อให้แถบเลื่อนยังคงอยู่ที่ด้านล่าง การเปลี่ยนแปลงจะมีผลตั้งแต่วิดีโอถัดไปที่คุณเปิด
@@ -2961,6 +2970,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	แถบแท็บแบบโค้งมนจะคงความสูงไว้ %1$s เปอร์เซ็นต์
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	แถบแท็บแบบกระจก
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	เลื่อนไปตามแถบแท็บ
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	เลื่อนนิ้วไปด้านข้างตามแถบแท็บเพื่อสลับแท็บ แต่ละแท็บจะเปิดเมื่อนิ้วของคุณไปถึง และแท็บที่อยู่ใต้นิ้วจะยังเปิดอยู่เมื่อปล่อยนิ้ว การแตะยังทำงานเหมือนเดิม
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	เมื่อเปิดแถบแท็บแบบโค้งมน แถบจะมีขอบกระจกสว่างและเงานุ่มนวล และไฮไลต์ด้านหลังแท็บที่คุณกำลังใช้งานจะเลื่อนไปยังแท็บที่คุณเลือก
 # context: title of a row under About that picks how long a dot marks settings an update added
@@ -3513,6 +3526,8 @@ About your account	เกี่ยวกับบัญชีของคุณ
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook ไม่อนุญาตให้ใช้แอปเวอร์ชันที่ดัดแปลง จนถึงตอนนี้เรายังไม่เห็นรายงานว่ามีบัญชี Facebook ถูกแบนเพราะใช้แพตช์เหล่านี้ สวิตช์ที่มีเครื่องหมาย ! สีแดงจะเปลี่ยนสิ่งที่แอปแจ้งให้ Meta ทราบ Meta จึงเห็นได้เมื่อเปิดอยู่ ปิดไว้หากคุณต้องการเก็บเรื่องนี้เป็นส่วนตัว
 # context: button that closes the notice under the settings header for good
 Got it	เข้าใจแล้ว
+Show About your account	แสดง “เกี่ยวกับบัญชีของคุณ”
+Puts the card about what Meta can see back at the top of this page.	นำการ์ดที่บอกว่า Meta เห็นอะไรได้บ้างกลับมาไว้ด้านบนของหน้านี้
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta มองเห็นสิ่งนี้ได้
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
@@ -3807,5 +3822,27 @@ Saving the %1$d photos Facebook sent with the post.	กำลังบันท�
 Saving %1$d photos...	กำลังบันทึก %1$d รูป...
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	บันทึกรูปแล้ว: %1$d รูป
+Photos saved: %1$d of %2$d.	บันทึกรูปแล้ว: %1$d จาก %2$d รูป
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	ภาพ: %1$s, %2$s แล้ว %3$s
+Story priorities	ลำดับความสำคัญของสตอรี่
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	เลือกคนหรือเพจจากแถบสตอรี่ เมื่อโหลดครั้งถัดไป หมายเลขที่น้อยกว่าจะแสดงก่อน
+Open Home to load some stories, then come back here.	เปิดหน้าหลักเพื่อโหลดสตอรี่ แล้วกลับมาที่นี่
+No priority	ไม่กำหนดลำดับ
+If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	หากมีคนส่งไฟล์ APK ที่แก้ไขแล้วมาให้ ให้ใช้ Morphe Manager แพตช์ Facebook ด้วยตัวเองก่อนเข้าสู่ระบบ
+Fewest views	จำนวนการดูขั้นต่ำ
+Fewest comments	จำนวนความคิดเห็นขั้นต่ำ
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	ซ่อนคลิปในแท็บ Reels ที่มียอดต่ำกว่าจำนวนนี้ ป้อนตัวเลขตั้งแต่ 1 ถึง %1$s หรือเว้นว่างเพื่อปิดตัวกรอง ถ้าไม่มียอด คลิปจะยังแสดงอยู่
+Minimum view count of %1$s.	ยอดดูอย่างน้อย %1$s ครั้ง
+Minimum comment count of %1$s.	อย่างน้อย %1$s ความคิดเห็น
+Reel buttons in a row	เรียงปุ่ม Reels ในแนวนอน
+Reel buttons in the accent color	ใช้สีเน้นกับปุ่ม Reels
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	ย้ายปุ่มด้านข้างมาเรียงเป็นแถวเหนือคำบรรยาย หากที่ว่างไม่พอ ปุ่มจะอยู่ด้านข้างตามเดิม
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	ใช้สีเน้นกับปุ่มและตัวเลขใน Reels ทั้งเมื่อเรียงเป็นแถวและอยู่ด้านข้าง
+Review sent requests	ตรวจสอบคำขอที่ส่งแล้ว
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	เลือกคำขอเป็นเพื่อนที่จะยกเลิกในหน้าคำขอที่ส่งแล้ว Facebook จะได้รับการยกเลิกหนึ่งรายการทุก 3 วินาที สูงสุด 50 รายการต่อวัน
+Cancel selected	ยกเลิกรายการที่เลือก
+Daily cancellation limit reached.	ยกเลิกครบจำนวนที่กำหนดต่อวันแล้ว
+The list changed. Review sent requests again.	รายการเปลี่ยนไป โปรดตรวจสอบคำขอที่ส่งแล้วอีกครั้ง
+Keep story order	คงลำดับสตอรี่
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	สตอรี่ใหม่จะอยู่ท้ายแถวจนกว่าคุณจะดึงหน้าหลักลงเพื่อรีเฟรชหรือเปิด Facebook ใหม่ ลำดับความสำคัญของสตอรี่ที่ตั้งไว้ยังคงใช้ได้

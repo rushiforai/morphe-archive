@@ -135,7 +135,7 @@ public final class LocketNoCropPhoto {
                 return composed;
             }
         } catch (Throwable t) {
-            LocketLogger.d(TAG, "No-crop photo fallback to stock crop: " + t.getMessage());
+            LocketLogger.w(TAG, "No-crop photo fallback to stock crop", t);
         }
         return croppedUri;
     }
@@ -195,7 +195,7 @@ public final class LocketNoCropPhoto {
                 return composed;
             }
         } catch (Throwable t) {
-            LocketLogger.d(TAG, "No-crop Moment fallback to stock crop: " + t.getMessage());
+            LocketLogger.w(TAG, "No-crop Moment fallback to stock crop", t);
         }
         return source;
     }
@@ -280,8 +280,22 @@ public final class LocketNoCropPhoto {
             }
             pruneOldTempFiles(dir, MAX_CACHED_FILES - 1);
             File file = new File(dir, "nocrop_" + System.currentTimeMillis() + ".jpg");
+            boolean compressed = false;
             try (OutputStream os = new FileOutputStream(file)) {
-                out.compress(Bitmap.CompressFormat.JPEG, 90, os);
+                compressed = out.compress(Bitmap.CompressFormat.JPEG, 90, os);
+                if (compressed) {
+                    os.flush();
+                }
+            } catch (Throwable error) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+                throw error;
+            }
+            if (!compressed || file.length() <= 0L) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+                LocketLogger.w(TAG, "Failed compressing no-crop JPEG; falling back to stock crop");
+                return null;
             }
             return file;
         } finally {

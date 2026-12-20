@@ -4,7 +4,7 @@
 - **Date:** `2026-12-14`
 - **Scope:** `reddit/chat-search`
 - **Summary:** Use one account-scoped SQLite index for chat and global queries. Reuse SDK data first, track verified ranges separately and allow opt-in paging only for provably missing windows.
-- **Related:** [ADR 0014](0014-reddit-chat-history-saved-by-default.md) (amends consent, traffic trigger and limits), [ADR 0005](0005-reddit-chat-search-history-source.md), [search design](../specs/reddit-chat-search/history.md), [Reddit dossier](../apps/reddit/README.md#chat), `T-007`, `T-012`, `T-013`
+- **Related:** [ADR 0014](0014-reddit-chat-history-saved-by-default.md) (amends consent, traffic trigger and limits), [ADR 0020](0020-classify-reddit-targets-as-stable.md) (amends experimental classification), [ADR 0005](0005-reddit-chat-search-history-source.md), [search design](../specs/reddit-chat-search/history.md), [Reddit dossier](../apps/reddit/README.md#chat), `T-007`, `T-012`, `T-013`
 
 ## Context
 

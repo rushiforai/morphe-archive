@@ -45,10 +45,13 @@ public final class EpisodeStills {
         if(root==null) return;
         Context ctx=root.getContext();
         int key=idOf(ctx,"video_info_episode_number");
-        if(key!=0 && root.getTag(key) instanceof ImageView) { attach(ctx,root); return; }
+        if(key!=0) refresh(root,ctx,key);
+    }
+    private static void refresh(View root,Context ctx,int key) {
+        if(root.getTag(key) instanceof ImageView) { attach(ctx,root); return; }
         if(root instanceof ViewGroup) {
             ViewGroup group=(ViewGroup)root;
-            for(int i=0;i<group.getChildCount();i++) refresh(group.getChildAt(i));
+            for(int i=0;i<group.getChildCount();i++) refresh(group.getChildAt(i),ctx,key);
         }
     }
 
@@ -56,7 +59,8 @@ public final class EpisodeStills {
     private static final class Watch implements View.OnAttachStateChangeListener,ViewTreeObserver.OnPreDrawListener{
         final View item; final ImageView still; Object binding; ViewTreeObserver observer;
         Watch(View item,ImageView still){this.item=item;this.still=still;item.addOnAttachStateChangeListener(this);}
-        boolean visible(){return item.isAttachedToWindow()&&item.isShown()&&item.getGlobalVisibleRect(new Rect());}
+        final Rect bounds = new Rect();
+        boolean visible(){return VisibleWork96.visible(item)&&item.getGlobalVisibleRect(bounds);}
         void await(){
             if(!item.isAttachedToWindow()||observer!=null)return;
             observer=item.getViewTreeObserver();observer.addOnPreDrawListener(this);

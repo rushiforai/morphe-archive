@@ -557,6 +557,7 @@ class W3SchoolsPatchesTest {
     @Test
     fun `runtime storage key and helper global preserve upgrade compatibility`() {
         assertEquals("w3s-akira-patches", AkiraRuntime.STORAGE_KEY)
+        assertEquals("w3s-akira-duel-cache", DUEL_CACHE_STORAGE_KEY)
         assertEquals("__w3sAkira", AkiraRuntime.HELPER_GLOBAL)
     }
 

@@ -87,6 +87,7 @@ final class SubredditPicker extends BaseAdapter {
         lens.setColorFilter(meta);
         bar.addView(lens, dp(a, 20), dp(a, 20));
         EditText input = new EditText(a);
+        if (Diagnostics.RECORDING) Diagnostics.watch(input, "community.editor");
         input.setBackground(null);
         input.setSingleLine();
         input.setTextSize(16);
@@ -102,6 +103,7 @@ final class SubredditPicker extends BaseAdapter {
         clear.setContentDescription(str("filter_clear_search", "Clear search"));
         clear.setColorFilter(meta);
         clear.setVisibility(View.GONE);
+        if (Diagnostics.RECORDING) Diagnostics.watch(clear, "community.clear");
         clear.setOnClickListener(v -> input.getText().clear());
         bar.addView(clear, dp(a, 48), -1);
 
@@ -126,6 +128,7 @@ final class SubredditPicker extends BaseAdapter {
                 list.setSelection(0);
             }
         });
+        if (Diagnostics.RECORDING) Diagnostics.delegated(list, "community.results");
         list.setOnItemClickListener((parent, view, pos, id) -> {
             String next = adapter.getItem(pos);
             dialog.dismiss();
@@ -178,6 +181,7 @@ final class SubredditPicker extends BaseAdapter {
         ((TextView) row.getChildAt(1)).setText(name == null ? str("filter_everywhere", "All subreddits") : ArchiveModel.prefixed(name));
         row.setSelected(java.util.Objects.equals(name, active));
         row.getChildAt(2).setVisibility(row.isSelected() ? View.VISIBLE : View.GONE);
+        if (Diagnostics.RECORDING) Diagnostics.delegated(row, "community.row");
         return row;
     }
 }

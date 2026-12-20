@@ -8,7 +8,7 @@ import me.toidicakhia.patches.shared.Constants.QUICKEDIT_COMPATIBILITY
 @Suppress("unused")
 val quickEditRemoveAdsPatch = bytecodePatch(
     name = "Remove ads",
-    description = "Removes the banner, native and app-open ads along with the Google consent prompt.",
+    description = "Removes the banner, native, interstitial and app-open ads along with the Google consent prompt.",
     default = true
 ) {
     compatibleWith(QUICKEDIT_COMPATIBILITY)
@@ -26,11 +26,16 @@ val quickEditRemoveAdsPatch = bytecodePatch(
         // Ad dialog wrapping a native ad.
         QuickEditNativeAdDialogFingerprint.matchSingle().method.returnEarly()
 
-        // "An ad is loaded" flag: keep the editor layout on its ad-free path.
-        QuickEditHasAdFingerprint.matchSingle().method.returnEarly(false)
+        // Native/rect selector and its cooldown state.
+        QuickEditNativeAdSelectorFingerprint.matchSingle().method.returnEarly()
 
         // App-open ad preloaded when the app comes back to the foreground.
         QuickEditAppOpenAdPreloadFingerprint.matchSingle().method.returnEarly()
+        QuickEditAppOpenAdShowFingerprint.matchSingle().method.returnEarly()
+
+        // Interstitial ad shown after saving or leaving with unsaved text.
+        QuickEditInterstitialAdLoadFingerprint.matchSingle().method.returnEarly()
+        QuickEditInterstitialAdShowFingerprint.matchSingle().method.returnEarly(false)
 
         // Google UMP consent form, only needed when ads are requested.
         QuickEditConsentPromptFingerprint.matchSingle().method.returnEarly()

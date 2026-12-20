@@ -22,6 +22,7 @@ final class SettingsToggle {
     static View create(Context context, Function<Context, View> label, Predicate<Context> read,
                        BiConsumer<Context, Boolean> write) {
         View view = RedditCompose.create(context);
+        if (Diagnostics.RECORDING) Diagnostics.delegated(view, "settings.toggle");
         Function1<Context, View> factory = label::apply;
         Function2<Object, Integer, Object> title = (composer, flags) -> {
             RedditCompose.renderAndroidView(factory, ignored -> RedditCompose.unit(), composer);
@@ -55,6 +56,7 @@ final class SettingsToggle {
                              BiConsumer<Context, Boolean> write, boolean checked) {
         Function1<Boolean, Object> change = value -> {
             if (view.isAttachedToWindow() && value != read.test(view.getContext())) {
+                if (Diagnostics.RECORDING) Diagnostics.event("settings toggle action received");
                 write.accept(view.getContext(), value);
                 // The store may refuse a change; show what it kept.
                 bind(view, title, read, write, read.test(view.getContext()));

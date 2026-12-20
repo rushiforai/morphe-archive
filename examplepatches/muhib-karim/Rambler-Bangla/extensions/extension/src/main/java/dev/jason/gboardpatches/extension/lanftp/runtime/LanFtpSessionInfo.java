@@ -11,20 +11,12 @@ public final class LanFtpSessionInfo {
     static final String ATTRIBUTE_BYTES_PER_SECOND = "lanftp.bytes_per_second";
     static final String ATTRIBUTE_SPEED_SAMPLE_NANOS = "lanftp.speed_sample_nanos";
 
-    private final String id;
-    private final String peer;
-    private final long loginTimeMillis;
-    private final long lastActivityMillis;
-    private final String command;
-    private final String path;
-    private final String direction;
-    private final long bytesTransferred;
-    private final long totalBytes;
-    private final long bytesPerSecond;
+    private final String id, peer, command, path, direction;
+    private final long loginTimeMillis, lastActivityMillis, bytesTransferred, totalBytes, bytesPerSecond;
 
-    public LanFtpSessionInfo(String id, String peer, long loginTimeMillis,
-            long lastActivityMillis, String command, String path, String direction,
-            long bytesTransferred, long totalBytes, long bytesPerSecond) {
+    public LanFtpSessionInfo(String id, String peer, long loginTimeMillis, long lastActivityMillis,
+            String command, String path, String direction, long bytesTransferred,
+            long totalBytes, long bytesPerSecond) {
         this.id = id == null ? "" : id;
         this.peer = peer == null ? "unknown" : peer;
         this.loginTimeMillis = Math.max(0L, loginTimeMillis);
@@ -41,78 +33,35 @@ public final class LanFtpSessionInfo {
         this(id, peer, 0L, 0L, "IDLE", "", "idle", 0L, -1L, 0L);
     }
 
-    public LanFtpSessionInfo(String id, String peer, long loginTimeMillis,
-            long lastActivityMillis, String command, String path, String direction,
-            long bytesTransferred) {
-        this(id, peer, loginTimeMillis, lastActivityMillis, command, path, direction,
-                bytesTransferred, -1L, 0L);
+    public LanFtpSessionInfo(String id, String peer, long loginTimeMillis, long lastActivityMillis,
+            String command, String path, String direction, long bytesTransferred) {
+        this(id, peer, loginTimeMillis, lastActivityMillis, command, path, direction, bytesTransferred, -1L, 0L);
     }
 
-    public LanFtpSessionInfo(String id, String peer, long loginTimeMillis,
-            long lastActivityMillis, String command, String path, String direction,
-            long bytesTransferred, long totalBytes) {
-        this(id, peer, loginTimeMillis, lastActivityMillis, command, path, direction,
-                bytesTransferred, totalBytes, 0L);
+    public LanFtpSessionInfo(String id, String peer, long loginTimeMillis, long lastActivityMillis,
+            String command, String path, String direction, long bytesTransferred, long totalBytes) {
+        this(id, peer, loginTimeMillis, lastActivityMillis, command, path, direction, bytesTransferred, totalBytes, 0L);
     }
 
-    public String id() {
-        return id;
-    }
-
-    public String peer() {
-        return peer;
-    }
-
-    public long loginTimeMillis() {
-        return loginTimeMillis;
-    }
-
-    public long lastActivityMillis() {
-        return lastActivityMillis;
-    }
-
-    public String command() {
-        return command;
-    }
-
-    public String path() {
-        return path;
-    }
-
-    public String direction() {
-        return direction;
-    }
-
-    public long bytesTransferred() {
-        return bytesTransferred;
-    }
-
-    public long totalBytes() {
-        return totalBytes;
-    }
-
-    public long bytesPerSecond() {
-        return bytesPerSecond;
-    }
+    public String id() { return id; }
+    public String peer() { return peer; }
+    public long loginTimeMillis() { return loginTimeMillis; }
+    public long lastActivityMillis() { return lastActivityMillis; }
+    public String command() { return command; }
+    public String path() { return path; }
+    public String direction() { return direction; }
+    public long bytesTransferred() { return bytesTransferred; }
+    public long totalBytes() { return totalBytes; }
+    public long bytesPerSecond() { return bytesPerSecond; }
 
     @Override
     public boolean equals(Object other) {
-        if (this == other) {
-            return true;
-        }
-        if (!(other instanceof LanFtpSessionInfo that)) {
-            return false;
-        }
-        return loginTimeMillis == that.loginTimeMillis
-                && lastActivityMillis == that.lastActivityMillis
-                && bytesTransferred == that.bytesTransferred
-                && totalBytes == that.totalBytes
-                && bytesPerSecond == that.bytesPerSecond
-                && Objects.equals(id, that.id)
-                && Objects.equals(peer, that.peer)
-                && Objects.equals(command, that.command)
-                && Objects.equals(path, that.path)
-                && Objects.equals(direction, that.direction);
+        return this == other || (other instanceof LanFtpSessionInfo that
+                && loginTimeMillis == that.loginTimeMillis && lastActivityMillis == that.lastActivityMillis
+                && bytesTransferred == that.bytesTransferred && totalBytes == that.totalBytes
+                && bytesPerSecond == that.bytesPerSecond && Objects.equals(id, that.id)
+                && Objects.equals(peer, that.peer) && Objects.equals(command, that.command)
+                && Objects.equals(path, that.path) && Objects.equals(direction, that.direction));
     }
 
     @Override
@@ -123,55 +72,36 @@ public final class LanFtpSessionInfo {
 
     @Override
     public String toString() {
-        return "LanFtpSessionInfo[id=" + id + ", peer=" + peer + ", loginTimeMillis="
-                + loginTimeMillis + ", lastActivityMillis=" + lastActivityMillis
-                + ", command=" + command + ", path=" + path + ", direction=" + direction
-                + ", bytesTransferred=" + bytesTransferred + ", totalBytes=" + totalBytes
-                + ", bytesPerSecond=" + bytesPerSecond + "]";
+        return "LanFtpSessionInfo[id=" + id + ", peer=" + peer + ", loginTimeMillis=" + loginTimeMillis
+                + ", lastActivityMillis=" + lastActivityMillis + ", command=" + command + ", path=" + path
+                + ", direction=" + direction + ", bytesTransferred=" + bytesTransferred
+                + ", totalBytes=" + totalBytes + ", bytesPerSecond=" + bytesPerSecond + "]";
     }
 
     public LanFtpSessionInfo sanitized() {
-        return new LanFtpSessionInfo(
-                clean(id),
-                clean(peer),
-                loginTimeMillis,
-                lastActivityMillis,
-                clean(command),
-                path.isBlank() ? "" : fileName(),
-                clean(direction),
-                bytesTransferred,
-                totalBytes,
-                bytesPerSecond);
+        return new LanFtpSessionInfo(clean(id), clean(peer), loginTimeMillis, lastActivityMillis,
+                clean(command), path.trim().isEmpty() ? "" : fileName(), clean(direction),
+                bytesTransferred, totalBytes, bytesPerSecond);
     }
 
-    public boolean isTransferActive() {
-        return "upload".equals(direction) || "download".equals(direction);
-    }
+    public boolean isTransferActive() { return "upload".equals(direction) || "download".equals(direction); }
 
     public String fileName() {
         String normalized = path.replace('\\', '/');
-        int separator = normalized.lastIndexOf('/');
-        String name = separator >= 0 ? normalized.substring(separator + 1) : normalized;
-        String safeName = clean(name).replace('\n', ' ').replace('\r', ' ');
-        return safeName.isBlank() ? "file" : safeName;
+        int sep = normalized.lastIndexOf('/');
+        String safe = clean(sep >= 0 ? normalized.substring(sep + 1) : normalized).replace('\n', ' ').replace('\r', ' ');
+        return safe.trim().isEmpty() ? "file" : safe;
     }
 
     public int progressPercent() {
-        if (totalBytes < 0L) {
-            return -1;
-        }
-        if (totalBytes == 0L) {
-            return 100;
-        }
-        long completed = Math.min(bytesTransferred, totalBytes);
-        return (int) ((completed / (double) totalBytes) * 100.0d);
+        if (totalBytes < 0L) return -1;
+        if (totalBytes == 0L) return 100;
+        return (int) ((Math.min(bytesTransferred, totalBytes) / (double) totalBytes) * 100.0d);
     }
 
     private static String clean(String value) {
-        if (value == null) {
-            return "";
-        }
-        String trimmed = value.trim();
-        return trimmed.length() <= 256 ? trimmed : trimmed.substring(0, 256);
+        if (value == null) return "";
+        String t = value.trim();
+        return t.length() <= 256 ? t : t.substring(0, 256);
     }
 }

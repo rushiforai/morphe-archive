@@ -6,7 +6,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.template.patches.brave.braveCompatibility
-import app.template.patches.brave.braveNightlyCompatibility
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -19,7 +18,7 @@ private const val ACCESSIBILITY_STATE = "Lorg/chromium/ui/accessibility/Accessib
  * lock decision under this histogram. Brave's R8 output folds the two accessibility
  * queries (isTouchExplorationEnabled || isPerformGesturesEnabled) into one static helper.
  *
- * Chromium 160 (Brave Nightly 1.103) compiles the same method as `w(Z)Z` — it takes and
+ * Chromium 160 compiles the same method as `w(Z)Z` — it takes and
  * returns the flag word — so match either signature; the string filter is what keeps the
  * choice unique.
  */
@@ -41,7 +40,7 @@ val autoHideToolbarWithAccessibilityPatch = bytecodePatch(
     description = "Lets the address bar auto-hide while an accessibility service is on.",
     default = false,
 ) {
-    compatibleWith(braveCompatibility(), braveNightlyCompatibility())
+    compatibleWith(braveCompatibility())
 
     execute {
         val method = BrowserControlsConstraintFingerprint.matchOrNull()?.method

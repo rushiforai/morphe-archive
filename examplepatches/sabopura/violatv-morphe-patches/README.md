@@ -1,10 +1,12 @@
 # ViolaTV
 
 <p align="center">
-  <img src="docs/images/icon.png" alt="ViolaTV icon" width="128">
+  <img src="docs/images/icon.png" alt="ViolaTV icon" width="120">
 </p>
 
-Patches for the Twitch Android app, for use with [Morphe](https://github.com/MorpheApp/morphe-manager). ViolaTV blocks ads, transcribes and translates live streams, sends chat across the player as danmaku (as on Niconico), adds 7TV/BTTV/FFZ emotes, and lets you switch over 110 features inside Twitch's settings without patching again. Its settings are in English and Japanese.
+**Ad-free Twitch for Android** ([Morphe](https://github.com/MorpheApp/morphe-manager) patches) — full-quality stream ad avoidance, on-device live speech captions & translation, Niconico-style danmaku, and 7TV/BTTV/FFZ emotes.<br>
+**Switch 117 features live inside Twitch's settings** (English & Japanese) with pinned real-time previews — no re-patching needed.<br>
+**Installs beside the official Twitch app**, isolates and repairs any failing feature automatically, and keeps local speech recognition on your phone.
 
 <p align="center">
   <a href="https://morphe.software/add-source?github=sabopura/violatv-morphe-patches&name=ViolaTV">
@@ -13,9 +15,17 @@ Patches for the Twitch Android app, for use with [Morphe](https://github.com/Mor
 </p>
 
 <p align="center">
-  On a phone with Morphe Manager, tap the button, then <b>Open in Morphe</b>, and confirm in Morphe Manager.<br>
-  On a computer, the page shows a QR code to scan with your phone.
+  Tap <b>Add to Morphe</b> on your phone (or scan the QR code shown on a computer) to add ViolaTV to <a href="https://morphe.software">Morphe Manager</a> in one step.
 </p>
+
+| Twitch version | Feature support | Direct APKMirror bundle |
+| --- | --- | --- |
+| **`32.5.0`** *(recommended)* | Every feature (117/117) | [Twitch 32.5.0 on APKMirror](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-5-0-release/) |
+| **`32.4.0`** | Every feature (117/117) | [Twitch 32.4.0 on APKMirror](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-4-0-release/) |
+
+1. Install **[Morphe Manager](https://morphe.software)** and tap **Add to Morphe** above.
+2. Download the recommended **Twitch bundle** from the table above and select it in Morphe Manager (turn on **Separate app** and **App name and icon** if you want ViolaTV installed alongside official Twitch).
+3. Patch, install, and back up your signing key in Morphe Manager so future updates keep your login and settings. Open **Twitch Settings → ViolaTV** anytime.
 
 <p align="center">
   <img src="docs/images/screens.png" alt="ViolaTV settings: the list of areas, danmaku and chat" width="720">
@@ -24,38 +34,37 @@ Patches for the Twitch Android app, for use with [Morphe](https://github.com/Mor
 > [!NOTE]
 > ViolaTV is an unofficial patch set, not affiliated with Twitch, and comes with no warranty. If something doesn't work, please [open an issue](../../issues/new/choose): reports are looked into and fixed. Feature requests are welcome too.
 
-## What it does
+## Highlights
 
-- **Ads**: stops the app's display and video ads, and replaces stitched stream ads with an ad-free stream at full quality when available. An optional ad-free proxy can run only during ad breaks (keeping normal playback direct from Twitch, with fallback across presets). Unavoidable ads are muted and covered, in the mini-player too, and an allowlist lets ads play on channels you support.
-- **Live captions and translation**: transcribes live speech on your phone with a local model (downloaded once in settings, no account or API key, audio stays on your phone) or with Deepgram or OpenAI. Rolling two-line captions can be translated as you watch, and "Transcribe last 30s" in the player menu catches lines you missed.
-- **Danmaku**: live chat, and a video's chat replay, flies across the player as on Niconico, emotes included, with custom text colors, comment filters, and automatic translation. A button in the player turns it on and off.
-- **Chat**: translate messages (on-device, Google Translate, DeepL or MyMemory), gather spam reactions in fast chats into a top strip, search the chat, pin the streamer's messages, keep deleted messages, add timestamps, muted words, highlights and notes on users.
-- **Third-party emotes**: BetterTTV, FrankerFaceZ and 7TV emotes (animated and zero-width) in chat, autocomplete and the emote picker, with favorites.
-- **Player**: playback speed (live too), sleep timer, volume leveling, per-channel volume and speed, automatic audio fallback on weak connections, VOD chapters, skip muted parts, clip downloads, use the camera cutout area in landscape, swipe for brightness and volume, latency control and more.
-- **Channel points and Drops**: bonuses and Drops claimed for you.
-- **Appearance**: a calmer dark and light theme with readable chat names, player tools by the message box, and optional ambient tinting from the stream.
-- **Home, layout and privacy**: a tidier home, custom channel alerts and morning digests, no Turbo or subscription upsells, no analytics or tracking, and self-repair if a feature fails.
+- **Ads**: stops display and video ads, and replaces stitched stream ads with an ad-free stream at full quality when available (with optional ad-break-only custom proxy support). Unavoidable ads are muted and covered—in the mini-player too—while an allowlist lets ads play on channels you support.
+- **Live captions, translation & history**: transcribes live speech on your phone with a local speech model (downloaded once in settings, no account or API key, audio stays on your phone, pauses automatically when the screen turns off) or via Deepgram / OpenAI. Includes rolling bilingual captions, **Transcribe last 30s**, and a **Caption history** sheet with tap-to-copy.
+- **Danmaku**: live chat and VOD chat replay fly across the player as on Niconico—emotes included—with custom styling, filters, and automatic translation.
+- **Chat & 7TV/BTTV/FFZ emotes**: animated and zero-width emotes in chat, autocomplete and emote picker with favorites; on-device or cloud message translation; fast-chat reaction rail, chat search, pinned streamer notes, deleted messages, timestamps, highlights and user notes.
+- **Player**: 1-tap audio-only mode (and automatic audio fallback on mobile data or face down), playback speed (live too), sleep timer, volume leveling, per-channel volume/speed/captions/danmaku memory, clean media notification artwork, VOD chapters, skip muted parts, clip downloads, camera cutout fill in landscape, swipe for brightness and volume, latency control and more.
+- **Channel points & Drops**: bonuses and Drops claimed automatically.
+- **Appearance, home & privacy**: calmer dark and light theme with readable chat names, thumb-reach player tools beside the chat box, optional ambient stream tinting, 1-tap battery check, tidier home tabs, no upsells, and no analytics or tracking.
 
-There are 116 features in all. Most can be switched one by one in ViolaTV's settings, without patching again. Every setting says what it does, and the chat, danmaku, home and player pages show a preview of your changes.
+<details>
+<summary>Ways to start — 1-tap presets (3)</summary>
 
-### Ways to start
-
-At the top of the settings, three rows each turn several features on in one tap. Every feature keeps its own switch, and Undo puts back only what the tap changed.
+At the top of ViolaTV's settings, three presets turn a curated set of features on in one tap. Every feature keeps its own switch, and **Undo** restores only what the tap changed.
 
 - **Quiet watching**: One tap turns on what hides Twitch's pushes: subscription and Turbo offers, Bits around the chat, the banners above the chat (hype trains, leaderboards), watch streak pop-ups and celebrations, the column over the video in landscape full screen, Stories and stream recaps on Home, and Twitch's own vibrations.
 - **Save data and battery**: One tap starts videos at 480p on mobile data, plays only the sound while the phone lies face down, keeps previews, clips and the next video from playing by themselves, and stops what Twitch fetches in the background: new code for its screens, its experiments every 15 minutes, and what it shows on Google's screens.
 - **Enjoy chat**: One tap turns on what makes chat livelier: the messages from before you came, BetterTTV, FrankerFaceZ and 7TV emotes, FrankerFaceZ and Chatterino badges, first messages in a channel lit up, a tap on a badge or emote telling what it is, messages that mention you lit up, and replies that show the whole message they answer.
 
-### All features
+</details>
+
+### All 117 features
 
 <details>
 <summary>Ads (7)</summary>
 
 - **Block ad requests**: Stops the app from fetching ads from Twitch's and Amazon's ad servers, such as the banner under the video, video ad requests and the ads in the feeds.
-- **Avoid ads in the stream**: When Twitch puts ads into the stream you watch, plays the same stream from a second viewing session that gets no ads, at the same quality where Twitch allows it (else up to 360p), and goes back to yours when the ads end.
+- **Avoid ads in the stream**: When Twitch puts ads into the stream you watch, races candidate viewing sessions in parallel to play the same stream without ads, at full quality right away where Twitch allows it (or bridging at 360p and upgrading automatically mid-break as soon as a full-quality session is ready), and goes back to yours when the ads end.
 - **Stop the app's own video ads**: Stops the video ads the app fetches by itself before a stream starts or during it (the ads inside the stream are for "Avoid ads in the stream"). The app's check whether you should get one gets Twitch's own answer "no ad", so it fetches none.
-- **Cover ads in the stream**: While an ad inside the stream plays (one "Avoid ads in the stream" couldn't avoid, or any while that is off), turns its sound off and covers the video and Twitch's countdown with a quiet notice (and a shortcut to the ad-free proxy setting while that is off). The sound comes back as it was when the stream returns.
-- **Get live streams through an ad-free proxy (advanced)** (off by default): Fetches live streams' playlists (the list of the video's next seconds, where Twitch puts its ads) from the proxy you pick (Luminous or PerfProd, automatically trying the other healthy presets if the picked preset is down or also gets ads), or from your own https address(es), to watch without Twitch's ads. With "Only during ads" (the default when "Avoid ads in the stream" works in the Android player), streams open directly from Twitch and the proxy is asked only during ad breaks; with "Every stream open" (or in Twitch's newer player), streams open through the proxy from the start. In your own address, {channel} or $channel passes only the channel's name to the proxy, {url} Twitch's whole address (one URL per line, tried in order). For experienced users: when asked, the proxy sees which channels you watch and your IP address, and with {url} your playback token.
+- **Cover ads in the stream**: Skips overlaid audio and display ad cues over live video, and while a stitched ad inside the stream plays (one "Avoid ads in the stream" couldn't avoid, or any while that is off), turns its sound off and covers the video and Twitch's countdown with a quiet notice (and a shortcut to the ad-free proxy setting while that is off). The sound comes back as it was when the stream returns.
+- **Get live streams through an ad-free proxy (advanced)** (off by default): Fetches live stream playlists through an ad-free proxy (Luminous, PerfProd, or your own HTTPS URL) so streams play without Twitch's ads. With "Only during ads" (default in the Android player), streams connect directly to Twitch until an ad break starts; "Every stream open" routes through the proxy from the start.
 - **Watch ads on channels you support**: On the live streams of the channels in the list below, the ad features above step aside, so the streamer earns from your views as without ViolaTV: the ads in the stream play and are heard, the stream is fetched from Twitch rather than a proxy, and the app's own video ads are checked and fetched as Twitch does.
 - **Hide the ad notice under the video**: When an ad break is avoided or covered, hides Twitch's line under the video about the ad, such as "Thanks for watching this ad to support …". Twitch shows it when an ad begins and keeps it until the last ad of the break ends, so it can stay while the stream plays; once hidden, it stays hidden until Twitch writes it again.
 
@@ -92,21 +101,22 @@ At the top of the settings, three rows each turn several features on in one tap.
 - **Keep the keyboard after sending**: Leaves the keyboard open after you send a chat message, so you can keep typing.
 - **Translate chat** (off by default): Long-press a live chat message and choose Translate to read it in your phone's language, or translate each message that isn't in your language automatically. You can choose how translations appear: below the original, replacing it, translation first with the original below, inline, or replaced with a language tag. By default it uses Google Translate with no account or setup; you can also pick on-device translation (nothing is sent), DeepL, or MyMemory.
 - **Search the chat** (off by default): Long-press a live chat message to search the messages you have seen in this stream by words or names, or to list only that person's messages.
-- **Gather reactions in a fast chat** (off by default): When a live chat runs fast, messages that are only emotes, laughter, a stock reaction (GG, W, Pog…) or the same words as several others in the last 10 seconds leave the rows and are counted in a strip at the top of the chat ("😂 ×148  W ×96"), so the conversation stays in the rows long enough to read. With danmaku on, those reactions fly over the video instead, and the rest stays in the rows only.
+- **Gather reactions in a fast chat** (off by default): In a fast live chat, gathers emote-only messages, laughter and repeated reactions into a compact counter strip above the chat ("😂 ×148  W ×96") so real conversation stays readable. With danmaku on, reactions fly over the video while conversation stays in chat.
 - **Keep your own notes on people in chat** (off by default): Long-press a live chat message and choose Add a note to write a note on its sender, such as who they are or where you met them. From then on their messages carry a small amber dot, and long-pressing one shows the note, to read or change. Every note is listed below, one per line, to change or remove.
 
 </details>
 <details>
 <summary>Emotes (1)</summary>
 
-- **Show BetterTTV, FrankerFaceZ and 7TV emotes**: Shows the emotes of BetterTTV, FrankerFaceZ and 7TV in live chat and in a video's chat replay, theirs for everyone and the channel's, as images where a message types their names, your own messages too. Twitch's emote picker lists them after its channel emotes, and suggests them as you type; long-press one in the picker to add it to your favorites, shown first among them, or to take it out. In chat, animated ones move as long as Twitch's chat setting Animated Emotes is on, and a 7TV zero-width emote (a hat, say) is drawn over the emote before it.
+- **Show BetterTTV, FrankerFaceZ and 7TV emotes**: Shows BetterTTV, FrankerFaceZ and 7TV emotes in live chat, video chat replay, the emote picker and typing suggestions. Long-press an emote in the picker to favorite it, and 7TV zero-width overlays draw over the emote before them.
 
 </details>
 <details>
-<summary>Player (31)</summary>
+<summary>Player (32)</summary>
 
 - **Open live streams in the Android player**: Opens live channels in Twitch's Android player, where ViolaTV's playback and ad features work, instead of the newer player Twitch moves some accounts to.
 - **Keep playing audio when you leave the app**: Keeps a stream's audio playing when you leave Twitch, unless you choose otherwise for Background Audio in Twitch's Preferences.
+- **Tint the media notification with the channel's color**: Draws a smooth dark gradient from the channel's icon color behind Android's media notification, keeps the channel's crisp icon, and shows the category name without Twitch's all-caps prefix.
 - **Play only the sound on mobile data or face down** (off by default): At the moments you tick (on mobile data, or with the phone lying face down), plays only the stream's audio and fetches no video, which saves data and battery. Once they end, the quality you watched comes back.
 - **Don't play the next video by itself**: When a video ends, the next recommended video no longer starts on its own when the countdown runs out.
 - **Don't autoplay previews and clips**: Previews in Home, its feed and a category's pages don't start playing by themselves, and the clips feed doesn't move on to the next clip by itself.
@@ -118,11 +128,11 @@ At the top of the settings, three rows each turn several features on in one tap.
 - **Open streams and videos in landscape** (off by default): Turns the screen to landscape when a stream or video opens, however the phone is held, and back when you leave it.
 - **Add playback speed, live too** (off by default): Adds a speed row (0.5x to 2x) to the player's settings, for live streams too. A live stream faster than 1x goes back to 1x once it catches up with the broadcaster.
 - **Add a sleep timer** (off by default): Adds a sleep timer row to the player's settings: after the chosen time (15 minutes to 2 hours), or at the end of the video you are watching, the player pauses, background audio too. With Fade out ticked, the sound goes down over the last minute first, and is back at its volume for the next play.
-- **Keep the video's place**: When a video's stream breaks off (the network dropped while the screen was off, say), Twitch loads it again from where it last started or was sought to: minutes back, at the start, or at the end of a video still being recorded. This puts the video back where you were, with a short note.
+- **Keep the video's place**: Restores your playback position with a short note if a video drops its connection and reloads minutes back, at the start, or at the live edge.
 - **Close the player with Back** (off by default): Back closes the player instead of shrinking it to the mini player, as the mini player's close button does. The minimize button and swiping the player down still give the mini player.
 - **Add mute and screen lock to the player** (off by default): Adds Mute and Lock the screen to the player's settings. While locked, touches and the back key do nothing until you hold the lock's button; closing the player unlocks too.
 - **Hold the delay at a set time** (off by default): Keeps a live stream's delay behind the broadcaster near the chosen value by playing a little faster (1.1x) or slower (0.9x) instead of jumping.
-- **Ride out a weak connection** (off by default): When the signal drops (on a train or in a lift), the player plays what it has already loaded, then waits where it is and goes on by itself when the signal is back, instead of going back and standing still until you tap. When the stream stops to load for 4 seconds, it plays only the sound for a while, which needs far less data, with a short note; then the picture comes back by itself, and a live stream catches up with the broadcaster the way Twitch does. If it stops again soon after, the sound plays longer the next time.
+- **Ride out a weak connection** (off by default): Plays buffered video through brief signal drops and resumes automatically when the connection returns, temporarily switching to audio-only after 4 seconds of buffering so playback keeps moving. Once the connection steadies, video returns on its own and live streams catch up with the broadcaster.
 - **Use the camera cutout area in landscape** (off by default): Removes the black bar beside the camera cutout in landscape streams, including when chat sits next to the video, without cropping the picture.
 - **Fill the screen in landscape** (off by default): When a stream fills the screen in landscape, shows it without the black bars at the sides, reaching into the camera cutout; a little of the top and bottom is cut off.
 - **Set seek steps, swipe for brightness and volume** (off by default): Rewind and fast forward in videos (the buttons, double taps and the media notification) jump by the seconds chosen here. In landscape, dragging up or down on the left of a stream sets the brightness, on the right the volume.
@@ -150,7 +160,7 @@ At the top of the settings, three rows each turn several features on in one tap.
 <summary>Appearance (4)</summary>
 
 - **Use a calmer theme**: Gives Twitch's Android screens (the player, chat, settings, the bottom bar) quiet ink backgrounds, softer white text, one lilac accent and Inter type, in dark and light mode. Turn it off to bring back Twitch's original look.
-- **Put player tools by the message box**: On the stream screen, puts a pinned player tool (Reload at first; up to two, or none) and a tools button next to the chat's message box, where your thumb rests. The tools button opens quality, reload, sleep timer and danmaku, plus speed, mute, lock and chapters while their features are on; Edit pins there picks which tools stay by the box. The bar takes no extra height, so the chat keeps more lines.
+- **Put player tools by the message box**: Puts up to two pinned player tools and a tools menu button right beside the chat message box, within thumb reach and adding no bar height. The menu opens quality, audio only, live captions, reload, sleep timer and danmaku, plus speed, mute, lock and chapters while their features are on; Edit pins picks which stay beside the box.
 - **Tint the screen with the stream's color** (off by default): On the stream screen, gives the backgrounds, the message box, the player tool buttons and the accent a faint tint of the stream's own color, with a soft glow under the video at night. It looks at the video every 5 seconds, and moves to a new color over 1.2 seconds. The slider sets how strong it is.
 - **Make chat names readable**: With the calmer theme on, brightens a chat name whose color is too dark to read on the chat's background (darkens it in light mode), keeping its hue.
 
@@ -173,8 +183,8 @@ At the top of the settings, three rows each turn several features on in one tap.
 - **Open channels from the app icon**: Touch and hold ViolaTV's icon to open a channel from the list below in one tap. Android can also put each one on the home screen as an icon of its own: hold it in that menu and drag it out.
 - **Tidy up Continue Watching** (off by default): On the Home you get signed in, leaves videos out of Continue Watching, in the Following tab and the feed's card: the videos you have watched to the end (to their last 3%, or last 2 minutes if that is longer) and the videos you list.
 - **Hide the Clips tabs** (off by default): Hides the Clips tab of Home and the Clips tab of a channel's page.
-- **Get notified about channels you pick** (off by default): Notifies you when a channel you list is worth watching: it is live in a game you list, its title has a word you list (such as karaoke), or two of them are playing the same game. It looks every 15 to 60 minutes, even with the app closed; a tap opens the channel, and during your sleeping hours it comes without sound or vibration. Tick Starts soon for a quiet note when one is offline near the time it usually starts that weekday, and Last night's digest for one card in the morning of last night's streams (from 18:00): who streamed, when and how long, the games, and the day's three most watched clips.
-- **Hide subscription and Turbo offers**: Hides Subscribe and Gift a Sub beside Follow, above the chat, in the stream's info and on someone's profile; the player's banner of subscription deals ("Get N% Off Your Next Sub" and the like) and the "Tap Follow!" banner of free gift subs; the Turbo offers that open when the app starts and right after signing up; Turbo's offers on Home's Following tab, on your own profile and in the player during an ad; and "Ad-free viewing" on the Turbo row of Settings.
+- **Get notified about channels you pick** (off by default): Notifies you every 15 to 60 minutes when a listed channel goes live in a game you pick, puts a keyword in its title, or shares a game with another listed channel. Optional checks add quiet Starts soon reminders and a morning card summarizing last night's streams and top clips.
+- **Hide subscription and Turbo offers**: Hides Subscribe, Gift a Sub and Twitch Turbo promotions across the player, chat header, channel profiles, Home and Settings. Discount banners, "Tap Follow!" free-sub prompts, and startup or mid-ad Turbo offers are hidden too.
 - **Watch without signing in**: While you are signed out, opens Twitch's own signed-out mode instead of stopping at the Log In / Sign Up screen: streams, videos and chat can be watched.
 
 </details>
@@ -187,9 +197,9 @@ At the top of the settings, three rows each turn several features on in one tap.
 - **Stop usage reports**: Stops the reports the app sends Twitch about how you use it, such as the screens you open, what you tap and how the video plays.
 - **Stop Branch's install tracking**: Puts Branch, the service Twitch uses to learn which link or ad brought you to the app, into its own no-tracking mode, so it stops reporting your device and what you do.
 - **Don't send crash reports**: Stops the app from sending Twitch reports when it crashes or runs into errors (Firebase Crashlytics), which carry details of your device.
-- **Stop the freeze watchdog**: Twitch runs a watchdog that wakes the app every 5 seconds, for as long as it runs, to report when the app freezes. The report goes out as a usage report; the crash reports only note that it happened. While both "Stop usage reports" and "Don't send crash reports" are on, it reaches neither, so this stops the watchdog too.
-- **Don't start Comscore**: Twitch starts Comscore, an audience measurement service, every time the app opens, whatever you chose about tracking, and the video player tells it each time it goes to the background or comes back. This keeps Comscore from starting or even loading, so nothing goes to scorecardresearch.com or zqtk.net.
-- **Fetch experiments only at start**: Twitch fetches the settings of its experiments (Eppo, from assets.twitch.tv) when the app starts, then again every 15 minutes while it runs. This keeps the fetch at start and stops the repeats, so the app doesn't change how it works while you use it, or wake up in the background to fetch them.
+- **Stop the freeze watchdog**: Stops Twitch's freeze watchdog from waking the app every 5 seconds while both "Stop usage reports" and "Don't send crash reports" are on. Since freeze reports go out only through those two channels, stopping the timer saves background wakeups when neither is sent.
+- **Don't start Comscore**: Keeps Comscore's audience measurement from loading or starting, so nothing is sent to scorecardresearch.com or zqtk.net. Without this, Twitch starts Comscore on every launch and reports each time the player goes to the background or returns.
+- **Fetch experiments only at start**: Fetches Twitch's experiment settings (Eppo, from assets.twitch.tv) once at launch and stops the 15-minute background repeats, so behavior doesn't shift mid-session.
 - **Don't share what you watch with Google**: Stops Twitch from publishing the channels you watched and its recommendations to Google's own screens, such as Google Play's "Continue watching" (Google Engage), and the background job that does it every 15 minutes. A job set up before is cancelled.
 - **Don't show surveys**: Keeps Sprig, the survey service Twitch uses in some countries, from starting, so it doesn't show surveys, record the screen for them, or send anything to sprig.com.
 - **Don't send Nielsen measurement pings**: Stops the pings Twitch's Android player sends Nielsen (imrworldwide.com) while you watch one of the few channels Nielsen measures.
@@ -201,13 +211,13 @@ At the top of the settings, three rows each turn several features on in one tap.
 
 - **Self-repair: turn off a feature that fails**: Turns off a ViolaTV feature that hits an error, so Twitch keeps working as it would without it.
 - **Receive push notifications** (picked in Morphe Manager): Lets the patched app register for Twitch's push notifications, which Google refuses for a re-signed app.
-- **Check that notifications arrive** (picked in Morphe Manager): Shows at the top of these settings whether Twitch's notifications can reach this phone, and a tap on what stops them opens the Android setting that turns it back on. It looks at Google Play services, the app's registration with Google, Android's permission, Twitch's Live Now notifications and battery limits. It also lists Twitch's kinds of notifications, each a tap from its own switch, so only some can go, such as Recommended Content (channels you don't follow) and promotions.
+- **Check that notifications arrive** (picked in Morphe Manager): Checks at the top of these settings whether Twitch's notifications can reach this phone, and opens the fix in one tap—including Android's one-step prompt to allow unrestricted battery use. It checks Google Play services, Google registration, notification permission, Twitch's Live Now switch, battery limits, and each Twitch notification channel.
 - **Add a row to Twitch's settings** (picked in Morphe Manager): Adds a ViolaTV row right below Preferences in Twitch's settings, drawn like Twitch's own rows.
 - **Show whether each feature works** (picked in Morphe Manager): Shows at the top of these settings whether each feature works on this phone now: green when it works, grey when it is off, yellow when it isn't available on this Twitch version, red when it stopped after an error. Yellow and red say why, with a report a tap away.
 - **Say when a new version is out**: When a newer ViolaTV is out, says so in a line at the top of these settings. It looks at most once a day, and only when you open these settings.
 - **Don't wait long at the start screen**: Moves on from Twitch's start screen after 3 seconds when Branch, the link service Twitch asks on every start, has not answered. When an ad blocker or firewall drops Branch, Twitch otherwise waits about 16 seconds.
 - **Don't ask to update**: Stops Twitch from asking you to update the app from Google Play. A patched app can't be updated from Google Play; update it by patching a newer Twitch.
-- **Don't let Twitch swap its screens' code**: Stops Twitch from replacing the code of its newer screens (the Home you get signed in, a channel's page, the newer player) over the air, about 20 MB from assets.twitch.tv, without an app update. ViolaTV's features were checked with the code that came with this Twitch version, so they don't stop working one day while ViolaTV stays the same. Code downloaded before stays on the phone, so turning this off brings it back.
+- **Don't let Twitch swap its screens' code**: Stops Twitch from replacing the code of its newer screens over the air (about 20 MB from assets.twitch.tv) without an app update, so ViolaTV's features don't suddenly break between updates. Any code downloaded earlier stays on the phone and returns if you turn this off.
 - **Open links properly during picture in picture**: Fixes links opened while a video plays in picture in picture: the channel opens and the video goes to the mini player, instead of the old video coming back full screen.
 - **Keep in-app web pages open**: Keeps Twitch's in-app web pages (Create Clip, Report, Sign up and others) open when a request they make to another site fails its certificate check, as it can behind an ad blocker or VPN that filters HTTPS.
 
@@ -225,26 +235,13 @@ At the top of the settings, three rows each turn several features on in one tap.
 
 </details>
 
-## How to use
+<details>
+<summary>Reporting a problem & where ViolaTV connects</summary>
 
-1. Install [Morphe Manager](https://morphe.software) on your phone.
-2. Add ViolaTV with the **Add to Morphe** button above.
-3. Download the Twitch bundle from APKMirror ([32.5.0](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-5-0-release/), or other supported versions on [APKMirror](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/)), open it in Morphe Manager, then patch and install it.
+- **Reporting a problem**: In ViolaTV's settings, open **About this patch → Report a problem → GitHub**. The issue form opens with versions, your ViolaTV switches (never API keys or proxy URLs), and ViolaTV's log filled in—nothing about your account, the channels you watch, or what you typed. For problems without an error message, turn on **Record a detailed log**, reproduce it, tap **Save the detailed log**, and attach it (or tap **Copy** and paste into a [new issue](../../issues/new/choose)).
+- **Where ViolaTV connects**: Besides Twitch, every external host ViolaTV can reach (such as 7TV/BTTV/FFZ emote CDNs or optional translation services) is listed with its purpose under **About this patch → Where ViolaTV connects**.
 
-- Back up your signing key in Morphe Manager so future updates keep your login and settings.
-- To keep the official Twitch app installed next to it, also turn on **Separate app** and **App name and icon** (both are off by default).
-- ViolaTV's settings are in Twitch's settings under **ViolaTV**, and in Android's app info.
-- Supported Twitch versions: **32.5.0** (every feature); **32.4.0** also works, with every feature.
-
-## Reporting a problem
-
-In ViolaTV's settings, open **About this patch → Report a problem → GitHub**. The bug form opens with the versions, your settings and ViolaTV's log filled in, and nothing about your account, the channels you watch or what you typed.
-
-For a problem that shows no error, turn on **Record a detailed log**, make the problem happen, then tap **Save the detailed log** and attach the file to your report. If the form doesn't open on your phone, tap **Copy** on the same screen and paste the text into a [new issue](../../issues/new/choose).
-
-## Where ViolaTV connects
-
-Besides Twitch, the hosts ViolaTV connects to (third-party emote images, for example) are listed with the reason for each, under **About this patch → Where ViolaTV connects**.
+</details>
 
 ## Tested on
 
@@ -252,4 +249,4 @@ Besides Twitch, the hosts ViolaTV connects to (third-party emote images, for exa
 
 ## License
 
-[GNU General Public License v3.0](LICENSE). See [NOTICE](NOTICE) about the Morphe name.
+[GNU General Public License v3.0](LICENSE). See [NOTICE](NOTICE) for third-party notices and the Morphe name.

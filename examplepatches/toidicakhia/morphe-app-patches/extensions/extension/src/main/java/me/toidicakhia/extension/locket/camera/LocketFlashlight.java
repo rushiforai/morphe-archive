@@ -32,6 +32,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 public final class LocketFlashlight {
 
     private static boolean callbacksRegistered;
+    private static volatile boolean torchOwnedByExtension;
 
     private LocketFlashlight() {
     }
@@ -55,7 +56,8 @@ public final class LocketFlashlight {
 
                                 @Override
                                 public void onActivityPaused(Activity paused) {
-                                    if (paused != null
+                                    if (torchOwnedByExtension
+                                            && paused != null
                                             && paused.getClass().getName().endsWith(".MainActivity")) {
                                         setTorch(paused, false);
                                     }
@@ -94,6 +96,9 @@ public final class LocketFlashlight {
         }
         boolean want = LocketSettings.FLASHLIGHT.isActive()
                 && LocketCameraControls.isControlsVisible();
+        if (!want && !torchOwnedByExtension) {
+            return;
+        }
         setTorch(activity, want);
     }
 
@@ -113,11 +118,15 @@ public final class LocketFlashlight {
                 if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK
                         && Boolean.TRUE.equals(flashAvailable)) {
                     manager.setTorchMode(cameraId, on);
+                    torchOwnedByExtension = on;
                     LocketLogger.d("LocketFlashlight", "Torch " + (on ? "on" : "off"));
                     return;
                 }
             }
         } catch (Throwable error) {
+            if (!on) {
+                torchOwnedByExtension = false;
+            }
             LocketLogger.w("LocketFlashlight", "Torch control failed", error);
         }
     }

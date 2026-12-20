@@ -37,11 +37,21 @@ public final class TwitchSettings {
     // Playback & Navigation
     public static final String KEY_BACKGROUND_AUDIO = "background_audio";
     public static final String KEY_STARTUP_TAB = "startup_tab";
+    public static final String KEY_HOLD_2X_SPEED = "hold_2x_speed";
+    public static final String KEY_RELOAD_BUTTON = "reload_stream_button";
+    public static final String KEY_NATIVE_PLAYER = "use_native_player";
 
     // Interface & Theme
     public static final String KEY_AMOLED_BLACK = "amoled_black";
     public static final String KEY_EXACT_COUNTS = "exact_counts";
     public static final String KEY_BLOCK_UPDATES = "block_updates";
+    public static final String KEY_HIDE_SHARE_BUTTON = "hide_share_button";
+    public static final String KEY_HIDE_CLIP_BUTTON = "hide_clip_button";
+    public static final String KEY_HIDE_CAST_BUTTON = "hide_cast_button";
+    public static final String KEY_HIDE_CONTENT_LABEL = "hide_content_label";
+    public static final String KEY_HIDE_PROMOTIONS = "hide_promotions";
+    public static final String KEY_HIDE_BITS = "hide_bits";
+    public static final String KEY_HIDE_LEADERBOARDS = "hide_leaderboards";
 
     // Language
     public static final String KEY_LANGUAGE = "ui_language";
@@ -137,7 +147,12 @@ public final class TwitchSettings {
 
     // Convenience getters
     public static boolean isProxyEnabled() { return isEnabled(KEY_PROXY_ENABLED, true); }
-    public static boolean isAutoFallbackEnabled() { return isEnabled(KEY_AUTO_FALLBACK, true); }
+    public static boolean isAutoFallbackEnabled() { return isEnabled(KEY_AUTO_FALLBACK, true) && fallbackRelayPatched(); }
+
+    /** Replaced at patch time when the Auto fallback relay patch is applied. */
+    public static boolean fallbackRelayPatched() {
+        return false;
+    }
     public static boolean isBlockDisplayAdsEnabled() { return isEnabled(KEY_BLOCK_DISPLAY_ADS, true); }
     public static boolean isBlockClientAdsEnabled() { return isEnabled(KEY_BLOCK_CLIENT_ADS, true); }
 
@@ -161,9 +176,19 @@ public final class TwitchSettings {
         return null;
     }
 
+    public static boolean isHold2xSpeedEnabled() { return isEnabled(KEY_HOLD_2X_SPEED, true); }
+    public static boolean isReloadButtonEnabled() { return isEnabled(KEY_RELOAD_BUTTON, true); }
+    public static boolean isNativePlayerEnabled() { return isEnabled(KEY_NATIVE_PLAYER, true); }
     public static boolean isAmoledBlackEnabled() { return isEnabled(KEY_AMOLED_BLACK, false); }
     public static boolean isExactCountsEnabled() { return isEnabled(KEY_EXACT_COUNTS, false); }
     public static boolean isBlockUpdatesEnabled() { return isEnabled(KEY_BLOCK_UPDATES, true); }
+    public static boolean isHideShareButtonEnabled() { return isEnabled(KEY_HIDE_SHARE_BUTTON, true); }
+    public static boolean isHideClipButtonEnabled() { return isEnabled(KEY_HIDE_CLIP_BUTTON, true); }
+    public static boolean isHideCastButtonEnabled() { return isEnabled(KEY_HIDE_CAST_BUTTON, true); }
+    public static boolean isHideContentLabelEnabled() { return isEnabled(KEY_HIDE_CONTENT_LABEL, true); }
+    public static boolean isHidePromotionsEnabled() { return isEnabled(KEY_HIDE_PROMOTIONS, true); }
+    public static boolean isHideBitsEnabled() { return isEnabled(KEY_HIDE_BITS, true); }
+    public static boolean isHideLeaderboardsEnabled() { return isEnabled(KEY_HIDE_LEADERBOARDS, true); }
 
     public static String getLanguageCode() {
         return getString(KEY_LANGUAGE, TwitchI18n.LANG_SYSTEM);

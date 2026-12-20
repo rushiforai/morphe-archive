@@ -47,7 +47,7 @@ val locketUnmuteVideoPatch = bytecodePatch(
         val body = method.instructions.toList()
         val index = body.indexOfFirst { instruction ->
             instruction.opcode == Opcode.IPUT &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Lw04;->H:F"
+                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Lm14;->H:F"
         }
         if (index < 0) {
             throw PatchException("Could not locate the player volume write.")

@@ -28,6 +28,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCameraSettingsResolveFingerprint
+import me.toidicakhia.patches.locket.locketSettingsInitPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val CAMERA_SETTINGS =
@@ -37,6 +38,7 @@ internal val locketCameraSettingsPatch = bytecodePatch(
     description = "Adjusts the resolved camera settings for the Locket Extra switches."
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    dependsOn(locketSettingsInitPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -53,7 +55,7 @@ internal val locketCameraSettingsPatch = bytecodePatch(
             }
             val constructorNearby = (index - 1 downTo maxOf(0, index - 3)).any { candidate ->
                 (instructions[candidate] as? ReferenceInstruction)?.reference
-                    ?.toString()?.contains("Lpb4;-><init>") == true
+                    ?.toString()?.contains("Ldc4;-><init>") == true
             }
             if (constructorNearby) {
                 returns += index to (instruction as OneRegisterInstruction).registerA
@@ -69,7 +71,7 @@ internal val locketCameraSettingsPatch = bytecodePatch(
                 """
                     invoke-static/range {v$register .. v$register}, $CAMERA_SETTINGS->adjust(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
-                    check-cast v$register, Lpb4;
+                    check-cast v$register, Ldc4;
                 """.trimIndent()
             )
         }

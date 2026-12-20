@@ -25,6 +25,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.HushfacebookPause;
 
 /**
  * What the Hide suggested stories patch does to the buckets of a Stories tray before Facebook
@@ -567,6 +568,30 @@ public final class SuggestedStories {
                 }
             }
 
+            // Sort each group separately so priorities never pull a watched story ahead of a fresh one
+            // with Move seen stories to the end on. Both calls exclude the viewer's own story and cards.
+            if (switches != Switches.NONE && !HushfacebookPause.isPaused()) {
+                if (!viewerRead) viewer = viewerId(access);
+                Context context = Utils.getContext();
+                if (signedIn(viewer) && context != null) {
+                    try {
+                        StoryPriorities priorities = new StoryPriorities(context, viewer);
+                        ArrayList<Object> ordered = priorities.order(kept == null ? buckets : kept, access);
+                        if (ordered != null) kept = ordered;
+                        if (last != null) {
+                            ordered = priorities.order(last, access);
+                            if (ordered != null) last = ordered;
+                        }
+                    } catch (RuntimeException failure) {
+                        HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "reading story priorities", failure);
+                    }
+                } else {
+                    StoryPriorities.forgetOrder();
+                }
+            } else {
+                StoryPriorities.forgetOrder();
+            }
+
             int moved = 0;
             if (last != null) {
                 kept.addAll(last);
@@ -769,6 +794,12 @@ public final class SuggestedStories {
         }
     }
 
+    @Nullable
+    static String currentViewer() {
+        String viewer = viewerId(PATCHED);
+        return signedIn(viewer) ? viewer : null;
+    }
+
     /** Whether [viewer] is an account's id: not null, empty or the id Facebook gives nobody. */
     private static boolean signedIn(@Nullable String viewer) {
         return viewer != null && !viewer.isEmpty() && !NO_ACCOUNT.equals(viewer);
@@ -845,6 +876,20 @@ public final class SuggestedStories {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "story viewer closed", failure);
+        }
+    }
+
+    /** Facebook's own fetch cause distinguishes a deliberate Home refresh from background loads. */
+    public static void feedRequested(@Nullable Object cause) {
+        if (!(cause instanceof Enum)) return;
+        switch (((Enum<?>) cause).name()) {
+            case "PULL_TO_REFRESH":
+            case "TAB_CLICK":
+            case "BADGED_TAB_CLICK":
+            case "BACK_BUTTON_MANUAL":
+            case "INITIALIZATION":
+                StoryPriorities.forgetOrder();
+                break;
         }
     }
 

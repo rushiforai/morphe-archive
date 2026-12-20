@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import app.variablenine.archive.core.Switches;
+import app.variablenine.archive.core.Switches.Switch;
 import app.variablenine.archive.core.Text;
 import app.variablenine.archive.core.Times;
 import app.variablenine.archive.merge.Merger;
@@ -57,6 +59,21 @@ public final class Posts implements Feed {
     @Override
     public boolean posts() {
         return true;
+    }
+
+    @Override
+    public boolean community() {
+        return false;
+    }
+
+    @Override
+    public boolean archiveOnly() {
+        return false;
+    }
+
+    @Override
+    public boolean unwanted(Thing thing, Notes notes) {
+        return false;
     }
 
     @Override
@@ -123,7 +140,7 @@ public final class Posts implements Feed {
         return new PostsPage(ListPage.none(), Collections.<String>emptySet());
     }
 
-    private static Merger.Live<String> entry(String edge, Set<String> nothingHere) {
+    static Merger.Live<String> entry(String edge, Set<String> nothingHere) {
         String id = null;
         long created = Merger.UNTIMED;
         boolean pinned = false;
@@ -190,14 +207,18 @@ public final class Posts implements Feed {
             // "Likes to keep their posts hidden" above a list of their posts would be odd.
             if (row.archived == null && result.added > 0 && page.nothingHere.contains(row.live)) continue;
             if (edges.length() > 1) edges.append(',');
-            edges.append(row.archived == null ? row.live : edge(row.archived, notes));
+            edges.append(row.archived == null ? row.live : edge(row.archived, notes, false));
         }
         edges.append(']');
         return page.list.write(edges, result.next, BEFORE, AFTER);
     }
 
-    /** A row for a post that only the archive has. */
-    private static String edge(Thing post, Notes notes) throws Exception {
+    /**
+     * A row for a post that only the archive has.
+     *
+     * @param community the row is for the list of the post's community, and not for its author's profile
+     */
+    static String edge(Thing post, Notes notes, boolean community) throws Exception {
         Fate fate = Fate.of(post, notes);
         JSONObject now = notes.now.get(post.id);
         String full = "t3_" + post.id;
@@ -243,8 +264,10 @@ public final class Posts implements Feed {
         metadata.put("createdAt", Times.format(post.created));
         metadata.put("authorName", "u/" + Text.line(post.author));
         metadata.put("color", new JSONObject().put("__typename", "NativeCellColor"));
-        // The line under which the post is filed. The app opens that community on a tap, by this name.
-        metadata.put("detailsString", Text.line(post.subredditPrefixed));
+        // The line under which the post is filed. The app opens that community on a tap, by
+        // this name. In the list of a community that line is the author: the app takes the
+        // row for a person's where the two names are the same (qvu.w in 2026.40.0).
+        metadata.put("detailsString", community ? "u/" + Text.line(post.author) : Text.line(post.subredditPrefixed));
         metadata.put("detailsLink", JSONObject.NULL);
         // The app turns a missing address into the word "null" and tries to load that.
         metadata.put("iconPath", "");
@@ -252,8 +275,13 @@ public final class Posts implements Feed {
         metadata.put("isJoinButtonShown", false);
         metadata.put("joinSubredditId", JSONObject.NULL);
         metadata.put("isOverflowButtonHidden", !there);
-        metadata.put("mediaPath", JSONObject.NULL);
-        metadata.put("mediaDomain", JSONObject.NULL);
+        // The sign of what became of the post, in the line where the app draws its own signs.
+        // The app has a place for a word there, meant for the site a link leads to, which it
+        // opens on a tap. So the sign leads to the post itself, and is left out where the
+        // archive has no address for it.
+        String self = Switches.on(Switch.ROW_SIGNS) ? place(post.permalink) : null;
+        metadata.put("mediaPath", self == null ? JSONObject.NULL : self);
+        metadata.put("mediaDomain", self == null ? JSONObject.NULL : fate.mark);
         metadata.put("isRecommended", false);
         JSONArray status = new JSONArray();
         if (fate.removed) status.put("REMOVED");
@@ -352,6 +380,17 @@ public final class Posts implements Feed {
                 .put("isObfuscated", false)
                 .put("obfuscatedPath", JSONObject.NULL)
                 .put("size", new JSONObject().put("width", picture.width).put("height", picture.height));
+    }
+
+    /**
+     * A post's own place on Reddit, as a web address.
+     *
+     * @return null unless the archive stored it the way Reddit hands it out, as a path
+     */
+    static String place(String permalink) {
+        if (permalink == null) return null;
+        String path = permalink.trim();
+        return path.startsWith("/r/") || path.startsWith("/user/") || path.startsWith("/u/") ? address(path) : null;
     }
 
     /**

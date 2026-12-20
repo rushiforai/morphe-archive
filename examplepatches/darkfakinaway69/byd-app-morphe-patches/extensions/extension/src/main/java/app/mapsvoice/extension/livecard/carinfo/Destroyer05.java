@@ -20,7 +20,7 @@ final class Destroyer05 {
     /** The parts of the page that can be turned off (on until then): id, name, description. Ids as in the module. */
     private static final String[][] PARTS = {
             {"levels", "Battery and fuel", "The level and range of each"},
-            {"range", "Combined range", "Electric and fuel range together"},
+            {"range", "Gear and range", "The gear (P R N D), and the electric and fuel range together"},
             {"tyres", "Tyre pressure", "On a drawing of the car, which also shows open doors"},
             {"fuel_use", "Fuel use", "Measured, and the car's own average"},
             {"distance", "Distance", "Total, electric and hybrid"},

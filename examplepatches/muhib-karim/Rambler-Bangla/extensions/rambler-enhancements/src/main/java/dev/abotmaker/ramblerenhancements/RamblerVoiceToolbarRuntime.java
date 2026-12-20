@@ -6,303 +6,154 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Collection;
 
-/**
- * Runtime bridge keeping Google's native horizontal &amp; vertical floating Voice Toolbar
- * ("Seamless voice typing") in 1:1 parity with the user's active voice selector on the keyboard.
- */
+/** Keeps Google's native floating Voice Toolbar in parity with the keyboard's active voice mode. */
 public final class RamblerVoiceToolbarRuntime {
     private static final String TAG = "RamblerVoiceToolbar";
     private static final String OFFICIAL_SELECTION_RUNTIME_CLASS =
             "dev.jason.gboardpatches.extension.rambler.GboardRamblerOfficialSelectionRuntime";
+    public static final int KEYCODE_LAUNCH_VOICE_IME = -10042, KEYCODE_LAUNCH_RAMBLER = -10217;
 
-    /** Stock Gboard {@code LAUNCH_VOICE_IME} keycode. */
-    public static final int KEYCODE_LAUNCH_VOICE_IME = -10042;
-    /** Stock Gboard {@code LAUNCH_RAMBLER} / Agentic Dictation keycode. */
-    public static final int KEYCODE_LAUNCH_RAMBLER = -10217;
-
-    private static final ThreadLocal<Boolean> PENDING_RAMBLER_LAUNCH_EVENT = new ThreadLocal<>();
-    private static final ThreadLocal<Boolean> PRE_IDLE_WIDGET_ACTIVE = new ThreadLocal<>();
-
+    private static final ThreadLocal<Boolean> PENDING_RAMBLER_LAUNCH_EVENT = new ThreadLocal<>(),
+            PRE_IDLE_WIDGET_ACTIVE = new ThreadLocal<>();
     private static volatile Boolean ramblerSelectedOverrideForTesting;
-    private static volatile SelectorHandles cachedSelectorHandles;
-    private static volatile EventSourceHandles cachedEventSourceHandles;
+    private static volatile ClassLoader cachedSelLoader, cachedEventLoader, cachedModeLoader;
+    private static volatile Class<?> cachedEventClass;
+    private static volatile String cachedSelKey, cachedEventKey, cachedModeKey;
+    private static volatile Method cachedSelMethod, cachedOfficialSelectionMethod;
+    private static volatile Field cachedEventSourceField;
+    private static volatile Object cachedMarkerValue;
     private static volatile ModeHandles cachedModeHandles;
-    private static volatile Method cachedOfficialSelectionMethod;
     private static volatile boolean officialSelectionProbed;
 
-    private RamblerVoiceToolbarRuntime() {
-    }
+    private RamblerVoiceToolbarRuntime() {}
 
     public static int resolveLaunchVoiceKeyCode(int stockKeyCode) {
         PENDING_RAMBLER_LAUNCH_EVENT.remove();
-        if (stockKeyCode != KEYCODE_LAUNCH_VOICE_IME) {
-            return stockKeyCode;
-        }
+        if (stockKeyCode != KEYCODE_LAUNCH_VOICE_IME) return stockKeyCode;
         try {
             Context appCtx = RamblerFlagRuntime.resolveContext();
             if (RamblerEnhancementsSettings.isOfflineVoiceMode(appCtx)
-                    || RamblerEnhancementsSettings.isStandardVoiceMode(appCtx)) {
-                return stockKeyCode;
-            }
-            if (isRamblerSelectedForVoiceToolbar()) {
-                PENDING_RAMBLER_LAUNCH_EVENT.set(Boolean.TRUE);
-                return KEYCODE_LAUNCH_RAMBLER;
-            }
-        } catch (Throwable failure) {
-            RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to resolve voice toolbar launch keycode", failure);
-        }
+                    || RamblerEnhancementsSettings.isStandardVoiceMode(appCtx)) return stockKeyCode;
+            if (isRamblerSelectedForVoiceToolbar()) { PENDING_RAMBLER_LAUNCH_EVENT.set(Boolean.TRUE); return KEYCODE_LAUNCH_RAMBLER; }
+        } catch (Throwable failure) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to resolve voice toolbar launch keycode", failure); }
         return stockKeyCode;
     }
 
     public static void prepareLaunchEventForRamblerIfNeeded(Object event) {
         Boolean pending = PENDING_RAMBLER_LAUNCH_EVENT.get();
         PENDING_RAMBLER_LAUNCH_EVENT.remove();
-        if (!Boolean.TRUE.equals(pending) || event == null) {
-            return;
-        }
-        try {
-            stampAccessPointSource(event);
-        } catch (Throwable failure) {
-            RamblerWaveformPrimitives.logWarningSafely(
-                    TAG, "Failed to stamp Rambler access-point source onto launch event", failure);
-        }
+        if (!Boolean.TRUE.equals(pending) || event == null) return;
+        try { stampAccessPointSource(event); }
+        catch (Throwable f) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to stamp Rambler access-point source onto launch event", f); }
     }
 
     public static void capturePreIdleWidgetState(Object preIdleState) {
-        if (preIdleState != null && !"IDLING".equals(preIdleState.toString())) {
-            PRE_IDLE_WIDGET_ACTIVE.set(Boolean.TRUE);
-        } else {
-            PRE_IDLE_WIDGET_ACTIVE.remove();
-        }
+        if (preIdleState != null && !"IDLING".equals(preIdleState.toString())) PRE_IDLE_WIDGET_ACTIVE.set(Boolean.TRUE);
+        else PRE_IDLE_WIDGET_ACTIVE.remove();
     }
 
     public static void restoreVoiceToolbarAfterRamblerIdle() {
         Boolean wasActive = PRE_IDLE_WIDGET_ACTIVE.get();
         PRE_IDLE_WIDGET_ACTIVE.remove();
-        if (!Boolean.TRUE.equals(wasActive)) {
-            return;
-        }
+        if (!Boolean.TRUE.equals(wasActive)) return;
         try {
-            ModeHandles handles = resolveModeHandles();
-            if (handles == null || !Boolean.TRUE.equals(handles.isRamblerMethod.invoke(null))) {
-                return;
-            }
-            Object notification = handles.getNotificationMethod.invoke(null);
-            Collection<?> modes = null;
-            if (notification != null) {
-                Object rawModes = handles.modesListField.get(notification);
-                if (rawModes instanceof Collection<?> col) {
-                    modes = col;
-                }
-            }
-            if (modes != null && !modes.contains(handles.voiceModeEnum)
-                    && modes.size() == 1 && handles.openVoiceMethod != null) {
-                handles.openVoiceMethod.invoke(null);
-            }
-            handles.endRamblerMethod.invoke(null);
-        } catch (Throwable failure) {
-            RamblerWaveformPrimitives.logWarningSafely(
-                    TAG, "Failed to restore native Voice Toolbar after Rambler idle", failure);
-        }
+            ModeHandles h = resolveModeHandles();
+            if (h == null || !Boolean.TRUE.equals(h.isRambler.invoke(null))) return;
+            Object notif = h.getNotif.invoke(null);
+            Collection<?> modes = notif != null && h.modesListField.get(notif) instanceof Collection<?> col ? col : null;
+            if (modes != null && !modes.contains(h.voiceEnum) && modes.size() == 1 && h.openVoice != null) h.openVoice.invoke(null);
+            h.endRambler.invoke(null);
+        } catch (Throwable f) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to restore native Voice Toolbar after Rambler idle", f); }
     }
 
     static boolean isRamblerSelectedForVoiceToolbar() {
         Boolean testOverride = ramblerSelectedOverrideForTesting;
-        if (testOverride != null) {
-            return testOverride.booleanValue();
-        }
+        if (testOverride != null) return testOverride;
         Boolean canonical = invokeCanonicalRamblerSelector(RamblerFlagRuntime.resolveContext());
-        if (canonical != null) {
-            return canonical.booleanValue();
-        }
-        return Boolean.TRUE.equals(invokeOfficialSelectionFallback());
+        if (canonical != null) return canonical;
+        try {
+            Method m = cachedOfficialSelectionMethod;
+            if (m == null && !officialSelectionProbed) {
+                try { m = cachedOfficialSelectionMethod = Class.forName(OFFICIAL_SELECTION_RUNTIME_CLASS, false, RamblerVoiceToolbarRuntime.class.getClassLoader()).getMethod("shouldEnableAgenticDictation"); }
+                finally { officialSelectionProbed = true; }
+            }
+            return m != null && Boolean.TRUE.equals(m.invoke(null));
+        } catch (Throwable ignored) { return false; }
     }
 
-    private static Boolean invokeCanonicalRamblerSelector(Context context) {
-        String className = RamblerDynamicConfig.VOICE_TOOLBAR_RAMBLER_SELECTOR_CLASS;
-        String methodName = RamblerDynamicConfig.VOICE_TOOLBAR_RAMBLER_SELECTOR_METHOD;
-        if (context == null || isEmpty(className) || isEmpty(methodName)) {
-            return null;
-        }
+    private static Boolean invokeCanonicalRamblerSelector(Context ctx) {
+        String cn = RamblerDynamicConfig.VOICE_TOOLBAR_RAMBLER_SELECTOR_CLASS, mn = RamblerDynamicConfig.VOICE_TOOLBAR_RAMBLER_SELECTOR_METHOD;
+        if (ctx == null || isEmpty(cn) || isEmpty(mn)) return null;
         try {
-            ClassLoader loader = resolveClassLoader(context);
-            String key = className + '\0' + methodName;
-            SelectorHandles handles = cachedSelectorHandles;
-            if (handles == null || handles.loader != loader || !handles.key.equals(key)) {
-                Method method = Class.forName(className, false, loader).getDeclaredMethod(methodName, Context.class);
-                method.setAccessible(true);
-                handles = new SelectorHandles(loader, key, method);
-                cachedSelectorHandles = handles;
+            ClassLoader loader = resolveClassLoader(ctx);
+            String key = cn + '\0' + mn;
+            Method m = (cachedSelLoader == loader && key.equals(cachedSelKey)) ? cachedSelMethod : null;
+            if (m == null) {
+                m = RamblerReflect.findMethod(Class.forName(cn, false, loader), mn, Context.class);
+                if (m == null) return null;
+                cachedSelLoader = loader; cachedSelKey = key; cachedSelMethod = m;
             }
-            Object value = handles.method.invoke(null, context);
-            return value instanceof Boolean b ? b : null;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static Boolean invokeOfficialSelectionFallback() {
-        try {
-            Method method = cachedOfficialSelectionMethod;
-            if (method == null && !officialSelectionProbed) {
-                try {
-                    Class<?> cls = Class.forName(
-                            OFFICIAL_SELECTION_RUNTIME_CLASS, false, RamblerVoiceToolbarRuntime.class.getClassLoader());
-                    method = cls.getMethod("shouldEnableAgenticDictation");
-                    cachedOfficialSelectionMethod = method;
-                } finally {
-                    officialSelectionProbed = true;
-                }
-            }
-            Object value = method == null ? null : method.invoke(null);
-            return value instanceof Boolean b ? b : null;
-        } catch (Throwable ignored) {
-            return null;
-        }
+            return m.invoke(null, ctx) instanceof Boolean b ? b : null;
+        } catch (Throwable ignored) { return null; }
     }
 
     private static void stampAccessPointSource(Object event) throws Exception {
-        String eventFieldName = RamblerDynamicConfig.VOICE_TOOLBAR_EVENT_SOURCE_FIELD;
-        String sourceClassName = RamblerDynamicConfig.VOICE_TOOLBAR_ACCESS_POINT_SOURCE_CLASS;
-        String sourceFieldName = RamblerDynamicConfig.VOICE_TOOLBAR_ACCESS_POINT_SOURCE_FIELD;
-        if (isEmpty(eventFieldName) || isEmpty(sourceClassName) || isEmpty(sourceFieldName)) {
-            return;
+        String ef = RamblerDynamicConfig.VOICE_TOOLBAR_EVENT_SOURCE_FIELD, sc = RamblerDynamicConfig.VOICE_TOOLBAR_ACCESS_POINT_SOURCE_CLASS, sf = RamblerDynamicConfig.VOICE_TOOLBAR_ACCESS_POINT_SOURCE_FIELD;
+        if (isEmpty(ef) || isEmpty(sc) || isEmpty(sf)) return;
+        Class<?> ec = event.getClass();
+        ClassLoader loader = ec.getClassLoader() != null ? ec.getClassLoader() : RamblerVoiceToolbarRuntime.class.getClassLoader();
+        String key = ef + '\0' + sc + '\0' + sf;
+        if (cachedEventLoader != loader || cachedEventClass != ec || !key.equals(cachedEventKey) || cachedEventSourceField == null) {
+            Field esf = RamblerReflect.findField(ec, ef);
+            Field mf = esf != null ? RamblerReflect.findField(Class.forName(sc, true, loader), sf) : null;
+            Object mv = mf != null ? mf.get(null) : null;
+            if (esf == null || mv == null) return;
+            cachedEventLoader = loader; cachedEventClass = ec; cachedEventKey = key; cachedEventSourceField = esf; cachedMarkerValue = mv;
         }
-        Class<?> eventClass = event.getClass();
-        ClassLoader loader = eventClass.getClassLoader();
-        if (loader == null) {
-            loader = RamblerVoiceToolbarRuntime.class.getClassLoader();
-        }
-        String key = eventFieldName + '\0' + sourceClassName + '\0' + sourceFieldName;
-        EventSourceHandles handles = cachedEventSourceHandles;
-        if (handles == null || handles.loader != loader || handles.eventClass != eventClass || !handles.key.equals(key)) {
-            Field eventSourceField = findFieldInHierarchy(eventClass, eventFieldName);
-            if (eventSourceField == null) {
-                return;
-            }
-            eventSourceField.setAccessible(true);
-            Field markerField = Class.forName(sourceClassName, true, loader).getDeclaredField(sourceFieldName);
-            markerField.setAccessible(true);
-            Object markerValue = markerField.get(null);
-            if (markerValue == null) {
-                return;
-            }
-            handles = new EventSourceHandles(loader, eventClass, key, eventSourceField, markerValue);
-            cachedEventSourceHandles = handles;
-        }
-        handles.eventSourceField.set(event, handles.markerValue);
+        cachedEventSourceField.set(event, cachedMarkerValue);
     }
 
     private static ModeHandles resolveModeHandles() {
-        String notifClassName = RamblerDynamicConfig.VOICE_ORB_NATIVE_TOOLBAR_CLASS;
-        String getMethodName = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_NOTIFICATION_GET_METHOD;
-        String listFieldName = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_NOTIFICATION_LIST_FIELD;
-        String isRamblerName = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_NOTIFICATION_IS_RAMBLER_METHOD;
-        String endRamblerName = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_NOTIFICATION_END_RAMBLER_METHOD;
-        String openVoiceName = RamblerDynamicConfig.VOICE_ORB_NATIVE_TOOLBAR_OPEN_METHOD;
-        String modeEnumClassName = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_ENUM_CLASS;
-        String voiceEnumFieldName = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_ENUM_VOICE_FIELD;
-        if (isEmpty(notifClassName) || isEmpty(getMethodName) || isEmpty(listFieldName)
-                || isEmpty(isRamblerName) || isEmpty(endRamblerName)
-                || isEmpty(modeEnumClassName) || isEmpty(voiceEnumFieldName)) {
-            return null;
-        }
+        String nc = RamblerDynamicConfig.VOICE_ORB_NATIVE_TOOLBAR_CLASS, gm = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_NOTIFICATION_GET_METHOD,
+                lf = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_NOTIFICATION_LIST_FIELD, ir = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_NOTIFICATION_IS_RAMBLER_METHOD,
+                er = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_NOTIFICATION_END_RAMBLER_METHOD, ov = RamblerDynamicConfig.VOICE_ORB_NATIVE_TOOLBAR_OPEN_METHOD,
+                mc = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_ENUM_CLASS, vf = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_ENUM_VOICE_FIELD;
+        if (isEmpty(nc) || isEmpty(gm) || isEmpty(lf) || isEmpty(ir) || isEmpty(er) || isEmpty(mc) || isEmpty(vf)) return null;
         try {
             ClassLoader loader = resolveClassLoader(RamblerFlagRuntime.resolveContext());
-            String key = notifClassName + '\0' + getMethodName + '\0' + listFieldName + '\0'
-                    + isRamblerName + '\0' + endRamblerName + '\0' + openVoiceName + '\0'
-                    + modeEnumClassName + '\0' + voiceEnumFieldName;
-            ModeHandles handles = cachedModeHandles;
-            if (handles != null && handles.loader == loader && handles.key.equals(key)) {
-                return handles;
-            }
-            Class<?> notifClass = Class.forName(notifClassName, false, loader);
-            Method getNotif = accessibleMethod(notifClass, getMethodName);
-            Field listField = notifClass.getDeclaredField(listFieldName);
-            listField.setAccessible(true);
-            Method isRambler = accessibleMethod(notifClass, isRamblerName);
-            Method endRambler = accessibleMethod(notifClass, endRamblerName);
-            Method openVoice = null;
-            if (!isEmpty(openVoiceName)) {
-                try { openVoice = accessibleMethod(notifClass, openVoiceName); } catch (Throwable ignored) {}
-            }
-            Field voiceField = Class.forName(modeEnumClassName, true, loader).getDeclaredField(voiceEnumFieldName);
-            voiceField.setAccessible(true);
-            Object voiceEnum = voiceField.get(null);
-            if (voiceEnum == null) {
-                return null;
-            }
-            handles = new ModeHandles(loader, key, getNotif, listField, isRambler, endRambler, openVoice, voiceEnum);
-            cachedModeHandles = handles;
-            return handles;
-        } catch (Throwable ignored) {
-            return null;
-        }
+            String key = nc + '\0' + gm + '\0' + lf + '\0' + ir + '\0' + er + '\0' + ov + '\0' + mc + '\0' + vf;
+            if (cachedModeHandles != null && cachedModeLoader == loader && key.equals(cachedModeKey)) return cachedModeHandles;
+            Class<?> notifClass = Class.forName(nc, false, loader);
+            Method g = RamblerReflect.findMethod(notifClass, gm), r = RamblerReflect.findMethod(notifClass, ir),
+                    e = RamblerReflect.findMethod(notifClass, er), o = isEmpty(ov) ? null : RamblerReflect.findMethod(notifClass, ov);
+            Field listF = RamblerReflect.findField(notifClass, lf), voiceF = RamblerReflect.findField(Class.forName(mc, true, loader), vf);
+            Object ve = voiceF != null ? voiceF.get(null) : null;
+            if (g == null || listF == null || r == null || e == null || ve == null) return null;
+            cachedModeLoader = loader; cachedModeKey = key;
+            return cachedModeHandles = new ModeHandles(g, listF, r, e, o, ve);
+        } catch (Throwable ignored) { return null; }
     }
 
-    private static Method accessibleMethod(Class<?> cls, String name) throws NoSuchMethodException {
-        Method m = cls.getDeclaredMethod(name);
-        m.setAccessible(true);
-        return m;
+    private static ClassLoader resolveClassLoader(Context ctx) {
+        return (ctx != null && ctx.getClassLoader() != null) ? ctx.getClassLoader() : RamblerVoiceToolbarRuntime.class.getClassLoader();
     }
-
-    private static Field findFieldInHierarchy(Class<?> type, String fieldName) {
-        for (Class<?> cur = type; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
-            try { return cur.getDeclaredField(fieldName); } catch (NoSuchFieldException ignored) {}
-        }
-        return null;
-    }
-
-    private static ClassLoader resolveClassLoader(Context context) {
-        return (context != null && context.getClassLoader() != null)
-                ? context.getClassLoader() : RamblerVoiceToolbarRuntime.class.getClassLoader();
-    }
-
-    private static boolean isEmpty(String value) { return value == null || value.isEmpty(); }
-
+    private static boolean isEmpty(String v) { return v == null || v.isEmpty(); }
     static void setRamblerSelectedOverrideForTesting(Boolean selected) { ramblerSelectedOverrideForTesting = selected; }
 
     static void resetForTesting() {
-        PENDING_RAMBLER_LAUNCH_EVENT.remove();
-        PRE_IDLE_WIDGET_ACTIVE.remove();
+        PENDING_RAMBLER_LAUNCH_EVENT.remove(); PRE_IDLE_WIDGET_ACTIVE.remove();
         ramblerSelectedOverrideForTesting = null;
-        cachedSelectorHandles = null;
-        cachedEventSourceHandles = null;
-        cachedModeHandles = null;
-    }
-
-    private static final class SelectorHandles {
-        final ClassLoader loader;
-        final String key;
-        final Method method;
-        SelectorHandles(ClassLoader loader, String key, Method method) {
-            this.loader = loader; this.key = key; this.method = method;
-        }
-    }
-
-    private static final class EventSourceHandles {
-        final ClassLoader loader;
-        final Class<?> eventClass;
-        final String key;
-        final Field eventSourceField;
-        final Object markerValue;
-        EventSourceHandles(ClassLoader loader, Class<?> eventClass, String key, Field field, Object marker) {
-            this.loader = loader; this.eventClass = eventClass; this.key = key;
-            this.eventSourceField = field; this.markerValue = marker;
-        }
+        cachedSelLoader = cachedEventLoader = cachedModeLoader = null;
+        cachedSelKey = cachedEventKey = cachedModeKey = null;
+        cachedSelMethod = null; cachedEventClass = null; cachedEventSourceField = null; cachedMarkerValue = null; cachedModeHandles = null;
     }
 
     private static final class ModeHandles {
-        final ClassLoader loader;
-        final String key;
-        final Method getNotificationMethod, isRamblerMethod, endRamblerMethod, openVoiceMethod;
+        final Method getNotif, isRambler, endRambler, openVoice;
         final Field modesListField;
-        final Object voiceModeEnum;
-        ModeHandles(ClassLoader loader, String key, Method getNotif, Field listField,
-                Method isRambler, Method endRambler, Method openVoice, Object voiceEnum) {
-            this.loader = loader; this.key = key; this.getNotificationMethod = getNotif;
-            this.modesListField = listField; this.isRamblerMethod = isRambler;
-            this.endRamblerMethod = endRambler; this.openVoiceMethod = openVoice; this.voiceModeEnum = voiceEnum;
+        final Object voiceEnum;
+        ModeHandles(Method g, Field lf, Method r, Method e, Method o, Object ve) {
+            this.getNotif = g; this.modesListField = lf; this.isRambler = r; this.endRambler = e; this.openVoice = o; this.voiceEnum = ve;
         }
     }
 }

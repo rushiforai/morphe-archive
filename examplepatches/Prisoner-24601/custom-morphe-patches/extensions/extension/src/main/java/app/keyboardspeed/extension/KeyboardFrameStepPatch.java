@@ -11,8 +11,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Steps the video one frame back or forward with the , and . keys of a hardware keyboard,
- * like on the YouTube website. Holding a key repeats the step. The video is paused first.
+ * Steps the video one frame back or forward with the [ and ] keys of a hardware keyboard.
+ * Holding a key repeats the step. The video is paused first. The , and . keys of the YouTube website
+ * are left to the keyboard shortcuts of the Morphe YouTube patches.
  */
 @SuppressWarnings("unused")
 public final class KeyboardFrameStepPatch {
@@ -35,13 +36,13 @@ public final class KeyboardFrameStepPatch {
     private static final long CONTINUE_STEPS_MS = 1000;
 
     /**
-     * Time between the steps of a held , key. Each step seeks back, which decodes the video from
+     * Time between the steps of a held [ key. Each step seeks back, which decodes the video from
      * the previous keyframe, and faster steps cancel each other before the frame is shown.
      */
     private static final long BACKWARD_REPEAT_MS = 250;
 
     /**
-     * Holding . plays the video slowly instead of stepping, as seeking forward keeps reaching video
+     * Holding ] plays the video slowly instead of stepping, as seeking forward keeps reaching video
      * that is not yet loaded while the video is paused, and the frame then freezes.
      */
     private static final float FORWARD_HOLD_SPEED = 0.25f;
@@ -50,7 +51,7 @@ public final class KeyboardFrameStepPatch {
     private static long lastStepTime;
 
     /**
-     * Playback speed before holding . started slow playback, or NaN if not playing slowly.
+     * Playback speed before holding ] started slow playback, or NaN if not playing slowly.
      */
     private static float speedBeforeHold = Float.NaN;
 
@@ -71,17 +72,17 @@ public final class KeyboardFrameStepPatch {
     static boolean handleKey(Activity activity, KeyEvent event) {
         final int direction;
         switch (event.getKeyCode()) {
-            case KeyEvent.KEYCODE_COMMA:
+            case KeyEvent.KEYCODE_LEFT_BRACKET:
                 direction = -1;
                 break;
-            case KeyEvent.KEYCODE_PERIOD:
+            case KeyEvent.KEYCODE_RIGHT_BRACKET:
                 direction = 1;
                 break;
             default:
                 return false;
         }
 
-        // Shift gives < and >, which keep their default action.
+        // Shift gives { and }, which keep their default action.
         if (event.isShiftPressed() || !Morphe.isPlayerOpen()) {
             return false;
         }

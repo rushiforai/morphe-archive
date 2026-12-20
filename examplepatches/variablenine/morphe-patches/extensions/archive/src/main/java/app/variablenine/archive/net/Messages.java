@@ -33,12 +33,31 @@ final class Messages {
 
     /** The search that a page could not wait for has an answer, which the next look takes. */
     static String answered(String user) {
-        return "Arctic Shift answered. Refresh u/" + user + ".";
+        return answered(user, false);
+    }
+
+    /** @param community the search was for a community's posts, and not for a person's things */
+    static String answered(String name, boolean community) {
+        return "Arctic Shift answered. Refresh " + (community ? "r/" : "u/") + name + ".";
     }
 
     /** That search has an answer, and it holds nothing. */
     static String nothingMore(String user) {
-        return "Arctic Shift has nothing more by u/" + user + ".";
+        return nothingMore(user, false);
+    }
+
+    static String nothingMore(String name, boolean community) {
+        return "Arctic Shift has nothing more " + (community ? "for r/" : "by u/") + name + ".";
+    }
+
+    /** A community's list is read with nothing but what is gone. Said because the app's own sort bar says "New". */
+    static String goneOnly(String community) {
+        return "Only removed posts of r/" + community + ".";
+    }
+
+    /** Such a list, and nothing that is gone was found for it. */
+    static String noneGone(String community) {
+        return "No removed posts found for r/" + community + ".";
     }
 
     /** That search ended without an answer. */
@@ -98,6 +117,34 @@ final class Messages {
     /** The archive gave no answer about a post whose text is gone. */
     static String noPost(ArcticShift.Trouble trouble) {
         return reason(trouble) + " The post's text stays hidden.";
+    }
+
+    /**
+     * Comments were found that Reddit no longer lists under a post. They are not put
+     * into a list the app has already: the next one it loads has them.
+     */
+    static String unlisted(int count) {
+        return count == 1 ? "1 more removed comment found. Reload to see it."
+                : count + " more removed comments found. Reload to see them.";
+    }
+
+    /**
+     * The archive answered, and has nothing of what is gone on this page. Said so that an
+     * empty place is not taken for a patch that does nothing, and with the reason where
+     * there is one: the archive has stopped taking in what is new, and how long ago.
+     *
+     * @param comments about the comments of a post, and not about the post's own text
+     * @param behind   how old the archive's newest comment is, in seconds. Below an hour, or unknown: not said.
+     */
+    static String nothingThere(boolean comments, long behind) {
+        if (behind >= 3600) {
+            long hours = Math.round(behind / 3600.0);
+            String span = hours < 48 ? hours + " hours" : Math.round(behind / 86400.0) + " days";
+            return (comments ? "Arctic Shift has none of these." : "Arctic Shift lacks this post.")
+                    + " It is " + span + " behind.";
+        }
+        return comments ? "Arctic Shift has none of the removed comments here."
+                : "Arctic Shift has no text for this post.";
     }
 
     /** Why the archive gave no answer. */

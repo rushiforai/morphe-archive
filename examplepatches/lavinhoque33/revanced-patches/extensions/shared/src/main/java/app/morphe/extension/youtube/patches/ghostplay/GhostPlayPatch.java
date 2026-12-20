@@ -18,6 +18,8 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.View;
+import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
 
@@ -42,6 +44,8 @@ public final class GhostPlayPatch {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final GhostPlaybackState STATE = new GhostPlaybackState();
     private static final long MINUTE_MS = 60_000;
+    /** Length of the animation of the Ghost mode icon turned on, which the flyout stays open for. */
+    private static final long FLYOUT_ICON_ANIMATION_MS = 420;
     /** The app may start cold for a link of another app, which delays the video beyond the usual launch window. */
     private static final long EXTERNAL_LAUNCH_WINDOW_MS = 60_000;
     private static volatile long timedUntil;
@@ -242,12 +246,18 @@ public final class GhostPlayPatch {
     public static int addFlyoutButton(Object panel, int index, String id, boolean playing) {
         if (!isEnabled() || !Settings.GHOST_PLAY_FLYOUT_BUTTON.get() || !validVideoId(id)) return index;
         boolean active = playing && id.equals(VideoInformation.getVideoId()) && isCurrentVideoGhost();
-        String iconName = active ? "morphe_ghost_play_button_on" : "morphe_ghost_play_button_off";
-        Drawable icon = ResourceUtils.getDrawable(useBoldFlyoutIcons() ? iconName + "_bold" : iconName);
+        String iconName = flyoutIconName(active);
+        Drawable icon = ResourceUtils.getDrawable(iconName);
         if (icon == null) return index;
 
         return FlyoutUtils.addFlyoutButton(panel, icon, str("morphe_ghost_play_flyout_action"), view -> {
-            FlyoutUtils.dismissFlyout();
+            // Only the video that is playing changes its state, the others open in a new playback.
+            boolean turnsOn = !active && playing && id.equals(VideoInformation.getVideoId());
+            if (turnsOn && isEnabled() && playOnIconAnimation(view)) {
+                Utils.runOnMainThreadDelayed(FlyoutUtils::dismissFlyout, FLYOUT_ICON_ANIMATION_MS);
+            } else {
+                FlyoutUtils.dismissFlyout();
+            }
             if (!isEnabled()) return;
             if (playing && id.equals(VideoInformation.getVideoId())) {
                 STATE.request(id, SystemClock.elapsedRealtime());
@@ -256,6 +266,26 @@ public final class GhostPlayPatch {
                 playVideoInGhostMode(id, 0);
             }
         }, index);
+    }
+
+    private static String flyoutIconName(boolean active) {
+        String iconName = active ? "morphe_ghost_play_button_on" : "morphe_ghost_play_button_off";
+        return useBoldFlyoutIcons() ? iconName + "_bold" : iconName;
+    }
+
+    /**
+     * Switches the icon of the flyout item to the Ghost mode icon turned on, and plays its animation.
+     *
+     * @return If the animation plays, so the flyout must stay open until it ends.
+     */
+    private static boolean playOnIconAnimation(View item) {
+        ImageView iconView = item.findViewById(ResourceUtils.getIdIdentifier("list_item_icon_primary"));
+        Drawable onIcon = ResourceUtils.getDrawable(flyoutIconName(true));
+        if (iconView == null || onIcon == null || !GhostTheme.areAnimationsEnabled(item.getContext())) return false;
+
+        iconView.setImageDrawable(onIcon);
+        GhostTheme.playIconTransition(iconView, true);
+        return true;
     }
 
     /** VSS2 ping and log, and VSS3 segment log hooks have the event's own video ID. */

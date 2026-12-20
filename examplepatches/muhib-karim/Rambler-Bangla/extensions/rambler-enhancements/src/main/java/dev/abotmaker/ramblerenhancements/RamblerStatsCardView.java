@@ -1,326 +1,162 @@
 package dev.abotmaker.ramblerenhancements;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Color;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-
+import android.view.*;
+import android.widget.*;
 import java.util.Locale;
 
-/**
- * Renders the private, on-device Dictation Insights 2.0 card in both compact Hub mode and full
- * subpage mode (with 7-day rolling sparkline bars, Bangla/Mixed/English mode split, custom typing
- * WPM baseline picker, and reset control).
- */
+/** Renders the private, on-device Dictation Insights 2.0 card in Hub (compact) and subpage (full) modes. */
 final class RamblerStatsCardView {
     private static final int[] TYPING_BASELINE_PRESETS = {30, 35, 40, 45, 50, 60};
     private static final String[] TYPING_BASELINE_LABELS = {
-            "30 WPM (relaxed)", "35 WPM", "40 WPM (mobile average)",
-            "45 WPM", "50 WPM (fast thumb typer)", "60 WPM (very fast)"
+            "30 WPM (relaxed)", "35 WPM", "40 WPM (mobile average)", "45 WPM", "50 WPM (fast thumb typer)", "60 WPM (very fast)"
     };
-    private static final int COLOR_MODE_BANGLA = Color.parseColor("#FF34D399");
-    private static final int COLOR_MODE_ENGLISH = Color.parseColor("#FFA78BFA");
+    private static final int COLOR_MODE_BANGLA = Color.parseColor("#FF34D399"), COLOR_MODE_ENGLISH = Color.parseColor("#FFA78BFA");
 
-    private RamblerStatsCardView() {
-    }
+    private RamblerStatsCardView() {}
 
-    static LinearLayout buildCard(
-            Context context, boolean compact, Runnable onCardClick, Runnable onChanged) {
-        RamblerWaveformDialogs.Palette pal = RamblerUiFactory.palette(context);
-        RamblerDictationStats.StatsSnapshot stats = RamblerDictationStats.readSnapshot(context);
-        boolean trackingOn = RamblerEnhancementsSettings.readStatsEnabled(context);
-        int baselineWpm = RamblerEnhancementsSettings.readTypingBaselineWpm(context);
-        long nowWallMs = RamblerDictationStats.currentWallTimeMillis();
-        String todayKey = RamblerDictationStats.formatDayKey(nowWallMs);
+    static LinearLayout buildCard(Context ctx, boolean compact, Runnable onCardClick, Runnable onChanged) {
+        RamblerWaveformDialogs.Palette pal = RamblerUiFactory.palette(ctx);
+        RamblerDictationStats.StatsSnapshot stats = RamblerDictationStats.readSnapshot(ctx);
+        boolean trackingOn = RamblerEnhancementsSettings.readStatsEnabled(ctx);
+        int baseWpm = RamblerEnhancementsSettings.readTypingBaselineWpm(ctx), avgWpm = stats.averageWpm(), effWpm = stats.effectiveWpm();
+        long nowMs = RamblerDictationStats.currentWallTimeMillis();
+        String todayKey = RamblerDictationStats.formatDayKey(nowMs);
+        long todayWords = stats.todayWordsFor(todayKey), todaySessions = stats.todaySessionsFor(todayKey);
 
-        long todayWords = stats.todayWordsFor(todayKey);
-        long todaySessions = stats.todaySessionsFor(todayKey);
-        int avgWpm = stats.averageWpm();
-        int effWpm = stats.effectiveWpm();
-        long savedMs = stats.estimatedTimeSavedMs(baselineWpm);
+        LinearLayout card = RamblerUiFactory.card(ctx, 16, 14, false);
+        if (compact && onCardClick != null) { card.setClickable(true); card.setFocusable(true); card.setOnClickListener(v -> onCardClick.run()); }
 
-        LinearLayout card = RamblerUiFactory.card(context, 16, 14, false);
-        if (compact && onCardClick != null) {
-            card.setClickable(true);
-            card.setFocusable(true);
-            card.setOnClickListener(v -> onCardClick.run());
-        }
+        LinearLayout hdr = RamblerUiFactory.rowCenter(ctx);
+        hdr.addView(RamblerUiFactory.text(ctx, "On-device dictation stats", 15f, pal.primary, true), RamblerUiFactory.weight1());
+        String badge = !trackingOn ? "Paused" : (stats.isEmpty() ? "Private · Local" : RamblerDictationStats.formatSpeedBadge(stats.speedMultiplier(baseWpm)));
+        hdr.addView(RamblerUiFactory.badgePill(ctx, badge, 11f, trackingOn ? pal.accent : pal.secondary, pal.selected, 8, 3));
+        card.addView(hdr);
 
-        // Header: Title + privacy / speed badge
-        LinearLayout headerRow = RamblerUiFactory.rowCenter(context);
-        headerRow.addView(RamblerUiFactory.text(context, "On-device dictation stats", 15f, pal.primary, true),
-                RamblerUiFactory.weight1());
-        String badgeText = !trackingOn ? "Paused"
-                : (stats.isEmpty() ? "Private · Local"
-                        : RamblerDictationStats.formatSpeedBadge(stats.speedMultiplier(baselineWpm)));
-        headerRow.addView(RamblerUiFactory.badgePill(
-                context, badgeText, 11f, trackingOn ? pal.accent : pal.secondary, pal.selected, 8, 3));
-        card.addView(headerRow);
+        LinearLayout hero = RamblerUiFactory.rowCenter(ctx, 12, 10, 12, 10), heroL = RamblerUiFactory.col(ctx);
+        hero.setBackground(RamblerUiFactory.subTileBackground(ctx, pal));
+        heroL.addView(RamblerUiFactory.text(ctx, "Estimated time saved", 11f, pal.secondary, true));
+        heroL.addView(RamblerUiFactory.text(ctx, stats.isEmpty() ? "Dictate with Rambler to start measuring locally"
+                : ("vs " + baseWpm + " WPM typing · includes cloud wait"), 11f, pal.secondary, false));
+        hero.addView(heroL, RamblerUiFactory.weight1());
+        hero.addView(RamblerUiFactory.text(ctx, RamblerDictationStats.formatTimeSaved(stats.estimatedTimeSavedMs(baseWpm), !stats.isEmpty()),
+                20f, stats.isEmpty() ? pal.secondary : pal.accent, true), RamblerUiFactory.wrap(ctx, 10, 0));
+        card.addView(hero, RamblerUiFactory.matchWrap(ctx, 10, 0));
 
-        // Hero highlight: Estimated time saved vs. typing
-        LinearLayout heroBox = RamblerUiFactory.rowCenter(context, 12, 10, 12, 10);
-        heroBox.setBackground(RamblerUiFactory.subTileBackground(context, pal));
-        LinearLayout heroLeft = RamblerUiFactory.col(context);
-        heroLeft.addView(RamblerUiFactory.text(context, "Estimated time saved", 11f, pal.secondary, true));
-        heroLeft.addView(RamblerUiFactory.text(context,
-                stats.isEmpty() ? "Dictate with Rambler to start measuring locally"
-                        : ("vs " + baselineWpm + " WPM typing · includes cloud wait"),
-                11f, pal.secondary, false));
-        heroBox.addView(heroLeft, RamblerUiFactory.weight1());
-        heroBox.addView(RamblerUiFactory.text(context,
-                RamblerDictationStats.formatTimeSaved(savedMs, !stats.isEmpty()),
-                20f, stats.isEmpty() ? pal.secondary : pal.accent, true),
-                RamblerUiFactory.wrap(context, 10, 0));
-        card.addView(heroBox, RamblerUiFactory.matchWrap(context, 10, 0));
-
-        // 2x2 metric grid
-        addMetricRow(context, card, pal,
-                "Words dictated", stats.isEmpty() ? "0" : RamblerDictationStats.formatCount(stats.totalWords),
+        addMetricRow(ctx, card, pal, "Words dictated", stats.isEmpty() ? "0" : RamblerDictationStats.formatCount(stats.totalWords),
                 "Sessions", stats.isEmpty() ? "0" : RamblerDictationStats.formatCount(stats.totalSessions));
-        addMetricRow(context, card, pal,
-                "Average WPM", RamblerDictationStats.formatWpm(avgWpm),
+        addMetricRow(ctx, card, pal, "Average WPM", RamblerDictationStats.formatWpm(avgWpm),
                 "Avg cloud latency", RamblerDictationStats.formatLatency(stats.averageLatencyMs()));
 
-        if (!compact || !stats.isEmpty()) {
-            card.addView(build7DaySparkline(context, pal, stats, nowWallMs, compact),
-                    RamblerUiFactory.matchWrap(context, 8, 0));
-        }
-        if (stats.totalModeWords() > 0L) {
-            card.addView(buildModeSplitView(context, pal, stats, compact),
-                    RamblerUiFactory.matchWrap(context, 8, 0));
-        }
+        if (!compact || !stats.isEmpty()) card.addView(build7DaySparkline(ctx, pal, stats, nowMs, compact), RamblerUiFactory.matchWrap(ctx, 8, 0));
+        if (stats.totalModeWords() > 0L) card.addView(buildModeSplitView(ctx, pal, stats, compact), RamblerUiFactory.matchWrap(ctx, 8, 0));
 
-        // Footer summary
         StringBuilder footer = new StringBuilder();
         if (todaySessions > 0L) {
-            footer.append("Today: ").append(RamblerDictationStats.formatCount(todayWords))
-                    .append(todayWords == 1L ? " word" : " words")
-                    .append(" (").append(RamblerDictationStats.formatCount(todaySessions))
-                    .append(todaySessions == 1L ? " session)" : " sessions)");
-        } else {
-            footer.append("Stored privately on device · excluded from backups");
-        }
+            footer.append("Today: ").append(RamblerDictationStats.formatCount(todayWords)).append(todayWords == 1L ? " word" : " words")
+                    .append(" (").append(RamblerDictationStats.formatCount(todaySessions)).append(todaySessions == 1L ? " session)" : " sessions)");
+        } else footer.append("Stored privately on device · excluded from backups");
         if (!compact) {
             if (effWpm > 0 && effWpm != avgWpm) footer.append(" · Net ").append(effWpm).append(" WPM");
             if (stats.bestWpm > 0) footer.append(" · Peak ").append(stats.bestWpm).append(" WPM");
-            if (stats.lastLatencyMs > 0L) {
-                footer.append(" · Last ").append(RamblerDictationStats.formatLatency(stats.lastLatencyMs));
-            }
-        } else {
-            footer.append(" · Tap for details");
-        }
-        card.addView(RamblerUiFactory.text(context, footer.toString(), 11f, pal.secondary, false),
-                RamblerUiFactory.matchWrap(context, 9, 0));
+            if (stats.lastLatencyMs > 0L) footer.append(" · Last ").append(RamblerDictationStats.formatLatency(stats.lastLatencyMs));
+        } else footer.append(" · Tap for details");
+        card.addView(RamblerUiFactory.text(ctx, footer.toString(), 11f, pal.secondary, false), RamblerUiFactory.matchWrap(ctx, 9, 0));
 
         if (!compact) {
-            LinearLayout actions = RamblerUiFactory.row(context);
-            actions.addView(chipButton(context, pal,
-                    String.format(Locale.US, "Typing speed: %d WPM", baselineWpm), true,
-                    () -> showTypingBaselineDialog(context, baselineWpm, chosen -> {
-                        RamblerEnhancementsSettings.writeTypingBaselineWpm(context, chosen);
-                        if (onChanged != null) onChanged.run();
-                    })), RamblerUiFactory.weight1(context, 0, 6));
-            actions.addView(chipButton(context, pal, "Reset stats", !stats.isEmpty(),
-                    () -> RamblerEnhancementsActivity.showTrackedDialog(context, new AlertDialog.Builder(context)
-                            .setTitle("Reset dictation stats?")
-                            .setMessage("Clear all local word, WPM, latency, and time-saved counters? Your saved dictation history is unaffected.")
-                            .setPositiveButton("Reset", (ignored, which) -> {
-                                RamblerDictationStats.resetStats(context);
-                                if (onChanged != null) onChanged.run();
-                            })
-                            .setNegativeButton("Cancel", null))),
-                    RamblerUiFactory.weight1(context, 6, 0));
-            card.addView(actions, RamblerUiFactory.matchWrap(context, 10, 0));
+            LinearLayout actions = RamblerUiFactory.row(ctx);
+            actions.addView(chip(ctx, pal, String.format(Locale.US, "Typing speed: %d WPM", baseWpm), true,
+                    () -> showTypingBaselineDialog(ctx, baseWpm, chosen -> {
+                        RamblerEnhancementsSettings.writeTypingBaselineWpm(ctx, chosen); if (onChanged != null) onChanged.run();
+                    })), RamblerUiFactory.weight1(ctx, 0, 6));
+            actions.addView(chip(ctx, pal, "Reset stats", !stats.isEmpty(), () -> RamblerUiFactory.showConfirm(ctx, "Reset dictation stats?",
+                    "Clear all local word, WPM, latency, and time-saved counters? Your saved dictation history is unaffected.", "Reset",
+                    () -> { RamblerDictationStats.resetStats(ctx); if (onChanged != null) onChanged.run(); })), RamblerUiFactory.weight1(ctx, 6, 0));
+            card.addView(actions, RamblerUiFactory.matchWrap(ctx, 10, 0));
         }
         return card;
     }
 
-    private static void addMetricRow(
-            Context ctx, LinearLayout card, RamblerWaveformDialogs.Palette pal,
-            String l1, String v1, String l2, String v2) {
+    private static void addMetricRow(Context ctx, LinearLayout card, RamblerWaveformDialogs.Palette pal, String l1, String v1, String l2, String v2) {
         LinearLayout row = RamblerUiFactory.row(ctx);
         row.addView(metricTile(ctx, pal, l1, v1), RamblerUiFactory.weight1(ctx, 0, 6));
         row.addView(metricTile(ctx, pal, l2, v2), RamblerUiFactory.weight1(ctx, 6, 0));
         card.addView(row, RamblerUiFactory.matchWrap(ctx, 8, 0));
     }
 
-    static void showTypingBaselineDialog(
-            Context context, int currentWpm, RamblerProductivityDialogs.IntConsumer onSelect) {
-        int clamped = RamblerEnhancementsSettings.clampTypingBaselineWpm(currentWpm);
-        String[] labels = new String[TYPING_BASELINE_LABELS.length + 1];
-        System.arraycopy(TYPING_BASELINE_LABELS, 0, labels, 0, TYPING_BASELINE_LABELS.length);
-        int checked = TYPING_BASELINE_LABELS.length;
-        for (int i = 0; i < TYPING_BASELINE_PRESETS.length; i++) {
-            if (TYPING_BASELINE_PRESETS[i] == clamped) {
-                checked = i;
-                break;
-            }
-        }
-        labels[TYPING_BASELINE_LABELS.length] = checked == TYPING_BASELINE_LABELS.length
-                ? String.format(Locale.US, "Custom (%d WPM)…", clamped)
-                : "Custom WPM (15–120)…";
-
-        RamblerEnhancementsActivity.showTrackedDialog(context, new AlertDialog.Builder(context)
-                .setTitle("Typing speed baseline")
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    dialog.dismiss();
+    static void showTypingBaselineDialog(Context ctx, int currentWpm, RamblerProductivityDialogs.IntConsumer onSelect) {
+        int clamped = RamblerEnhancementsSettings.clampTypingBaselineWpm(currentWpm), checked = TYPING_BASELINE_LABELS.length;
+        String[] labels = new String[checked + 1]; System.arraycopy(TYPING_BASELINE_LABELS, 0, labels, 0, checked);
+        for (int i = 0; i < TYPING_BASELINE_PRESETS.length; i++) if (TYPING_BASELINE_PRESETS[i] == clamped) { checked = i; break; }
+        labels[TYPING_BASELINE_LABELS.length] = checked == TYPING_BASELINE_LABELS.length ? String.format(Locale.US, "Custom (%d WPM)…", clamped) : "Custom WPM (15–120)…";
+        RamblerEnhancementsActivity.showTrackedDialog(ctx, new android.app.AlertDialog.Builder(ctx).setTitle("Typing speed baseline")
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    d.dismiss();
                     if (which == TYPING_BASELINE_LABELS.length) {
-                        RamblerUiFactory.showNumberInputDialog(
-                                context,
-                                "Custom typing speed (WPM)",
-                                String.format(Locale.US, "Typing speed (%d–%d WPM)",
-                                        RamblerEnhancementsSettings.MIN_TYPING_BASELINE_WPM,
-                                        RamblerEnhancementsSettings.MAX_TYPING_BASELINE_WPM),
-                                clamped,
-                                true,
-                                RamblerEnhancementsSettings.MIN_TYPING_BASELINE_WPM,
-                                RamblerEnhancementsSettings.MAX_TYPING_BASELINE_WPM,
-                                "Enter between " + RamblerEnhancementsSettings.MIN_TYPING_BASELINE_WPM
-                                        + " and " + RamblerEnhancementsSettings.MAX_TYPING_BASELINE_WPM + " WPM.",
-                                "Enter a valid number of WPM.",
-                                onSelect::accept);
-                    } else if (which >= 0 && which < TYPING_BASELINE_PRESETS.length) {
-                        onSelect.accept(TYPING_BASELINE_PRESETS[which]);
-                    }
-                })
-                .setNegativeButton("Cancel", null));
+                        int min = RamblerEnhancementsSettings.MIN_TYPING_BASELINE_WPM, max = RamblerEnhancementsSettings.MAX_TYPING_BASELINE_WPM;
+                        RamblerUiFactory.showNumberInputDialog(ctx, "Custom typing speed (WPM)", String.format(Locale.US, "Typing speed (%d–%d WPM)", min, max),
+                                clamped, true, min, max, "Enter between " + min + " and " + max + " WPM.", "Enter a valid number of WPM.", onSelect::accept);
+                    } else if (which >= 0 && which < TYPING_BASELINE_PRESETS.length) onSelect.accept(TYPING_BASELINE_PRESETS[which]);
+                }).setNegativeButton("Cancel", null));
     }
 
-    private static LinearLayout build7DaySparkline(
-            Context context, RamblerWaveformDialogs.Palette pal,
-            RamblerDictationStats.StatsSnapshot stats, long nowWallMs, boolean compact) {
-        long[] counts = stats.last7DaysWords(nowWallMs);
-        String[] labels = RamblerDictationStats.last7DayLabels(nowWallMs);
-        long maxCount = 0L, total7 = 0L;
-        for (long c : counts) {
-            total7 += c;
-            if (c > maxCount) maxCount = c;
-        }
-
-        LinearLayout box = RamblerUiFactory.col(context, 12, 9, 12, 9);
-        box.setBackground(RamblerUiFactory.subTileBackground(context, pal));
-
-        LinearLayout top = RamblerUiFactory.rowCenter(context);
-        top.addView(RamblerUiFactory.text(context, "7-day activity", 11f, pal.secondary, true),
-                RamblerUiFactory.weight1());
-        top.addView(RamblerUiFactory.text(context,
-                RamblerDictationStats.formatCount(total7) + (total7 == 1L ? " word" : " words"),
-                11f, total7 > 0L ? pal.accent : pal.secondary, true));
+    private static LinearLayout build7DaySparkline(Context ctx, RamblerWaveformDialogs.Palette pal, RamblerDictationStats.StatsSnapshot stats, long nowMs, boolean compact) {
+        long[] counts = stats.last7DaysWords(nowMs); String[] labels = RamblerDictationStats.last7DayLabels(nowMs);
+        long max = 0L, total7 = 0L; for (long c : counts) { total7 += c; if (c > max) max = c; }
+        LinearLayout box = RamblerUiFactory.col(ctx, 12, 9, 12, 9), top = RamblerUiFactory.rowCenter(ctx), barsRow = RamblerUiFactory.row(ctx);
+        box.setBackground(RamblerUiFactory.subTileBackground(ctx, pal));
+        top.addView(RamblerUiFactory.text(ctx, "7-day activity", 11f, pal.secondary, true), RamblerUiFactory.weight1());
+        top.addView(RamblerUiFactory.text(ctx, RamblerDictationStats.formatCount(total7) + (total7 == 1L ? " word" : " words"), 11f, total7 > 0L ? pal.accent : pal.secondary, true));
         box.addView(top);
-
-        int maxBarH = RamblerUiFactory.dp(context, compact ? 22 : 34);
-        int minBarH = RamblerUiFactory.dp(context, 3);
-        int softAccent = adjustAlpha(pal.accent, 0.52f);
-
-        LinearLayout barsRow = RamblerUiFactory.row(context);
+        int maxBarH = RamblerUiFactory.dp(ctx, compact ? 22 : 34), minBarH = RamblerUiFactory.dp(ctx, 3);
+        int softAccent = Color.argb(Math.max(0, Math.min(255, Math.round(Color.alpha(pal.accent) * 0.52f))), Color.red(pal.accent), Color.green(pal.accent), Color.blue(pal.accent));
         barsRow.setGravity(Gravity.BOTTOM);
         for (int i = 0; i < counts.length; i++) {
-            boolean isToday = (i == counts.length - 1);
-            LinearLayout col = RamblerUiFactory.col(context);
-            col.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-
-            LinearLayout barTrack = RamblerUiFactory.col(context);
-            barTrack.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-            View bar = new View(context);
-            int barH = (maxCount > 0L && counts[i] > 0L)
-                    ? Math.max(RamblerUiFactory.dp(context, 5), Math.min(maxBarH, Math.round((float) counts[i] / (float) maxCount * maxBarH)))
-                    : minBarH;
-            bar.setBackground(RamblerUiFactory.roundedBg(context,
-                    counts[i] > 0L ? (isToday ? pal.accent : softAccent) : pal.stroke, 4));
-            barTrack.addView(bar, new LinearLayout.LayoutParams(RamblerUiFactory.dp(context, compact ? 14 : 18), barH));
-            col.addView(barTrack, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, maxBarH));
-
-            TextView dayLbl = RamblerUiFactory.text(context, labels[i], 10f, isToday ? pal.accent : pal.secondary, isToday);
-            dayLbl.setGravity(Gravity.CENTER);
-            col.addView(dayLbl, RamblerUiFactory.matchWrap(context, 3, 0));
-            barsRow.addView(col, RamblerUiFactory.weight1());
+            boolean today = (i == counts.length - 1);
+            LinearLayout col = RamblerUiFactory.col(ctx), track = RamblerUiFactory.col(ctx);
+            col.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL); track.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            View bar = new View(ctx);
+            int barH = (max > 0L && counts[i] > 0L) ? Math.max(RamblerUiFactory.dp(ctx, 5), Math.min(maxBarH, Math.round((float) counts[i] / (float) max * maxBarH))) : minBarH;
+            bar.setBackground(RamblerUiFactory.roundedBg(ctx, counts[i] > 0L ? (today ? pal.accent : softAccent) : pal.stroke, 4));
+            track.addView(bar, new LinearLayout.LayoutParams(RamblerUiFactory.dp(ctx, compact ? 14 : 18), barH));
+            col.addView(track, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, maxBarH));
+            TextView lbl = RamblerUiFactory.text(ctx, labels[i], 10f, today ? pal.accent : pal.secondary, today); lbl.setGravity(Gravity.CENTER);
+            col.addView(lbl, RamblerUiFactory.matchWrap(ctx, 3, 0)); barsRow.addView(col, RamblerUiFactory.weight1());
         }
-        box.addView(barsRow, RamblerUiFactory.matchWrap(context, 6, 0));
+        box.addView(barsRow, RamblerUiFactory.matchWrap(ctx, 6, 0));
         return box;
     }
 
-    private static LinearLayout buildModeSplitView(
-            Context context, RamblerWaveformDialogs.Palette pal,
-            RamblerDictationStats.StatsSnapshot stats, boolean compact) {
-        LinearLayout box = RamblerUiFactory.col(context, 12, 8, 12, 8);
-        box.setBackground(RamblerUiFactory.subTileBackground(context, pal));
-
-        LinearLayout bar = RamblerUiFactory.row(context);
-        addModeSegment(context, bar, stats.pureBnWords, COLOR_MODE_BANGLA);
-        addModeSegment(context, bar, stats.mixedWords, pal.accent);
-        addModeSegment(context, bar, stats.enWords, COLOR_MODE_ENGLISH);
-        box.addView(bar, RamblerUiFactory.matchHeight(context, 6));
-
-        int[] pcts = computeModeSplitPercentages(stats.pureBnWords, stats.mixedWords, stats.enWords);
-        String legend = compact
-                ? ("বাংলা " + pcts[0] + "% · Mixed " + pcts[1] + "% · EN " + pcts[2] + "%")
-                : ("Pure বাংলা " + RamblerDictationStats.formatCount(stats.pureBnWords) + " (" + pcts[0] + "%)"
-                        + " · Mixed " + RamblerDictationStats.formatCount(stats.mixedWords) + " (" + pcts[1] + "%)"
-                        + " · EN " + RamblerDictationStats.formatCount(stats.enWords) + " (" + pcts[2] + "%)");
-        box.addView(RamblerUiFactory.text(context, legend, 11f, pal.secondary, false),
-                RamblerUiFactory.matchWrap(context, 5, 0));
+    private static LinearLayout buildModeSplitView(Context ctx, RamblerWaveformDialogs.Palette pal, RamblerDictationStats.StatsSnapshot s, boolean compact) {
+        LinearLayout box = RamblerUiFactory.col(ctx, 12, 8, 12, 8), bar = RamblerUiFactory.row(ctx);
+        box.setBackground(RamblerUiFactory.subTileBackground(ctx, pal));
+        addModeSeg(ctx, bar, s.pureBnWords, COLOR_MODE_BANGLA); addModeSeg(ctx, bar, s.mixedWords, pal.accent); addModeSeg(ctx, bar, s.enWords, COLOR_MODE_ENGLISH);
+        box.addView(bar, RamblerUiFactory.matchHeight(ctx, 6));
+        int[] p = computeModeSplitPercentages(s.pureBnWords, s.mixedWords, s.enWords);
+        String leg = compact ? ("বাংলা " + p[0] + "% · Mixed " + p[1] + "% · EN " + p[2] + "%")
+                : ("Pure বাংলা " + RamblerDictationStats.formatCount(s.pureBnWords) + " (" + p[0] + "%) · Mixed "
+                + RamblerDictationStats.formatCount(s.mixedWords) + " (" + p[1] + "%) · EN " + RamblerDictationStats.formatCount(s.enWords) + " (" + p[2] + "%)");
+        box.addView(RamblerUiFactory.text(ctx, leg, 11f, pal.secondary, false), RamblerUiFactory.matchWrap(ctx, 5, 0));
         return box;
     }
-
-    private static void addModeSegment(Context context, LinearLayout bar, long weightWords, int color) {
-        if (weightWords <= 0L) return;
-        View seg = new View(context);
-        seg.setBackground(RamblerUiFactory.roundedBg(context, color, 3));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.MATCH_PARENT, (float) weightWords);
-        if (bar.getChildCount() > 0) lp.setMarginStart(RamblerUiFactory.dp(context, 2));
-        bar.addView(seg, lp);
+    private static void addModeSeg(Context ctx, LinearLayout bar, long w, int col) {
+        if (w <= 0L) return; View v = new View(ctx); v.setBackground(RamblerUiFactory.roundedBg(ctx, col, 3));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, (float) w);
+        if (bar.getChildCount() > 0) lp.setMarginStart(RamblerUiFactory.dp(ctx, 2)); bar.addView(v, lp);
     }
-
-    static int[] computeModeSplitPercentages(long pureBnWords, long mixedWords, long enWords) {
-        long bn = Math.max(0L, pureBnWords);
-        long mix = Math.max(0L, mixedWords);
-        long en = Math.max(0L, enWords);
-        long total = bn + mix + en;
-        if (total <= 0L) return new int[]{0, 0, 0};
-        int bnPct = Math.max(0, Math.min(100, (int) Math.round(bn * 100.0 / total)));
-        int mixPct = Math.min(Math.max(0, (int) Math.round(mix * 100.0 / total)), 100 - bnPct);
-        int enPct = Math.max(0, 100 - bnPct - mixPct);
-        return new int[]{bnPct, mixPct, enPct};
+    static int[] computeModeSplitPercentages(long pureBn, long mixed, long en) {
+        long b = Math.max(0L, pureBn), m = Math.max(0L, mixed), e = Math.max(0L, en), tot = b + m + e;
+        if (tot <= 0L) return new int[]{0, 0, 0};
+        int bp = Math.max(0, Math.min(100, (int) Math.round(b * 100.0 / tot)));
+        int mp = Math.min(Math.max(0, (int) Math.round(m * 100.0 / tot)), 100 - bp);
+        return new int[]{bp, mp, Math.max(0, 100 - bp - mp)};
     }
-
-    private static int adjustAlpha(int color, float factor) {
-        int alpha = Math.max(0, Math.min(255, Math.round(Color.alpha(color) * factor)));
-        return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color));
+    private static LinearLayout metricTile(Context ctx, RamblerWaveformDialogs.Palette pal, String l, String v) {
+        LinearLayout t = RamblerUiFactory.col(ctx, 12, 9, 12, 9); t.setBackground(RamblerUiFactory.subTileBackground(ctx, pal));
+        t.addView(RamblerUiFactory.text(ctx, v, 16f, pal.primary, true)); t.addView(RamblerUiFactory.text(ctx, l, 11f, pal.secondary, false), RamblerUiFactory.matchWrap(ctx, 2, 0)); return t;
     }
-
-    private static LinearLayout metricTile(
-            Context context, RamblerWaveformDialogs.Palette pal, String label, String value) {
-        LinearLayout tile = RamblerUiFactory.col(context, 12, 9, 12, 9);
-        tile.setBackground(RamblerUiFactory.subTileBackground(context, pal));
-        tile.addView(RamblerUiFactory.text(context, value, 16f, pal.primary, true));
-        tile.addView(RamblerUiFactory.text(context, label, 11f, pal.secondary, false),
-                RamblerUiFactory.matchWrap(context, 2, 0));
-        return tile;
-    }
-
-    private static TextView chipButton(
-            Context context, RamblerWaveformDialogs.Palette pal,
-            String label, boolean enabled, Runnable onClick) {
-        TextView btn = RamblerUiFactory.text(context, label, 12f, enabled ? pal.accent : pal.secondary, true);
-        btn.setGravity(Gravity.CENTER);
-        btn.setPaddingRelative(RamblerUiFactory.dp(context, 10), RamblerUiFactory.dp(context, 9),
-                RamblerUiFactory.dp(context, 10), RamblerUiFactory.dp(context, 9));
-        int minTouch = RamblerUiFactory.dp(context, 48);
-        btn.setMinHeight(minTouch);
-        btn.setMinimumHeight(minTouch);
-        btn.setMinWidth(minTouch);
-        btn.setMinimumWidth(minTouch);
-        btn.setBackground(RamblerUiFactory.rippleBg(context, pal.surfaceAlt, 12, 1, pal.stroke, pal.pressed));
-        btn.setAlpha(enabled ? 1.0f : 0.45f);
-        btn.setEnabled(enabled);
-        btn.setClickable(enabled);
-        btn.setFocusable(enabled);
-        if (enabled && onClick != null) btn.setOnClickListener(v -> onClick.run());
-        return btn;
+    private static TextView chip(Context ctx, RamblerWaveformDialogs.Palette pal, String l, boolean en, Runnable onClick) {
+        return RamblerUiFactory.setMinTouch(RamblerUiFactory.actionChip(ctx, pal, l, pal.surfaceAlt, en ? pal.accent : pal.secondary, pal.stroke, 12, 10, 9, en, onClick), ctx, true);
     }
 }

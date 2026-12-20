@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "MergenV1 UI Enhancer",
-      "description": "Modern UI & interaction enhancer for stock TikTok and TikTok You (Android 13+): 120Hz spring animations with selectable profiles, swipe gestures, radial action menu, creator peek drawer, quick control sheet, camera-notch alerts, kinetic seekbar, 1:1 scrubbed Danmaku comments, and switchable Obsidian & Liquid Glass themes.",
+      "description": "Modern UI & interaction enhancer for stock TikTok and TikTok You (47.9.3 / 47.4.3, Android 13+): 120Hz spring animations, customizable 6-slot radial menu, swipe gestures, quick controls, camera-notch alerts, kinetic seekbar, Danmaku comments, Mergen Studio Cloud Sync, 6-char Preset Hub, and switchable Obsidian & Liquid Glass themes.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -17,6 +17,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "47.9.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": "Supported target for stock TikTok 47.9.3 & TikTok You v5.2 (Android 13+)"
+            },
             {
               "version": "47.4.3",
               "versionCodes": null,

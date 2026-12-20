@@ -5,12 +5,18 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.variablenine.archive.core.Switches;
+import app.variablenine.archive.core.Switches.Switch;
 import app.variablenine.archive.core.Text;
 import app.variablenine.archive.core.Times;
 import app.variablenine.archive.shift.ArcticShift;
@@ -67,6 +73,12 @@ public final class Forest {
         boolean edited;
         /** Without t1_. For a gap: read off what answers it. Null: not known. */
         String id;
+        /** Where the whole entry is in the text. Null: it is not one that is understood. */
+        int[] tree;
+        /** A line that stands for answers that are not loaded. */
+        boolean more;
+        /** How many answers Reddit counts under it. -1: it does not say. */
+        int children = -1;
 
         Entry(int[] node, int depth, String parent) {
             this.node = node;
@@ -83,6 +95,12 @@ public final class Forest {
     public final Boolean mature;
     /** The address of a comment of this post up to the comment's own id. Null: none was seen. */
     private String address;
+    /** Where the list of entries is in the text. */
+    private int[] trees;
+    /** The answer is about a post's comments, and not about one comment and what answers it. */
+    private boolean ofPost;
+    /** Whether Reddit says that more of the post's comments follow. Null: it does not say. */
+    private Boolean follows;
 
     private Forest(String text, String post, Boolean mature) {
         this.text = text;
@@ -100,7 +118,8 @@ public final class Forest {
         if (!isObject(text, data)) return null;
         int[] post = JsonText.member(text, data, "postInfoById");
         int[] list;
-        if (isObject(text, post)) {
+        boolean ofPost = isObject(text, post);
+        if (ofPost) {
             list = JsonText.member(text, post, "commentForest");
         } else {
             int[] comment = JsonText.member(text, data, "commentById");
@@ -109,7 +128,8 @@ public final class Forest {
             list = JsonText.member(text, comment, "children");
         }
         if (!isObject(text, list)) return null;
-        List<int[]> trees = JsonText.elements(text, JsonText.member(text, list, "trees"));
+        int[] all = JsonText.member(text, list, "trees");
+        List<int[]> trees = JsonText.elements(text, all);
         if (trees == null) return null;
 
         String postId = null;
@@ -120,9 +140,36 @@ public final class Forest {
             if (marked instanceof Boolean) mature = (Boolean) marked;
         }
         Forest forest = new Forest(text, postId, mature);
+        forest.trees = all;
+        forest.ofPost = ofPost;
+        int[] page = JsonText.member(text, list, "pageInfo");
+        if (isObject(text, page)) {
+            Object follows = value(text, JsonText.member(text, page, "hasNextPage"));
+            if (follows instanceof Boolean) forest.follows = (Boolean) follows;
+        }
         for (int[] tree : trees) forest.entries.add(forest.entry(tree));
         forest.nameGaps();
+        forest.limit();
         return forest;
+    }
+
+    /** What was switched off is not looked for from here on, and so not asked about. */
+    private void limit() {
+        boolean comments = Switches.on(Switch.COMMENTS);
+        boolean names = Switches.on(Switch.NAMES);
+        boolean edits = Switches.on(Switch.EDITS);
+        if (comments && names && edits) return;
+        for (Entry entry : entries) {
+            if (!comments) {
+                entry.gap = false;
+                entry.textless = false;
+            }
+            if (!names) {
+                entry.nameless = false;
+                entry.suspended = false;
+            }
+            if (!edits) entry.edited = false;
+        }
     }
 
     private Entry entry(int[] tree) {
@@ -132,6 +179,10 @@ public final class Forest {
         Entry entry = new Entry(isObject(text, node) ? node : null,
                 depth instanceof Number ? Math.max(0, ((Number) depth).intValue()) : 0,
                 string(text, JsonText.member(text, tree, "parentId")));
+        entry.tree = tree;
+        entry.more = isObject(text, JsonText.member(text, tree, "more"));
+        Object children = value(text, JsonText.member(text, tree, "childCount"));
+        if (children instanceof Number) entry.children = ((Number) children).intValue();
         if (entry.node == null) return entry;
 
         String type = string(text, JsonText.member(text, node, "__typename"));
@@ -237,6 +288,245 @@ public final class Forest {
         return gaps;
     }
 
+    // ---- comments Reddit no longer lists at all ----------------------------------------------------
+
+    /**
+     * Every comment this answer has an entry for, without t1_: the ones it shows, and the
+     * gaps as far as it is known which comments they are.
+     */
+    public Set<String> listed() {
+        Set<String> ids = new HashSet<>();
+        for (Entry entry : entries) {
+            if (entry.id != null) ids.add(entry.id);
+        }
+        return ids;
+    }
+
+    /**
+     * The comments under which this answer lists every answer Reddit shows anyone: no
+     * line stands under them for answers that are not loaded, and Reddit counts no more
+     * answers under them than are here. A comment that answers one of these and is not
+     * here is one Reddit no longer lists.
+     *
+     * @param first whether this is the start of a post's comments, not narrowed down to
+     *              some of them. Only then can all of the post's own answers be here.
+     * @return ids without t1_, and the empty text for the post itself
+     */
+    public Set<String> complete(boolean first) {
+        Set<String> open = new HashSet<>();
+        boolean topOpen = false;
+        for (int i = 0; i < entries.size(); i++) {
+            Entry more = entries.get(i);
+            if (!more.more) continue;
+            if (more.depth == 0) topOpen = true;
+            String named = bare(more.parent, "t1_");
+            if (named != null) open.add(named);
+            // And whatever it stands under, should it name something else.
+            for (int j = i - 1; j >= 0; j--) {
+                Entry above = entries.get(j);
+                if (above.depth >= more.depth) continue;
+                if (above.id != null) open.add(above.id);
+                break;
+            }
+        }
+        Set<String> complete = new HashSet<>();
+        for (int i = 0; i < entries.size(); i++) {
+            Entry entry = entries.get(i);
+            if (entry.id == null || entry.more || open.contains(entry.id)) continue;
+            int below = 0;
+            for (int j = i + 1; j < entries.size() && entries.get(j).depth > entry.depth; j++) below++;
+            if (entry.children > below) continue;
+            complete.add(entry.id);
+        }
+        if (first && ofPost && !topOpen && Boolean.FALSE.equals(follows)) complete.add("");
+        return complete;
+    }
+
+    /** What a comment answers: the id of a comment without t1_, the empty text for the post. Null: not known. */
+    private static String answers(Thing thing) {
+        if (thing.parentId == null) return null;
+        return thing.parentId.startsWith("t3_") ? "" : bare(thing.parentId, "t1_");
+    }
+
+    /**
+     * Of the comments the archive has of a post, the ones to ask Reddit about: they are
+     * not listed, and what they answer is. First the ones that would be here if Reddit
+     * still showed them: they answer something under which everything is listed
+     * ({@link #complete}), or one of these comments. Then the ones that may just not be
+     * loaded yet. Whether a comment is gone is for Reddit to say, of each of them.
+     *
+     * @param listed   what Reddit lists, and the empty text if the start of the post's
+     *                 comments was seen
+     * @param complete under what everything Reddit shows is listed
+     * @param known    what Reddit was asked about already
+     * @param most     no more than this many. The oldest first, in both halves.
+     */
+    public static List<Thing> missing(List<Thing> archive, Set<String> listed, Set<String> complete,
+                                      Set<String> known, int most) {
+        List<Thing> byAge = new ArrayList<>(archive);
+        Collections.sort(byAge, new Comparator<Thing>() {
+            @Override
+            public int compare(Thing one, Thing other) {
+                return Long.compare(one.created, other.created);
+            }
+        });
+        List<Thing> missing = new ArrayList<>();
+        Set<String> picked = new HashSet<>();
+        for (int round = 0; round < 2; round++) {
+            for (Thing thing : byAge) {
+                if (missing.size() >= most) return missing;
+                if (thing.post || listed.contains(thing.id) || known.contains(thing.id)) continue;
+                if (picked.contains(thing.id) || Fate.isPlaceholder(thing.body)) continue;
+                String answers = answers(thing);
+                if (answers == null) continue;
+                boolean here = complete.contains(answers) || picked.contains(answers);
+                if (!here && (round == 0 || !listed.contains(answers))) continue;
+                picked.add(thing.id);
+                missing.add(thing);
+            }
+        }
+        return missing;
+    }
+
+    /** A comment Reddit no longer lists, and what Reddit says became of it. */
+    public static final class Leaf {
+        public final Thing thing;
+        final String words;
+
+        private Leaf(Thing thing, String words) {
+            this.thing = thing;
+            this.words = words;
+        }
+
+        /**
+         * @param said what Reddit returned when it was asked about the comment by its
+         *             id. Null: nothing, in an answer that is all there.
+         * @return null if Reddit shows the comment to whoever asks, or what it says is not understood
+         */
+        public static Leaf of(Thing thing, JSONObject said) {
+            String words = Fate.unlisted(said);
+            return words == null ? null : new Leaf(thing, words);
+        }
+    }
+
+    /**
+     * Puts comments that Reddit no longer lists back under what they answered, behind
+     * the answers Reddit lists there: nothing says where among them they stood.
+     *
+     * @param first whether this is the start of a post's comments. Only there are the
+     *              ones that answered the post itself put in.
+     * @return how many were put in
+     */
+    private int add(Splice splice, List<Leaf> leaves, boolean first) throws Exception {
+        if (leaves.isEmpty() || trees == null) return 0;
+        Set<String> listed = listed();
+        Map<String, Integer> at = new HashMap<>();
+        for (int i = 0; i < entries.size(); i++) {
+            Entry entry = entries.get(i);
+            if (entry.id != null && !entry.more && entry.tree != null) at.put(entry.id, i);
+        }
+        Map<String, List<Leaf>> under = new LinkedHashMap<>();
+        Set<String> ours = new HashSet<>();
+        for (Leaf leaf : leaves) {
+            String answers = answers(leaf.thing);
+            if (answers == null || listed.contains(leaf.thing.id) || !ours.add(leaf.thing.id)) continue;
+            List<Leaf> group = under.get(answers);
+            if (group == null) under.put(answers, group = new ArrayList<>());
+            group.add(leaf);
+        }
+
+        int added = 0;
+        List<Object[]> puts = new ArrayList<>();
+        for (Map.Entry<String, List<Leaf>> group : under.entrySet()) {
+            String answers = group.getKey();
+            // Written together with the one of ours it answers.
+            if (ours.contains(answers)) continue;
+            int depth;
+            String parent;
+            // The entries among which the new ones go: from, to and not including.
+            int from;
+            int to;
+            if (answers.isEmpty()) {
+                if (!first || !ofPost) continue;
+                depth = 0;
+                parent = null;
+                for (Entry entry : entries) {
+                    if (entry.depth == 0 && !entry.more && entry.parent != null) parent = entry.parent;
+                }
+                from = 0;
+                to = entries.size();
+            } else {
+                Integer index = at.get(answers);
+                if (index == null) continue;
+                depth = entries.get(index).depth + 1;
+                parent = "t1_" + answers;
+                from = index + 1;
+                to = from;
+                while (to < entries.size() && entries.get(to).depth >= depth) to++;
+            }
+            // In front of the line for answers that are not loaded, which the app expects last.
+            int line = -1;
+            for (int i = from; i < to; i++) {
+                if (entries.get(i).more && entries.get(i).depth == depth) line = i;
+            }
+            StringBuilder written = new StringBuilder();
+            int count = entries(written, group.getValue(), depth, parent, under, new HashSet<String>());
+            if (count == 0) continue;
+            int where;
+            if (line >= 0) {
+                if (entries.get(line).tree == null) continue;
+                where = entries.get(line).tree[0];
+                written.append(',');
+            } else if (to == 0) {
+                // No entry at all: into the empty list.
+                if (text.charAt(trees[0]) != '[') continue;
+                where = trees[0] + 1;
+            } else {
+                if (entries.get(to - 1).tree == null) continue;
+                where = entries.get(to - 1).tree[1];
+                written.insert(0, ',');
+            }
+            puts.add(new Object[]{where, depth, written});
+            added += count;
+        }
+        // Two groups can end at the same place: the answers to the last comment of a
+        // list and what follows that comment one step further out. The deeper ones go first.
+        Collections.sort(puts, new Comparator<Object[]>() {
+            @Override
+            public int compare(Object[] one, Object[] other) {
+                int byPlace = Integer.compare((Integer) one[0], (Integer) other[0]);
+                return byPlace != 0 ? byPlace : Integer.compare((Integer) other[1], (Integer) one[1]);
+            }
+        });
+        for (Object[] put : puts) {
+            int where = (Integer) put[0];
+            splice.put(new int[]{where, where}, (CharSequence) put[2]);
+        }
+        return added;
+    }
+
+    /** Writes entries for some comments, each followed by the ones of ours that answer it. */
+    private int entries(StringBuilder out, List<Leaf> leaves, int depth, String parent,
+                        Map<String, List<Leaf>> under, Set<String> seen) throws Exception {
+        int count = 0;
+        for (Leaf leaf : leaves) {
+            // A chain that is deeper than any comments are is not one.
+            if (depth > 50 || !seen.add(leaf.thing.id)) continue;
+            JSONObject entry = new JSONObject();
+            entry.put("depth", depth);
+            entry.put("more", JSONObject.NULL);
+            entry.put("parentId", parent == null ? JSONObject.NULL : parent);
+            entry.put("node", node(leaf.thing, leaf.words, null));
+            entry.put("childCount", 0);
+            if (out.length() > 0) out.append(',');
+            out.append(entry);
+            count++;
+            List<Leaf> answers = under.get(leaf.thing.id);
+            if (answers != null) count += entries(out, answers, depth + 1, "t1_" + leaf.thing.id, under, seen);
+        }
+        return count;
+    }
+
     /** What was put into an answer. */
     public static final class Written {
         /** The answer for the app. Null: Reddit's own, nothing was put in. */
@@ -247,6 +537,8 @@ public final class Forest {
         public int named;
         /** Comments that show what they said before they were edited. */
         public int earlier;
+        /** Comments Reddit no longer lists, put back under what they answered. */
+        public int added;
     }
 
     /**
@@ -254,6 +546,14 @@ public final class Forest {
      *               not to be shown to whoever is looking.
      */
     public Written write(Map<String, Thing> things) throws Exception {
+        return write(things, Collections.<Leaf>emptyList(), false);
+    }
+
+    /**
+     * @param leaves comments Reddit no longer lists under this post, as far as that is known
+     * @param first  whether this is the start of the post's comments
+     */
+    public Written write(Map<String, Thing> things, List<Leaf> leaves, boolean first) throws Exception {
         Written written = new Written();
         Splice splice = new Splice(text);
         boolean changed = false;
@@ -265,12 +565,15 @@ public final class Forest {
                 if (entry.gap ? fill(splice, entry, thing) : restore(splice, entry, thing)) written.restored++;
                 continue;
             }
-            if (entry.suspended) changed |= mark(splice, entry, SUSPENDED_ACCOUNT);
+            if (entry.suspended) changed |= mark(text, splice, entry.node, SUSPENDED_ACCOUNT);
             if (thing == null) continue;
-            if (entry.nameless && name(splice, entry, thing)) written.named++;
+            if (entry.nameless && name(text, splice, entry.node, thing)) written.named++;
             if (entry.edited && earlier(splice, entry, thing)) written.earlier++;
         }
-        if (changed || written.restored + written.named + written.earlier > 0) written.text = splice.done();
+        written.added = add(splice, leaves, first);
+        if (changed || written.restored + written.named + written.earlier + written.added > 0) {
+            written.text = splice.done();
+        }
         return written;
     }
 
@@ -281,7 +584,17 @@ public final class Forest {
         String words = Fate.inPlace(string(text, JsonText.member(text, entry.node, "removedByCategory")),
                 false, false, null);
         String created = string(text, JsonText.member(text, entry.node, "createdAt"));
+        splice.put(entry.node, node(thing, words, created).toString());
+        return true;
+    }
 
+    /**
+     * A comment from the archive, as the app reads a comment of Reddit's.
+     *
+     * @param words   what became of it, which goes in front of its text
+     * @param created Reddit's own word for when it was made, where it gave one. Null: the archive's.
+     */
+    private JSONObject node(Thing thing, String words, String created) throws Exception {
         JSONObject node = new JSONObject();
         node.put("__typename", "Comment");
         node.put("id", "t1_" + thing.id);
@@ -321,8 +634,7 @@ public final class Forest {
         node.put("isOP", false);
         node.put("isCommercialCommunication", false);
         node.put("commentStats", JSONObject.NULL);
-        splice.put(entry.node, node.toString());
-        return true;
+        return node;
     }
 
     /** Puts the archive's text into a comment that Reddit shows without. */
@@ -418,13 +730,18 @@ public final class Forest {
 
     // ---- a comment by an account that is gone ----------------------------------------------------
 
-    /** Gives a comment whose author's account is deleted the name the archive saw it under. */
-    private boolean name(Splice splice, Entry entry, Thing thing) throws Exception {
-        int[] author = JsonText.member(text, entry.node, "authorInfo");
+    /**
+     * Gives a comment whose author's account is deleted the name the archive saw it under.
+     * A post on its own page is written the same way, and is given its name here too.
+     *
+     * @param node where the comment or the post is in the text
+     */
+    static boolean name(String text, Splice splice, int[] node, Thing thing) throws Exception {
+        int[] author = JsonText.member(text, node, "authorInfo");
         Object name = author(thing);
         if (author == null || name == JSONObject.NULL) return false;
         splice.put(author, name.toString());
-        mark(splice, entry, DELETED_ACCOUNT);
+        mark(text, splice, node, DELETED_ACCOUNT);
         return true;
     }
 
@@ -432,8 +749,8 @@ public final class Forest {
      * Puts words next to the author's name, where a community's words for the author go.
      * If the author has such words, ours are put in front of them.
      */
-    private boolean mark(Splice splice, Entry entry, String words) throws Exception {
-        int[] flair = JsonText.member(text, entry.node, "authorFlair");
+    static boolean mark(String text, Splice splice, int[] node, String words) throws Exception {
+        int[] flair = JsonText.member(text, node, "authorFlair");
         if (flair == null) return false;
         if (!isObject(text, flair)) {
             if (!JsonText.isNull(text, flair)) return false;
@@ -507,9 +824,9 @@ public final class Forest {
     }
 
     /**
-     * The line above the earlier text. It says when the archive first looked, which is
-     * all that is known: its text is from that look, or, for a comment that was gone at
-     * that look and back at the next, from a day and a half later.
+     * The line above the earlier text, of a comment or of a post. It says when the archive
+     * first looked, which is all that is known: its text is from that look, or, for a comment
+     * that was gone at that look and back at the next, from a day and a half later.
      */
     static String seen(Thing thing) {
         long after = thing.retrieved - thing.created;
@@ -519,7 +836,8 @@ public final class Forest {
         else if (after < 90 * 60) span = Math.round(after / 60.0) + " minutes";
         else if (after < 36 * 3600) span = Math.round(after / 3600.0) + " hours";
         else span = Math.round(after / 86400.0) + " days";
-        return "Earlier text, from the archive, which first saw this comment " + span + " after it was posted:";
+        return "Earlier text, from the archive, which first saw this " + (thing.post ? "post " : "comment ") + span
+                + " after it was posted:";
     }
 
     /**

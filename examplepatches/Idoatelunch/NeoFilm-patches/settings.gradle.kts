@@ -1,4 +1,4 @@
-rootProject.name = "neofilm-patches"
+rootProject.name = "craft-patches"
 
 pluginManagement {
     repositories {
@@ -26,3 +26,6 @@ configure<app.morphe.patches.gradle.SettingsExtension> {
         proguardFiles(rootProject.projectDir.resolve("extensions/proguard-rules.pro").toString())
     }
 }
+
+include(":extensions:spotify")
+project(":extensions:spotify").projectDir = file("spotify/extensions/spotify")

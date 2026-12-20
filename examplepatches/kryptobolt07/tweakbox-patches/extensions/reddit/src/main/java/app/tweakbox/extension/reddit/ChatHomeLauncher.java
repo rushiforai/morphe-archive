@@ -186,6 +186,7 @@ final class ChatHomeLauncher extends FrameLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (Diagnostics.RECORDING) Diagnostics.watch(this, "chats.launcher");
         active = new WeakReference<>(this);
         tryRestoreImmediately();
     }

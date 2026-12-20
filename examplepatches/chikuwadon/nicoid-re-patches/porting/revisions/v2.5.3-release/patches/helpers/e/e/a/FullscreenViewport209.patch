@@ -1,0 +1,39 @@
+--- a/e/e/a/FullscreenViewport209.smali
++++ b/e/e/a/FullscreenViewport209.smali
+@@ -1143,13 +1143,24 @@
+ .end method
+ 
+ .method public static top(Landroid/view/View;Landroid/view/View;Landroid/view/View;Landroid/view/View;Landroid/view/View;)V
+-    .registers 5
+-
++    .registers 6
++
++    invoke-virtual {p1}, Landroid/view/View;->getBackground()Landroid/graphics/drawable/Drawable;
++    move-result-object p3
++    instance-of v0, p3, Le/e/a/FullscreenViewport209$Band;
++    if-eqz v0, :flat_top
++    check-cast p3, Le/e/a/FullscreenViewport209$Band;
++    invoke-virtual {p3}, Le/e/a/FullscreenViewport209$Band;->isPanel253()Z
++    move-result v0
++    if-nez v0, :top_ready
++
++    :flat_top
+     const/high16 p3, 0x77000000
+ 
+     .line 87
+     invoke-virtual {p1, p3}, Landroid/view/View;->setBackgroundColor(I)V
+ 
++    :top_ready
+     const/4 p1, 0x0
+ 
+     if-eqz p2, :cond_0
+@@ -1547,6 +1558,9 @@
+ 
+     invoke-virtual {v15, v0, v1, v2}, Le/e/a/FullscreenViewport209$Session;->overlay(Landroid/view/View;Landroid/view/ViewGroup;I)V
+ 
++    move-object/from16 v2, p2
++    invoke-virtual {v15, v7, v2}, Le/e/a/FullscreenViewport209$Session;->glassPanels253(Landroid/view/View;Landroid/view/View;)V
++
+     .line 36
+     invoke-virtual {v15}, Le/e/a/FullscreenViewport209$Session;->actionsFollowController()V
+ 

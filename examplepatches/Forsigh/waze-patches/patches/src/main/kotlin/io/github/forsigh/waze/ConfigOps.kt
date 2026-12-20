@@ -254,6 +254,7 @@ internal val ROW_IDS = mapOf(
     "ctt" to "car-trip-screen-text",
     "dst" to "alert-distances",
     "emi" to "extra-map-info",
+    "emt" to "extra-map-info-tolls",
     "enf" to "enable-police-enforcement-alerts",
     "fps" to "show-fps-counter",
     "ka" to "keep-waze-alive",
@@ -282,6 +283,7 @@ internal val ROW_TITLES = mapOf(
     "cmz" to "Car map zoom",
     "dst" to "Alert distances",
     "emi" to "Extra map info",
+    "emt" to "Toll prices on route",
     "enf" to "Police & enforcement alerts",
     "fps" to "Show FPS counter",
     "ka" to "Keep Waze alive",
@@ -295,6 +297,18 @@ internal val ROW_TITLES = mapOf(
     "ctt" to "Car trip screen text",
     "aas" to "Smoother Android Auto map",
     "ytm" to "YouTube Music as audio partner",
+)
+
+/**
+ * Rows that are built in by default but start OFF: the switch exists, the forced value does not
+ * apply until the user turns it on, so a fresh install behaves like stock Waze (issue #51).
+ * Everything not listed here keeps its historical "built in means on" default.
+ */
+internal val DEFAULT_OFF_ROWS = setOf(
+    "extra-map-info",
+    "extra-map-info-tolls",
+    "keep-waze-alive",
+    "show-fps-counter",
 )
 
 /**
@@ -346,7 +360,8 @@ internal fun rowsJson(): String {
         else {
             val slug = ROW_IDS[id] ?: id
             val restart = if (slug in RESTART_ROWS) "true" else "false"
-            """{"id":"$slug","title":"${jsonEscape(ROW_TITLES[id] ?: id)}","restart":$restart,"keys":[${entries.joinToString(",")}]}"""
+            val default = if (slug in DEFAULT_OFF_ROWS) "false" else "true"
+            """{"id":"$slug","title":"${jsonEscape(ROW_TITLES[id] ?: id)}","restart":$restart,"default":$default,"keys":[${entries.joinToString(",")}]}"""
         }
     }
     return "[" + rows.joinToString(",") + "]"

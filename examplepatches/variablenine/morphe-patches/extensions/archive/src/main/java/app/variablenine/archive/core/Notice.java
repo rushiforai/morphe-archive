@@ -56,6 +56,7 @@ public final class Notice {
         try {
             Listener listening = listener;
             if (listening != null) listening.said(message);
+            if (!Switches.on(Switches.Switch.MESSAGES)) return;
             final Context app = context;
             if (app == null) return;
             // The answer of a search that a page could not wait for can come when the person

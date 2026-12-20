@@ -1,3 +1,21 @@
+## [2.4.0](https://github.com/variablenine/morphe-patches/compare/v2.3.0...v2.4.0) (2026-12-19)
+
+### ✨ New Features
+
+* **Reddit - Markdown preview:** Draw a comment the way its markdown will come out while it is written ([a0fd72a](https://github.com/variablenine/morphe-patches/commit/a0fd72a385add1b2090f3426c990b75f0e2abfbd))
+* **Reddit - Profile archive:** Mark a profile that keeps things off it ([5d14d6a](https://github.com/variablenine/morphe-patches/commit/5d14d6a19b58ac043b31767c578bff289db789dd))
+* **Reddit - Profile archive:** Show a sign of what became of a post in its row ([4aabfcc](https://github.com/variablenine/morphe-patches/commit/4aabfccad940c592ef9045b630eb038d1cf1d3ee))
+* **Reddit - Subreddit archive:** Add a Removed entry to a community's sort menu ([624c352](https://github.com/variablenine/morphe-patches/commit/624c352639dc3f352de8c87f1fe4f6ee16df4b82))
+* **Reddit - Subreddit archive:** Show removed and deleted posts in a community's New list ([2e4b2fa](https://github.com/variablenine/morphe-patches/commit/2e4b2fa03bd19755997edf49f6caf920ba6b9818))
+* **Reddit - Thread archive:** Bring back removed comments that nobody answered ([8553815](https://github.com/variablenine/morphe-patches/commit/85538154443fdd4ab790087983c435798d483279))
+* **Reddit - Thread archive:** Name the author of a post whose account is deleted ([6d0572e](https://github.com/variablenine/morphe-patches/commit/6d0572eaf8821cf694aafcebf7042ca4f3bfece0))
+* **Reddit - Thread archive:** Show the archive's earlier text of an edited post ([2eb699c](https://github.com/variablenine/morphe-patches/commit/2eb699ca15ed4c0ee9616f9eb07fa9fd49fae0fe))
+* **Reddit:** Switch each part of the archive patches on and off in the Morphe settings ([c936390](https://github.com/variablenine/morphe-patches/commit/c936390795ab9af54f1257748e06833fe210a683))
+
+### 🐛 Bug Fixes
+
+* **Reddit - Thread archive:** Say when the archive has nothing of what is gone ([8f585cd](https://github.com/variablenine/morphe-patches/commit/8f585cdf7756872a9e49dcfe19763e36e7d5676e))
+
 ## [2.3.0](https://github.com/variablenine/morphe-patches/compare/v2.2.0...v2.3.0) (2026-12-19)
 
 ### ✨ New Features

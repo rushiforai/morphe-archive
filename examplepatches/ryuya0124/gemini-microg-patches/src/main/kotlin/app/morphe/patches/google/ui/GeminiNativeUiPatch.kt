@@ -21,13 +21,23 @@ val geminiNativeUiPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(*VersionHookRegistry.compatibility("com.google.android.googlequicksearchbox", hook = HookId.GEMINI_NATIVE_UI))
+    extendWith(java.util.function.Supplier {
+        checkNotNull(VersionHookRegistry::class.java.classLoader.getResourceAsStream("extensions/video-groups.bin"))
+    })
     execute {
         val spec = VersionHookRegistry.target(HookId.GEMINI_NATIVE_UI, packageMetadata)
+        val sharedPanel = bindTaskProgress()
+        VersionHookRegistry.logHook(HookId.GEMINI_NATIVE_UI, "progress", if (sharedPanel) "shared monitor" else "direct controller")
+        val picker = classDefBy(VIDEO_PICKER)
+        restoreVideoGroups(picker, mutableClassDefBy(picker).methods, packageMetadata.versionCode,
+            { classDefBy(it) }, { mutableClassDefBy(it).methods })
         val avatar = VersionHookRegistry.target(HookId.GEMINI_ACCOUNT_AVATAR, packageMetadata)
         check(classDefBy("Lcom/google/apps/tiktok/account/AccountId;").methods.any {
             it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "I"
         })
         scopeAvatarFragments(mutableClassDefBy(classDefBy(requireNotNull(avatar.className))).methods, avatar)
+        val photos = mutableClassDefBy(classDefBy(avatar.value("photoMethod").substringBefore("->")))
+        useAccountPhotoBackup(photos.methods, avatar, { classDefBy(it) }, { mutableClassDefBy(it).methods })
         val locale = VersionHookRegistry.target(HookId.GEMINI_PRIMARY_LOCALE, packageMetadata)
         val localeOwner = mutableClassDefBy(classDefBy(requireNotNull(locale.className)))
         useGeminiLocaleStore(localeOwner.methods, locale)

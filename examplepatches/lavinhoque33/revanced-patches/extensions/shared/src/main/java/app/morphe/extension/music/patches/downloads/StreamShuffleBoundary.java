@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -34,11 +35,58 @@ public final class StreamShuffleBoundary {
         boolean rvxShuffleHasAutomaticNext();
     }
 
+    /** Implemented by the native local queue model to read the playlist of a restored queue. */
+    public interface RestoredPlaylist {
+        /**
+         * Parses the saved Watch Next response and returns its playlist panel, or null if it has none.
+         * Fails on bytes that are not a complete response.
+         */
+        @Nullable Object rvxParseRestoredPlaylist(byte[] response) throws Exception;
+
+        /** Commits the panel returned by {@link #rvxParseRestoredPlaylist}, or clears the playlist for null. */
+        void rvxCommitRestoredPlaylist(@Nullable Object panel);
+    }
+
     private static final AtomicInteger admissionLogsRemaining = new AtomicInteger(32);
+    private static final AtomicBoolean restoreFailureLogged = new AtomicBoolean();
     private static final AtomicInteger localShuffleLogsRemaining = new AtomicInteger(24);
     private static final ThreadLocal<Boolean> crossfadeProbe = new ThreadLocal<>();
 
     private StreamShuffleBoundary() {}
+
+    /**
+     * Called by native queue restoration after it has replaced the queue contents. Never throws: stock restoration
+     * continues unchanged and the restored queue is only left without a remembered shuffle playlist.
+     */
+    public static void restoreShufflePlaylist(Object model, @Nullable byte[] savedResponse) {
+        try {
+            if (!(model instanceof RestoredPlaylist queue)) return;
+
+            queue.rvxCommitRestoredPlaylist(parseRestoredPlaylist(queue, savedResponse));
+        } catch (Exception ex) {
+            reportRestoreFailure(ex);
+        }
+    }
+
+    @Nullable
+    private static Object parseRestoredPlaylist(RestoredPlaylist queue, @Nullable byte[] savedResponse) {
+        if (savedResponse == null || savedResponse.length == 0) return null;
+
+        try {
+            return queue.rvxParseRestoredPlaylist(savedResponse);
+        } catch (Exception ex) {
+            reportRestoreFailure(ex);
+            return null;
+        }
+    }
+
+    private static void reportRestoreFailure(Exception ex) {
+        if (restoreFailureLogged.compareAndSet(false, true)) {
+            Logger.printException(() -> "Restored shuffle playlist skipped", ex);
+        } else {
+            Logger.printDebug(() -> "Restored shuffle playlist skipped", ex);
+        }
+    }
 
     /** Called only for a completion the native queue has identified as automatic radio. */
     public static boolean keepAutomaticRadioInSecondaryLane(Object model) {

@@ -11,7 +11,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * Shows the Top comments of the opened video with a key of a hardware keyboard (K by default).
+ * Shows the Top comments of the opened video with a key of a hardware keyboard (T by default).
  * <p>
  * The Timed view of the comments has no sort buttons (Top, Timed, Newest): they are replaced by a message at the
  * top of the list, which the list scrolls away from while it follows the video. If a Top button is shown, the key
@@ -42,7 +42,7 @@ public final class KeyboardTopCommentsPatch {
      * The body is replaced at patch time with the key chosen in the patch options.
      */
     static int getKeyCode() {
-        return KeyEvent.KEYCODE_K;
+        return KeyEvent.KEYCODE_T;
     }
 
     /**

@@ -31,6 +31,10 @@ val google178019Ve = google178018Ve.copy(
         HookId.GEMINI_NATIVE_UI to previous.getValue(HookId.GEMINI_NATIVE_UI).copy(
             values = mapOf(
                 "45753285" to "Lxrl;->mx()Z",
+                "45711848" to "Lxrl;->mm()Z",
+                "45716822" to "Lxqr;->iu()Z",
+                "45752743" to "Lhthv;->d()Z",
+                "45755069" to "Lxrl;->mt()Z",
                 "45755070" to "Lxrl;->ms()Z",
                 "45755071" to "Lxrl;->mu()Z",
                 "45756089" to "Lxrl;->lL()Z",
@@ -45,6 +49,7 @@ val google178019Ve = google178018Ve.copy(
                 "45808993" to "Lxuk;->l()Lbyfl;",
                 "45819415" to "Lxrl;->oi()Z",
                 "45828457" to "Lhthv;->ah()Z",
+                "45827031" to "Lxre;->mn()Z",
                 "45832874" to "Lxrk;->bg()Z",
                 "45835592" to "Lhtgr;->d()Z",
                 "45843081" to "Lhtho;->ay(Lxpd;)Z",
@@ -79,7 +84,11 @@ val google178019Ve = google178018Ve.copy(
                 "unreadClass" to "Lgvfz;"
             )
         ),
-        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget("Layzg;", "c", "d", "Layzh;"),
+        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget(
+            "Layzg;", "c", "d", "Layzh;",
+            "Levvu;->j(Levvr;Ljava/lang/String;I)Lhbca;",
+            "Levvu;->d:Levwn;", "Levvu;->b:Levvd;"
+        ),
         HookId.GEMINI_PRIMARY_LOCALE to primaryLocaleTarget("Laoeg;", "d", "(Ljava/util/Locale;Lhwqc;)Ljava/lang/Object;", "e", "f"),
         HookId.GEMINI_TASK_SWITCH to taskSwitchTarget("Lhtgr;->bb()Z", 4),
         HookId.CONVERSATION_UPDATE_WARNING to previous.getValue(HookId.CONVERSATION_UPDATE_WARNING).copy(

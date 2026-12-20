@@ -1,272 +1,109 @@
 package dev.jason.gboardpatches.extension.zhuyinslide;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.List;
+import dev.jason.gboardpatches.extension.core.GboardReflect;
+import java.lang.reflect.*;
+import java.util.*;
 
 final class GboardZhuyinSlideRuntimeSupport {
-    private static final String SOFT_KEY_VIEW_CLASS =
-            "com.google.android.libraries.inputmethod.widgets.SoftKeyView";
-    private static final String ACTION_SET_CLASS =
-            "com.google.android.libraries.inputmethod.metadata.SoftKeyDef";
-    private static final String ACTION_TYPE_CLASS = "qae";
-    private static final String ACTION_DEF_CLASS =
-            "com.google.android.libraries.inputmethod.metadata.ActionDef";
-    private static final String ACTION_ENTRY_CLASS = "qbc";
-    private static final String ACTION_BUILDER_CLASS = "qaf";
-    private static final String METADATA_BUILDER_CLASS = "qcv";
-    private static final String INTENTION_CLASS = "qbb";
-    private static final String POINTER_TRACKER_CLASS = "qin";
-
+    private static final String SOFT_KEY_VIEW_CLASS = "com.google.android.libraries.inputmethod.widgets.SoftKeyView",
+            ACTION_SET_CLASS = "com.google.android.libraries.inputmethod.metadata.SoftKeyDef",
+            ACTION_TYPE_CLASS = "qae", ACTION_DEF_CLASS = "com.google.android.libraries.inputmethod.metadata.ActionDef",
+            ACTION_ENTRY_CLASS = "qbc", ACTION_BUILDER_CLASS = "qaf", METADATA_BUILDER_CLASS = "qcv",
+            INTENTION_CLASS = "qbb", POINTER_TRACKER_CLASS = "qin";
     private static final int PLAIN_TEXT_KEYCODE = -0x2719;
 
-    private final Method softKeyBindMethod;
-    private final Field softKeyMetadataField;
-    private final Field pointerCurrentOwnerField;
-    private final Field actionDefsField;
-    private final Field keyLabelTextsField;
-    private final Field keyLabelIdsField;
-    private final Method exactActionLookupMethod;
-    private final Method fallbackActionLookupMethod;
-    private final Field actionEntriesField;
-    private final Field actionEntryKeyCodeField;
-    private final Field actionEntryIntentionField;
-    private final Field actionEntryPayloadField;
-    private final Constructor<?> actionBuilderConstructor;
-    private final Field actionBuilderTypeField;
-    private final Method setPopupLabelsMethod;
-    private final Method setSingleActionMethod;
-    private final Method buildActionMethod;
-    private final Constructor<?> metadataBuilderConstructor;
-    private final Method copyMetadataMethod;
-    private final Method putActionMethod;
-    private final Method buildMetadataMethod;
-    private final Method currentActionMethod;
-    private final Method resolveGestureActionMethod;
-    private final Object pressActionType;
-    private final Object longPressActionType;
-    private final Object slideUpActionType;
-    private final Object slideDownActionType;
-    private final Object commitIntention;
+    private final Field softKeyMetadataField, pointerCurrentOwnerField, keyLabelTextsField,
+            actionEntriesField, actionEntryPayloadField, actionBuilderTypeField;
+    private final Method exactActionLookupMethod, setPopupLabelsMethod, setSingleActionMethod,
+            buildActionMethod, copyMetadataMethod, putActionMethod, buildMetadataMethod,
+            currentActionMethod, resolveGestureActionMethod;
+    private final Constructor<?> actionBuilderConstructor, metadataBuilderConstructor;
+    private final Object pressActionType, longPressActionType, slideUpActionType, slideDownActionType, commitIntention;
 
-    GboardZhuyinSlideRuntimeSupport(ClassLoader classLoader) throws ReflectiveOperationException {
-        Class<?> softKeyViewClass = resolve(classLoader, SOFT_KEY_VIEW_CLASS);
-        Class<?> actionSetClass = resolve(classLoader, ACTION_SET_CLASS);
-        Class<?> actionTypeClass = resolve(classLoader, ACTION_TYPE_CLASS);
-        Class<?> actionDefClass = resolve(classLoader, ACTION_DEF_CLASS);
-        Class<?> actionEntryClass = resolve(classLoader, ACTION_ENTRY_CLASS);
-        Class<?> actionBuilderClass = resolve(classLoader, ACTION_BUILDER_CLASS);
-        Class<?> metadataBuilderClass = resolve(classLoader, METADATA_BUILDER_CLASS);
-        Class<?> intentionClass = resolve(classLoader, INTENTION_CLASS);
-        Class<?> pointerTrackerClass = resolve(classLoader, POINTER_TRACKER_CLASS);
-
-        softKeyBindMethod = softKeyViewClass.getDeclaredMethod("s", actionSetClass, long.class);
-        softKeyMetadataField = softKeyViewClass.getDeclaredField("e");
+    GboardZhuyinSlideRuntimeSupport(ClassLoader cl) throws ReflectiveOperationException {
+        Class<?> softKeyViewClass = resolve(cl, SOFT_KEY_VIEW_CLASS), actionSetClass = resolve(cl, ACTION_SET_CLASS),
+                actionTypeClass = resolve(cl, ACTION_TYPE_CLASS), actionDefClass = resolve(cl, ACTION_DEF_CLASS),
+                actionEntryClass = resolve(cl, ACTION_ENTRY_CLASS), actionBuilderClass = resolve(cl, ACTION_BUILDER_CLASS),
+                metadataBuilderClass = resolve(cl, METADATA_BUILDER_CLASS), intentionClass = resolve(cl, INTENTION_CLASS),
+                pointerTrackerClass = resolve(cl, POINTER_TRACKER_CLASS);
+        softKeyViewClass.getDeclaredMethod("s", actionSetClass, long.class);
+        softKeyMetadataField = f(softKeyViewClass, "e");
         pointerCurrentOwnerField = pointerTrackerClass.getDeclaredField("m");
-        actionDefsField = actionSetClass.getDeclaredField("h");
+        actionSetClass.getDeclaredField("h");
         keyLabelTextsField = actionSetClass.getDeclaredField("i");
-        keyLabelIdsField = actionSetClass.getDeclaredField("j");
         exactActionLookupMethod = actionSetClass.getDeclaredMethod("g", actionTypeClass);
-        fallbackActionLookupMethod = actionSetClass.getDeclaredMethod("h", actionTypeClass);
-        actionEntriesField = actionDefClass.getDeclaredField("f");
-        actionEntryKeyCodeField = actionEntryClass.getDeclaredField("c");
-        actionEntryIntentionField = actionEntryClass.getDeclaredField("d");
-        actionEntryPayloadField = actionEntryClass.getDeclaredField("e");
-
-        actionBuilderConstructor = actionBuilderClass.getDeclaredConstructor();
-        actionBuilderTypeField = actionBuilderClass.getDeclaredField("a");
-        setPopupLabelsMethod = actionBuilderClass.getDeclaredMethod("t", String[].class);
-        setSingleActionMethod = actionBuilderClass.getDeclaredMethod(
-                "s", int.class, intentionClass, Object.class);
-        buildActionMethod = actionBuilderClass.getDeclaredMethod("c");
-
-        metadataBuilderConstructor = metadataBuilderClass.getDeclaredConstructor();
-        copyMetadataMethod = metadataBuilderClass.getDeclaredMethod("k", actionSetClass);
-        putActionMethod = metadataBuilderClass.getDeclaredMethod("t", actionDefClass);
-        buildMetadataMethod = metadataBuilderClass.getDeclaredMethod("b");
-
+        actionSetClass.getDeclaredMethod("h", actionTypeClass);
+        actionEntriesField = f(actionDefClass, "f"); actionEntryPayloadField = f(actionEntryClass, "e");
+        actionBuilderConstructor = ctor(actionBuilderClass); actionBuilderTypeField = f(actionBuilderClass, "a");
+        setPopupLabelsMethod = m(actionBuilderClass, "t", String[].class);
+        setSingleActionMethod = m(actionBuilderClass, "s", int.class, intentionClass, Object.class);
+        buildActionMethod = m(actionBuilderClass, "c");
+        metadataBuilderConstructor = ctor(metadataBuilderClass); copyMetadataMethod = m(metadataBuilderClass, "k", actionSetClass);
+        putActionMethod = m(metadataBuilderClass, "t", actionDefClass); buildMetadataMethod = m(metadataBuilderClass, "b");
         currentActionMethod = pointerTrackerClass.getDeclaredMethod("i");
-        resolveGestureActionMethod = pointerTrackerClass.getDeclaredMethod(
-                "h", float.class, float.class, actionTypeClass);
-
-        setAccessible(
-                softKeyBindMethod,
-                softKeyMetadataField,
-                pointerCurrentOwnerField,
-                actionDefsField,
-                keyLabelTextsField,
-                keyLabelIdsField,
-                exactActionLookupMethod,
-                fallbackActionLookupMethod,
-                actionEntriesField,
-                actionEntryKeyCodeField,
-                actionEntryIntentionField,
-                actionEntryPayloadField,
-                actionBuilderConstructor,
-                actionBuilderTypeField,
-                setPopupLabelsMethod,
-                setSingleActionMethod,
-                buildActionMethod,
-                metadataBuilderConstructor,
-                copyMetadataMethod,
-                putActionMethod,
-                buildMetadataMethod,
-                currentActionMethod,
-                resolveGestureActionMethod);
-
-        pressActionType = enumValue(actionTypeClass, "PRESS");
-        longPressActionType = enumValue(actionTypeClass, "LONG_PRESS");
-        slideUpActionType = enumValue(actionTypeClass, "SLIDE_UP");
-        slideDownActionType = enumValue(actionTypeClass, "SLIDE_DOWN");
-        commitIntention = enumValue(intentionClass, "COMMIT");
+        resolveGestureActionMethod = pointerTrackerClass.getDeclaredMethod("h", float.class, float.class, actionTypeClass);
+        for (AccessibleObject m : new AccessibleObject[] {pointerCurrentOwnerField, keyLabelTextsField,
+                exactActionLookupMethod, currentActionMethod, resolveGestureActionMethod}) m.setAccessible(true);
+        pressActionType = enumVal(actionTypeClass, "PRESS"); longPressActionType = enumVal(actionTypeClass, "LONG_PRESS");
+        slideUpActionType = enumVal(actionTypeClass, "SLIDE_UP"); slideDownActionType = enumVal(actionTypeClass, "SLIDE_DOWN");
+        commitIntention = enumVal(intentionClass, "COMMIT");
     }
 
-    Object currentMetadata(Object softKeyView) throws ReflectiveOperationException {
-        return softKeyView == null ? null : softKeyMetadataField.get(softKeyView);
-    }
+    Object currentMetadata(Object v) throws ReflectiveOperationException { return v == null ? null : softKeyMetadataField.get(v); }
+    boolean hasCurrentOwner(Object t) throws ReflectiveOperationException { return t != null && pointerCurrentOwnerField.get(t) != null; }
+    Object pressAction(Object m) throws ReflectiveOperationException { return findExactAction(m, pressActionType); }
+    Object longPressAction(Object m) throws ReflectiveOperationException { return findExactAction(m, longPressActionType); }
+    Object slideUpAction(Object m) throws ReflectiveOperationException { return findExactAction(m, slideUpActionType); }
+    Object slideDownAction(Object m) throws ReflectiveOperationException { return findExactAction(m, slideDownActionType); }
+    Object findExactAction(Object m, Object t) throws ReflectiveOperationException { return m == null || t == null ? null : exactActionLookupMethod.invoke(m, t); }
 
-    boolean hasCurrentOwner(Object tracker) throws ReflectiveOperationException {
-        return tracker != null && pointerCurrentOwnerField.get(tracker) != null;
-    }
-
-    Object pressAction(Object metadata) throws ReflectiveOperationException {
-        return findExactAction(metadata, pressActionType);
-    }
-
-    Object longPressAction(Object metadata) throws ReflectiveOperationException {
-        return findExactAction(metadata, longPressActionType);
-    }
-
-    Object slideUpAction(Object metadata) throws ReflectiveOperationException {
-        return findExactAction(metadata, slideUpActionType);
-    }
-
-    Object slideDownAction(Object metadata) throws ReflectiveOperationException {
-        return findExactAction(metadata, slideDownActionType);
-    }
-
-    Object findExactAction(Object metadata, Object actionType)
-            throws ReflectiveOperationException {
-        if (metadata == null || actionType == null) {
-            return null;
-        }
-        return exactActionLookupMethod.invoke(metadata, actionType);
-    }
-
-    Object findFallbackAction(Object metadata, Object actionType)
-            throws ReflectiveOperationException {
-        if (metadata == null || actionType == null) {
-            return null;
-        }
-        return fallbackActionLookupMethod.invoke(metadata, actionType);
-    }
-
-    String primaryLabel(Object metadata) throws ReflectiveOperationException {
-        if (metadata == null) {
-            return null;
-        }
-        Object labelsObject = keyLabelTextsField.get(metadata);
-        if (!(labelsObject instanceof List<?> labels)) {
-            return null;
-        }
-        for (Object label : labels) {
-            if (label != null && !label.toString().trim().isEmpty()) {
-                return label.toString();
-            }
-        }
+    String primaryLabel(Object meta) throws ReflectiveOperationException {
+        if (meta == null || !(keyLabelTextsField.get(meta) instanceof List<?> labels)) return null;
+        for (Object l : labels) if (l != null && !l.toString().trim().isEmpty()) return l.toString();
         return null;
     }
 
     String[] payloadTokens(Object actionDef) throws ReflectiveOperationException {
-        if (actionDef == null) {
-            return new String[0];
-        }
-        Object entriesObject = actionEntriesField.get(actionDef);
-        if (!(entriesObject instanceof List<?>)) {
-            return new String[0];
-        }
-        List<String> tokens = new ArrayList<String>();
-        for (Object entry : (List<?>) entriesObject) {
-            if (entry == null) {
-                continue;
-            }
-            Object payload = actionEntryPayloadField.get(entry);
-            if (payload instanceof CharSequence) {
-                String token = payload.toString();
-                if (!token.trim().isEmpty()) {
-                    tokens.add(token);
-                }
-            }
+        if (actionDef == null || !(actionEntriesField.get(actionDef) instanceof List<?> entries)) return new String[0];
+        List<String> tokens = new ArrayList<>();
+        for (Object e : entries) {
+            Object p = e == null ? null : actionEntryPayloadField.get(e);
+            if (p instanceof CharSequence && !p.toString().trim().isEmpty()) tokens.add(p.toString());
         }
         return tokens.toArray(new String[0]);
     }
+    String singlePayload(Object def) throws ReflectiveOperationException { String[] t = payloadTokens(def); return t.length == 0 ? null : t[0]; }
 
-    String singlePayload(Object actionDef) throws ReflectiveOperationException {
-        String[] tokens = payloadTokens(actionDef);
-        return tokens.length == 0 ? null : tokens[0];
-    }
-
-    Object buildPatchedMetadata(Object metadata, GboardZhuyinSlidePolicy.PatchPlan plan)
-            throws ReflectiveOperationException {
+    Object buildPatchedMetadata(Object meta, GboardZhuyinSlidePolicy.PatchPlan plan) throws ReflectiveOperationException {
         Object builder = metadataBuilderConstructor.newInstance();
-        copyMetadataMethod.invoke(builder, metadata);
-        if (plan.slideUpText != null) {
-            putActionMethod.invoke(builder, buildPlainTextAction(
-                    slideUpActionType, plan.slideUpText));
-        }
-        if (plan.slideDownText != null) {
-            putActionMethod.invoke(builder, buildPlainTextAction(
-                    slideDownActionType, plan.slideDownText));
-        }
+        copyMetadataMethod.invoke(builder, meta);
+        if (plan.slideUpText != null) putActionMethod.invoke(builder, buildPlainTextAction(slideUpActionType, plan.slideUpText));
+        if (plan.slideDownText != null) putActionMethod.invoke(builder, buildPlainTextAction(slideDownActionType, plan.slideDownText));
         return buildMetadataMethod.invoke(builder);
     }
 
-    Object resolveGestureAction(Object tracker, float x, float y)
-            throws ReflectiveOperationException {
-        Object currentAction = currentActionMethod.invoke(tracker);
-        return resolveGestureActionMethod.invoke(
-                tracker, Float.valueOf(x), Float.valueOf(y), currentAction);
+    Object resolveGestureAction(Object t, float x, float y) throws ReflectiveOperationException {
+        return resolveGestureActionMethod.invoke(t, x, y, currentActionMethod.invoke(t));
+    }
+    boolean isVerticalAction(Object a) { return a instanceof Enum<?> e && ("SLIDE_UP".equals(e.name()) || "SLIDE_DOWN".equals(e.name())); }
+
+    private Object buildPlainTextAction(Object type, String text) throws ReflectiveOperationException {
+        Object b = actionBuilderConstructor.newInstance(); actionBuilderTypeField.set(b, type);
+        setPopupLabelsMethod.invoke(b, (Object) new String[] {text});
+        setSingleActionMethod.invoke(b, PLAIN_TEXT_KEYCODE, commitIntention, text);
+        return buildActionMethod.invoke(b);
     }
 
-    boolean isVerticalAction(Object action) {
-        if (!(action instanceof Enum<?>)) {
-            return false;
-        }
-        String name = ((Enum<?>) action).name();
-        return "SLIDE_UP".equals(name) || "SLIDE_DOWN".equals(name);
+    private static Class<?> resolve(ClassLoader cl, String n) throws ClassNotFoundException {
+        Class<?> c = GboardReflect.classOrNull(n, cl); if (c == null) throw new ClassNotFoundException(n); return c;
     }
-
-    private Object buildPlainTextAction(Object actionType, String text)
-            throws ReflectiveOperationException {
-        Object builder = actionBuilderConstructor.newInstance();
-        actionBuilderTypeField.set(builder, actionType);
-        setPopupLabelsMethod.invoke(builder, (Object) new String[] {text});
-        setSingleActionMethod.invoke(
-                builder, Integer.valueOf(PLAIN_TEXT_KEYCODE), commitIntention, text);
-        return buildActionMethod.invoke(builder);
+    private static Field f(Class<?> c, String n) throws NoSuchFieldException {
+        Field f = GboardReflect.findField(c, n); if (f == null) throw new NoSuchFieldException(c.getName() + "#" + n); return f;
     }
-
-    private static Class<?> resolve(ClassLoader classLoader, String className)
-            throws ClassNotFoundException {
-        return Class.forName(className, false, classLoader);
+    private static Method m(Class<?> c, String n, Class<?>... p) throws NoSuchMethodException {
+        Method m = GboardReflect.findMethod(c, n, p); if (m == null) throw new NoSuchMethodException(c.getName() + "#" + n); return m;
     }
-
+    private static Constructor<?> ctor(Class<?> c) throws NoSuchMethodException { Constructor<?> ct = c.getDeclaredConstructor(); ct.setAccessible(true); return ct; }
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static Object enumValue(Class<?> enumClass, String name) {
-        return Enum.valueOf((Class<? extends Enum>) enumClass.asSubclass(Enum.class), name);
-    }
-
-    private static void setAccessible(Object... members) {
-        for (Object member : members) {
-            if (member instanceof Method) {
-                ((Method) member).setAccessible(true);
-            } else if (member instanceof Field) {
-                ((Field) member).setAccessible(true);
-            } else if (member instanceof Constructor<?>) {
-                ((Constructor<?>) member).setAccessible(true);
-            }
-        }
-    }
+    private static Object enumVal(Class<?> cls, String name) { return Enum.valueOf((Class<? extends Enum>) cls.asSubclass(Enum.class), name); }
 }

@@ -22,6 +22,7 @@ package me.toidicakhia.patches.locket.network
 
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketCertificatePinnerCheckFingerprint
@@ -48,7 +49,7 @@ val locketBypassSslPinningPatch = bytecodePatch(
     dependsOn(trustUserCertificatesPatch)
 
     execute {
-        LocketCertificatePinnerCheckFingerprint.match().method.returnEarly()
-        LocketOkHostnameVerifierFingerprint.match().method.returnEarly(true)
+        LocketCertificatePinnerCheckFingerprint.matchSingle().method.returnEarly()
+        LocketOkHostnameVerifierFingerprint.matchSingle().method.returnEarly(true)
     }
 }

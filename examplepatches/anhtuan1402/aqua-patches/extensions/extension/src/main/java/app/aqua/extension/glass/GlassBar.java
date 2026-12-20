@@ -696,11 +696,13 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         }
 
         // Move white digits and anti-aliased edge/cutout ring pixels belonging to the badge.
-        int pad = Math.max(2, Math.min(4, Math.round(Math.min(w, h) * 0.04f)));
+        int badgeDim = Math.max(br - bl + 1, bb - bt + 1);
+        int pad = Math.max(10, Math.min(36, Math.round(badgeDim * 0.60f)));
         int el = Math.max(0, bl - pad);
         int et = Math.max(0, bt - pad);
         int er = Math.min(w - 1, br + pad);
         int eb = Math.min(h - 1, bb + pad);
+        int fbl = bl, fbt = bt, fbr = br, fbb = bb;
         for (int y = et; y <= eb; y++) {
             for (int x = el; x <= er; x++) {
                 int i = y * w + x;
@@ -713,15 +715,22 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
                 if (insideStrict || outerProtruding || pinkishOrSoft) {
                     badge[i] = p;
                     px[i] = 0;
+                    if (x < fbl) fbl = x;
+                    if (x > fbr) fbr = x;
+                    if (y < fbt) fbt = y;
+                    if (y > fbb) fbb = y;
                 }
             }
         }
 
-        // Tightly re-crop the icon without the protruding badge so FIT_CENTER never shrinks the icon.
+        // Discard tiny disconnected badge/shadow specks so FIT_CENTER scales the true icon to full size.
+        pruneTinyComponents(px, w, h, 96);
+
+        // Tightly re-crop the icon without the protruding badge or faint shadow pixels so FIT_CENTER keeps full size.
         int il = w, it = h, ir = -1, ib = -1;
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                if (Color.alpha(px[y * w + x]) > 24) {
+                if (Color.alpha(px[y * w + x]) > 96) {
                     if (x < il) il = x;
                     if (x > ir) ir = x;
                     if (y < it) it = y;
@@ -737,18 +746,18 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
         int iw = ir - il + 1;
         int ih = ib - it + 1;
-        int bw = br - bl + 1;
-        int bh = bb - bt + 1;
+        int bw = fbr - fbl + 1;
+        int bh = fbb - fbt + 1;
         Bitmap croppedIcon = Bitmap.createBitmap(rawIcon, il, it, iw, ih);
-        Bitmap croppedBadge = Bitmap.createBitmap(rawBadge, bl, bt, bw, bh);
+        Bitmap croppedBadge = Bitmap.createBitmap(rawBadge, fbl, fbt, bw, bh);
         if (croppedIcon != rawIcon) rawIcon.recycle();
         if (croppedBadge != rawBadge) rawBadge.recycle();
 
         float iconMax = Math.max(1f, Math.max(iw, ih));
         float icx = (il + ir) * 0.5f;
         float icy = (it + ib) * 0.5f;
-        float bcx = (bl + br) * 0.5f;
-        float bcy = (bt + bb) * 0.5f;
+        float bcx = (fbl + fbr) * 0.5f;
+        float bcy = (fbt + fbb) * 0.5f;
         return new SplitIcon(
             croppedIcon,
             croppedBadge,
@@ -757,6 +766,58 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
             (bcx - icx) / iconMax,
             (bcy - icy) / iconMax
         );
+    }
+
+    /**
+     * Zeroes out small disconnected pixel islands (e.g. badge ring/shadow remnants) whose area
+     * is less than 8% of the largest connected component in {@code px}.
+     */
+    private static void pruneTinyComponents(int[] px, int w, int h, int alphaThreshold) {
+        int n = w * h;
+        int[] compId = new int[n];
+        int[] compSize = new int[64];
+        int[] queue = new int[n];
+        int count = 0;
+        int maxComp = 0;
+
+        for (int start = 0; start < n; start++) {
+            if (compId[start] != 0 || Color.alpha(px[start]) <= alphaThreshold) continue;
+            if (count + 1 >= compSize.length) break;
+            int id = ++count;
+            int head = 0, tail = 0;
+            queue[tail++] = start;
+            compId[start] = id;
+            while (head < tail) {
+                int idx = queue[head++];
+                int x = idx % w;
+                int y = idx / w;
+                for (int dy = -1; dy <= 1; dy++) {
+                    int ny = y + dy;
+                    if (ny < 0 || ny >= h) continue;
+                    int row = ny * w;
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int nx = x + dx;
+                        if (nx < 0 || nx >= w) continue;
+                        int ni = row + nx;
+                        if (compId[ni] == 0 && Color.alpha(px[ni]) > alphaThreshold) {
+                            compId[ni] = id;
+                            queue[tail++] = ni;
+                        }
+                    }
+                }
+            }
+            compSize[id] = tail;
+            if (tail > maxComp) maxComp = tail;
+        }
+
+        if (count <= 1 || maxComp <= 0) return;
+        int minKeep = Math.max(8, Math.round(maxComp * 0.08f));
+        for (int i = 0; i < n; i++) {
+            int id = compId[i];
+            if (id > 0 && compSize[id] < minKeep) {
+                px[i] = 0;
+            }
+        }
     }
 
     private boolean darkFromIcons(List<Bitmap> shots) {
@@ -886,7 +947,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
     private File formFile(int i, boolean on) {
         String name = act.getPackageName() + "_" + src.name(i)
-            + "_" + (night ? "d" : "l") + "_" + (on ? "on" : "off") + ".png";
+            + "_" + (night ? "d" : "l") + "_" + (on ? "on" : "off") + "_v3.png";
         File dir = new File(act.getCacheDir(), "aquaglass_icons");
         if (!dir.isDirectory()) dir.mkdirs();
         return new File(dir, name);

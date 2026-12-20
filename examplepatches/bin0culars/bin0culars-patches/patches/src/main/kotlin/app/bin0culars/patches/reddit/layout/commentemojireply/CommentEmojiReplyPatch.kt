@@ -1,7 +1,8 @@
 package app.bin0culars.patches.reddit.layout.commentemojireply
 
 import app.bin0culars.patches.reddit.layout.autoscroll.MainActivityResumeFingerprint
-import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.POSTS
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.COMMENTS_REPLYING
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.COMMENTS
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
@@ -32,7 +33,7 @@ val commentEmojiReplyPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
-        category(PatchCategory.POSTS)
+        category(PatchCategory.COMMENTS)
         dependsOn(binocularsModsSettingsPatch)
         extendWith("extensions/extension.mpe")
 
@@ -40,11 +41,12 @@ val commentEmojiReplyPatch =
             addBinocularsModsSetting(
                 BinocularsModsSetting(
                     key = "comment_emoji_reply",
-                    section = POSTS,
+                    section = COMMENTS,
                     title = "Emoji reply on long-press",
                     summary = "Press and hold a comment to reply with an emoji. The emoji is posted right away; some communities remove very short replies.",
                     aiHint = "React quickly to comments by holding them down to send an icon",
                     default = true,
+                    group = COMMENTS_REPLYING,
                 ),
             )
 

@@ -1,5 +1,5 @@
 {
-  "version": "v1.70.1",
+  "version": "v1.71.0",
   "patches": [
     {
       "name": "Add to queue",
@@ -1169,6 +1169,27 @@
       ]
     },
     {
+      "name": "Custom font",
+      "description": "Adds an option to show the app with a custom TTF or OTF font file instead of YouTube Sans.",
+      "use": false,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.apps.youtube.music": [
+          "9.50.51",
+          "9.45.51",
+          "9.40.51",
+          "9.15.51",
+          "8.30.54",
+          "8.28.54",
+          "8.12.54"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "DeArrow",
       "description": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
       "use": true,
@@ -1697,6 +1718,8 @@
       "description": "Adds an option for debugging.",
       "use": true,
       "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
         "ResourcePatch"
       ],
       "compatiblePackages": {
@@ -1996,7 +2019,7 @@
     },
     {
       "name": "Force system font",
-      "description": "Adds an option to show the app with the device system font instead of YouTube Sans.",
+      "description": "Adds an option to show the app with the device system font or a custom TTF or OTF font file instead of YouTube Sans.",
       "use": true,
       "dependencies": [
         "BytecodePatch",

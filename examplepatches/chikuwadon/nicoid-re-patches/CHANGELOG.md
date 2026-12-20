@@ -1,4 +1,48 @@
-## v2.5.2
+## v2.5.4
+
+### 🐛 Bug Fixes
+* nicoid: Fix stale rendering callbacks after video player release
+* nicoid: Fix duplicate timer scheduling during popup playback transitions
+* nicoid: Fix stale comment callbacks when switching NicoLive streams
+* nicoid: Fix tab scroll position loss when rebuilding the tab bar
+* nicoid: Fix stale scroll restoration callbacks interfering with tab navigation
+* nicoid: Fix residual video background colors in glass-style UI
+
+### 🔧 Improvements
+* nicoid: Optimize video player lifecycle and asynchronous processing
+* nicoid: Optimize video rendering during window resizing
+* nicoid: Optimize comment rendering and synchronization overhead
+* nicoid: Reduce unnecessary processing when comments are hidden
+* nicoid: Optimize tab selection and scroll restoration
+* nicoid: Optimize glass-style UI rendering and gradient updates
+* nicoid: Reduce memory allocations during image cache key generation
+* nicoid: Improve overall performance and stability
+
+## v2.5.3 (2026-12-19)
+
+### ✨ New Features
+* nicoid: Add a separate glass-style controls setting for normal playback, off by default
+* nicoid: Extend the fullscreen glass style to the top toolbar and the area around the seek bar
+
+### 🐛 Bug Fixes
+* nicoid: Restore vertical swipe actions, including volume and brightness controls, during in-tab playback
+* nicoid: Respect the video opening preference when opening Video Info from popup playback
+* nicoid: Fix the settings list jumping briefly when a checkbox is toggled
+* nicoid: Restore taps and dragging on the landscape split-view divider during in-tab playback
+* nicoid: Resume scrolling comments when playback is manually retried in the same player after a video loading error
+* nicoid: Fix the solid background showing outside the rounded corners of the tab bar in ambient mode
+* nicoid: Hide outlines on glass-style playback controls when the outline setting is off
+* nicoid: Fix misaligned backgrounds in glass-style dropdown menus in search and watch history
+* nicoid: Draw playback time labels above the comment activity graph where they overlap
+* nicoid: Keep the Undo bar clear of the bottom tab bar so it remains tappable after closing a tab
+* nicoid: Dismiss stale Undo bars after restoring a tab and preserve other tab changes when canceling a reorder
+
+### 🔧 Improvements
+* nicoid: Reduce redundant updates while dragging the popup player and adjust its inertia after release
+* nicoid: Reduce per-row processing while scrolling video lists such as search results, watch history, and rankings
+* nicoid: Remove the shadow from the Niconico Ad button to match the neighboring controls
+
+## v2.5.2 (2026-12-16)
 
 ### 🐛 Bug Fixes
 
@@ -19,7 +63,7 @@
 - **nicoid:** Reduce repeated font and text size updates when drawing Niconico Live comments with different colors or opacity
 - **nicoid:** Avoid unnecessary reads during out-of-range or cancelled seeks when the video server ignores byte-range requests
 
-## v2.5.1
+## v2.5.1 (2026-12-15)
 
 ### 🐛 Bug Fixes
 
@@ -31,7 +75,7 @@
 
 - **nicoid:** Reduce memory allocations when loading cached Shorts thumbnails
 
-## 2.5.0
+## 2.5.0 (2026-12-14)
 
 ## ✨ New Features
 

@@ -1,4 +1,34 @@
-# FilmCraft testing
+# Craft testing
+
+## Craft v1.5.0 integration checkpoint (December 19, 2026)
+
+| Check | Evidence / result |
+|---|---|
+| Linux CI on `8e46015` | [Passed, run 50514552177](https://github.com/Idoatelunch/Craft/actions/runs/50514552177) |
+| Native ARM64 Mornye build, stable/candidate bundle compilation, API 26 check, Color Lab and Analog host tests | Passed in integration CI |
+| Generated patch and asset assertions | 10 public patches; NeoFilm and Spotify extensions, bridge DEX and ARM64 library present (CI) |
+| Spotify `9.2.4.2644` patching | Maintainer's build-agent report: passed with unified bundle, 17 DEX files, zero NeoFilm class leaks, native library and foreground service present |
+| Prior SongCraft runtime | Maintainer-reported Galaxy A35 and Android 15 ARM64 emulator tests; browser sign-in, downloads and local playback reported working |
+| Exact integrated Spotify APK device launch | Not recorded at this checkpoint |
+| Fresh NeoFilm patching/device regression using unified bundle | Not recorded at this checkpoint; historical v1.4.0 results below do not establish this |
+| Additional Android versions, devices, architectures, account behavior | Not comprehensively verified |
+
+### Unified build commands
+
+Prerequisites: JDK 21, Android SDK, NDK `30.0.16248370`, Rust with `aarch64-linux-android` target, and libclang (Linux: `libclang-dev`; macOS: Xcode CLT).
+
+```sh
+bash spotify/scripts/fetch-mornye.sh
+bash spotify/scripts/build-native.sh
+scripts/test-color-lab.sh && scripts/test-analog.sh
+./gradlew buildAndroid checkAndroidApi :patches:generatePatchesList --no-daemon
+```
+
+The local stable output is `delivery/<version>/craft-<version>-stable.mpp`; the isolated candidate is `craft-<version>-candidate.mpp`. Release automation sets the published version. See [SongCraft technical notes](../spotify/README.md).
+
+Before publishing, repeat NeoFilm patching and launch tests where authorized test inputs are available, and test the exact unified Spotify build on an ARM64 device. For SongCraft, check launch, account sign-in under authorized testing arrangements, local audio permissions/playback, queue errors and cancellation using audio permitted for testing, and optional clone coexistence. Record the input/output versions and hashes, device, OS and commit. Do not infer support for untested targets or guarantee account or purchase behavior.
+
+---
 
 ## Released baseline — FilmCraft v1.3.0 (NeoFilm 1.6.5, build 52)
 
@@ -14,13 +44,13 @@
 | Purchase and Restore Purchases behavior | Not fully verified |
 | Other devices and performance measurements | Not fully verified |
 
-[CI results for the candidate tested by the maintainer](https://github.com/Idoatelunch/NeoFilm-patches/actions/runs/46162943221). [CI after history rewrite](https://github.com/Idoatelunch/NeoFilm-patches/actions/runs/46166186448) also passed.
+[CI results for the candidate tested by the maintainer](https://github.com/Idoatelunch/Craft/actions/runs/46162943221). [CI after history rewrite](https://github.com/Idoatelunch/Craft/actions/runs/46166186448) also passed.
 
 ---
 
-## Current release — FilmCraft v1.4.0 (NeoFilm 1.6.5 build 52 + 1.6.6 build 53 + 1.7.1 build 55)
+## Historical release — FilmCraft v1.4.0 (NeoFilm 1.6.5 build 52 + 1.6.6 build 53 + 1.7.1 build 55)
 
-Released December 6, 2026: [v1.4.0 release](https://github.com/Idoatelunch/NeoFilm-patches/releases/tag/v1.4.0). The [CI build and Android API 26 check](https://github.com/Idoatelunch/NeoFilm-patches/actions/runs/47631088971) and [release workflow](https://github.com/Idoatelunch/NeoFilm-patches/actions/runs/47631155842) succeeded. The checklist below remains a regression checklist, not a record of individually completed device tests.
+Released December 6, 2026: [v1.4.0 release](https://github.com/Idoatelunch/Craft/releases/tag/v1.4.0). The [CI build and Android API 26 check](https://github.com/Idoatelunch/Craft/actions/runs/47631088971) and [release workflow](https://github.com/Idoatelunch/Craft/actions/runs/47631155842) succeeded. The checklist below remains a regression checklist, not a record of individually completed device tests.
 
 ### Maintainer-reported device results
 

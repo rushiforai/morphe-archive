@@ -1,4 +1,4 @@
-/* Compiled HBC98. Only direct, verified Metro owners are changed; all native data calls are cache-only. */
+/* Compiled HBC99. Only direct, verified Metro owners are changed; all native data calls are cache-only. */
 (function (global) {
     'use strict';
     if (global.LurkTwitchChat !== undefined || global[1998063107] !== undefined) return;
@@ -170,39 +170,108 @@
         return next;
     }
 
-    function providers(props, origin) {
+    // The offline composer can open before the first message. It owns its own room subscription
+    // without a chatter or badge lookup, and shares the catalog cache with message rows.
+    function useCatalog(enabled, channel, user, userId, composer) {
         const R = owners.react, ref = R.useRef(null), refresh = R.useState(0)[1];
-        const owner = ref.current, line = props.message;
-        const channel = String(line.sourceRoomID || props.channelID || '');
-        const enabled = !!config.providers && normal(origin,props.maskedRanges) && !line.deleted;
-        const user = String(line.user || '').toLowerCase(), userId = String(line.userId || '');
+        const owner = ref.current;
         R.useEffect(()=>{
             if (!enabled) return;
             // Each committed identity owns a distinct lease; retired effects cannot release its replacement.
             const lease={id:String(++nextOwner),channel,user,userId,active:false};
-            lease.active = data({op:'acquire',id:lease.id,channel,user,userId}).active === true;
+            lease.active = data({op:'acquire',id:lease.id,channel,user,userId,composer}).active === true;
             ref.current=lease;
             const unsubscribe=lease.active ? subscribeProvider(lease,refresh) : ()=>{};
             if (lease.active) refresh(value=>value+1);
             return ()=>{unsubscribe();lease.active=false;data({op:'release',id:lease.id});if(ref.current===lease)ref.current=null;};
-        },[enabled,channel,user,userId,config.revision]);
-        if (!enabled || !owner || !owner.active || owner.channel!==channel || owner.user!==user || owner.userId!==userId) return {};
+        },[enabled,channel,user,userId,composer,config.revision]);
+        if (!enabled || !owner || !owner.active || owner.channel!==channel || owner.user!==user || owner.userId!==userId) return null;
         let cached = catalogs.get(channel);
         const snapshot = data({op:'catalog',id:owner.id,generation:cached ? cached.generation : -1});
-        if(snapshot.id!==owner.id || snapshot.channel!==channel || snapshot.user!==user || snapshot.userId!==userId) return {};
+        if(snapshot.id!==owner.id || snapshot.channel!==channel || snapshot.user!==user || snapshot.userId!==userId) return null;
         if (snapshot.emotes && typeof snapshot.emotes === 'object') {
             cached = {generation:snapshot.generation,emotes:snapshot.emotes};
             catalogs.delete(channel);catalogs.set(channel,cached);
             if (catalogs.size > 16) catalogs.delete(catalogs.keys().next().value);
         }
+        return {cached,snapshot,owner};
+    }
+    const providerID = id => typeof id === 'string' && /^lurk[7bfz][as]_.+/.test(id);
+    const composerLists = new WeakMap();
+    function chatData(...args) {
+        const stock = original.chatData(...args), settings = cachedSettings();
+        // useChatData(login, active, ..., userID, channelID, ...)
+        const channel = String(args[4] || '');
+        const enabled = !!(settings.emotes && (settings.picker || settings.bareMin) && /^[0-9]{1,12}$/.test(channel));
+        const lease = useCatalog(enabled,channel,'','',true);
+        const catalog = lease && lease.cached;
+        const sections = stock && stock.emoteSections, suggestions = stock && stock.emoteSuggestions;
+        const additions = owners.react.useMemo(()=>{
+            if (!catalog || !Array.isArray(sections) || !Array.isArray(suggestions)) return null;
+            const seen = new Set(suggestions.map(e=>e.token));
+            for (const section of sections) {
+                if (Array.isArray(section.emotes)) for (const e of section.emotes) seen.add(e.token);
+            }
+            const titles = {'7':'7TV', b:'BetterTTV', f:'FrankerFaceZ', z:'FrankerFaceZ'};
+            const groups = new Map(), extra = [];
+            for (const token of Object.keys(catalog.emotes)) {
+                const id = catalog.emotes[token];
+                if (!providerID(id) || seen.has(token)) continue;
+                const title = titles[id[4]], setID = 'lurk-' + title;
+                if (!groups.has(title)) groups.set(title,{id:setID,category:'global',title,emotes:[]});
+                const emote = {id,token,setID,type:'GLOBAL',assetType:id[5]==='a'?'ANIMATED':'STATIC'};
+                groups.get(title).emotes.push(emote);
+                extra.push(emote);
+            }
+            if (!extra.length) return null;
+            const combined = suggestions.concat(extra);
+            composerLists.set(combined,{stock:suggestions,settings});
+            return {emoteSections:settings.picker ? sections.concat(Array.from(groups.values())) : sections,
+                emoteSuggestions:combined};
+        },[catalog,sections,suggestions,settings]);
+        return additions ? Object.assign({},stock,additions) : stock;
+    }
+    function createEmoteProvider(list,...args) {
+        const origin = composerLists.get(list);
+        if (!origin) return original.completion(list,...args);
+        const settings = origin.settings;
+        const colon = original.completion(settings.picker ? list : origin.stock,...args);
+        if (!settings.bareMin) return colon;
+        // Reuse Twitch's rendering and replacement logic. Only the text to replace lacks the colon.
+        const bare = original.completion(list,1,args[1]);
+        return Object.assign({},colon,{getMatches(word) {
+            if (typeof word !== 'string' || word.startsWith(':')) return colon.getMatches(word);
+            if (word.length < settings.bareMin || !/^[a-z0-9]\S*$/i.test(word)) return null;
+            const matches = bare.getMatches(':'+word);
+            if (!Array.isArray(matches)) return null;
+            const filtered = settings.anywhere ? matches :
+                matches.filter(m=>m.replacement.toLowerCase().startsWith(word.toLowerCase()));
+            return filtered.length ? filtered.map(m=>Object.assign({},m,{current:word})) : null;
+        }});
+    }
+
+    function providers(props, origin) {
+        const line = props.message;
+        const channel = String(line.sourceRoomID || props.channelID || '');
+        const enabled = !!config.providers && normal(origin,props.maskedRanges) && !line.deleted;
+        const user = String(line.user || '').toLowerCase(), userId = String(line.userId || '');
+        const lease = useCatalog(enabled,channel,user,userId,false);
+        if (!lease) return {};
+        const {cached,snapshot,owner} = lease;
         const changes = {}, message = {}, native = Array.isArray(line.emotes) ? line.emotes : [];
         if (cached) {
+            if (typeof props.onPressEmote === 'function') {
+                changes.onPressEmote = (id,code,...rest)=>{
+                    if (!providerID(id)) return props.onPressEmote(id,code,...rest);
+                    if (owner.active && cached.emotes[code] === id) data({op:'emote',id:owner.id,emote:id,code});
+                };
+            }
             const chars = Array.from(line.body), added = [];
             for (let start=0; start<chars.length;) {
                 if (/\s/.test(chars[start])) {start++;continue;}
                 let end=start+1;while(end<chars.length && !/\s/.test(chars[end]))end++;
                 const id=cached.emotes[chars.slice(start,end).join('')];
-                if (typeof id==='string' && /^lurk[7bf][as]_/.test(id) &&
+                if (providerID(id) &&
                     !native.some(span=>span.start<end && span.end>=start)) added.push({id,start,end:end-1});
                 start=end;
             }
@@ -411,6 +480,7 @@
     function restore() {
         if (!installed) return;
         stopProviders();
+        owners.chatData.useChatData=original.chatData;owners.completion.createEmoteProvider=original.completion;
         owners.row.ChatMessageRow=original.row;owners.body.MessageBody=original.body;
         owners.time.TimestampPart=original.timestamp;owners.time.formatTimestamp=original.format;
         owners.store.useChatSelector=original.selector;owners.store.useChatStore=original.store;
@@ -423,8 +493,8 @@
         const contract = JSON.parse(raw);
         if (!owners) {
             const found = {};
-            for (const key of ['react','native','row','body','time','store','metrics','badges','stage','column','overlayHost','theatreStore','classicColumn','chatArea']) found[key] = global.__r(contract[key]);
-            for (const pair of [['row','ChatMessageRow'],['body','MessageBody'],['time','TimestampPart'],['time','formatTimestamp'],['store','useChatStore'],['store','useChatSelector'],['stage','useClassicStagePresentation'],['column','useColumnTrackWidth'],['overlayHost','OneChatOverlayHost'],['theatreStore','useTheatreChatStore'],['classicColumn','ClassicChatColumn']]) {
+            for (const key of ['react','native','row','body','time','store','metrics','badges','stage','column','overlayHost','theatreStore','classicColumn','chatArea','chatData','completion']) found[key] = global.__r(contract[key]);
+            for (const pair of [['row','ChatMessageRow'],['body','MessageBody'],['time','TimestampPart'],['time','formatTimestamp'],['store','useChatStore'],['store','useChatSelector'],['stage','useClassicStagePresentation'],['column','useColumnTrackWidth'],['overlayHost','OneChatOverlayHost'],['theatreStore','useTheatreChatStore'],['classicColumn','ClassicChatColumn'],['chatData','useChatData'],['completion','createEmoteProvider']]) {
                 const descriptor = Object.getOwnPropertyDescriptor(found[pair[0]],pair[1]);
                 if (!descriptor || !descriptor.writable || !descriptor.value) throw Error('Twitch chat owner contract: '+pair[1]);
             }
@@ -436,7 +506,8 @@
             if(typeof found.classicColumn.ClassicChatColumn!=='function' || typeof found.chatArea.ChatArea!=='function')throw Error('Twitch column owner contract');
             owners=found;
             overlayContext=owners.react.createContext(null);columnContext=owners.react.createContext(null);
-            original={row:owners.row.ChatMessageRow,body:owners.body.MessageBody,timestamp:owners.time.TimestampPart,
+            original={chatData:owners.chatData.useChatData,completion:owners.completion.createEmoteProvider,
+                row:owners.row.ChatMessageRow,body:owners.body.MessageBody,timestamp:owners.time.TimestampPart,
                 format:owners.time.formatTimestamp,store:owners.store.useChatStore,selector:owners.store.useChatSelector,
                 stage:owners.stage.useClassicStagePresentation,column:owners.column.useColumnTrackWidth,
                 overlayHost:owners.overlayHost.OneChatOverlayHost,theatreStore:owners.theatreStore.useTheatreChatStore,classicColumn:owners.classicColumn.ClassicChatColumn};
@@ -444,6 +515,7 @@
         configStale=true;config=cachedSettings();
         if (!config.timestamps && !config.deleted && !config.keywords && !config.appearance && !config.providers) {restore();return;}
         if (installed) return;
+        owners.chatData.useChatData=chatData;owners.completion.createEmoteProvider=createEmoteProvider;
         owners.row.ChatMessageRow=owners.react.memo(row);owners.body.MessageBody=body;
         owners.time.TimestampPart=timestamp;owners.time.formatTimestamp=format;
         owners.store.useChatSelector=selected;owners.store.useChatStore=useStore;

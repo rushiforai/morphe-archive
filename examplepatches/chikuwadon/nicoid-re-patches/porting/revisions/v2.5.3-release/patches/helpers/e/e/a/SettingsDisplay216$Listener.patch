@@ -1,0 +1,186 @@
+--- a/e/e/a/SettingsDisplay216$Listener.smali
++++ b/e/e/a/SettingsDisplay216$Listener.smali
+@@ -19,6 +19,8 @@
+ 
+ 
+ # instance fields
++
++.field private deferredForLayout:Z
+ .field private final activity:Ljava/lang/ref/WeakReference;
+     .annotation system Ldalvik/annotation/Signature;
+         value = {
+@@ -79,18 +81,18 @@
+     .line 218
+     new-instance v0, Ljava/lang/ref/WeakReference;
+ 
+-    if-nez p1, :cond_0
++    if-nez p1, :cond_1b
+ 
+     const/4 p1, 0x0
+ 
+-    goto :goto_0
+-
+-    :cond_0
++    goto :goto_1f
++
++    :cond_1b
+     invoke-virtual {p1}, Landroid/widget/ListView;->getViewTreeObserver()Landroid/view/ViewTreeObserver;
+ 
+     move-result-object p1
+ 
+-    :goto_0
++    :goto_1f
+     invoke-direct {v0, p1}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
+ 
+     iput-object v0, p0, Le/e/a/SettingsDisplay216$Listener;->observer:Ljava/lang/ref/WeakReference;
+@@ -114,18 +116,18 @@
+     check-cast v0, Landroid/view/ViewTreeObserver;
+ 
+     .line 223
+-    if-eqz v0, :cond_0
++    if-eqz v0, :cond_13
+ 
+     invoke-virtual {v0}, Landroid/view/ViewTreeObserver;->isAlive()Z
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_0
++    if-eqz v1, :cond_13
+ 
+     invoke-virtual {v0, p0}, Landroid/view/ViewTreeObserver;->addOnPreDrawListener(Landroid/view/ViewTreeObserver$OnPreDrawListener;)V
+ 
+     .line 224
+-    :cond_0
++    :cond_13
+     return-void
+ .end method
+ 
+@@ -145,18 +147,18 @@
+     check-cast p1, Landroid/view/ViewTreeObserver;
+ 
+     .line 229
+-    if-eqz p1, :cond_0
++    if-eqz p1, :cond_16
+ 
+     invoke-virtual {p1}, Landroid/view/ViewTreeObserver;->isAlive()Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_0
++    if-eqz v0, :cond_16
+ 
+     invoke-virtual {p1, p0}, Landroid/view/ViewTreeObserver;->removeOnPreDrawListener(Landroid/view/ViewTreeObserver$OnPreDrawListener;)V
+ 
+     .line 230
+-    :cond_0
++    :cond_16
+     return-void
+ .end method
+ 
+@@ -178,26 +180,25 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_0
++    if-eqz v1, :cond_12
+ 
+     # invokes: Le/e/a/SettingsDisplay216;->refresh(Landroid/preference/PreferenceActivity;)V
+     invoke-static {v0}, Le/e/a/SettingsDisplay216;->access$100(Landroid/preference/PreferenceActivity;)V
+ 
+-    goto :goto_0
++    goto :goto_15
+ 
+     .line 242
+-    :cond_0
++    :cond_12
+     invoke-virtual {p0, p1}, Le/e/a/SettingsDisplay216$Listener;->close(Landroid/content/SharedPreferences;)V
+ 
+     .line 243
+-    :goto_0
++    :goto_15
+     return-void
+ .end method
+ 
+ .method public onPreDraw()Z
+-    .registers 3
+-
+-    .line 233
++    .registers 4
++
+     iget-object v0, p0, Le/e/a/SettingsDisplay216$Listener;->activity:Ljava/lang/ref/WeakReference;
+ 
+     invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
+@@ -206,22 +207,63 @@
+ 
+     check-cast v0, Landroid/preference/PreferenceActivity;
+ 
+-    .line 234
+-    # invokes: Le/e/a/SettingsDisplay216;->valid(Landroid/preference/PreferenceActivity;)Z
+     invoke-static {v0}, Le/e/a/SettingsDisplay216;->access$000(Landroid/preference/PreferenceActivity;)Z
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_0
+-
+-    # invokes: Le/e/a/SettingsDisplay216;->refresh(Landroid/preference/PreferenceActivity;)V
++    if-eqz v1, :draw
++
++    iget-object v1, p0, Le/e/a/SettingsDisplay216$Listener;->list:Ljava/lang/ref/WeakReference;
++
++    invoke-virtual {v1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
++
++    move-result-object v1
++
++    check-cast v1, Landroid/widget/ListView;
++
++    const/4 v2, 0x0
++
++    if-eqz v1, :refresh
++
++    invoke-virtual {v1}, Landroid/widget/ListView;->isLayoutRequested()Z
++
++    move-result v2
++
++    :refresh
+     invoke-static {v0}, Le/e/a/SettingsDisplay216;->access$100(Landroid/preference/PreferenceActivity;)V
+ 
+-    .line 235
+-    :cond_0
+-    const/4 v0, 0x1
+-
+-    return v0
++    # Rebinding an already measured summary can otherwise present a short row and a clipped description.
++    if-eqz v1, :draw
++
++    if-nez v2, :draw
++
++    invoke-virtual {v1}, Landroid/widget/ListView;->isLayoutRequested()Z
++
++    move-result v2
++
++    if-eqz v2, :draw
++
++    # Allow at most one consecutive deferral, even if another rebind requests layout again.
++    iget-boolean v2, p0, Le/e/a/SettingsDisplay216$Listener;->deferredForLayout:Z
++
++    if-nez v2, :draw
++
++    const/4 v2, 0x1
++
++    iput-boolean v2, p0, Le/e/a/SettingsDisplay216$Listener;->deferredForLayout:Z
++
++    const/4 v2, 0x0
++
++    return v2
++
++    :draw
++    const/4 v2, 0x0
++
++    iput-boolean v2, p0, Le/e/a/SettingsDisplay216$Listener;->deferredForLayout:Z
++
++    const/4 v2, 0x1
++
++    return v2
+ .end method
+ 
+ .method public onSharedPreferenceChanged(Landroid/content/SharedPreferences;Ljava/lang/String;)V

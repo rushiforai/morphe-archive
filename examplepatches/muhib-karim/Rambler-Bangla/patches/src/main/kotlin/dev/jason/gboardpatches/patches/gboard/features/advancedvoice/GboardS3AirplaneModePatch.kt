@@ -1,20 +1,13 @@
 package dev.jason.gboardpatches.patches.gboard.features.advancedvoice
 
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import dev.jason.gboardpatches.patches.gboard.shared.GboardFieldTarget
-import dev.jason.gboardpatches.patches.gboard.shared.GboardMethodTarget
-import dev.jason.gboardpatches.patches.gboard.shared.addHelperMethodIfMissing
-import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
-import dev.jason.gboardpatches.patches.gboard.shared.gboardStructuralFingerprint
+import dev.jason.gboardpatches.patches.gboard.shared.*
 import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardVersionBindings
-import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
-import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
-import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
+import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.*
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal const val S3_NETWORK_CHECK_OWNER = "Ltgq;"
@@ -24,71 +17,42 @@ private const val MODULE_LOCATOR = "Lqlv;"
 private const val MODULE = "Lqlr;"
 private const val STOCK_HELPER = "morpheS3NetworkStock"
 private const val OVERRIDE_HELPER = "morpheS3AirplaneOverride"
+internal const val S3_NETWORK_CHECK_FINGERPRINT = "75a342b3b13976a6813f60921da95862084f63c616b7ebf8454494138cbce193"
 
-internal const val S3_NETWORK_CHECK_FINGERPRINT =
-    "75a342b3b13976a6813f60921da95862084f63c616b7ebf8454494138cbce193"
-
-/**
- * Gboard's S3 network check answers "no network" in airplane mode even with Wi-Fi on. The stock
- * check still runs first; only a stock "no" with airplane mode on and a usable network becomes
- * "yes".
- */
-internal val gboardS3AirplaneModePatch = bytecodePatch(
-    description = "飛航模式但有 Wi-Fi 時讓 S3 語音辨識照常使用網路。",
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(gboardPatchesExtensionCarrierPatch)
-    execute {
-        installS3AirplaneMode()
-    }
+/** Keeps the stock S3 network check first and flips only an airplane-mode false negative with usable Wi-Fi. */
+internal val gboardS3AirplaneModePatch = bytecodePatch(description = "飛航模式但有 Wi-Fi 時讓 S3 語音辨識照常使用網路。") {
+    compatibleWith(COMPATIBILITY_GBOARD); dependsOn(gboardPatchesExtensionCarrierPatch); execute { installS3AirplaneMode() }
 }
 
 internal fun BytecodePatchContext.installS3AirplaneMode() {
     check(GboardVersionBindings.targetVersion == "18.5.4")
+    val inaccessible = AccessFlags.PRIVATE.value or AccessFlags.STATIC.value
     listOf(GboardFieldTarget(NETWORK_INFO, "b", NETWORK_STATE), GboardFieldTarget(NETWORK_INFO, "c", "Z"))
-        .forEach { target ->
-            val field = target.resolve(this)
-            check(field.accessFlags and (AccessFlags.PRIVATE.value or AccessFlags.STATIC.value) == 0) {
-                "Inaccessible network field: ${target.reference}"
-            }
-        }
+        .forEach { check(it.resolve(this).accessFlags and inaccessible == 0) { "Inaccessible network field: ${it.reference}" } }
     check(mutableClass(NETWORK_STATE).superclass == "Ljava/lang/Enum;") { "Network state is not an enum" }
     check(MODULE in mutableClass(NETWORK_INFO).interfaces) { "Network info is not a Gboard module" }
     val locator = GboardMethodTarget(MODULE_LOCATOR, "b", emptyList(), MODULE_LOCATOR).resolve(this)
     val lookup = GboardMethodTarget(MODULE_LOCATOR, "a", listOf("Ljava/lang/Class;"), MODULE).resolve(this)
-    check(locator.accessFlags and AccessFlags.STATIC.value != 0 &&
-        locator.accessFlags and AccessFlags.PRIVATE.value == 0 &&
-        lookup.accessFlags and AccessFlags.STATIC.value == 0 &&
-        lookup.accessFlags and AccessFlags.PRIVATE.value == 0) { "Unexpected module locator shape" }
+    check(locator.accessFlags and AccessFlags.STATIC.value != 0 && locator.accessFlags and AccessFlags.PRIVATE.value == 0 &&
+        lookup.accessFlags and AccessFlags.STATIC.value == 0 && lookup.accessFlags and AccessFlags.PRIVATE.value == 0) { "Unexpected module locator shape" }
     installS3AirplaneMode(mutableClass(S3_NETWORK_CHECK_OWNER))
 }
 
 internal fun installS3AirplaneMode(owner: MutableClass) {
     check(owner.type == S3_NETWORK_CHECK_OWNER)
-    val networkCheck = GboardMethodTarget(S3_NETWORK_CHECK_OWNER, "c", listOf("Z"), "Z").resolve(owner)
-    check(networkCheck.accessFlags and AccessFlags.STATIC.value != 0) { "S3 network check is not static" }
-    check(networkCheck.gboardStructuralFingerprint() == S3_NETWORK_CHECK_FINGERPRINT) {
-        "Unexpected 18.5.4 S3 network check shape: ${networkCheck.gboardStructuralFingerprint()}"
-    }
-    check(owner.methods.none { it.name == STOCK_HELPER || it.name == OVERRIDE_HELPER }) {
-        "S3 airplane mode check is already installed"
-    }
-    val stock = ImmutableMethod(networkCheck.definingClass, STOCK_HELPER, networkCheck.parameters, networkCheck.returnType,
-        AccessFlags.PRIVATE.value or AccessFlags.STATIC.value, networkCheck.annotations,
-        networkCheck.hiddenApiRestrictions, networkCheck.implementation).toMutable()
-    check(owner.methods.remove(networkCheck) && owner.methods.add(stock))
-    owner.addHelperMethodIfMissing(OVERRIDE_HELPER, listOf("Z"), "Z",
-        AccessFlags.PRIVATE.value or AccessFlags.STATIC.value, 3, s3AirplaneOverrideBody())
-    owner.addHelperMethodIfMissing("c", listOf("Z"), "Z", networkCheck.accessFlags, 2, s3NetworkCheckBody())
+    val checkMethod = GboardMethodTarget(S3_NETWORK_CHECK_OWNER, "c", listOf("Z"), "Z").resolve(owner)
+    check(checkMethod.accessFlags and AccessFlags.STATIC.value != 0) { "S3 network check is not static" }
+    check(checkMethod.gboardStructuralFingerprint() == S3_NETWORK_CHECK_FINGERPRINT) { "Unexpected 18.5.4 S3 network check shape: ${checkMethod.gboardStructuralFingerprint()}" }
+    check(owner.methods.none { it.name == STOCK_HELPER || it.name == OVERRIDE_HELPER }) { "S3 airplane mode check is already installed" }
+    val privStatic = AccessFlags.PRIVATE.value or AccessFlags.STATIC.value
+    val stock = ImmutableMethod(checkMethod.definingClass, STOCK_HELPER, checkMethod.parameters, checkMethod.returnType, privStatic, checkMethod.annotations, checkMethod.hiddenApiRestrictions, checkMethod.implementation).toMutable()
+    check(owner.methods.remove(checkMethod) && owner.methods.add(stock))
+    owner.addHelperMethodIfMissing(OVERRIDE_HELPER, listOf("Z"), "Z", privStatic, 3, s3AirplaneOverrideBody())
+    owner.addHelperMethodIfMissing("c", listOf("Z"), "Z", checkMethod.accessFlags, 2, s3NetworkCheckBody())
 }
 
-internal fun s3NetworkCheckBody() = """
-    invoke-static {p0}, $S3_NETWORK_CHECK_OWNER->$STOCK_HELPER(Z)Z
-    move-result v0
-    invoke-static {v0}, $S3_NETWORK_CHECK_OWNER->$OVERRIDE_HELPER(Z)Z
-    move-result v0
-    return v0
-""".trimIndent()
+internal fun s3NetworkCheckBody() =
+    "invoke-static {p0}, $S3_NETWORK_CHECK_OWNER->$STOCK_HELPER(Z)Z\nmove-result v0\ninvoke-static {v0}, $S3_NETWORK_CHECK_OWNER->$OVERRIDE_HELPER(Z)Z\nmove-result v0\nreturn v0"
 
 internal fun s3AirplaneOverrideBody() = """
     if-nez p0, :stock

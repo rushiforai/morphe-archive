@@ -1,61 +1,27 @@
 package dev.jason.gboardpatches.patches.gboard.registry
 
-import app.morphe.patcher.patch.Patch
-import app.morphe.patcher.patch.ResourcePatchBuilder
-import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAccessPointsMenu1853Patch
-import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAccessPointsMenuFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadPreferencePatch
-import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1853PreferenceObserverPatch
-import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsCorpusPatch
-import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreManifestPatch
-import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardDataBackupFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsEmoticonStatePatch
-import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsEntryPatch
-import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsHistoryPatch
-import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsRecyclerPatch
-import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsRoutingPatch
-import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoice1803ZhTwPatch
-import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardS3AirplaneModePatch
-import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishQwertyPointerPatch
-import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishQwertySoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsInputEventPatch
-import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsGesturePatch
-import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsPointerOwnerPatch
-import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsSoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrRuntimePatch
-import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRambler1803OfficialSelectorPatch
-import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerAutoStopPatch
+import app.morphe.patcher.patch.*
+import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.*
+import dev.jason.gboardpatches.patches.gboard.features.addsymbols.*
+import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.*
+import dev.jason.gboardpatches.patches.gboard.features.backuprestore.*
+import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.*
+import dev.jason.gboardpatches.patches.gboard.features.emojibar.*
+import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.*
+import dev.jason.gboardpatches.patches.gboard.features.languagemodels.*
+import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.*
+import dev.jason.gboardpatches.patches.gboard.features.ocr.*
+import dev.jason.gboardpatches.patches.gboard.features.rambler.*
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowPanelLifecyclePatch
-import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeGesturePatch
-import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipePointerPatch
-import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeSoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlidePointerAnchorPatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlideSoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowAllAppsBytecodePatch
-import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowAllAppsPreferencesPatch
-import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowBytecodePatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleGesturePatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedTogglePopupPatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.*
+import dev.jason.gboardpatches.patches.gboard.features.writingtools.*
+import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.*
+import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.*
 import dev.jason.gboardpatches.patches.gboard.shared.accesspoint.gboardAccessPointContributions1803Patch
 
-import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelCachePatch
-import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelHmmPatch
-import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelDecoderPatch
-
-internal class GboardContributionWiringUnit(
-    val contributionIds: Set<String>,
-    private val dependencySupplier: () -> Array<Patch>,
-) {
-    fun dependencies(): Array<Patch> = dependencySupplier()
+internal class GboardContributionWiringUnit(val contributionIds: Set<String>, private val supplier: () -> Array<Patch>) {
+    fun dependencies(): Array<Patch> = supplier()
 }
 
 internal object GboardContributionWiring {
@@ -79,180 +45,71 @@ internal object GboardContributionWiring {
             unit("enable_cursor_trackpad_mode.preferences") { arrayOf(gboardCursorTrackpadPreferencePatch) },
         ),
         "advanced_voice_typing" to listOf(
-            unit("advanced_voice_typing.flag") {
-                arrayOf(gboardAdvancedVoiceFlagValuePatch)
-            },
-            unit("advanced_voice_typing.bytecode") {
-                arrayOf(
-                    gboardAdvancedVoice1803ZhTwPatch,
-                    gboardRambler1803OfficialSelectorPatch,
-                    gboardRamblerAutoStopPatch,
-                    gboardS3AirplaneModePatch,
-                )
-            },
+            unit("advanced_voice_typing.flag") { arrayOf(gboardAdvancedVoiceFlagValuePatch) },
+            unit("advanced_voice_typing.bytecode") { arrayOf(gboardAdvancedVoice1803ZhTwPatch, gboardRambler1803OfficialSelectorPatch, gboardRamblerAutoStopPatch, gboardS3AirplaneModePatch) },
         ),
         "backup_restore" to listOf(
-            unit("backup_restore.resources") {
-                arrayOf(gboardBackupRestoreFeatureMarkerPatch, gboardBackupRestoreManifestPatch)
-            },
+            unit("backup_restore.resources") { arrayOf(gboardBackupRestoreFeatureMarkerPatch, gboardBackupRestoreManifestPatch) },
             unit("backup_restore.flag") { arrayOf(gboardDataBackupFlagValuePatch) },
         ),
         "custom_symbols" to listOf(
-            unit("custom_symbols.soft_key") {
-                arrayOf(gboardZhuyinCustomSymbolsEntryPatch)
-            },
-            unit("custom_symbols.bytecode") {
-                arrayOf(
-                    gboardZhuyinCustomSymbolsCorpusPatch,
-                    gboardZhuyinCustomSymbolsRoutingPatch,
-                    gboardZhuyinCustomSymbolsEmoticonStatePatch,
-                    gboardZhuyinCustomSymbolsHistoryPatch,
-                    gboardZhuyinCustomSymbolsRecyclerPatch,
-                )
-            },
+            unit("custom_symbols.soft_key") { arrayOf(gboardZhuyinCustomSymbolsEntryPatch) },
+            unit("custom_symbols.bytecode") { arrayOf(gboardZhuyinCustomSymbolsCorpusPatch, gboardZhuyinCustomSymbolsRoutingPatch, gboardZhuyinCustomSymbolsEmoticonStatePatch, gboardZhuyinCustomSymbolsHistoryPatch, gboardZhuyinCustomSymbolsRecyclerPatch) },
         ),
         "enable_ocr_scan_text" to listOf(
-            unit("enable_ocr_scan_text.flag") {
-                arrayOf(gboardOcrFlagValuePatch)
-            },
-            unit("enable_ocr_scan_text.bytecode") {
-                arrayOf(gboardOcrRuntimePatch)
-            },
+            unit("enable_ocr_scan_text.flag") { arrayOf(gboardOcrFlagValuePatch) },
+            unit("enable_ocr_scan_text.bytecode") { arrayOf(gboardOcrRuntimePatch) },
         ),
         "english_qwerty_up_flick_uppercase" to listOf(
-            unit("english_qwerty_up_flick_uppercase.soft_key") {
-                arrayOf(gboardEnglishQwertySoftKeyPatch)
-            },
-            unit("english_qwerty_up_flick_uppercase.pointer") {
-                arrayOf(gboardEnglishQwertyPointerPatch)
-            },
+            unit("english_qwerty_up_flick_uppercase.soft_key") { arrayOf(gboardEnglishQwertySoftKeyPatch) },
+            unit("english_qwerty_up_flick_uppercase.pointer") { arrayOf(gboardEnglishQwertyPointerPatch) },
         ),
-        "g_logo_on_spacebar" to listOf(
-            unit(
-                "g_logo_on_spacebar.before_bind",
-                "g_logo_on_spacebar.after_bind",
-            ) {
-                arrayOf(gboardSpacebarLogoSoftKeyPatch)
-            },
-        ),
+        "g_logo_on_spacebar" to listOf(unit("g_logo_on_spacebar.before_bind", "g_logo_on_spacebar.after_bind") { arrayOf(gboardSpacebarLogoSoftKeyPatch) }),
         "long_press_editing_shortcuts" to listOf(
-            unit("long_press_editing_shortcuts.soft_key") {
-                arrayOf(gboardLongPressQuickActionsSoftKeyPatch)
-            },
-            unit("long_press_editing_shortcuts.input_event") {
-                arrayOf(gboardLongPressQuickActionsInputEventPatch)
-            },
-            unit("long_press_editing_shortcuts.pointer") {
-                arrayOf(gboardLongPressQuickActionsPointerOwnerPatch)
-            },
-            unit("long_press_editing_shortcuts.gesture") {
-                arrayOf(gboardLongPressQuickActionsGesturePatch)
-            },
+            unit("long_press_editing_shortcuts.soft_key") { arrayOf(gboardLongPressQuickActionsSoftKeyPatch) },
+            unit("long_press_editing_shortcuts.input_event") { arrayOf(gboardLongPressQuickActionsInputEventPatch) },
+            unit("long_press_editing_shortcuts.pointer") { arrayOf(gboardLongPressQuickActionsPointerOwnerPatch) },
+            unit("long_press_editing_shortcuts.gesture") { arrayOf(gboardLongPressQuickActionsGesturePatch) },
         ),
-        "rounded_keyboard_panel" to listOf(
-            unit(
-                "rounded_keyboard_panel.admission",
-                "rounded_keyboard_panel.style",
-            ) {
-                arrayOf(gboardRoundedKeyboardBytecodePatch)
-            },
-        ),
+        "rounded_keyboard_panel" to listOf(unit("rounded_keyboard_panel.admission", "rounded_keyboard_panel.style") { arrayOf(gboardRoundedKeyboardBytecodePatch) }),
         "swipeable_custom_top_row" to listOf(
-            unit(
-                "swipeable_custom_top_row.soft_key_before",
-                "swipeable_custom_top_row.soft_key_after",
-            ) {
-                arrayOf(gboardTopRowSwipeSoftKeyPatch)
-            },
-            unit("swipeable_custom_top_row.pointer") {
-                arrayOf(gboardTopRowSwipePointerPatch)
-            },
-            unit("swipeable_custom_top_row.gesture") {
-                arrayOf(gboardTopRowSwipeGesturePatch)
-            },
-            unit("swipeable_custom_top_row.runtime") {
-                arrayOf(
-                    gboardTopRowPanelLifecyclePatch,
-                    gboardAccessPointContributions1803Patch,
-                )
-            },
+            unit("swipeable_custom_top_row.soft_key_before", "swipeable_custom_top_row.soft_key_after") { arrayOf(gboardTopRowSwipeSoftKeyPatch) },
+            unit("swipeable_custom_top_row.pointer") { arrayOf(gboardTopRowSwipePointerPatch) },
+            unit("swipeable_custom_top_row.gesture") { arrayOf(gboardTopRowSwipeGesturePatch) },
+            unit("swipeable_custom_top_row.runtime") { arrayOf(gboardTopRowPanelLifecyclePatch, gboardAccessPointContributions1803Patch) },
         ),
         "zhuyin_quick_traditional_simplified_toggle" to listOf(
-            unit("zhuyin_quick_traditional_simplified_toggle.gesture") {
-                arrayOf(gboardZhuyinTraditionalSimplifiedToggleGesturePatch)
-            },
-            unit(
-                "zhuyin_quick_traditional_simplified_toggle.soft_key",
-                "zhuyin_quick_traditional_simplified_toggle.soft_key_after",
-            ) {
-                arrayOf(gboardZhuyinTraditionalSimplifiedToggleSoftKeyPatch)
-            },
-            unit("zhuyin_quick_traditional_simplified_toggle.popup") {
-                arrayOf(gboardZhuyinTraditionalSimplifiedTogglePopupPatch)
-            },
+            unit("zhuyin_quick_traditional_simplified_toggle.gesture") { arrayOf(gboardZhuyinTraditionalSimplifiedToggleGesturePatch) },
+            unit("zhuyin_quick_traditional_simplified_toggle.soft_key", "zhuyin_quick_traditional_simplified_toggle.soft_key_after") { arrayOf(gboardZhuyinTraditionalSimplifiedToggleSoftKeyPatch) },
+            unit("zhuyin_quick_traditional_simplified_toggle.popup") { arrayOf(gboardZhuyinTraditionalSimplifiedTogglePopupPatch) },
         ),
-        "emoji_fast_access_row_stability" to listOf(
-            unit(
-                "emoji_fast_access_row_stability.all_apps_preference",
-                "emoji_fast_access_row_stability.all_apps_bytecode",
-                "emoji_fast_access_row_stability.bytecode",
-            ) {
-                arrayOf(
-                    gboardEmojiFastAccessRowAllAppsPreferencesPatch,
-                    gboardEmojiFastAccessRowAllAppsBytecodePatch,
-                    gboardEmojiFastAccessRowBytecodePatch,
-                )
-            },
-        ),
+        "emoji_fast_access_row_stability" to listOf(unit("emoji_fast_access_row_stability.all_apps_preference", "emoji_fast_access_row_stability.all_apps_bytecode", "emoji_fast_access_row_stability.bytecode") { arrayOf(gboardEmojiFastAccessRowAllAppsPreferencesPatch, gboardEmojiFastAccessRowAllAppsBytecodePatch, gboardEmojiFastAccessRowBytecodePatch) }),
         "zhuyin_slide_input" to listOf(
-            unit("zhuyin_slide_input.soft_key") {
-                arrayOf(gboardZhuyinSlideSoftKeyPatch)
-            },
-            unit("zhuyin_slide_input.pointer") {
-                arrayOf(gboardZhuyinSlidePointerAnchorPatch)
-            },
+            unit("zhuyin_slide_input.soft_key") { arrayOf(gboardZhuyinSlideSoftKeyPatch) },
+            unit("zhuyin_slide_input.pointer") { arrayOf(gboardZhuyinSlidePointerAnchorPatch) },
         ),
     )
 
     val registeredContributionIdsByFeature: Map<String, Set<String>> =
-        unitsByFeature.mapValues { (_, units) ->
-            units.flatMapTo(linkedSetOf()) { unit -> unit.contributionIds }
-        }
+        unitsByFeature.mapValues { (_, units) -> units.flatMapTo(linkedSetOf()) { it.contributionIds } }
 
     fun activeContributionIds(featureId: String, admitted: Set<String>): Set<String> =
-        activeUnits(featureId, admitted).flatMapTo(linkedSetOf()) { unit -> unit.contributionIds }
+        activeUnits(featureId, admitted).flatMapTo(linkedSetOf()) { it.contributionIds }
 
-    fun wireAdmitted(
-        featureId: String,
-        admitted: Set<String>,
-        builder: ResourcePatchBuilder,
-    ) {
-        activeUnits(featureId, admitted).forEach { unit ->
-            builder.dependsOn(*unit.dependencies())
-        }
-    }
+    fun wireAdmitted(featureId: String, admitted: Set<String>, builder: ResourcePatchBuilder) =
+        activeUnits(featureId, admitted).forEach { builder.dependsOn(*it.dependencies()) }
 
-    private fun activeUnits(
-        featureId: String,
-        admitted: Set<String>,
-    ): List<GboardContributionWiringUnit> {
+    private fun activeUnits(featureId: String, admitted: Set<String>): List<GboardContributionWiringUnit> {
         val units = unitsByFeature[featureId] ?: return emptyList()
-        val registeredIds = units.flatMapTo(linkedSetOf()) { unit -> unit.contributionIds }
-        check(admitted.all { contributionId -> contributionId in registeredIds }) {
-            "$featureId admits unregistered contribution IDs ${(admitted - registeredIds).sorted()}"
+        val registeredIds = units.flatMapTo(linkedSetOf()) { it.contributionIds }
+        check(admitted.all { it in registeredIds }) { "$featureId admits unregistered contribution IDs ${(admitted - registeredIds).sorted()}" }
+        units.forEach { u ->
+            val admittedUnitIds = u.contributionIds.intersect(admitted)
+            check(admittedUnitIds.isEmpty() || admittedUnitIds == u.contributionIds) { "$featureId partially admits indivisible execution unit ${u.contributionIds.sorted()}: ${admittedUnitIds.sorted()}" }
         }
-        units.forEach { unit ->
-            val admittedUnitIds = unit.contributionIds.intersect(admitted)
-            check(admittedUnitIds.isEmpty() || admittedUnitIds == unit.contributionIds) {
-                "$featureId partially admits indivisible execution unit " +
-                    "${unit.contributionIds.sorted()}: ${admittedUnitIds.sorted()}"
-            }
-        }
-        return units.filter { unit -> unit.contributionIds.all(admitted::contains) }
+        return units.filter { it.contributionIds.all(admitted::contains) }
     }
 
-    private fun unit(
-        vararg contributionIds: String,
-        dependencySupplier: () -> Array<Patch>,
-    ) = GboardContributionWiringUnit(contributionIds.toSet(), dependencySupplier)
+    private fun unit(vararg contributionIds: String, supplier: () -> Array<Patch>) =
+        GboardContributionWiringUnit(contributionIds.toSet(), supplier)
 }

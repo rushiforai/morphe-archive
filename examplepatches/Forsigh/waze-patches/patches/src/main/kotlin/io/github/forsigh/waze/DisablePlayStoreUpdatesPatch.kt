@@ -131,6 +131,27 @@ internal val PackageUtilsV2Fingerprint = Fingerprint(
     ),
 )
 
+/** 5.30.0.0: the accessor moved from utils.o to utils.r. */
+internal val PackageUtilsV3Fingerprint = Fingerprint(
+    definingClass = "Lcom/waze/utils/r;",
+    name = "a",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "I",
+    filters = listOf(
+        methodCall(
+            definingClass = "Landroid/content/pm/PackageManager;",
+            name = "getPackageInfo",
+            returnType = "Landroid/content/pm/PackageInfo;",
+        ),
+        fieldAccess(
+            opcode = Opcode.IGET,
+            definingClass = "Landroid/content/pm/PackageInfo;",
+            name = "versionCode",
+            type = "I",
+        ),
+    ),
+)
+
 @Suppress("unused")
 private val disablePlayStoreUpdatesResourcePatch = resourcePatch {
     // Unnamed helper (not a row): reads the pre-lock code, then is the LAST writer of the manifest
@@ -179,7 +200,7 @@ val disablePlayStoreUpdatesPatch = bytecodePatch(
                     "refusing to report a preservation that was not applied",
             )
         }
-        val method = listOf(PackageUtilsFingerprint, PackageUtilsV2Fingerprint)
+        val method = listOf(PackageUtilsV3Fingerprint, PackageUtilsFingerprint, PackageUtilsV2Fingerprint)
             .firstNotNullOfOrNull { fingerprint -> runCatching { fingerprint.method }.getOrNull() }
             ?: throw PatchException(
                 "playStoreUpdatesPatch: no PackageUtils version accessor bound on this build",

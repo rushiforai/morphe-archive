@@ -1,25 +1,19 @@
 package dev.jason.gboardpatches.extension.calculator;
 
-import org.junit.Assert;
+import static org.junit.Assert.*;
 import org.junit.Test;
 
 public final class GboardCalculatorSessionStateTest {
-    @Test
-    public void acceptsOnlyCollapsedSelectionFromTheCurrentInputViewSession() {
+    @Test public void acceptsOnlyCollapsedSelectionFromTheCurrentInputViewSession() {
         GboardCalculatorSessionState state = new GboardCalculatorSessionState();
-
-        long firstSession = state.beginInputView();
-        Assert.assertFalse(state.canAccept(firstSession));
+        long s1 = state.beginInputView();
+        assertFalse(state.canAccept(s1));
+        state.updateSelection(true); assertTrue(state.canAccept(s1));
+        state.updateSelection(false); assertFalse(state.canAccept(s1));
+        long s2 = state.beginInputView();
         state.updateSelection(true);
-        Assert.assertTrue(state.canAccept(firstSession));
-        state.updateSelection(false);
-        Assert.assertFalse(state.canAccept(firstSession));
-
-        long secondSession = state.beginInputView();
-        state.updateSelection(true);
-        Assert.assertFalse(state.canAccept(firstSession));
-        Assert.assertTrue(state.canAccept(secondSession));
+        assertFalse(state.canAccept(s1)); assertTrue(state.canAccept(s2));
         state.endInputView();
-        Assert.assertFalse(state.canAccept(secondSession));
+        assertFalse(state.canAccept(s2));
     }
 }

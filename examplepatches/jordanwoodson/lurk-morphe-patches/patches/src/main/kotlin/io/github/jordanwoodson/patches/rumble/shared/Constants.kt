@@ -14,9 +14,8 @@ object Constants {
         // Original signing cert (apksigner "certificate SHA-256 digest"). bin/apk-add pins it.
         signatures = setOf("eca34178cd915ce443fa1d3900ae6a3b3a3b6532488543d22a39ecb844872b5d"),
         targets = listOf(
-            // apks/rumble/3.25.0 (versionCode 936), Google Play arm64-v8a split bundle; waiting on
-            // APKMirror release and bin/manager-link rumble 3.25.0 as of 2026-12-10.
-            AppTarget(version = "3.25.0"),
+            // APKMirror versionCode 952. Universal bundle tested on 2026-12-19.
+            AppTarget(version = "3.26.0"),
         ),
     )
 }

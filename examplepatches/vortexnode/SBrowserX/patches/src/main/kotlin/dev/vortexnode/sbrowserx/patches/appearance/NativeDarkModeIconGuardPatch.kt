@@ -40,10 +40,11 @@ private val RETURN_DO_NOT_INVERT_ARM64 = byteArrayOf(
  * Wires Samsung's live setNightMode(true/false) directly into Blink's native CIELAB AutoDarkMode
  * while force_dark_behavior=2 keeps Samsung's VAX hue-shifting shader completely disabled.
  */
-private val APPLY_WEB_PREFS_SET_FORCE_DARK_SIG_HEX =
-    "68325239" +
-        "61365239" +
-        "698002d00801005228813539bfd31794"
+// 31.0.2.62 (0x5ca2260) and 31.0.2.41 (0x5ca3644) differ only in adrp x9 offset byte (+8).
+private val APPLY_WEB_PREFS_SET_FORCE_DARK_SIGS_HEX = listOf(
+    "6832523961365239898002f00801005228813539bfd31794",
+    "6832523961365239698002d00801005228813539bfd31794",
+)
 
 private val LDRB_W1_NIGHT_MODE_ENABLED_ARM64 = byteArrayOf(
     0x61.toByte(), 0x82.toByte(), 0x52.toByte(), 0x39.toByte(),
@@ -114,22 +115,25 @@ internal val nativeDarkModeIconGuardPatch = resourcePatch {
         }
 
         val classifySig = hexToBytes(CLASSIFY_SIGNATURE_HEX)
-        val applyPrefsSig = hexToBytes(APPLY_WEB_PREFS_SET_FORCE_DARK_SIG_HEX)
+        val applyPrefsSigs = APPLY_WEB_PREFS_SET_FORCE_DARK_SIGS_HEX.map(::hexToBytes)
         RandomAccessFile(libFile, "rw").use { raf ->
             val hits1 = findPatternStreaming(raf, classifySig)
             if (hits1.size == 1) {
                 raf.seek(hits1[0])
                 raf.write(RETURN_DO_NOT_INVERT_ARM64)
-            } else if (hits1.size > 1) {
-                error("Ambiguous DarkModeImageClassifier::Classify signature in libterrace.so (${hits1.size} matches)")
+            } else {
+                error("DarkModeImageClassifier::Classify signature mismatch in libterrace.so (${hits1.size} matches)")
             }
 
-            val hits2 = findPatternStreaming(raf, applyPrefsSig)
+            val hits2 = mutableListOf<Long>()
+            for (sig in applyPrefsSigs) {
+                hits2.addAll(findPatternStreaming(raf, sig))
+            }
             if (hits2.size == 1) {
                 raf.seek(hits2[0] + 4L)
                 raf.write(LDRB_W1_NIGHT_MODE_ENABLED_ARM64)
-            } else if (hits2.size > 1) {
-                error("Ambiguous ApplyWebPreferences SetForceDarkModeEnabled signature in libterrace.so (${hits2.size} matches)")
+            } else {
+                error("ApplyWebPreferences SetForceDarkModeEnabled signature mismatch in libterrace.so (${hits2.size} matches)")
             }
         }
     }

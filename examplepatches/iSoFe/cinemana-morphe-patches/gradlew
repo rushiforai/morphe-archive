@@ -202,6 +202,12 @@ fi
 # Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
 DEFAULT_JVM_OPTS='"-Xmx64m" "-Xms64m"'
 
+# CI fallback only: an independently verified dependency cache is available.
+# Local invocations retain the original behavior unless explicitly opted in.
+if [ "${CINEMANA_GRADLE_OFFLINE:-0}" = 1 ]; then
+    set -- --offline "$@"
+fi
+
 # Collect all arguments for the java command:
 #   * DEFAULT_JVM_OPTS, JAVA_OPTS, and optsEnvironmentVar are not allowed to contain shell fragments,
 #     and any embedded shellness will be escaped.

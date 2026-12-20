@@ -32,19 +32,32 @@ find_aapt2() {
   command -v aapt2 || { echo "::error::aapt2 が見つかりません" >&2; exit 1; }
 }
 
-# apkeep で <pkg> を <dir> に取得し、入れ子で落ちた .apk も <dir> 直下へ集約する
+# apkeep で <pkg> を <dir> に取得し、入れ子で落ちた .apk も <dir> 直下へ集約する。
+# Play 側の一時的な失敗に備え、.apk が 1 つも取れなかったときは間隔を空けてやり直す。
 apkeep_fetch() {
   local pkg="$1" dir="$2" opts="${3:-}"
-  rm -rf "$dir"
-  mkdir -p "$dir"
+  local attempt max_attempts=3 retry_delay=30
   local args=(-a "$pkg" -d google-play -e "$GOOGLE_EMAIL" -t "$GOOGLE_AAS_TOKEN" --accept-tos)
   [ -n "${APKEEP_DEVICE:-}" ] && opts="${opts:+$opts,}device=$APKEEP_DEVICE"
   [ -n "$opts" ] && args+=(-o "$opts")
-  # apkeep はダウンロードに失敗しても終了コード 0 を返すことがあるため、後で .apk の有無を確認する
-  "$APKEEP" "${args[@]}" "$dir/"
-  find "$dir" -mindepth 2 -name '*.apk' -exec mv -t "$dir/" {} + 2>/dev/null || true
-  echo "--- downloaded ---"
-  ls -la "$dir/"
+  for ((attempt = 1; attempt <= max_attempts; attempt++)); do
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    # apkeep はダウンロードに失敗しても終了コード 0 を返すことがあるため、.apk の有無で判定する。
+    # ログイン失敗 (トークン切れなど) は 0 以外で終わるので、set -e により再試行せずここで止まる。
+    "$APKEEP" "${args[@]}" "$dir/"
+    find "$dir" -mindepth 2 -name '*.apk' -exec mv -t "$dir/" {} + 2>/dev/null || true
+    echo "--- downloaded ---"
+    ls -la "$dir/"
+    if compgen -G "$dir/*.apk" >/dev/null; then
+      return 0
+    fi
+    if [ "$attempt" -lt "$max_attempts" ]; then
+      echo "APK を取得できませんでした ($attempt/$max_attempts 回目)。${retry_delay} 秒後に再試行します"
+      sleep "$retry_delay"
+    fi
+  done
+  # 全滅した場合も 0 を返し、エラー表示は呼び出し側の find_base の判定に任せる
 }
 
 # dex を含む .apk を base とみなす (split はファイル名に頼らず判別する)

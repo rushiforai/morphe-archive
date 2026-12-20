@@ -1,102 +1,43 @@
 package dev.jason.gboardpatches.patches.gboard.shared
 
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
-import java.io.ByteArrayInputStream
-import java.io.InputStream
+import app.morphe.patcher.patch.*
+import java.io.*
 
 private const val PATCH_CLASSES_GETTER = "getPatchClasses\$morphe_patcher"
 private const val OPCODES_GETTER = "getOpcodes\$morphe_patcher"
 
-internal val gboardPatchesExtensionCarrierPatch = bytecodePatch(
-    description = "將 shared Gboard patches runtime extension 併入 target APK。"
-) {
-    execute {
-        mergeBundledExtension(this, "extensions/gboard-patches.rve")
-    }
+internal val gboardPatchesExtensionCarrierPatch = bytecodePatch(description = "將 shared Gboard patches runtime extension 併入 target APK。") {
+    execute { mergeBundledExtension(this, "extensions/gboard-patches.rve") }
 }
 
 internal fun mergeBundledExtension(context: BytecodePatchContext, extension: String) {
-    val resourceClassLoader = object {}.javaClass.classLoader
-    val runtimeClassLoader = context.javaClass.classLoader
-    val extensionStream = resourceClassLoader.getResourceAsStream(extension)
-        ?: error("Extension \"$extension\" not found")
-    try {
-        val extensionBytes = extensionStream.readBytes()
-        val patchClasses = context.javaClass
-            .getMethod(PATCH_CLASSES_GETTER)
-            .invoke(context)
-        val classDefClass = loadRuntimeClass(runtimeClassLoader, "com.android.tools.smali.dexlib2.iface.ClassDef")
-        val extensionDex = loadExtensionDex(context, runtimeClassLoader, extensionBytes, extension)
-        val getClassesMethod = extensionDex.javaClass.getMethod("getClasses")
-        val extensionClasses = getClassesMethod.invoke(extensionDex) as Iterable<*>
-        val classByOrNullMethod = patchClasses.javaClass.getMethod("classByOrNull", String::class.java)
-        val addClassMethod = patchClasses.javaClass.getMethod("addClass\$morphe_patcher", classDefClass)
-        val classMergerClass = loadRuntimeClass(runtimeClassLoader, "app.morphe.patcher.util.ClassMerger")
-        val classMerger = classMergerClass.getField("INSTANCE").get(null)
-        val mergeMethod = classMergerClass.getMethod(
-            "merge",
-            classDefClass,
-            classDefClass,
-            context.javaClass
-        )
-
-        for (classDef in extensionClasses) {
-            if (classDef == null) {
-                continue
-            }
-            val classType = classDefClass.getMethod("getType").invoke(classDef) as String
-            val existingClass = classByOrNullMethod.invoke(patchClasses, classType)
-            if (existingClass == null) {
-                addClassMethod.invoke(patchClasses, classDef)
-                continue
-            }
-
-            val mergedClass = mergeMethod.invoke(classMerger, existingClass, classDef, context)
-            if (mergedClass !== existingClass) {
-                addClassMethod.invoke(patchClasses, mergedClass)
-            }
+    val cl = context.javaClass.classLoader
+    val stream = object {}.javaClass.classLoader.getResourceAsStream(extension) ?: error("Extension \"$extension\" not found")
+    stream.use {
+        val bytes = it.readBytes()
+        val patchClasses = context.javaClass.getMethod(PATCH_CLASSES_GETTER).invoke(context)
+        val classDefCls = Class.forName("com.android.tools.smali.dexlib2.iface.ClassDef", false, cl)
+        val dex = loadExtensionDex(context, cl, bytes, extension)
+        val classByOrNull = patchClasses.javaClass.getMethod("classByOrNull", String::class.java)
+        val addClass = patchClasses.javaClass.getMethod("addClass\$morphe_patcher", classDefCls)
+        val mergerCls = Class.forName("app.morphe.patcher.util.ClassMerger", false, cl)
+        val merger = mergerCls.getField("INSTANCE").get(null)
+        val merge = mergerCls.getMethod("merge", classDefCls, classDefCls, context.javaClass)
+        val getType = classDefCls.getMethod("getType")
+        for (cls in dex.javaClass.getMethod("getClasses").invoke(dex) as Iterable<*>) {
+            cls ?: continue
+            val existing = classByOrNull.invoke(patchClasses, getType.invoke(cls) as String)
+            if (existing == null) { addClass.invoke(patchClasses, cls); continue }
+            merge.invoke(merger, existing, cls, context).let { m -> if (m !== existing) addClass.invoke(patchClasses, m) }
         }
-    } finally {
-        extensionStream.close()
     }
 }
 
-private fun loadExtensionDex(
-    context: BytecodePatchContext,
-    runtimeClassLoader: ClassLoader,
-    extensionBytes: ByteArray,
-    extension: String
-): Any {
+private fun loadExtensionDex(context: BytecodePatchContext, cl: ClassLoader, bytes: ByteArray, extension: String): Any {
     val opcodes = context.javaClass.getMethod(OPCODES_GETTER).invoke(context)
-    val opcodesClass = loadRuntimeClass(runtimeClassLoader, "com.android.tools.smali.dexlib2.Opcodes")
-    val rawDexIoClass = runCatching {
-        loadRuntimeClass(runtimeClassLoader, "lanchon.multidexlib2.RawDexIO")
-    }.getOrNull()
-    if (rawDexIoClass != null) {
-        val readRawDexFileMethod = runCatching {
-            rawDexIoClass.getMethod("readRawDexFile", ByteArray::class.java, Integer.TYPE, opcodesClass)
-        }.getOrNull()
-        if (readRawDexFileMethod != null) {
-            return readRawDexFileMethod.invoke(null, extensionBytes, 0, opcodes)
-                ?: error("Failed to decode bundled extension dex: $extension")
-        }
-    }
-
-    val dexBackedDexFileClass = loadRuntimeClass(
-        runtimeClassLoader,
-        "com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile"
-    )
-    val fromInputStreamMethod = dexBackedDexFileClass.getMethod(
-        "fromInputStream",
-        opcodesClass,
-        InputStream::class.java
-    )
-    return ByteArrayInputStream(extensionBytes).use { dexStream ->
-        fromInputStreamMethod.invoke(null, opcodes, dexStream)
-            ?: error("Failed to decode bundled extension dex via dexlib2 fallback: $extension")
-    }
+    val opcodesCls = Class.forName("com.android.tools.smali.dexlib2.Opcodes", false, cl)
+    runCatching { Class.forName("lanchon.multidexlib2.RawDexIO", false, cl).getMethod("readRawDexFile", ByteArray::class.java, Integer.TYPE, opcodesCls) }
+        .getOrNull()?.let { return it.invoke(null, bytes, 0, opcodes) ?: error("Failed to decode bundled extension dex: $extension") }
+    val fromStream = Class.forName("com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile", false, cl).getMethod("fromInputStream", opcodesCls, InputStream::class.java)
+    return ByteArrayInputStream(bytes).use { fromStream.invoke(null, opcodes, it) } ?: error("Failed to decode bundled extension dex via dexlib2 fallback: $extension")
 }
-
-private fun loadRuntimeClass(runtimeClassLoader: ClassLoader, name: String): Class<*> =
-    Class.forName(name, false, runtimeClassLoader)

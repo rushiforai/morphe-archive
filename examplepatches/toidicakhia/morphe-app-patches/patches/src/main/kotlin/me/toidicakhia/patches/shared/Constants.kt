@@ -27,16 +27,20 @@ object Constants {
         )
     )
 
-    // EZVIZ 7.6.11.1125 (version code 2236), distributed as an XAPK.
+    // EZVIZ 7.6.12.1208 (version code 2280), distributed as an APKS bundle
+    // (APKCube) with a base APK plus arm64-v8a and ezviz_assets splits
+    // (Android 9+). All fingerprints were verified against this exact build
+    // (base APK SHA-256
+    // 46c061ffccb3af11bae1ca45d80ae6c38be7c70ae0be106ef432d4f2e1393b18).
     val EZVIZ_COMPATIBILITY = Compatibility(
         name = "EZVIZ",
         packageName = "com.ezviz",
-        apkFileType = ApkFileType.XAPK,
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0xFFFFFF,
         targets = listOf(
             AppTarget(
-                version = "7.6.11.1125",
-                versionCode = 2236,
+                version = "7.6.12.1208",
+                versionCode = 2280,
                 minSdk = 28
             )
         )
@@ -146,13 +150,13 @@ object Constants {
         )
     )
 
-    // Locket Widget 2.5.2 (version code 682), distributed as an APKM bundle
+    // Locket Widget 2.6.2 (version code 688), distributed as an APKM bundle
     // with a base APK plus ABI/locale/density splits (universal Android 8.1+,
     // API 27, 480-640dpi). Verified DEX MD5s: classes.dex
-    // b83db7fdaf05ac5092b7cb211f5c4b17, classes2.dex
-    // d117a43dea5ef8595e33652bcef1079e, classes3.dex
-    // 813fdafff1154b81b84a4322e44297bd; base APK SHA-256
-    // bb66f1746443098e2d22aa3df8bc04c0bb95cf8a06a64077bf0dda9d6f10237f; signing
+    // a1db1386b75ad29b7d2419b8e8c7215a, classes2.dex
+    // 405d8c66cd5046d05a5524c4e903482e, classes3.dex
+    // f2f8181e13fce2f11476d3ab5f232dde; base APK SHA-256
+    // 256b1043d53242a5b09caefdb3c686d1e492f26014fc1662238301a7bf44b24a; signing
     // certificate unchanged.
     val LOCKET_COMPATIBILITY = Compatibility(
         name = "Locket Widget",
@@ -164,8 +168,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "2.5.2",
-                versionCode = 682,
+                version = "2.6.2",
+                versionCode = 688,
                 minSdk = 27,
                 description = "Requires Android 8.1+."
             )
@@ -311,33 +315,34 @@ object Constants {
         )
     )
 
-    // Claude 1.261216.19 (version code 26121619), distributed as an APKS
-    // bundle with a base APK plus arm64-v8a and locale/density splits
-    // (Android 12L+). All fingerprints were verified against this exact build
+    // Claude 1.261217.19 (version code 26121719), distributed as an XAPK
+    // split bundle with a base APK plus arm64-v8a and locale/density splits
+    // (Android 8.0+). All fingerprints were verified against this exact build
     // (base APK SHA-256
-    // b1640b16b8f96f61bd7ba769c4cfb0ba4fb3dd1d0d731e2a8de55e411169c375).
+    // e8c73c156ac839671a11c21516b8f279e745413c7e151c813c08f6493cf844c1).
+    // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
         packageName = "com.anthropic.claude",
-        apkFileType = ApkFileType.APKS,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0xD97757,
         signatures = setOf(
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261216.19",
-                versionCode = 26121619,
-                minSdk = 29
+                version = "1.261217.19",
+                versionCode = 26121719,
+                minSdk = 26
             )
         )
     )
 
-    // QuickEdit Text Editor 1.11.7 (version code 235), distributed as an APKM
+    // QuickEdit Text Editor 1.12.13 (version code 286), distributed as an APKM
     // bundle with a base APK plus arm64-v8a/armeabi-v7a/x86/x86_64 splits
-    // (Android 5.0+). The signing certificate is unchanged from the Play build
+    // (Android 7.0+). The signing certificate is unchanged from the Play build
     // and every fingerprint was verified against this exact build (base APK
-    // SHA-256 e59e3ed584d70400d68400d435e5d191cfd3e770a269fae9278dd52fae68c419).
+    // SHA-256 e8c86f4d2fef04af150f335f16f3f03aeab607ecf63f5c4408db3e55a15077d7).
     // The app has no in-app purchase: the ad-free build is a separate paid
     // package (com.rhmsoft.edit.pro).
     val QUICKEDIT_COMPATIBILITY = Compatibility(
@@ -350,9 +355,9 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.11.7",
-                versionCode = 235,
-                minSdk = 21
+                version = "1.12.13",
+                versionCode = 286,
+                minSdk = 24
             )
         )
     )
@@ -383,6 +388,27 @@ object Constants {
                 version = "2.7",
                 versionCode = 2106,
                 minSdk = 32
+            )
+        )
+    )
+
+    // NCT 8.5.04 (version code 297), distributed as an XAPK bundle with a base
+    // APK plus split APKs (Android 10+). All fingerprints were verified
+    // against this exact build (base APK SHA-256
+    // 2e1d1c0f0303c1357ac19a76cb7e39f026fce9f0f73d4163c142c4739e2082ad).
+    val HTNCT_COMPATIBILITY = Compatibility(
+        name = "NCT",
+        packageName = "ht.nct",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x00D3E5,
+        signatures = setOf(
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "8.5.04",
+                versionCode = 297,
+                minSdk = 29
             )
         )
     )

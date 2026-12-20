@@ -38,6 +38,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import app.morphe.extension.pixiv.ui.Strings
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import okhttp3.Response
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -55,52 +58,11 @@ object DownloaderHelper {
     private const val DOWNLOAD_MENU_ID = 0x7f099990
 
     private const val PXIMG_REFERER = "https://www.pixiv.net/"
-    private const val PXIMG_HOST = "https://i.pximg.net"
     private const val USER_AGENT = "PixivAndroidApp/6.202.1 (Android; Mobile)"
 
     private const val THUMB_CACHE_BYTES = 8 * 1024 * 1024
     private const val THUMB_ATTEMPT_LIMIT = 2
     private const val THUMB_PREFETCH_ROWS = 2
-
-    /**
-     * The work model belongs to R8, which hands its fields a fresh set of letters on every release,
-     * so no field name is read anywhere below: the pages are rebuilt from the artwork URLs found
-     * inside the object, and every one of those URLs already carries the work id, the page number
-     * and the original path that the fields used to provide. Only the two getters `getId` and
-     * `getTitle` are still looked up by name, and both degrade to a URL-derived id and a "pixiv"
-     * title when a release renames them.
-     */
-    private val ILLUST_URL_REGEX = Regex(
-        "^https?://(?:[a-z0-9-]+\\.)*pximg\\.net/(?:[^/]+/)*img-(?:original|master)/.*?(\\d+)_p(\\d+)(?:_[a-z0-9]+)?\\.[a-z0-9]+$",
-        RegexOption.IGNORE_CASE
-    )
-
-    /**
-     * The frame archive of an animated work: every frame plus the delays, as Pixiv ships it. The
-     * URL is handed to the app inside the work itself, next to the still that serves as its poster.
-     */
-    private val UGOIRA_ARCHIVE_REGEX = Regex(
-        "^https?://(?:[a-z0-9-]+\\.)*pximg\\.net/(?:[^/]+/)*img-zip-ugoira/.*?(\\d+)_ugoira[^/]*\\.zip$",
-        RegexOption.IGNORE_CASE
-    )
-
-    /** `_ugoira600x600` in an archive name, used to pick the largest of several offered sizes. */
-    private val UGOIRA_SIZE_REGEX = Regex("_ugoira(\\d+)x(\\d+)")
-
-    /**
-     * The still of an animated work, which is the only image address the work model carries. Pixiv
-     * ships the frame archive under the same upload path, so the archive URL can be built from it.
-     * The file name is `{id}_ugoira0.jpg`, or `{id}-{hash}_ugoira0.jpg` once the uploader edits the
-     * work, and has no resampled variant, so `img-master` only ever shows up as a safety net.
-     */
-    private val UGOIRA_STILL_REGEX = Regex(
-        "^(https?://(?:[a-z0-9-]+\\.)*pximg\\.net)/(?:[^/]+/)*img-(?:original|master)/img/" +
-            "(\\d{4}/\\d{2}/\\d{2}/\\d{2}/\\d{2}/\\d{2})/(\\d+)(?:-[0-9a-z]+)?_ugoira\\d*" +
-            "(?:_[a-z0-9]+)?\\.[a-z0-9]+$",
-        RegexOption.IGNORE_CASE
-    )
-
-    private const val UGOIRA_ARCHIVE_DIR = "/img-zip-ugoira/img/"
 
     // Matches the CDN host whatever subdomain it uses, so a switch to another one keeps working.
     private const val PXIMG_MARKER = "pximg.net"
@@ -108,7 +70,6 @@ object DownloaderHelper {
     private const val MAX_WALK_DEPTH = 8
     private const val MAX_WALK_NODES = 4096
     private const val MAX_FOUND_URLS = 2048
-    private val SAMPLE_SUFFIX_REGEX = Regex("_(master1200|square1200|thumb|small|medium|large)$")
     private val FILENAME_ILLEGAL_REGEX = Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]")
     private val SKIPPED_PACKAGE_PREFIXES = listOf(
         "android.", "androidx.", "java.", "javax.", "kotlin.", "retrofit2.", "com.google.", "org.json."
@@ -134,27 +95,6 @@ object DownloaderHelper {
         var attempts = 0
     }
 
-    data class PageItem(
-        val pageIndex: Int,
-        val originalUrl: String,
-        val thumbnailUrl: String?,
-        var isSelected: Boolean = true
-    )
-
-    data class WorkMetadata(
-        val id: String,
-        val title: String,
-        val artist: String
-    )
-
-    /** Everything the save button needs, resolved once when the bar is bound. */
-    data class WorkDownload(
-        val metadata: WorkMetadata,
-        val pages: List<PageItem>,
-        /** Set for an animated work: the frame archive is saved instead of the poster still. */
-        val archiveUrl: String? = null
-    )
-
     private data class SavedFile(
         val filename: String,
         val location: String
@@ -162,6 +102,48 @@ object DownloaderHelper {
 
     @Volatile
     private var currentBindingToken: Any? = null
+
+    private val detailCache = object : LruCache<Long, WorkDownload>(24) {}
+    private val detailLock = Any()
+
+    @JvmStatic
+    fun install(builder: OkHttpClient.Builder) {
+        try {
+            val interceptors = runCatching {
+                val method = OkHttpClient.Builder::class.java.getMethod("interceptors")
+                method.invoke(builder) as? List<*>
+            }.getOrNull() ?: return
+            if (interceptors.any { it is DetailResponseInterceptor }) return
+            builder.addInterceptor(DetailResponseInterceptor())
+        } catch (t: Throwable) {
+            Log.w(TAG, "Detail response interceptor install failed", t)
+        }
+    }
+
+    private class DetailResponseInterceptor : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): Response {
+            val request = chain.request()
+            val response = chain.proceed(request)
+            if (!response.isSuccessful || request.url.encodedPath != "/v1/illust/detail") return response
+            try {
+                val requestedId = request.url.queryParameter("illust_id")?.toLongOrNull()
+                val body = response.peekBody(4L * 1024L * 1024L).string()
+                val download = DownloadResolver.resolveApiDetail(body, requestedId)
+                if (download == null) {
+                    Log.w(TAG, "Detail response yielded no download for ${requestedId ?: "unknown"}")
+                } else {
+                    val key = download.metadata.id.toLongOrNull()
+                    if (key != null) {
+                        synchronized(detailLock) { detailCache.put(key, download) }
+                        Log.i(TAG, "Cached detail ${download.metadata.id}: ${download.pages.size} page(s)")
+                    }
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "Detail response parse failed", t)
+            }
+            return response
+        }
+    }
 
     @JvmStatic
     fun onDetailBottomBarBound(view: View?, work: Any?) {
@@ -382,10 +364,10 @@ object DownloaderHelper {
             return
         }
         val pages = download.pages
-        if (pages.size == 1) {
+        if (pages.size == 1 && download.isComplete) {
             downloadSingleImageDirectly(context, download.metadata, pages[0])
         } else {
-            showPagePickerDialog(context, download.metadata, pages)
+            showPagePickerDialog(context, download.metadata, pages, download.isComplete)
         }
     }
 
@@ -395,7 +377,12 @@ object DownloaderHelper {
         }
     }
 
-    private fun showPagePickerDialog(context: Context, metadata: WorkMetadata, pages: List<PageItem>) {
+    private fun showPagePickerDialog(
+        context: Context,
+        metadata: WorkMetadata,
+        pages: List<PageItem>,
+        isComplete: Boolean = true
+    ) {
         val act = getActivity(context)
         if (act == null) {
             showToast(context, Strings.downloadPickerNeedsApp)
@@ -423,6 +410,19 @@ object DownloaderHelper {
             )
             lp.bottomMargin = dpToPx(act, 8f).toInt()
             layoutParams = lp
+        }
+
+        if (!isComplete) {
+            root.addView(TextView(act).apply {
+                text = Strings.downloadIncomplete(pages.size)
+                textSize = 13f
+                setTextColor(0xFFD97706.toInt())
+                setPadding(0, 0, 0, dpToPx(act, 8f).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            })
         }
 
         val selectAllBtn = TextView(act).apply {
@@ -1023,7 +1023,7 @@ object DownloaderHelper {
         val title = sanitize(metadata.title, 40, "pixiv")
         val artist = sanitize(metadata.artist, 30, "artist")
         val id = sanitize(metadata.id, 24, "illust")
-        return if (totalPages <= 1) {
+        return if (totalPages <= 1 && pageIndex == 0) {
             "${id}_${title}_${artist}.$ext"
         } else {
             "${id}_p${pageIndex}_${title}_${artist}.$ext"
@@ -1040,13 +1040,25 @@ object DownloaderHelper {
     }
 
     /**
-     * Resolves everything the save button needs, or null when the work carries no artwork of its
-     * own (a novel, a restricted work, or a model shape this code has never seen).
+     * Prefers the already-parsed detail response, whose `meta_pages` is independent of R8 field
+     * names and of filename revisions. The model walker is only a fallback for cached pager screens.
      */
     private fun resolveDownload(work: Any): WorkDownload? {
-        val found = ArrayList<String>(16)
         val startedAt = System.nanoTime()
-        val nodeLimitHit = try {
+        val metadata = WorkMetadata(
+            id = callNumber(work, "getId")?.toString() ?: "pixiv",
+            title = callString(work, "getTitle") ?: "pixiv",
+            artist = artistName(work) ?: "artist"
+        )
+
+        cachedDetail(metadata.id)?.let { download ->
+            val contents = download.archiveUrl?.let { "archive" } ?: "${download.pages.size} page(s)"
+            Log.i(TAG, "Work ${download.metadata.id}: cached detail with $contents in ${elapsedMs(startedAt)}ms")
+            return download
+        }
+
+        val found = ArrayList<String>(16)
+        val walkLimitHit = try {
             collectPximgUrls(work, 0, IdentityHashMap(), found)
         } catch (t: Throwable) {
             Log.e(TAG, "collectPximgUrls failed", t)
@@ -1055,106 +1067,28 @@ object DownloaderHelper {
         if (found.size >= MAX_FOUND_URLS) {
             Log.w(TAG, "Stopped at $MAX_FOUND_URLS urls, this work may be missing pages")
         }
-        if (nodeLimitHit) {
-            Log.w(TAG, "Stopped at $MAX_WALK_NODES objects, this work may be missing pages")
+        if (walkLimitHit) {
+            Log.w(TAG, "Model walk hit a depth or node limit, this work may be missing pages")
         }
 
-        val metadata = WorkMetadata(
-            id = callNumber(work, "getId")?.toString() ?: "pixiv",
-            title = callString(work, "getTitle") ?: "pixiv",
-            artist = artistName(work) ?: "artist"
+        val download = DownloadResolver.resolveUrls(
+            metadata,
+            found,
+            walkTruncated = found.size >= MAX_FOUND_URLS || walkLimitHit
         )
-
-        val archives = found.mapNotNull { url -> UGOIRA_ARCHIVE_REGEX.find(url.trim().substringBefore('?')) }
-        val chosenArchive = selectArchive(archives, metadata.id)
-        if (chosenArchive != null) {
-            val id = chosenArchive.groupValues[1]
-            Log.i(TAG, "Work $id: archive named by the model in ${elapsedMs(startedAt)}ms")
-            return WorkDownload(
-                metadata = metadata.copy(id = id),
-                pages = emptyList(),
-                archiveUrl = chosenArchive.value
-            )
-        }
-
-        // An animated work names no archive of its own, only its still, and the still sits on the
-        // same upload path as the archive. Only the model's own id is trusted here: the graph can
-        // carry a neighbour's still - the pager preloads, the user object carries other works - and
-        // its archive must never be saved under this work's name.
-        val still = found
-            .mapNotNull { url -> UGOIRA_STILL_REGEX.find(url.trim().substringBefore('?')) }
-            .firstOrNull { it.groupValues[3] == metadata.id }
-        if (still != null) {
-            val id = still.groupValues[3]
-            val archiveUrl = still.groupValues[1] + UGOIRA_ARCHIVE_DIR +
-                still.groupValues[2] + "/${id}_ugoira600x600.zip"
-            Log.i(TAG, "Work $id: archive derived from the still in ${elapsedMs(startedAt)}ms")
-            return WorkDownload(metadata = metadata.copy(id = id), pages = emptyList(), archiveUrl = archiveUrl)
-        }
-
-        val matches = found.mapNotNull { url -> ILLUST_URL_REGEX.find(url.trim().substringBefore('?')) }
-        if (matches.isEmpty()) {
-            Log.i(TAG, "No artwork URL in ${work.javaClass.name} for id ${metadata.id}, urls: ${found.take(6)}")
+        if (download == null) {
+            Log.i(TAG, "No downloadable artwork for id ${metadata.id} in ${work.javaClass.name}, urls: ${found.take(6)}")
             return null
         }
-
-        // The object graph can hold more than one work (a user object that carries other works, a
-        // cached list), so the pages are taken from one id only: the one the model reports as its
-        // own, else the one that owns the most pages - but only when that one is unambiguous.
-        val ownId = metadata.id
-        val byId = matches.groupBy { match -> match.groupValues[1] }
-        val workId = when {
-            byId.containsKey(ownId) -> ownId
-            else -> {
-                val most = byId.values.maxOf { it.size }
-                val winners = byId.filterValues { it.size == most }
-                if (winners.size != 1) {
-                    Log.w(TAG, "Ambiguous work id in ${byId.keys}, showing no button for ${work.javaClass.name}")
-                    return null
-                }
-                winners.keys.first()
-            }
-        }
-
-        val pageIndexByUrl = sortedMapOf<Int, String>()
-        for (match in byId.getValue(workId)) {
-            val original = toOriginalUrl(match.value) ?: continue
-            pageIndexByUrl.putIfAbsent(match.groupValues[2].toInt(), original)
-        }
-        if (pageIndexByUrl.isEmpty()) return null
-
-        val pages = pageIndexByUrl.map { (index, url) ->
-            PageItem(pageIndex = index, originalUrl = url, thumbnailUrl = toSquareUrl(url))
-        }
-        Log.i(TAG, "Work $workId: ${pages.size} page(s) in ${elapsedMs(startedAt)}ms")
-
-        return WorkDownload(metadata = metadata.copy(id = workId), pages = pages)
+        val contents = download.archiveUrl?.let { "archive" } ?: "${download.pages.size} page(s)"
+        Log.i(TAG, "Work ${download.metadata.id}: model fallback with $contents in ${elapsedMs(startedAt)}ms")
+        return download
     }
 
-    /**
-     * Picks the archive belonging to [ownId] and, when Pixiv offers several sizes of it, the
-     * largest. The graph can carry other animated works, so a candidate that matches no known id
-     * is only trusted when the graph names exactly one archive id.
-     */
-    private fun selectArchive(archives: List<MatchResult>, ownId: String): MatchResult? {
-        if (archives.isEmpty()) return null
-        val own = archives.filter { it.groupValues[1] == ownId }
-        val candidates = when {
-            own.isNotEmpty() -> own
-            archives.map { it.groupValues[1] }.distinct().size == 1 -> archives
-            else -> {
-                Log.w(TAG, "Ambiguous animation archive in ${archives.map { it.groupValues[1] }}, showing no button")
-                return null
-            }
-        }
-        return candidates.maxByOrNull { archiveArea(it.value) }
-    }
-
-    private fun archiveArea(url: String): Int {
-        val size = UGOIRA_SIZE_REGEX.find(url) ?: return 0
-        val width = size.groupValues[1].toIntOrNull() ?: 0
-        val height = size.groupValues[2].toIntOrNull() ?: 0
-        return width * height
+    private fun cachedDetail(id: String): WorkDownload? {
+        val key = id.toLongOrNull() ?: return null
+        val hit = synchronized(detailLock) { detailCache.get(key) } ?: return null
+        return hit.copy(pages = hit.pages.map { it.copy(isSelected = true) })
     }
 
     /**
@@ -1173,7 +1107,7 @@ object DownloaderHelper {
             if (value.contains(PXIMG_MARKER)) out.add(value)
             return false
         }
-        if (depth >= MAX_WALK_DEPTH) return false
+        if (depth >= MAX_WALK_DEPTH) return true
 
         when (value) {
             is Collection<*> -> return walkAll(value, depth, seen, out)
@@ -1246,54 +1180,6 @@ object DownloaderHelper {
         target.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(target)
     } catch (t: Throwable) {
         null
-    }
-
-    /**
-     * Converts a resampled URL (`https://i.pximg.net/c/540x540_70/img-master/img/.../123_p0_master1200.jpg`)
-     * into the original one (`https://i.pximg.net/img-original/img/.../123_p0.jpg`). The file
-     * extension is kept as-is; callers retry with the flipped extension when it 404s.
-     */
-    private fun toOriginalUrl(raw: String?): String? {
-        if (raw.isNullOrBlank()) return null
-        var url = raw.trim()
-
-        val marker = "/img-original/"
-        if (!url.contains(marker)) {
-            val masterIndex = url.indexOf("/img-master/")
-            if (masterIndex < 0) return null
-            url = PXIMG_HOST + marker + url.substring(masterIndex + "/img-master/".length)
-        }
-
-        val slash = url.lastIndexOf('/')
-        if (slash < 0) return null
-        val dir = url.substring(0, slash + 1)
-        val name = url.substring(slash + 1)
-        val dot = name.lastIndexOf('.')
-        val ext = if (dot > 0) name.substring(dot) else ".jpg"
-        var base = if (dot > 0) name.substring(0, dot) else name
-        base = base.replace(SAMPLE_SUFFIX_REGEX, "")
-        if (base.isBlank()) return null
-        return dir + base + ext
-    }
-
-    /**
-     * Derives the square preview from an original URL
-     * (`.../img-original/img/.../123_p0.jpg` -> `.../c/360x360_70/img-master/img/.../123_p0_square1200.jpg`),
-     * so the picker does not need a second URL from the model.
-     */
-    private fun toSquareUrl(original: String): String? {
-        val marker = "/img-original/"
-        val markerIndex = original.indexOf(marker)
-        if (markerIndex < 0) return null
-        val path = original.substring(markerIndex + marker.length)
-        val slash = path.lastIndexOf('/')
-        if (slash < 0) return null
-        val name = path.substring(slash + 1)
-        val dot = name.lastIndexOf('.')
-        if (dot <= 0) return null
-        val base = name.substring(0, dot)
-        val ext = name.substring(dot)
-        return "$PXIMG_HOST/c/360x360_70/img-master/${path.substring(0, slash + 1)}${base}_square1200$ext"
     }
 
     private fun createDownloadIconDrawable(context: Context): Drawable {

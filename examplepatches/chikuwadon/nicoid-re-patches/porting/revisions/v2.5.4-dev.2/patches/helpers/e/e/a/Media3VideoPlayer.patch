@@ -1,0 +1,29 @@
+--- Media3VideoPlayer.smali
++++ Media3VideoPlayer.smali
+@@ -1439,6 +1439,26 @@
+ .method awaitPopupOutput(ZLjava/lang/Runnable;)V
+     .registers 5
+ 
++    iget-boolean v0, p0, Le/e/a/Media3VideoPlayer;->released:Z
++
++    if-eqz v0, :active
++
++    return-void
++
++    :active
++    if-eqz p1, :new_wait
++
++    iget-object v0, p0, Le/e/a/Media3VideoPlayer;->popupReady:Ljava/lang/Runnable;
++
++    if-eqz v0, :new_wait
++
++    iget-object v0, p0, Le/e/a/Media3VideoPlayer;->main:Landroid/os/Handler;
++
++    iget-object v1, p0, Le/e/a/Media3VideoPlayer;->popupReadyTimeout:Ljava/lang/Runnable;
++
++    invoke-virtual {v0, v1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
++
++    :new_wait
+     if-nez p1, :cond_1
+ 
+     .line 173

@@ -57,6 +57,8 @@ patches/src/main/resources/           files bundled into the .mpp (drawables, XM
 extensions/chesscom/                  the chess.com Java extension (compiled to a .mpe and merged)
 extensions/notesnook/                 the Notesnook Java extension (compiled to a .mpe and merged)
 tools/verify_fingerprints.py          offline class/method fingerprint check
+tools/check_updates.py                check APKMirror/APKPure/Uptodown for newer app versions
+tools/download_app.py                 download the stock APK/APKM/XAPK into .tmp/<app>/<version>/in/
 tools/new-workdir.sh                  create .tmp/<app>/<version>/ and print the APK drop path
 tools/check-device.sh                 check that a virtual Android device is ready
 .github/scripts/                      README index + PATCHES.md generator, release push helpers
@@ -68,6 +70,10 @@ README.md                             user docs; the bundle index is generated
 PATCHES.md                            generated patch catalog — do not edit
 docs/apps/                            per-app handbooks: architecture, decisions, issues,
                                       verification, port notes
+docs/architecture.md                  patch lifecycle, fingerprints, extensions, signing effects
+docs/device-checks.md                 per-app on-device verification checklist
+docs/BUGS.md                          deferred minor/trivial findings and their checkbox backlog
+docs/archive/                         superseded docs and historical incident records
 .tmp/<app>/<version>/                 working dir for one app version (gitignored)
 .tmp/_shared/                         shared state: Morphe CLI data, tooling (gitignored)
 ```
@@ -163,13 +169,13 @@ migrate it before adding new work:
 | Software | Needed for | Notes |
 |---|---|---|
 | JDK 21+ | everything | CI uses Temurin 21, and 21 is the safe choice: on JDK 27 the `extensions/*` javac step fails in AGP's `JdkImageTransform`, because `jlink` refuses the Android `core-for-system-modules.jar` ("cannot find the build signature … likely from an earlier build"). Build with `JAVA_HOME=/usr/lib/jvm/java-21-temurin`. Gradle comes from the wrapper (9.9.3). |
-| GitHub token | ~~building~~ | **Not needed for building any more.** Since the plugin 2.3.0 upgrade the `software.morphe.patches` plugin comes from the Gradle Plugin Portal and Patcher 2.9.0 from Maven Central — no `gpr.key` PAT, no GitHub Packages. (Before that upgrade, `app.morphe.patches` 2.1.2 on GitHub Packages needed a `read:packages` token, and its intermittent registry refusals caused the fast "plugin not found" release failures.) A fresh `GRADLE_USER_HOME` with no token builds clean; that is the check. |
+| GitHub token | ~~building~~ | **Not needed.** The `software.morphe.patches` plugin resolves from the Gradle Plugin Portal and Patcher from Maven Central, unauthenticated; a fresh `GRADLE_USER_HOME` with no token builds clean. Pre-2.3.0 GitHub Packages history is in [docs/archive/release-incidents.md](docs/archive/release-incidents.md). |
 | Android SDK | the `extensions/*` modules | The Android Gradle plugin needs a platform and build-tools. Point Gradle at it with `ANDROID_HOME` or `local.properties` (`sdk.dir=…`, gitignored). GitHub-hosted runners already have it. |
 | `apksigner` | verifying a patched APK's signer | Part of the Android SDK build-tools and not always on `PATH`. This machine has it at `/opt/android-sdk/build-tools/36.0.0/apksigner`; otherwise use `$ANDROID_HOME/build-tools/<version>/apksigner` (or put that directory on `PATH`). |
 | `adb` | device testing | From platform-tools. |
 | Android virtual device | default runtime testing | `tools/check-device.sh` reports the attached emulator; if none is attached, ask the user to start one. |
-| Morphe CLI | applying and testing the bundle | Installed globally with Homebrew as `morphe` (`/home/linuxbrew/.linuxbrew/bin/morphe`). **Expect it to move:** `brew upgrade` has jumped it 1.19.0 → 2.1.1 → 2.4.0 → 2.5.0 → 2.6.3 → 2.7.0 across this repo's life, so a version written in these pages is an observation, not a pin. Run `morphe --version` and record what it says; the compatibility that matters to users is the patcher pin in `gradle/libs.versions.toml`, not the CLI build. See [Morphe CLI and signing](#morphe-cli-and-signing). |
-| Python 3 | `tools/verify_fingerprints.py`, README generator | Standard library only. |
+| Morphe CLI | applying and testing the bundle | Installed globally with Homebrew as `morphe` (`/home/linuxbrew/.linuxbrew/bin/morphe`). `brew upgrade` moves it often: run `morphe --version` at the start of a round and record that observation; the compatibility that matters to users is the patcher pin in `gradle/libs.versions.toml`, not the CLI build. See [Morphe CLI and signing](#morphe-cli-and-signing). |
+| Python 3 | `tools/verify_fingerprints.py`, `tools/check_updates.py`, `tools/download_app.py`, README generator | Standard library only. |
 | jadx / apktool | re-resolving fingerprints | Optional, but you will need one to read a new APK version. |
 | Node.js + npm | release tooling only | semantic-release runs in CI; local builds don't need it. |
 | An ARM Android phone (optional) | checks an emulator cannot do | Chess.com's Stockfish runs from an engine per ABI, so an x86_64 emulator covers the x86_64 asset and only a phone runs the arm64-v8a or armeabi-v7a one; confirm with the user before switching from the emulator. |
@@ -186,16 +192,14 @@ Libraries (pinned in `gradle/libs.versions.toml`):
 | androidx.annotation | 1.9.1 | The extension, `compileOnly` |
 
 **The three pins move together.** `settings.gradle.kts` names the `software.morphe.patches`
-plugin (`2.3.0`, from the Gradle Plugin Portal — renamed from `app.morphe.patches` 2.1.x on
-GitHub Packages in upstream's 2026-12-09 "remove the need for a GitHub token" change), and
-that plugin adds `io.github.morpheapp:morphe-patcher` and `com.github.MorpheApp.smali:smali`
+plugin, which adds `io.github.morpheapp:morphe-patcher` and `com.github.MorpheApp.smali:smali`
 to `implementation` using the versions from `gradle/libs.versions.toml` — the plugin version
-does *not* choose the patcher, the catalog does. The resolved patcher version is also what the
+does *not* choose the patcher, the catalog does. The resolved patcher version is what the
 bundle stamps as `Patcher-Version:` in `META-INF/MANIFEST.MF`. Keep the trio aligned with the
-Morphe Desktop used for testing (the **2.7.0** CLI embeds patcher **2.9.0** and smali
-`a68ae1212f`, the same pair the template pins — check the CLI's own
-`app/morphe/patcher/version.properties` inside its jar when a version claim matters); the pair to copy is the current
-[morphe-patches-template](https://github.com/MorpheApp/morphe-patches-template).
+Morphe Desktop used for testing (check the CLI's own
+`app/morphe/patcher/version.properties` inside its jar when a version claim matters; the pair
+to copy is the current
+[morphe-patches-template](https://github.com/MorpheApp/morphe-patches-template)).
 
 A `Patcher-Version` newer than a user's Desktop is not rejected when the bundle loads (Desktop
 reads only `Name` and `Version` from the manifest), so the mismatch surfaces as a
@@ -203,11 +207,8 @@ reads only `Name` and `Version` from the manifest), so the mismatch surfaces as 
 lacks. Compiling against an *older* patcher than the runtime is safe; compiling against a newer
 one breaks users who have not updated.
 
-No build credentials are needed any more: the plugin and Patcher resolve from the Gradle
-Plugin Portal / Maven Central unauthenticated. (A leftover `gpr.user`/`gpr.key` pair in
-`~/.gradle/gradle.properties` from the pre-2.3.0 setup is now unused by this repo — delete it
-if nothing else reads GitHub Packages. Never put credentials in the committed
-`gradle.properties`.)
+No build credentials are needed: the plugin resolves from the Gradle Plugin Portal and Patcher
+from Maven Central, unauthenticated. Never put credentials in the committed `gradle.properties`.
 
 ## Building
 
@@ -241,7 +242,7 @@ reported to `patches/build/reports/animalsniffer/` (nothing is written when the 
 The CLI is installed globally with Homebrew and is the standard way to apply the bundle:
 
 ```bash
-morphe --version       # whatever it is today; 2.7.0 was current on 2026-12-12
+morphe --version       # whatever it is today; record the observation, don't pin it
 command -v morphe      # /home/linuxbrew/.linuxbrew/bin/morphe
 ```
 
@@ -295,15 +296,15 @@ BUNDLE="$(ls -t patches/build/libs/patches-*.mpp | head -1)"   # newest by mtime
 
 morphe patch \
   --patches "$BUNDLE" \
-  --exclusive -e "Enable Pro" \
+  --exclusive -e "<patch name from docs/apps/<app>.md>" \
   --validate \
   --keystore "$MORPHE_KEYSTORE" \
   --keystore-entry-alias "$MORPHE_KEYSTORE_ALIAS" \
   --keystore-entry-password "$MORPHE_KEYSTORE_PASSWORD" \
   --keystore-password "$MORPHE_KEYSTORE_PASSWORD" \
-  --result-file .tmp/solid_explorer/3.7.0b/out/apply-3.7.0b.json \
-  -o .tmp/solid_explorer/3.7.0b/out/solid-explorer-3.7.0b-patched.apk \
-  .tmp/solid_explorer/3.7.0b/in/pl.solidexplorer2_3.7.0b-307003_1arch_…_apkmirror.com.apkm
+  --result-file .tmp/<app>/<version>/out/apply-<version>.json \
+  -o .tmp/<app>/<version>/out/<app>-<version>-patched.apk \
+  .tmp/<app>/<version>/in/<stock-file>
 ```
 
 `--validate` makes every fingerprint fail unless it matched exactly once. `--exclusive`
@@ -315,7 +316,7 @@ Verify the output signer:
 ```bash
 APKSIGNER="${ANDROID_HOME:-/opt/android-sdk}/build-tools/36.0.0/apksigner"
 "$APKSIGNER" verify --min-sdk-version 24 --print-certs \
-  .tmp/solid_explorer/3.7.0b/out/solid-explorer-3.7.0b-patched.apk
+  .tmp/<app>/<version>/out/<app>-<version>-patched.apk
 # Signer #1 certificate SHA-256 digest: 07c15a63…
 ```
 
@@ -332,141 +333,10 @@ in-place update across keys. Keep a private backup of `~/Projects/hyzor/.signing
 
 ## How Morphe patching works
 
-### The pipeline
-
-```text
-stock APK/APKM/XAPK ──► Morphe + patches-<version>.mpp ──► patched APK (re-signed)
-                              │
-                              ├─ bytecode patches  : match a method, rewrite its smali
-                              ├─ resource patches  : edit decoded XML / manifest / files
-                              └─ extensions        : merge extra DEX classes into the app
-```
-
-Morphe Patcher (built on smali/dexlib2 for bytecode and ARSCLib for resources) receives the
-APK and a set of patches. Each patch's `execute {}` block mutates the patch context: mutable
-class definitions, decoded resources, or raw files. The patcher then hands back the modified
-dex and resource components, which Morphe repackages and signs. The patched app is therefore
-a new APK with a new certificate — that is why apps must be uninstalled first, and why
-integrity checks inside an app start to fail.
-
-### Patch types and lifecycle
-
-Every patch is declared with `patch { }`, which can edit DEX and decoded resources in the same
-patch. Each context is decoded the first time the patch needs it. The older `bytecodePatch`,
-`resourcePatch` and `rawResourcePatch` builders are deprecated and no longer used here.
-
-Each patch declares:
-
-- `compatibleWith(...)` — the `Compatibility` from `shared/Constants.kt`. Patches without it
-  are treated as universal, so always declare it for a user-facing patch.
-- `dependsOn(...)` — dependencies run first, and a failing dependency skips the dependent
-  patch.
-- `extendWith("extensions/chesscom.mpe")` — merges the extension DEX before `execute` runs.
-- `execute { }` — the work. `finalize { }` runs after all dependents (used by the chess.com
-  clone patch to rename the package once every other patch has finished).
-- `name`, `description`, `default` — what Morphe shows users. Patches with `name = null` are
-  internal helpers and never appear in the patch list or the README.
-
-Options (`stringOption`, and the other `option` builders) are shown in Morphe's UI and are
-available in `execute`. Duolingo's *Type* option (Super / MAX) is the example here.
-
-### Fingerprints
-
-A `Fingerprint` is a declarative matcher: class, method name, return type, parameters,
-strings, referenced methods/fields, and instruction filters with positions. The patch then
-uses `.method` (or `.classDef`, `.matchAll()`) to get the mutable target. This is what makes
-patches survive obfuscation and small app updates.
-
-Rules that matter in this repo:
-
-- Put fingerprints in the feature's `Fingerprints.kt`, named `…Fingerprint`, and document
-  why a shape was chosen when it is not obvious.
-- Prefer structural anchors (return type, parameter list, string literals, field usage)
-  over obfuscated names. SnoreLab and Duolingo depend on this; name-based matching would not
-  survive an update.
-- A fingerprint must match **exactly one** method. Duplicate matches only fail when Morphe
-  is run with `--validate` (or when you use `matchSingle()`), so a duplicate can otherwise
-  patch the wrong method silently. Use `--validate` when testing.
-- When a hook is genuinely optional, resolve it with `methodOrNull` and degrade to a no-op
-  rather than failing the whole patch (Sleep as Android's cloud-state sentinel hook does this).
-  Prefer `.method` for hooks every supported target must have.
-- `tools/verify_fingerprints.py` checks the class/method anchors without Gradle or Morphe.
-  It is a fast pre-check, not a replacement for building and applying the bundle.
-
-### Extensions
-
-An extension is precompiled code merged into the patched app, so the patch itself only has
-to insert a call. Each extension is a Java Android library under `extensions/<app>/`
-(`extensions/chesscom/`, `extensions/notesnook/`):
-
-- The Gradle plugin compiles it to DEX (`extensions/<app>.mpe`) and the patches build
-  bundles that file into the `.mpp`. `extensions/chesscom/build.gradle.kts` declares only
-  `compileOnly` dependencies (Kotlin stdlib, `androidx.annotation`): those classes are
-  provided by the target app at runtime and must never be bundled. `extensions/notesnook/`
-  needs no dependencies at all — its two classes use only `android.jar`'s `org.json`.
-- An internal `patch { extendWith(...) }` dependency (chesscom's `extensionHookPatch`,
-  notesnook's `notesnookExtensionPatch`) folds the `.mpe` in once, no matter how many
-  feature patches reference it.
-- Patches reference extension classes by exact descriptor, via `Extensions.kt` /
-  `Constants.kt` (e.g. `Ldev/hyzor/extension/chesscom/Utils;`). If you rename a class or
-  method, the smali reference must be updated at the same time.
-- `AndroidManifest.xml` in the extension declares the permissions the extension uses so
-  lint checks against them; the manifest is merged into the patched app.
-- The extension supports API 23 minimum. Keep new code compatible with that.
-- Keep the split thin-patch / fat-extension: a patch should be a hook plus a few
-  instructions; logic, UI and storage belong in the extension.
-
-The chess.com extension gets its context from a single hook inserted into
-`MainApplication.onCreate()` (`extensionHookPatch`), which calls
-`Utils.onApplicationCreate()`. That registers activity lifecycle callbacks, so the extension
-can follow which screen is open.
-
-### Resources and the manifest
-
-Patch blocks decode resources with ARSCLib on first use. Typical operations in this repo:
-
-```kotlin
-document("res/values/strings.xml").use { doc -> /* edit XML */ }
-resourceFile("res/drawable/icon.xml").writeText(...)
-document("AndroidManifest.xml").use { doc -> /* add an activity, rename the package */ }
-```
-
-Files in `patches/src/main/resources/` are bundled into the `.mpp`; a patch reads them from
-its own classloader (`javaClass.classLoader.getResourceAsStream(...)`) and writes them into
-the app (`resourceFile("res/…")` returns the APK-side file). The chess.com Lichess badge
-drawables are copied this way; the settings icon is written from a Kotlin string constant.
-
-### In-app settings
-
-The chess.com bundle has a settings screen inside the app. The pattern:
-
-1. A resource patch adds `MorpheSettingsActivity` to the manifest and its title/icon.
-2. A bytecode patch inserts a `HYZOR_PATCHES` entry into the More tab.
-3. Each feature has a marker method in `Features`; the feature's patch calls
-   `markFeaturePatched(...)`, which makes the marker return `true`.
-4. The settings screen lists only features whose marker returns `true`, storing toggles in
-   the `morphe_chesscom` SharedPreferences file.
-
-If you add a chess.com feature, add its marker, page and settings plumbing in the extension
-at the same time, or the feature will silently have no switch.
-
-### Signing, and what it breaks
-
-Morphe signs the output with the project key documented in
-[Morphe CLI and signing](#morphe-cli-and-signing). Consequences you will meet:
-
-- A stock app, or a build signed with a different key, must be uninstalled
-  (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Only a build signed with the same project key can
-  be updated in place with `adb install -r`.
-- Letting Morphe generate a key (omitting `--keystore`) is how earlier builds ended up with
-  several different `CN=Morphe` keys, one per Morphe data directory.
-- Play Integrity and similar attestation fail. Duolingo's *Disable login integrity* patch
-  exists because email login is rejected otherwise; it is a dependency of every other
-  Duolingo patch.
-- Signature checks inside an app fail: Sleep as Android's `isOurSignature` tamper flag is
-  cleared by its patch, and the paid `com.urbandroid.sleep.full.key` unlocker can no longer
-  match the package signature.
-- Server-side state is never changed. Every patch in this repo is client-side only.
+Patches edit Dalvik bytecode plus decoded resources; feature logic and UI live in the Java
+extension. Patch lifecycle, fingerprint rules, extension/resource/settings patterns and
+signing consequences are in [docs/architecture.md](docs/architecture.md). The signing rules
+above govern every build.
 
 ## Per-app handbooks (`docs/apps/`)
 
@@ -548,7 +418,10 @@ section, `docs/apps/` or this file, it is only half-added. Work through all of:
 1. Add `<app>/shared/Constants.kt` with a `Compatibility` (package, target(s), `apkFileType`,
    `formFactor`) and the patch/fingerprint package, following the layout above.
 2. Add the app to `tools/verify_fingerprints.py`: `MARKERS`, `TARGETS` and, for any method
-   name that can be overloaded, `REQUIRED_PARAMS`.
+   name that can be overloaded, `REQUIRED_PARAMS`. Add its APKMirror and/or Uptodown slugs
+   to `LISTINGS` in `tools/check_updates.py` (APKPure needs only the package name; add the
+   publisher repo to `GITHUB_REPOS` there if it has GitHub releases), and its `.tmp/` folder
+   name to `TMP_DIRS` in `tools/download_app.py`.
 3. Attribute the port in the source header, `NOTICE`, and the *Credits* section of the root
    `README.md`; the *License* section at the bottom only carries the GPLv3 text and links.
 4. Add `docs/apps/<app>.md`, the app's handbook: how the license/entitlement is decided, the
@@ -560,11 +433,38 @@ section, `docs/apps/` or this file, it is only half-added. Work through all of:
    and `PATCHES.md` are generated from `Compatibility`, so don't add a table by hand.
 6. Update this file (`AGENTS.md`): a row in the app table (**without** a version — targets
    live in `Constants.kt` and the handbook), the `.tmp/` app-folder list and
-   versioned-workdir rules, the conventional-commit scope list and the per-app checks table
-   under "Testing on a device".
+   versioned-workdir rules, and the conventional-commit scope list. Add the app's row to the
+   per-app checks table in [`docs/device-checks.md`](docs/device-checks.md).
 7. Build, apply with `--validate`, run the device checks, and record what was not exercised.
 
 Keep this list current: if a new app needs another file or step, add it here in the same PR.
+
+### Checking for outdated apps (user request)
+
+The user can ask at any time which apps are outdated or have newer versions available. Run:
+
+```bash
+python3 tools/check_updates.py --updates-only
+```
+
+Report the apps with a newer version (supported -> latest, source, date and links) and stop.
+**Leave the choice of which app to update to the user.** Do not download files, scaffold a
+version directory, start porting or edit `Constants.kt` until the user names the app(s) they
+want.
+
+The checker caches the last source snapshot in `.tmp/_shared/check_updates-cache.json` for
+120 minutes by default (use `--refresh` or `--max-age 0` to force a live check; positive
+`--max-age` values set the cache lifetime). The
+outdated table itself is always recomputed from the current `Constants.kt`, so when a new
+target is finished and its `Constants.kt` version is bumped, that app drops out of the table
+immediately — there is no separate list to edit and no stale entry to keep. Before a version
+is downloaded, `download_app.py` checks it against the latest version from a fresh cache or
+live check and refuses an older target unless `--allow-older` is passed, so effort is not put
+on a superseded build.
+
+The checker paces requests per host and retries transient failures because APKMirror,
+APKPure and Uptodown rate-limit. Do not loop it, run several instances in parallel, or hammer
+a source that answered 403/429; report the failure and wait or retry later.
 
 ### Supporting a new app version
 
@@ -579,27 +479,62 @@ Dropping a target is a `Compatibility` change only. The previous version's
 up to two older versions (see the `.tmp` rules above) — so it is still there when a new release
 turns out to be buggy, and the oldest one is deleted when the cap is exceeded.
 
-#### Getting the stock APK (human handoff)
+#### Getting the stock APK (automated, with manual fallback)
 
 APK acquisition is the one step an agent should not burn time on. APKMirror does not always
-carry a plain APK, and the right artefact may be an APKM/XAPK or a split bundle. Unless the
-user has already supplied the file:
+carry the current build (SnoreLab is stale there, 1Weather and Sleep are often newer on
+Uptodown/APKPure), and the right artefact may be an APK, APKM or XAPK with several variants.
 
-1. Scaffold the version directory and hand over the drop path:
-   `tools/new-workdir.sh <app> <new-version>`
-2. Ask the user to put the stock APK/APKM/XAPK in the printed `in/` folder, keeping the
-   original filename. The folder must exist first; never create empty placeholder APKs.
+`tools/download_app.py` handles the usual case. It reads the supported targets from
+`Constants.kt`, downloads the version passed as an argument (or the newest version reported by
+the listing sources if omitted), and uses the last accepted stock file from
+`.tmp/<app>/<old-version>/in/` to select the variant matching that file's container, ABI set,
+DPI splits and language splits. Some patterns seen in this repo:
+
+| Pattern | Apps |
+|---|---|
+| arm64-v8a + 480-640dpi APKM (Projectivy: 320dpi) | Calm, Duolingo, FolderSync, NYT Games, Projectivy |
+| universal APKM (all ABI/DPI/language splits) | Chess.com, Notesnook, Trakt |
+| arm64-v8a only (nodpi bundle) | Solid Explorer |
+| arm64(-v8a + armeabi-v7a) or universal nodpi APK | Nova Launcher, Sleep as Android, nzb360, Sparkle TV |
+| APK/XAPK from Uptodown/APKPure | 1Weather, SnoreLab, Sleep as Android |
+
+The script tries APKMirror first (matching the previous variant exactly when possible), then
+Uptodown, then APKPure; Projectivy also gets the GitHub universal APK. It creates
+`.tmp/<app>/<version>/` exactly like `new-workdir.sh` and saves the file in `in/`:
+
+```bash
+python3 tools/download_app.py <app> [<version>]
+python3 tools/download_app.py <app> [<version>] --dry-run   # resolve source/variant only
+python3 tools/download_app.py <app> [<version>] --source uptodown
+python3 tools/download_app.py <app> [<version>] --links     # print manual links only
+python3 tools/download_app.py <app> <older-version> --allow-older   # explicit override
+```
+
+Requests are paced per host with bounded retries. APKMirror is known for rate-limiting, and
+the other mirrors can do it too: never run several downloads/checkers against a host at once,
+and do not loop on a 403/429. If every source fails (or the requested variant is unavailable),
+the script prints the listing links, the expected variant description from the previous
+artifact and the target `in/` folder. That is the manual fallback:
+
+1. Open one of the printed links and choose the variant matching the previous artifact (or
+   the default: arm64-v8a/universal and 480dpi/nodpi).
+2. Save the downloaded file into the printed `.tmp/<app>/<version>/in/` folder, keeping its
+   filename. The folder must exist first; never create empty placeholder APKs.
 3. Wait for the file. Don't substitute a different version, a random mirror, or a repacked
    APK just to keep moving.
-4. When it lands, verify it with `python3 tools/verify_fingerprints.py <path>` before
-   touching `Constants.kt`.
+4. Verify it with `python3 tools/verify_fingerprints.py <path>` before touching `Constants.kt`.
+
+If no previous artifact exists (a new app), or the user has already supplied the file,
+`tools/new-workdir.sh <app> <version>` scaffolds the folder and prints the drop path for the
+same handoff.
 
 `verify_fingerprints.py` accepts APK, APKM and XAPK directly (it opens the nested `base.apk`),
 so the file can stay exactly as downloaded. If the user supplies split APKs instead of a
 bundle, keep them together in `in/` and name the base file in the PR notes.
 
-1. Scaffold `.tmp/<app>/<new-version>/` with `tools/new-workdir.sh` and get the stock
-   APK/APKM/XAPK into `in/` (see the handoff above).
+1. Get the stock APK/APKM/XAPK into `.tmp/<app>/<new-version>/in/` with
+   `python3 tools/download_app.py <app> <new-version>` (or the manual fallback above).
 2. Run `python3 tools/verify_fingerprints.py .tmp/<app>/<new-version>/in/<file>` and note
    every `MISS`.
 3. Re-resolve the broken fingerprints against the new APK; update `Fingerprints.kt` and its
@@ -715,23 +650,8 @@ claim in the PR.
 
 ### 6. Per-app checks
 
-| App | What to verify |
-|---|---|
-| Calm | Sign in with a free account; Home, Sleep and Discover have no “Special Offer”/“Unlock everything with Calm Premium” `BannerPromo` card, while the subscriber-only “Set a Bedtime Reminder” remains on Sleep; premium sleep stories/meditations and locked guide sessions play instead of opening the upsell; the player's free-access banner is gone. Daily Move video returns HTTP 401 from `content.calm.com` (server-side; cannot be patched locally). Purchase/restore is untouched (client-side patch only). |
-| 1Weather | Onboarding's “You're now a premium member!” icon sheet appears; the drawer shows the gold-badged 1Weather Premium row and its screen reports `Current Plan: Lifetime Plan`; Today and News feeds show no Shorts card and no ad banner; the drawer has no Skyla entry. Editorial article pages can still render a server-provided “AI summary by Skyla” card (not gated by the remote-config flag; known gap). With *Disable tracking*: no consent dialog anywhere in the flow (stock shows Google's UMP dialog), `logcat` has zero `AppsFlyer`/Swish/`FA-SVC` lines and shows `App measurement deactivated via the manifest`; the InMobi SingleHandshake compliance activity still runs quietly in the background (kept — killing it makes the app show a fake-EEA privacy dialog; see the app page). |
-| Sleep as Android | Premium surfaces unlocked; no unknown-signature warning; Cloud Premium patch only when selected. With *Disable tracking*: `logcat` shows `App measurement deactivated via the manifest` and `Event not sent since app measurement is disabled` even after agreeing to the analytics consent, and `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission. |
-| SnoreLab | Grant microphone first (`adb shell pm grant com.snorelab.app android.permission.RECORD_AUDIO`); start and stop a session; Trends has no upgrade banner; *Settings → Profile → Your Subscription* reports “You're managing your snoring with SnoreLab Premium”; Playback Options accepts the premium-only **Full** night mode. With *Disable tracking*: `logcat` shows `FA: App measurement deactivated via the manifest`, `Event not sent since app measurement is disabled` and the Crashlytics “automatic data collection DISABLED by … manifest flag” line, has no AppsFlyer output, `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission, and Settings → Profile → Privacy shows **Third Party Tracking** off. |
-| NYT Games | Me → Settings reports a Games subscriber; archive opens; bonus puzzle is playable; AMOLED screens are black while WebView games stay dark grey. With *Disable tracking*: `logcat` shows `FA: App measurement deactivated via the manifest` and `Event not sent since app measurement is disabled`, has no `AppsFlyer`/`Datadog` lines, and `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission. |
-| Chess.com | hyzor's Patches row appears; only selected patches are listed; ads gone; Arrows draws on the board; Stockfish analyses offline (after the patch-time download, on an ABI the app has an engine for — arm64-v8a or armeabi-v7a on a phone, x86_64 on an x86_64 emulator or WSA); optionally clone installs as `com.chess.hyzor` alongside the stock app. |
-| Duolingo | Fresh install + email login works; Super Dashboard and profile badge; debug options open; one launcher icon; RampUp timer only if the account has a challenge. With *Disable tracking*: cold start leaves no `Sentry` lines in `logcat` and shows `App measurement deactivated via the manifest`, `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission, and home/lessons still work. |
-| Nova Launcher | Settings → version row reads `Nova Prime <version>` instead of `Nova Launcher <version>`; `Prime` badges next to App drawer → Hide apps (and similar rows) are gone and the rows open instead of the subscription screen. With *Disable telemetry*: cold start leaves no `Amplitude` SDK lines in `logcat` (the stock build has them) and no `rawDataLog`/mediation traffic; Firebase's own manifest provider still initialises `FirebaseApp`, so Firebase Installations/Remote Config still call Google, and Crashlytics still logs `Initializing` — that silence comes from *Remove internet…*, not from the consent hook. With *Remove internet…*: `adb shell dumpsys package com.teslacoilsw.launcher \| grep INTERNET` shows no permission, sockets fail with `android_getaddrinfo failed: EPERM`/`EAI_NODATA`, and home, drawer, gestures and local search still work while weather and Nova Now stay empty. |
-| FolderSync | About / settings report the Premium version; no ads on the dashboard; the folder-pair webhook and Automation options are unlocked; more than two accounts and folder pairs can be created. With *Disable tracking*: no Google consent dialog on first start, Settings → Privacy shows **Crash reporting** and **Usage Analytics** off, and the package declares no `AD_ID` permission. |
-| Notesnook | Cold start without a fatal exception; onboarding (three-page carousel → *Get started* → *Use offline* → *I understand*) lands on the notes screen. After an app restart the notes-screen accent is the system accent, not the stock `#008837` green (Material You theme, light and dark). Signed in with a real account through the patched build, Settings shows **Believer plan** and the 25 GB quota with sync working — the subscription rewrite confirmed against the live `/users/me` response; the server-side limits (storage beyond the quota, attachments, monographs, SMS 2FA) are untouched. |
-| Projectivy Launcher | Both the universal APK and the arm64 APKM install and cold-start, and the Premium page and the premium-only editors (Display Profiles, theme/background import, parental control) open instead of redirecting to `PremiumActivity`. With *Disable tracking*: the app cold-starts normally and the emitted DEX has `PTUtils.e`, the Firebase Performance setter and the advertising-ID lookup returning at offset 0, with the Installations/Crashlytics URL builders loading `localhost` (tracking suppression itself is static-only; the app's own privacy setting already disables GA4 measurement). |
-| Solid Explorer | The drawer header shows the **Pro** badge, Settings → Icon set → **Paper** applies instead of opening the Pro paywall, and no ads appear. The colour schemes are Play-Billing-owned and cannot be checked on the emulator (see below). |
-| nzb360 | The side-menu header reads `nzb360 │ All ∞ Access`, Settings → Upgrade Center reads `Everything unlocked`, and every module in the Upgrade Center reads `Unlocked via ∞`. With *Disable tracking*: `logcat` shows `App measurement deactivated via the manifest` and the consent-denied lines, `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission, and Settings → General → Crash logs and analytics stays off when tapped. |
-| Trakt | Sign-in completes through a regular Custom Tab and returns to `MainActivity`; the profile shows the VIP badge; Discover → Filters opens the advanced VIP panel. With *Disable tracking*: `logcat` shows `FA: App measurement deactivated via the manifest` and `FirebaseSessions: Sessions SDK disabled through data collection`, there is no `firebase-settings.crashlytics.com` request, and `dumpsys package` shows no `AD_ID` permission. |
-| Sparkle TV | Setup wizard is not locked (with and without Play installed); multiple XMLTV EPG sources can be added; timeshift works; the setup screens stay unlocked after a billing error; Movies and Series open and render on a 4K/640 dpi display (the background artwork cap). With *Disable tracking*: `logcat` shows `App measurement deactivated via the manifest`, no `FA-SVC` `Logging event`/`Uploading events`, and `Sessions SDK disabled through data collection` even after enabling *Send diagnostic information*; leave that switch off after installing (fresh install defaults off, in-place update keeps it); `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission. |
+The per-app checklist lives in [docs/device-checks.md](docs/device-checks.md). Update that
+table when adding an app or changing a patched surface.
 
 Record what was **not** exercised (e.g. “MAX variant applied but not installed”, “RampUp
 verified in the patched DEX, account has no challenge”). Be explicit about static-only
@@ -810,18 +730,13 @@ force-stop the app so the next test starts cold.
   a stable release. `chore`, `docs` and `ci` commits never publish. Merge `dev` into `main`
   with a merge commit — don't squash, the history is what semantic-release reads.
 - The release job runs `gradle-semantic-release-plugin`, regenerates `patches-list.json`, the
-  README bundle index and `PATCHES.md`, commits them with `[skip ci]`, publishes the bundle
-  and attests it, then commits `patches-bundle.json` in a second commit once the release
-  asset exists (so the download URL it advertises is live), and backmerges `main` into `dev`.
-  The `patches-bundle.json` push goes through `.github/scripts/git_push_retry.sh`, which
-  retries a git-service failure and treats a push whose ref landed as a success, and it cannot
-  abort the job: a metadata hiccup never costs the attestation, because the run's own `Verify
-  patches-bundle.json` step fails afterwards instead. The release commit that
-  `@semantic-release/git` makes is a push of its own; if that one fails, nothing is published
-  yet and the tag/notes recovery below applies.
-  `downloadUrlTemplate` uses `${host}`, which the pinned `@MorpheApp/changelog` substitutes
-  (host support, `bd1d5aa`), so the domain follows the repository instead of being hard-coded.
-  The release *path* is still GitHub's; on a move to GitLab, change it to
+  README bundle index and `PATCHES.md`, commits them with `[skip ci]`, publishes and attests
+  the bundle, commits `patches-bundle.json` once the asset exists, and backmerges `main` into
+  `dev`. The metadata push retries via `.github/scripts/git_push_retry.sh`, treats a push
+  whose ref landed as success, and cannot abort the job: a metadata hiccup never costs the
+  attestation because the run's `Verify patches-bundle.json` step fails afterwards instead.
+  `downloadUrlTemplate` uses `${host}` (substituted by `@MorpheApp/changelog`), so the domain
+  follows the repository; on GitLab the path becomes
   `https://${host}/${owner}/${repo}/-/releases/v${version}/downloads/patches-${version}.mpp`.
 - Chess.com's x86_64 Stockfish is published as a non-semver `chess-engines` release asset
   (see [docs/apps/chess-com.md](docs/apps/chess-com.md#stockfish-analysis)). Creating such a
@@ -830,97 +745,94 @@ force-stop the app so the next test starts cold.
   `gh api -X PATCH repos/<owner>/<repo>/releases/<id> -F make_latest=true`.
 - Repository setting required: *Allow GitHub Actions to create and approve pull requests*
   (Settings → Actions → General → Workflow permissions), or the `dev` → `main` PR job fails.
+- **Review policy: fix non-minor findings, defer minor/trivial bugs to `docs/BUGS.md`.**
+  Every CodeRabbit finding carries a severity (`Major`/`Critical`, `Minor`,
+  `Trivial`/`Nitpick`). Major, security, and data-loss findings must be fixed before merge
+  (or the reason for declining written in the PR). Minor/trivial findings that are not worth
+  blocking the PR go into [`docs/BUGS.md`](docs/BUGS.md) in the same change as an unchecked
+  item with the source PR/commit/review, severity, file/location, and failure description.
+  Check items off (`- [x]` plus the fixing commit/PR) continuously as they are fixed; revisit
+  open items on later review rounds. Do not silently drop a finding and do not loop on minor
+  findings in the PR branch.
+- **Add a listener for each PR and read the last CodeRabbit review, all pages, with severity.**
+  After opening a PR, run:
 
-**A release that failed after its tag was pushed.** The `Release` job has semantic-release push its
-notes ref *before* it publishes, so a rejected notes push —
-`! [remote rejected] refs/notes/semantic-release-v<version> … (failed)`, which arrives with no
-server-side reason, and did once on 2026-12-06 — leaves the version bump and the tag on `dev` but
-no GitHub release, no `.mpp` asset, no attestation and no `patches-bundle.json` commit. A plain
-re-run does not heal it: with that tag now reachable from the branch, the next run finds no
-release-worthy commits and skips. Drop the unpublished tag and re-run, which recomputes the same
-version from the same commits:
+  ```bash
+  gh event listen --resource <pr-url> \
+    --event com.github.pull_request.review.submitted.v1,com.github.pull_request.check_suite.status.changed.v1,com.github.pull_request.state.changed.v1 \
+    --timeout 30m
+  ```
 
-```bash
-gh release view v1.16.2-dev.2                        # 404: nothing was ever published
-git rev-parse v1.16.2-dev.2                          # note the commit; it stays on the branch
-git push origin :refs/tags/v1.16.2-dev.2 && git tag -d v1.16.2-dev.2
-gh workflow run release.yml --ref dev
-```
+  This needs a GitHub CLI that supports `gh event listen` (2.108.0 works; run
+  `brew upgrade gh` if it reports `unknown command "event"`). After the listener connects and
+  after every event, inspect the **latest CodeRabbit review for the current head commit**,
+  not just the check conclusion:
 
-Then check that the release exists with its `.mpp`, that the `Attest` step succeeded, and that the
-`chore: Publish v<version> in patches-bundle.json` commit landed. Expect two
-`chore: Release v<version>` commits on `dev` afterwards: the re-run re-applies the files the first
-attempt had already committed. Leave them; don't force-push `dev` to tidy history.
+  ```bash
+  gh pr view <pr-url> --json headRefOid,state,reviews,statusCheckRollup
+  gh api "repos/<owner>/<repo>/pulls/<pr>/reviews" --paginate
+  gh api "repos/<owner>/<repo>/pulls/<pr>/reviews/<review-id>/comments" --paginate
+  ```
 
-**A release whose last push failed after it was published.** The other half of the same class of
-flakiness: GitHub's git service can answer a push with `remote: Internal Server Error` and
-`! [remote rejected] HEAD -> dev (Internal Server Error)`, and the ref may land anyway. The
-release itself is published by then (tag, release, `.mpp` asset), so what a re-run cannot heal is
-the *step order*: semantic-release aborted, the `Attest` step never ran, and `v1.16.2-dev.3` was
-published with no attestation on 2026-12-06 — the second such failure that day, the first being a
-rejected notes push.
+  Always pass `--paginate` to the comment endpoints; a first page can silently hide findings.
+  Read the review body and **every** inline comment for that review, and record each
+  finding's severity from its header/summary (`Major`/`Minor`/`Trivial`, or embedded
+  `severity:` markers). The `CodeRabbit` check can have conclusion `SUCCESS` while the review
+  is still `COMMENTED` with findings — green is not the same as clean. Process findings per
+  the policy above, then re-run the listener if another event arrived first and the current
+  head lacks a reviewed/handled CodeRabbit result; stop when the latest review on the
+  current head has been read and its findings fixed or recorded in `docs/BUGS.md` (or the PR
+  is merged/closed).
 
-The pipeline now absorbs it: `publish_bundle_json.sh` and `git_push_retry.sh` retry the push, a
-push whose ref landed counts as success, and the metadata commit can no longer fail the release
-step, so the attestation always runs; the `Verify patches-bundle.json` step fails the run instead
-when the file really is missing. When a release is *already* published without an attestation (or
-without its bundle JSON), run the `Release` workflow's repair lane — it skips semantic-release
-entirely and only finishes that tag:
+**Recovering a release.** Historical incidents and the pre-2.3.0 registry saga are archived in
+[docs/archive/release-incidents.md](docs/archive/release-incidents.md); the current recovery
+paths follow. `<branch>` below is `dev` for a pre-release and `main` for a stable release.
 
-```bash
-gh workflow run release.yml --ref dev -f attest_tag=v1.16.2-dev.3
-```
+- **Published without an attestation or `patches-bundle.json`:** run the `Release` workflow's
+  repair lane on the failed release's branch, which skips semantic-release and only finishes
+  that tag:
 
-It downloads the tag's asset, attests it only if that digest has none, and writes
-`patches-bundle.json` only if the branch lacks that version. Check the result with the asset
-digest from the release API:
+  ```bash
+  gh workflow run release.yml --ref <branch> -f branch=<branch> -f attest_tag=v<version>
+  ```
 
-```bash
-digest="$(gh api repos/hyzor/hyzor-morphe-patches/releases/tags/v1.16.2-dev.3 \
-  --jq '.assets[] | select(.name | endswith(".mpp")) | .digest')"
-gh api "repos/hyzor/hyzor-morphe-patches/attestations/${digest}" --jq '.attestations | length'
-```
+  It downloads the tag's asset, attests it only if that digest has none, and writes
+  `patches-bundle.json` only if the branch lacks that version or carries an older one; metadata
+  for a newer release already on the branch is preserved. Verify with the asset digest:
 
-**A release that failed before anything was published.** A third shape: the job dies at the
-first Gradle invocation (in `verifyConditions` of `gradle-semantic-release-plugin`, or in the
-standalone *Verify project compiles* step) because settings-level plugin resolution failed —
-historically:
+  ```bash
+  digest="$(gh api repos/<owner>/<repo>/releases/tags/v<version> \
+    --jq '.assets[] | select(.name | endswith(".mpp")) | .digest')"
+  gh api "repos/<owner>/<repo>/attestations/${digest}" --jq '.attestations | length'
+  ```
 
-```
-Plugin [id: 'app.morphe.patches', version: '2.1.2'] was not found in any of the following sources:
-  … GitHubPackages(https://maven.pkg.github.com/MorpheApp/registry)
-```
+- **Tag pushed, nothing published (rejected notes push):** drop the unpublished tag and re-run
+  on the failed release's branch; the next run recomputes the same version from the same
+  commits:
 
-meaning resolution of the plugin artifact from MorpheApp's GitHub Packages registry was refused
-or unavailable, so semantic-release never got as far as the version. Nothing was published: no
-tag, no release, no asset, no metadata commit. Do not drop a tag or reach for the repair lane;
-re-run the failed job, which recomputes the same version from the same commits:
+  ```bash
+  gh release view v<version>                 # 404
+  git push origin :refs/tags/v<version> && git tag -d v<version>
+  gh workflow run release.yml --ref <branch>
+  ```
 
-```bash
-gh run rerun <run-id> --failed
-```
+  Then confirm the release, `.mpp` asset, attestation and `Publish v<version> in
+  patches-bundle.json` commit exist. Two `chore: Release v<version>` commits on `<branch>` are
+  normal after a re-run; leave them, don't force-push to tidy history.
 
-The run id keeps its number and turns green. Reproduced on 2026-12-06 with `v1.18.0-dev.1` and
-again on 2026-12-12 (twice in ten minutes, both times a plain rerun went green and published):
-the same workflow, token and commit resolved fine minutes earlier and again on the re-run
-(15–16 s to fail against ~46 s of dependency resolution when it works), so this was the registry
-being intermittently unavailable, not the code. **This shape should no longer occur:** the
-2.3.0 upgrade moved the plugin to the Gradle Plugin Portal (`software.morphe.patches`) and
-Patcher to Maven Central, neither of which needs a GitHub token. If a "plugin not found" failure
-appears now, read the searched-repositories list in the log first — a Portal/network outage
-looks like this, and the remedy is still the rerun; only a failure that survives a rerun points
-at credentials or a wrong pin.
+- **Failed before publishing (Gradle/plugin resolution):** nothing was published; re-run the
+  failed job rather than dropping tags or using the repair lane:
+
+  ```bash
+  gh run rerun <run-id> --failed
+  ```
+
+  The run keeps its number and recomputes the same version. If it says "plugin not found", read
+  the searched-repositories list in the log: a Portal/network outage is transient, while a
+  failure that survives a rerun points at credentials or a wrong pin.
 
 ## Things that bite
 
-- **Missing GitHub token (pre-2.3.0 only):** the old `app.morphe.patches` 2.1.2 plugin lived
-  on GitHub Packages, where even public packages need auth — a `gh auth token` is not enough,
-  it needed a PAT with `read:packages` (`gpr.key`), and the registry intermittently refused
-  reads anyway (the fast "plugin not found" failures). Since the 2.3.0 upgrade the plugin is
-  on the Gradle Plugin Portal and Patcher on Maven Central, so no token is needed; a stale
-  `gpr.*` pair in `~/.gradle/gradle.properties` is simply unused.
-- **Wrong JDK:** with JDK 27 as `JAVA_HOME` the `extensions/chesscom` javac step fails inside
-  AGP's `JdkImageTransform` (`jlink` cannot sign the Android system-module jar). Use JDK 21.
 - **A JDK API Android does not have:** `java.util.HexFormat`, newer `java.time`/stream helpers
   and similar compile against the JDK but throw `NoClassDefFoundError`/`NoSuchMethodError` on
   a device. `checkAndroidApi` desugars the built bundle and fails the build on them; do not
@@ -949,59 +861,30 @@ at credentials or a wrong pin.
 - **Stockfish patch:** needs internet, downloads ~80 MB per ABI, and caches the verified
   engine in the system temp directory. Android extracts a native library only from the one
   ABI folder it picked for the app, so an engine in any other `lib/<abi>/` is invisible
-  (the app logs `no engine was patched for this device's ABI`). The patch writes one for
-  every supported ABI the APK carries, or for the ABI chosen with its *Engine build*
-  option. Upstream publishes arm64-v8a and armeabi-v7a Android builds only: the x86_64
-  engine is cross-built here with NDK r27c (`ARCH=x86-64-sse41-popcnt`) and published as
-  this repo's `chess-engines` release asset. Both ARM engines are upstream's own binaries,
-  so the 32-bit one is `armv7-neon` — NEON assumed, no baseline build published — and
-  32-bit `x86` gets no engine at all.
-- **Clone Chess.com:** changes the package to `com.chess.hyzor`; test it as a separate app,
-  not as an update.
+  (`no engine was patched for this device's ABI`); the patch writes one for every supported
+  ABI the APK carries, or for the selected *Engine build*. Upstream ships arm64-v8a and
+  armeabi-v7a only (32-bit is `armv7-neon`; 32-bit `x86` gets none); x86_64 is cross-built
+  here with NDK r27c (`ARCH=x86-64-sse41-popcnt`) and published as `chess-engines`. Details in
+  [docs/apps/chess-com.md](docs/apps/chess-com.md#stockfish-analysis).
 - **A patcher with no trusted roots can't download anything:**
   `InvalidAlgorithmParameterException: the trustAnchors parameter must be non-empty` inside a
-  patch's download failure is the patching app's own certificate store (Morphe Manager on some
-  ROMs, WSA, a Pixel on Android 17), not the network or a firewall — turning DNS or a VPN off
-  never fixes it. Chess.com's Stockfish download detects that case, retries checked against
-  Android's own certificates (`/apex/com.android.conscrypt/cacerts`, then
-  `/system/etc/security/cacerts`), and only when those can't be used either retries without the
-  certificate check, which is sound only because the archive and engine are pinned by SHA-256;
-  the app page has the reproduction recipe and the measurements. Chess.com's *Downloaded
-  Stockfish archive* option remains the offline route.
+  patch's download failure is the patching app's own certificate store, not the network.
+  Chess.com's Stockfish download retries checked against Android's certificates and then
+  without the check (sound because archive and engine are SHA-256 pinned); the app page has
+  the reproduction recipe, and *Downloaded Stockfish archive* remains the offline route.
+- **Clone Chess.com:** changes the package to `com.chess.hyzor`; test it as a separate app,
+  not as an update.
 - **Permissions reset on reinstall** (SnoreLab's microphone is the common one).
 - **Server-side limits stay:** every patch here changes the client only; never describe one
   as unlocking a server entitlement.
-- **`.tmp/` is the working directory, not a dumping ground:** use
-  `.tmp/<app>/<version>/` with `in/`, `out/`, `decompiled/`, `harness/` and `screenshots/`;
-  shared caches go in `.tmp/_shared/`. Never mix versions in one directory, and never drop
-  files in `.tmp/` or the repository root. It is gitignored and may contain stale experiments.
-- **Stock APK not on APKMirror:** don't spend a session hunting mirrors. Scaffold
-  `.tmp/<app>/<version>/in/` with `tools/new-workdir.sh` and ask the user to drop the stock
-  APK/APKM/XAPK there; resume once it exists.
 - **Solid Explorer billing on the emulator:** the AVD's Play Store rejects the app's billing
   client ("In-app billing API version 3 is not supported on this device"), so the colour
   scheme list spins forever and "Unable to restore purchase" snackbars appear — identically on
   the stock build. Only billing-independent checks work there (drawer badge, Pro icon sets,
   telemetry).
-- **No virtual device:** run `tools/check-device.sh` before testing. If none is attached, ask
-  the user to start one and wait; don't silently switch to a physical phone.
-- **Wrong signing key:** Morphe's `--keystore` default is the input APK's directory. If you
-  omit it, Morphe creates a new `morphe.keystore` and the next `adb install -r` fails with
-  `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Always pass the project key from
-  [Morphe CLI and signing](#morphe-cli-and-signing).
-- **Morphe data root:** Homebrew's `MORPHE_DATA_DIR` points at a non-writable Cellar path and
-  silently falls back to `~/morphe`. Export
-  `MORPHE_DATA_DIR="$PWD/.tmp/_shared/morphe-data"` before patching.
 - **Stale bundle picked by `sort -V`:** `patches/build/libs/` accumulates every past release,
-  and a stale `patches-1.16.0-dev.1.mpp` sorts after the fresh `patches-1.16.0.mpp` (`1.16.0-dev.1`
-  beats `1.16.0` under version sort). Picking with `sort -V | tail -1` silently applies the old
-  bundle — Morphe then reports the target as incompatible with zero patches changed. Select the
-  newest by mtime
+  and `patches-1.16.0-dev.1.mpp` sorts after `patches-1.16.0.mpp`. Select the newest by mtime
   (`ls -t ... | head -1`) and check for `Changed N of M classes to mutable` in the log.
-- **Morphe CLI version drift:** `brew upgrade` moves the CLI between sessions (2.5.0 → 2.6.3
-  in one jump on 2026-12-06; 2.6.3 → 2.7.0 on 2026-12-12). A version quoted in this file, an app page or a PR is the date it
-  was observed. Don't "correct" a stale number by pinning it — run `morphe --version`, record
-  that, and check `morphe patch --help` when a flag or default behaves differently.
 
 ## Further reading
 

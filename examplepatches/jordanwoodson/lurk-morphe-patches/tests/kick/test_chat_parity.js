@@ -53,6 +53,7 @@ function twitchRn(clock) {
         stage: {useClassicStagePresentation: () => ({})}, column: {useColumnTrackWidth: () => 0},
         overlayHost: {OneChatOverlayHost: () => null}, theatreStore: {useTheatreChatStore: () => null},
         classicColumn: {ClassicChatColumn: () => null}, chatArea: {ChatArea: () => null},
+        chatData: {useChatData: () => null}, completion: {createEmoteProvider: () => null},
     };
     const global = {console: {log() {}}, Date, Map, Set, WeakMap, WeakSet, setTimeout, clearTimeout,
         __r: (id) => modules[id], RN$registerCallableModule: () => {}};

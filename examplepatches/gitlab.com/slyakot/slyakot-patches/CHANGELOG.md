@@ -1,3 +1,25 @@
+## [1.5.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.4.0...v1.5.0) (2026-12-20)
+
+### ✨ New Features
+
+* **tunein:** add Unlock developer settings patch ([15a1beb](https://gitlab.com/slyakot/slyakot-patches/commit/15a1beb1aa40e5df2c63832ef52c88a7635a2c96))
+
+### 🐛 Bug Fixes
+
+* **tunein:** disable Unlock developer settings by default ([5e6a727](https://gitlab.com/slyakot/slyakot-patches/commit/5e6a727f09e7d2d9717080919dc9f4764574e49b))
+
+## [1.5.0-dev.1](https://gitlab.com/slyakot/slyakot-patches/compare/v1.4.0...v1.5.0-dev.1) (2026-12-19)
+
+### ✨ New Features
+
+* **tunein:** add Unlock developer settings patch ([15a1beb](https://gitlab.com/slyakot/slyakot-patches/commit/15a1beb1aa40e5df2c63832ef52c88a7635a2c96))
+
+## [1.4.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.3.0...v1.4.0) (2026-12-19)
+
+### ✨ New Features
+
+* **tunein:** add Block telemetry & tracking patch ([9b8e8d6](https://gitlab.com/slyakot/slyakot-patches/commit/9b8e8d69311d347e84a72eb0b4a6f1279f5e7257))
+
 ## [1.3.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.2.1...v1.3.0) (2026-12-18)
 
 ### ✨ New Features

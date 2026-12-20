@@ -76,6 +76,7 @@ final class PersonalListSettings {
         LinearLayout rows = new LinearLayout(activity);
         rows.setOrientation(LinearLayout.VERTICAL);
         View row = RedditCompose.create(activity);
+        if (Diagnostics.RECORDING) Diagnostics.delegated(row, "lists.limit");
         bindLimit(row, key, text(limit));
         rows.addView(row);
         rows.addView(page.navigation(text(search), icon, (child, list) -> {
@@ -118,5 +119,6 @@ final class PersonalListSettings {
                     PersonalListOptions.setLimit(owner, key, limits[index]);
                     bindLimit(row, key, title);
                 }).setNegativeButton(android.R.string.cancel, null).show();
+        if (Diagnostics.RECORDING) Diagnostics.dialog(picker);
     }
 }

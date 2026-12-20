@@ -1,5 +1,6 @@
 package app.bin0culars.patches.reddit.misc.samesubredditmedia
 
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.MEDIA_VIEWER
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -115,6 +116,7 @@ val sameSubredditMediaPatch =
                     summary = "When you swipe through full-screen videos and images, only show posts from the subreddit of the post you opened. In small subreddits the list may end sooner.",
                     aiHint = "Stop swiping into unrelated recommendations from other communities in the media viewer",
                     default = false,
+                    group = MEDIA_VIEWER,
                 ),
             )
 

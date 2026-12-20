@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-15T01:43:54",
-  "description": "## [1.2.0](https://github.com/oyste/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-15)\n\n### ✨ New Features\n\n* Use Slack’s native custom emoji picker with the active workspace session ([3865dd3](https://github.com/oyste/morphe-patches/commit/3865dd3e36692436fd04e17c224bb8a8afd58807))",
-  "download_url": "https://github.com/oyste/morphe-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "created_at": "2026-12-19T12:42:47",
+  "description": "## [1.2.1](https://github.com/oyste/morphe-patches/compare/v1.2.0...v1.2.1) (2026-12-19)\n\n### Android release tracking\n\n* Verified native emoji and side-by-side patches on Slack 26.12.30 ([b35c8ec](https://github.com/oyste/morphe-patches/commit/b35c8ec5501bf2f2b15f4e094c7140c4559f2915))",
+  "download_url": "https://github.com/oyste/morphe-patches/releases/download/v1.2.1/patches-1.2.1.mpp",
   "signature_download_url": "",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "public_key": "4Ff24C/rnI62Wp/qIYhycZRWTdo6OEw5N9PGU/QnJT0="
 }

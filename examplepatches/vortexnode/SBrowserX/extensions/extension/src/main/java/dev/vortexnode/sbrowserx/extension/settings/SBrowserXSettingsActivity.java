@@ -43,7 +43,7 @@ public final class SBrowserXSettingsActivity extends Activity {
     private TextView webrtcSummaryView;
     private TextView gtransSummaryView;
     private TextView extDlSummaryView;
-    private CompoundButton extDlImagesSwitch;
+    private TextView extDlMinSizeSummaryView;
     private CompoundButton darkBrightSwitch;
     private CompoundButton forceDarkSwitch;
     private TextView compactBtnSummaryView;
@@ -60,6 +60,7 @@ public final class SBrowserXSettingsActivity extends Activity {
     private LinearLayout extPopupBlurLevelRow;
     private View extInstallDot, extPackDot, webrtcDot, fingerprintDot, hideAdsDot, gtransDot, extDlDot, startPageDot, amoledDot, forceDarkDot, blurDot, moreMenuBlurDot, extPopupBlurDot, forceReaderDot, closeLastTabDot, perSiteZoomDot, tabsLongPressDot, debugLogsDot;
     private ScrollView mainScrollView;
+    private final java.util.Map<String, View> mSearchTargetViews = new java.util.HashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -93,290 +94,34 @@ public final class SBrowserXSettingsActivity extends Activity {
 
         // One UI 8 Top Bar with circular '<' back button
         LinearLayout hubHeader = buildOneUiHeader(this, SBrowserXStrings.get(SBrowserXStrings.TITLE_HUB), night, textPrimary, v -> finish());
-        TextView heartBtn = new TextView(this);
-        heartBtn.setText("\u2665");
-        heartBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
-        heartBtn.setTextColor(night ? 0xFFFF6B6B : 0xFFE11D48);
-        heartBtn.setGravity(Gravity.CENTER);
-        TypedValue hRipple = new TypedValue();
-        getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, hRipple, true);
-        if (hRipple.resourceId != 0) heartBtn.setBackgroundResource(hRipple.resourceId);
-        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(dp(38), dp(38));
-        hlp.rightMargin = dp(4);
-        heartBtn.setOnClickListener(v -> dev.vortexnode.sbrowserx.extension.SBrowserXSupportDialog.show(this, this::refreshDynamicViews));
-        int insertIdx = Math.max(0, hubHeader.getChildCount() - 1);
-        hubHeader.addView(heartBtn, insertIdx, hlp);
+        android.widget.ImageView searchBtn = new android.widget.ImageView(this);
+        searchBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        searchBtn.setImageDrawable(dev.vortexnode.sbrowserx.extension.SBrowserXRestartManager.createMagnifierDrawable(
+                getResources().getDisplayMetrics().density, textPrimary));
+        TypedValue sRipple = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, sRipple, true);
+        if (sRipple.resourceId != 0) searchBtn.setBackgroundResource(sRipple.resourceId);
+        searchBtn.setContentDescription("Search settings");
+        searchBtn.setOnClickListener(v -> {
+            try {
+                android.content.Intent si = new android.content.Intent();
+                si.setClassName(getPackageName(), "com.sec.android.app.sbrowser.settings.SettingsActivity");
+                si.putExtra("sbrowserx_open_search", true);
+                si.addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                startActivity(si);
+                overridePendingTransition(0, 0);
+            } catch (Throwable t) {
+                dev.vortexnode.sbrowserx.extension.SBrowserXSettingsSearch.showHubSearchDialog(this);
+            }
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(38), dp(38));
+        hubHeader.addView(searchBtn, slp);
+
         root.addView(hubHeader);
 
-        // --- Extensions (user-requested order: 1. Pack, 2. Manage, 3. CWS, 4. Install from file) ---
-        root.addView(sectionHeader(SBrowserXStrings.get(SBrowserXStrings.CAT_EXTENSIONS), textSecondary));
-        LinearLayout extCard = card(cardColor);
-        extPackDot = createTealDot();
-        addActionRow(extCard, SBrowserXStrings.get(SBrowserXStrings.EXT_PACK_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.EXT_PACK_SUMMARY),
-                textPrimary, textSecondary, extPackDot, v -> showRecommendedPackDialog(dialogTheme));
-        extCard.addView(divider(night));
-        addActionRow(extCard, SBrowserXStrings.get(SBrowserXStrings.EXT_MANAGE_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.EXT_MANAGE_SUMMARY),
-                textPrimary, textSecondary, null, v -> SBrowserXHooks.openNativeExtensionsActivity(this));
-        extCard.addView(divider(night));
-        addActionRow(extCard, SBrowserXStrings.get(SBrowserXStrings.EXT_OPEN_CWS),
-                SBrowserXStrings.get(SBrowserXStrings.EXT_OPEN_CWS_SUMMARY),
-                textPrimary, textSecondary, null, v -> openWebUrlInSelf("https://chromewebstore.google.com/category/extensions"));
-        extCard.addView(divider(night));
-        extInstallDot = createTealDot();
-        addActionRow(extCard, SBrowserXStrings.get(SBrowserXStrings.EXT_INSTALL_FILE),
-                SBrowserXStrings.get(SBrowserXStrings.EXT_INSTALL_FILE_SUMMARY),
-                textPrimary, textSecondary, extInstallDot, v -> launchFilePicker());
-        root.addView(extCard);
-
-        // --- Privacy & Security ---
-        root.addView(sectionHeader(SBrowserXStrings.get(SBrowserXStrings.CAT_PRIVACY), textSecondary));
-        LinearLayout privacyCard = card(cardColor);
-        webrtcDot = createTealDot();
-        webrtcSummaryView = addActionRow(privacyCard, SBrowserXStrings.get(SBrowserXStrings.WEBRTC_TITLE),
-                SBrowserXStrings.webrtcLabel(SBrowserXPrefs.getWebRtcPolicy(this)),
-                textPrimary, textSecondary, webrtcDot,
-                v -> startActivity(new Intent(this, SBrowserXWebRtcDialogActivity.class)));
-        privacyCard.addView(divider(night));
-        fingerprintDot = createTealDot();
-        addSwitchRow(privacyCard, SBrowserXStrings.get(SBrowserXStrings.FINGERPRINT_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.FINGERPRINT_SUMMARY),
-                SBrowserXPrefs.isFingerprintProtectionEnabled(this), night, textPrimary, textSecondary, fingerprintDot,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setFingerprintProtectionEnabled(this, checked);
-                    SBrowserXWebRtcManager.applyToProfile(this);
-                    refreshDynamicViews();
-                });
-
-        root.addView(privacyCard);
-
-        // --- Card A: Assistant & Translate ---
-        root.addView(sectionHeader(SBrowserXStrings.get(SBrowserXStrings.CAT_ASSIST_TRANSLATE), textSecondary));
-        LinearLayout assistCard = card(cardColor);
-        addActionRow(assistCard, SBrowserXStrings.get(SBrowserXStrings.ASSIST_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.ASSIST_SUMMARY),
-                textPrimary, textSecondary, null,
-                v -> startActivity(new Intent(this, SBrowserXBrowsingAssistActivity.class)));
-        assistCard.addView(divider(night));
-        gtransDot = createTealDot();
-        gtransSummaryView = addActionRow(assistCard, SBrowserXStrings.get(SBrowserXStrings.GTRANS_SETTINGS_TITLE),
-                buildTranslateSummary(),
-                textPrimary, textSecondary, gtransDot,
-                v -> startActivity(new Intent(this, SBrowserXTranslateSettingsActivity.class)));
-        root.addView(assistCard);
-
-        // --- Card B: Downloads & Tabs ---
-        root.addView(sectionHeader(SBrowserXStrings.get(SBrowserXStrings.CAT_DOWNLOADS_TABS), textSecondary));
-        LinearLayout dlTabsCard = card(cardColor);
-        extDlDot = createTealDot();
-        extDlSummaryView = addActionRow(dlTabsCard, SBrowserXStrings.get(SBrowserXStrings.EXT_DL_TITLE),
-                SBrowserXHooks.getExternalDownloaderSummary(this),
-                textPrimary, textSecondary, extDlDot,
-                v -> startActivity(new Intent(this, SBrowserXExternalDownloaderDialogActivity.class)));
-        dlTabsCard.addView(divider(night));
-        extDlImagesSwitch = addSwitchRow(dlTabsCard, SBrowserXStrings.get(SBrowserXStrings.EXT_DL_IMAGES_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.EXT_DL_IMAGES_SUMMARY),
-                SBrowserXPrefs.isExternalDownloaderImagesEnabled(this), night, textPrimary, textSecondary, null,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setExternalDownloaderImagesEnabled(this, checked);
-                    refreshDynamicViews();
-                });
-        dlTabsCard.addView(divider(night));
-        addSwitchRow(dlTabsCard, SBrowserXStrings.get(SBrowserXStrings.UNLIMITED_TABS_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.UNLIMITED_TABS_SUMMARY),
-                SBrowserXPrefs.isUnlimitedTabsEnabled(this), night, textPrimary, textSecondary, null,
-                (btn, checked) -> SBrowserXPrefs.setUnlimitedTabsEnabled(this, checked));
-        dlTabsCard.addView(divider(night));
-        addSwitchRow(dlTabsCard, SBrowserXStrings.get(SBrowserXStrings.TEXT_REFLOW_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.TEXT_REFLOW_SUMMARY),
-                SBrowserXPrefs.isTextReflowOnZoomEnabled(this), night, textPrimary, textSecondary, null,
-                (btn, checked) -> SBrowserXPrefs.setTextReflowOnZoomEnabled(this, checked));
-        dlTabsCard.addView(divider(night));
-        forceReaderDot = createTealDot();
-        addSwitchRow(dlTabsCard, SBrowserXStrings.get(SBrowserXStrings.FORCE_READER_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.FORCE_READER_SUMMARY),
-                SBrowserXPrefs.isForceReaderModeEnabled(this), night, textPrimary, textSecondary, forceReaderDot,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setForceReaderModeEnabled(this, checked);
-                    refreshDynamicViews();
-                });
-        dlTabsCard.addView(divider(night));
-        closeLastTabDot = createTealDot();
-        addSwitchRow(dlTabsCard, SBrowserXStrings.get(SBrowserXStrings.CLOSE_LAST_TAB_SP_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.CLOSE_LAST_TAB_SP_SUMMARY),
-                SBrowserXPrefs.isCloseLastTabStartPageEnabled(this), night, textPrimary, textSecondary, closeLastTabDot,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setCloseLastTabStartPageEnabled(this, checked);
-                    refreshDynamicViews();
-                });
-        dlTabsCard.addView(divider(night));
-        perSiteZoomDot = createTealDot();
-        addSwitchRow(dlTabsCard, SBrowserXStrings.get(SBrowserXStrings.PER_SITE_ZOOM_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.PER_SITE_ZOOM_SUMMARY),
-                SBrowserXPrefs.isPerSiteZoomEnabled(this), night, textPrimary, textSecondary, perSiteZoomDot,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setPerSiteZoomEnabled(this, checked);
-                    refreshDynamicViews();
-                });
-        dlTabsCard.addView(divider(night));
+        int accentBlue = night ? 0xFF3E91FF : 0xFF0381FE;
         boolean isRuLang = "ru".equalsIgnoreCase(SBrowserXStrings.getAppLang(this));
-        addActionRow(dlTabsCard,
-                isRuLang ? "Поисковые системы" : "Search engines",
-                isRuLang ? "Brave, Ecosia, Kagi, Perplexity, Mojeek, MetaGer + добавить свой (%s)"
-                        : "Brave, Ecosia, Kagi, Perplexity, Mojeek, MetaGer + add custom (%s)",
-                textPrimary, textSecondary, null,
-                v -> showCustomSearchEnginesDialog());
-        root.addView(dlTabsCard);
-
-        // --- Card C: Backup & Sync ---
-        root.addView(sectionHeader(SBrowserXStrings.get(SBrowserXStrings.CAT_BACKUP_SECTION), textSecondary));
-        LinearLayout backupCard = card(cardColor);
-        addActionRow(backupCard, SBrowserXStrings.get(SBrowserXStrings.SYNC_BACKUP_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.SYNC_BACKUP_SUMMARY),
-                textPrimary, textSecondary, null,
-                v -> startActivity(new Intent(this, SBrowserXBackupActivity.class)));
-        root.addView(backupCard);
-
-        // --- Appearance & UI ---
-        root.addView(sectionHeader(SBrowserXStrings.get(SBrowserXStrings.CAT_APPEARANCE), textSecondary));
-        LinearLayout appearanceCard = card(cardColor);
-        startPageDot = createTealDot();
-        addActionRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.SP_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.SP_SUMMARY),
-                textPrimary, textSecondary, startPageDot,
-                v -> startActivity(new Intent(this, SBrowserXStartPageSettingsActivity.class)));
-        appearanceCard.addView(divider(night));
-        amoledDot = createTealDot();
-        addSwitchRow(appearanceCard, SBrowserXHooks.formatExperimentalTitle(SBrowserXStrings.get(SBrowserXStrings.AMOLED_TITLE)),
-                SBrowserXStrings.get(SBrowserXStrings.AMOLED_SUMMARY),
-                SBrowserXPrefs.isAmoledBlackEnabled(this), night, textPrimary, textSecondary, amoledDot,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setAmoledBlackEnabled(this, checked);
-                    refreshDynamicViews();
-                });
-
-        appearanceCard.addView(divider(night));
-        boolean isCompactLayout = SBrowserXHooks.isCompactLayoutActivePublic();
-        blurDot = createTealDot();
-        CompoundButton swBottomBlur = addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.BOTTOM_BLUR_TITLE),
-                isCompactLayout ? SBrowserXStrings.get(SBrowserXStrings.LAYOUT_ONLY_STANDARD)
-                        : SBrowserXStrings.get(SBrowserXStrings.BOTTOM_BLUR_SUMMARY),
-                SBrowserXPrefs.isBottomBarBlurEnabled(this), night, textPrimary, textSecondary, blurDot,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setBottomBarBlurEnabled(this, checked);
-                    refreshDynamicViews();
-                });
-        if (isCompactLayout) {
-            swBottomBlur.setEnabled(false);
-            ((View) swBottomBlur.getParent()).setAlpha(0.42f);
-            ((View) swBottomBlur.getParent()).setClickable(false);
-        }
-        appearanceCard.addView(divider(night));
-        addBlurTransparencySliderRow(appearanceCard, textPrimary);
-        if (isCompactLayout && blurLevelRow != null) {
-            blurLevelRow.setEnabled(false);
-            blurLevelRow.setAlpha(0.42f);
-        }
-        appearanceCard.addView(divider(night));
-        CompoundButton swUrlBlur = addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.URL_BAR_BLUR_TITLE),
-                isCompactLayout ? SBrowserXStrings.get(SBrowserXStrings.LAYOUT_ONLY_STANDARD)
-                        : SBrowserXStrings.get(SBrowserXStrings.URL_BAR_BLUR_SUMMARY),
-                SBrowserXPrefs.isUrlBarBlurEnabled(this), night, textPrimary, textSecondary, null,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setUrlBarBlurEnabled(this, checked);
-                    refreshDynamicViews();
-                });
-        if (isCompactLayout) {
-            swUrlBlur.setEnabled(false);
-            ((View) swUrlBlur.getParent()).setAlpha(0.42f);
-            ((View) swUrlBlur.getParent()).setClickable(false);
-        }
-        appearanceCard.addView(divider(night));
-        addUrlBarTransparencySliderRow(appearanceCard, textPrimary);
-        if (isCompactLayout && urlBlurLevelRow != null) {
-            urlBlurLevelRow.setEnabled(false);
-            urlBlurLevelRow.setAlpha(0.42f);
-        }
-        appearanceCard.addView(divider(night));
-        CompoundButton swCompactBlur = addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.COMPACT_BAR_BLUR_TITLE),
-                !isCompactLayout ? SBrowserXStrings.get(SBrowserXStrings.LAYOUT_ONLY_COMPACT)
-                        : SBrowserXStrings.get(SBrowserXStrings.COMPACT_BAR_BLUR_SUMMARY),
-                SBrowserXPrefs.isCompactBarBlurEnabled(this), night, textPrimary, textSecondary, null,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setCompactBarBlurEnabled(this, checked);
-                    refreshDynamicViews();
-                });
-        if (!isCompactLayout) {
-            swCompactBlur.setEnabled(false);
-            ((View) swCompactBlur.getParent()).setAlpha(0.42f);
-            ((View) swCompactBlur.getParent()).setClickable(false);
-        }
-        appearanceCard.addView(divider(night));
-        addCompactBarTransparencySliderRow(appearanceCard, textPrimary);
-        if (!isCompactLayout && compactBlurLevelRow != null) {
-            compactBlurLevelRow.setEnabled(false);
-            compactBlurLevelRow.setAlpha(0.42f);
-        }
-        appearanceCard.addView(divider(night));
-        moreMenuBlurDot = createTealDot();
-        addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.MORE_MENU_BLUR_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.MORE_MENU_BLUR_SUMMARY),
-                SBrowserXPrefs.isMoreMenuBlurEnabled(this), night, textPrimary, textSecondary, moreMenuBlurDot,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setMoreMenuBlurEnabled(this, checked);
-                    refreshDynamicViews();
-                });
-
-        appearanceCard.addView(divider(night));
-        extPopupBlurDot = createTealDot();
-        addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.EXT_POPUP_BLUR_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.EXT_POPUP_BLUR_SUMMARY),
-                SBrowserXPrefs.isExtensionsPopupBlurEnabled(this), night, textPrimary, textSecondary, extPopupBlurDot,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setExtensionsPopupBlurEnabled(this, checked);
-                    refreshDynamicViews();
-                });
-        appearanceCard.addView(divider(night));
-        addExtensionsPopupTransparencySliderRow(appearanceCard, textPrimary);
-        appearanceCard.addView(divider(night));
-        compactBtnSummaryView = addActionRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.COMPACT_AI_BTN_TITLE),
-                isCompactLayout
-                        ? SBrowserXStrings.compactButtonLabel(SBrowserXPrefs.getCompactAiButton(this))
-                        : SBrowserXStrings.get(SBrowserXStrings.LAYOUT_ONLY_COMPACT),
-                textPrimary, textSecondary, null,
-                isCompactLayout ? v -> startActivity(new Intent(this, SBrowserXCompactButtonDialogActivity.class)) : null);
-        if (!isCompactLayout && compactBtnSummaryView != null && compactBtnSummaryView.getParent() instanceof View) {
-            ((View) compactBtnSummaryView.getParent()).setAlpha(0.42f);
-        }
-        appearanceCard.addView(divider(night));
-        addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.HOME_LONG_PRESS_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.HOME_LONG_PRESS_SUMMARY),
-                SBrowserXPrefs.isHomeLongPressCloseBgEnabled(this), night, textPrimary, textSecondary, null,
-                (btn, checked) -> SBrowserXPrefs.setHomeLongPressCloseBgEnabled(this, checked));
-        appearanceCard.addView(divider(night));
-        tabsLongPressDot = createTealDot();
-        addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.TABS_LONG_PRESS_TITLE),
-                SBrowserXStrings.get(SBrowserXStrings.TABS_LONG_PRESS_SUMMARY),
-                SBrowserXPrefs.isTabsLongPressCloseBgEnabled(this), night, textPrimary, textSecondary, tabsLongPressDot,
-                (btn, checked) -> {
-                    SBrowserXPrefs.setTabsLongPressCloseBgEnabled(this, checked);
-                    refreshDynamicViews();
-                });
-        root.addView(appearanceCard);
-
-        // --- New Features Highlight ---
-        root.addView(sectionHeader(SBrowserXStrings.get(SBrowserXStrings.CAT_HIGHLIGHT), textSecondary));
-        LinearLayout highlightCard = card(cardColor);
-        addDaysSliderRow(highlightCard, textPrimary, textSecondary);
-        highlightCard.addView(divider(night));
-        addActionRow(highlightCard, SBrowserXStrings.get(SBrowserXStrings.MARK_ALL_VIEWED),
-                null, textPrimary, textSecondary, null, v -> {
-                    SBrowserXPrefs.markAllViewed(this);
-                    refreshDynamicViews();
-                    Toast.makeText(this, SBrowserXStrings.get(SBrowserXStrings.MARK_ALL_VIEWED_DONE), Toast.LENGTH_SHORT).show();
-                });
-        root.addView(highlightCard);
+        String appLangForHdr = SBrowserXStrings.getAppLang(this);
 
         // --- Debug & Logs ---
         root.addView(sectionHeader(isRuLang ? "Отладка и логи" : "Debug & Logs", textSecondary));
@@ -385,7 +130,7 @@ public final class SBrowserXSettingsActivity extends Activity {
         addSwitchRow(debugCard,
                 isRuLang ? "Запись подробных логов" : "Detailed patch logging",
                 isRuLang ? "Собирает события патчей и помогает при диагностике" : "Collects patch events for diagnostics",
-                SBrowserXPrefs.isDebugLoggingEnabled(this), night, textPrimary, textSecondary, debugLogsDot,
+                SBrowserXPrefs.isDebugLoggingEnabled(this), night, textPrimary, accentBlue, debugLogsDot,
                 (btn, checked) -> {
                     SBrowserXPrefs.setDebugLoggingEnabled(this, checked);
                     refreshDynamicViews();
@@ -394,38 +139,76 @@ public final class SBrowserXSettingsActivity extends Activity {
         addActionRow(debugCard,
                 isRuLang ? "Сохранить лог в Загрузки" : "Save log to Downloads",
                 isRuLang ? "Выгрузит logcat процесса и логи патчей в Download/SBrowserX-logs" : "Exports process logcat and patch logs to Download/SBrowserX-logs",
-                textPrimary, textSecondary, null,
+                textPrimary, accentBlue, null,
                 v -> SBrowserXLogManager.saveLiveLogAsync(this));
         debugCard.addView(divider(night));
         addActionRow(debugCard,
                 isRuLang ? "Поделиться логом" : "Share log",
                 isRuLang ? "Отправить файл лога в Telegram или другое приложение" : "Send log file via system share sheet",
-                textPrimary, textSecondary, null,
+                textPrimary, accentBlue, null,
                 v -> SBrowserXLogManager.shareLiveLogAsync(this));
         debugCard.addView(divider(night));
         addActionRow(debugCard,
                 isRuLang ? "Последний сбой" : "Last crash report",
                 isRuLang ? "Просмотреть, сохранить или отправить отчёт о вылете" : "View, save or share the last crash report",
-                textPrimary, textSecondary, null,
+                textPrimary, accentBlue, null,
                 v -> SBrowserXLogManager.showLastCrashDialog(this));
+        debugCard.addView(divider(night));
+        addActionRow(debugCard,
+                isRuLang ? "Очистить логи" : "Clear logs",
+                isRuLang ? "Сбросить буфер logcat и удалить прошлый отчёт о сбое" : "Clear logcat buffer and delete the last crash report",
+                textPrimary, accentBlue, null,
+                v -> SBrowserXLogManager.clearAllLogsAsync(this));
         if (dev.vortexnode.sbrowserx.extension.SBrowserXHooks.isTestBuild()) {
             debugCard.addView(divider(night));
             addActionRow(debugCard,
                     isRuLang ? "Предпросмотр окна обновления" : "Preview update dialog",
                     isRuLang ? "Показать окно уведомления о новых патчах" : "Show the new patches available dialog",
-                    textPrimary, textSecondary, null,
+                    textPrimary, accentBlue, null,
                     v -> SBrowserXUpdateDialog.showPreview(this));
         }
         root.addView(debugCard);
+
+        // --- New Features Highlight ---
+        root.addView(sectionHeader(SBrowserXStrings.get(SBrowserXStrings.CAT_HIGHLIGHT), textSecondary));
+        LinearLayout highlightCard = card(cardColor);
+        addDaysSliderRow(highlightCard, textPrimary, textSecondary);
+        highlightCard.addView(divider(night));
+        tagLastChildForSearch(highlightCard, "sbx_srch_highlight_days");
+        addActionRow(highlightCard, SBrowserXStrings.get(SBrowserXStrings.MARK_ALL_VIEWED),
+                null, textPrimary, accentBlue, null, v -> {
+                    SBrowserXPrefs.markAllViewed(this);
+                    refreshDynamicViews();
+                    Toast.makeText(this, SBrowserXStrings.get(SBrowserXStrings.MARK_ALL_VIEWED_DONE), Toast.LENGTH_SHORT).show();
+                });
+        root.addView(highlightCard);
 
         // --- Restart ---
         LinearLayout restartCard = card(cardColor);
         LinearLayout.LayoutParams rlp = (LinearLayout.LayoutParams) restartCard.getLayoutParams();
         rlp.topMargin = dp(16);
+        tagLastChildForSearch(debugCard, "sbx_srch_logs");
         addActionRow(restartCard, SBrowserXStrings.get(SBrowserXStrings.RESTART_TITLE),
                 SBrowserXStrings.get(SBrowserXStrings.RESTART_SUMMARY),
-                textPrimary, textSecondary, null, v -> SBrowserXWebRtcManager.restartBrowser(this));
+                textPrimary, accentBlue, null, v -> SBrowserXWebRtcManager.restartBrowser(this));
+        tagLastChildForSearch(restartCard, "sbx_srch_restart");
         root.addView(restartCard);
+
+        // --- Test language (test builds only; About SBrowserX moved to its own One UI screen) ---
+        boolean isUkLinksAbout = "uk".equalsIgnoreCase(appLangForHdr);
+        if (dev.vortexnode.sbrowserx.extension.SBrowserXHooks.isTestBuild()) {
+            LinearLayout testLangCard = card(cardColor);
+            LinearLayout.LayoutParams tllp = (LinearLayout.LayoutParams) testLangCard.getLayoutParams();
+            tllp.topMargin = dp(16);
+            String tlTitle = isRuLang ? "Тестовый язык"
+                    : (isUkLinksAbout ? "Тестова мова" : "Test language");
+            addActionRow(testLangCard,
+                    tlTitle,
+                    dev.vortexnode.sbrowserx.extension.SBrowserXHooks.getCurrentTestLanguageLabel(this),
+                    textPrimary, accentBlue, null,
+                    v -> dev.vortexnode.sbrowserx.extension.SBrowserXHooks.showTestLanguagePicker(this));
+            root.addView(testLangCard);
+        }
 
         scroll.addView(root);
         setContentView(scroll);
@@ -433,12 +216,66 @@ public final class SBrowserXSettingsActivity extends Activity {
         refreshDynamicViews();
         scroll.getViewTreeObserver().addOnScrollChangedListener(this::markVisibleHubFeaturesViewed);
         scroll.postDelayed(this::markVisibleHubFeaturesViewed, 350L);
+        String scrollKey = getIntent() != null ? getIntent().getStringExtra(dev.vortexnode.sbrowserx.extension.SBrowserXSettingsSearch.EXTRA_SCROLL_TO_KEY) : null;
+        if (scrollKey != null && !scrollKey.isEmpty()) {
+            scroll.postDelayed(() -> scrollToAndHighlight(scrollKey), 220L);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String scrollKey = intent != null ? intent.getStringExtra(dev.vortexnode.sbrowserx.extension.SBrowserXSettingsSearch.EXTRA_SCROLL_TO_KEY) : null;
+        if (scrollKey != null && !scrollKey.isEmpty() && mainScrollView != null) {
+            mainScrollView.postDelayed(() -> scrollToAndHighlight(scrollKey), 120L);
+        }
+    }
+
+    private void tagLastChildForSearch(LinearLayout card, String key) {
+        if (card != null && card.getChildCount() > 0 && key != null) {
+            mSearchTargetViews.put(key, card.getChildAt(card.getChildCount() - 1));
+        }
+    }
+
+    public void scrollToAndHighlight(final String key) {
+        if (key == null || mainScrollView == null) return;
+        final View target = mSearchTargetViews.get(key);
+        if (target == null) return;
+        mainScrollView.post(() -> {
+            try {
+                int y = 0;
+                View cur = target;
+                while (cur != null && cur != mainScrollView && cur.getParent() instanceof View) {
+                    y += cur.getTop();
+                    cur = (View) cur.getParent();
+                }
+                int offset = Math.max(0, y - Math.max(0, mainScrollView.getHeight() / 3));
+                mainScrollView.smoothScrollTo(0, offset);
+
+                final android.graphics.drawable.Drawable origBg = target.getBackground();
+                android.animation.ValueAnimator anim = android.animation.ValueAnimator.ofFloat(1f, 0f);
+                anim.setDuration(1500L);
+                anim.setStartDelay(180L);
+                anim.addUpdateListener(va -> {
+                    float a = (Float) va.getAnimatedValue();
+                    int alpha = Math.round(a * 0x45);
+                    if (alpha <= 2) {
+                        target.setBackground(origBg);
+                    } else {
+                        target.setBackgroundColor((alpha << 24) | 0x00387AFF);
+                    }
+                });
+                anim.start();
+            } catch (Throwable ignored) {}
+        });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         refreshDynamicViews();
+        dev.vortexnode.sbrowserx.extension.SBrowserXRestartManager.syncRestartBannerOnly(this);
         if (mainScrollView != null) {
             mainScrollView.postDelayed(this::markVisibleHubFeaturesViewed, 250L);
         }
@@ -495,6 +332,37 @@ public final class SBrowserXSettingsActivity extends Activity {
         }
     }
 
+    public static void showRecommendedPackDialogStatic(Activity act, int theme, Runnable onDone) {
+        SBrowserXPrefs.markFeatureViewed(act, SBrowserXPrefs.FEATURE_EXT_PACK);
+        String[][] items = SBrowserXCrxInstaller.RECOMMENDED_EXTENSIONS;
+        String[] labels = new String[items.length];
+        boolean[] checked = new boolean[items.length];
+        for (int i = 0; i < items.length; i++) {
+            labels[i] = items[i][1];
+            checked[i] = true;
+        }
+        new AlertDialog.Builder(act, theme)
+                .setTitle(SBrowserXStrings.get(SBrowserXStrings.EXT_PACK_TITLE))
+                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(SBrowserXStrings.get(SBrowserXStrings.BTN_INSTALL), (dialog, which) -> {
+                    List<String> selectedIds = new ArrayList<>();
+                    for (int i = 0; i < items.length; i++) {
+                        if (checked[i]) selectedIds.add(items[i][0]);
+                    }
+                    if (selectedIds.isEmpty()) return;
+                    Toast.makeText(act, SBrowserXStrings.get(SBrowserXStrings.EXT_INSTALLING), Toast.LENGTH_SHORT).show();
+                    SBrowserXCrxInstaller.installFromChromeWebStore(act, selectedIds, (ok, msg) -> {
+                        String toast = ok
+                                ? SBrowserXStrings.get(SBrowserXStrings.EXT_INSTALL_OK) + " (" + msg + ")"
+                                : SBrowserXStrings.get(SBrowserXStrings.EXT_INSTALL_FAIL) + msg;
+                        Toast.makeText(act, toast, Toast.LENGTH_LONG).show();
+                        if (ok && onDone != null) onDone.run();
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private void showRecommendedPackDialog(int theme) {
         SBrowserXPrefs.markFeatureViewed(this, SBrowserXPrefs.FEATURE_EXT_PACK);
         refreshDynamicViews();
@@ -549,11 +417,13 @@ public final class SBrowserXSettingsActivity extends Activity {
         if (extDlSummaryView != null) {
             extDlSummaryView.setText(SBrowserXHooks.getExternalDownloaderSummary(this));
         }
-        if (extDlImagesSwitch != null) {
+        if (extDlMinSizeSummaryView != null) {
             boolean dlOn = SBrowserXPrefs.isExternalDownloaderEnabled(this);
-            extDlImagesSwitch.setEnabled(dlOn);
-            if (extDlImagesSwitch.getParent() instanceof View) {
-                ((View) extDlImagesSwitch.getParent()).setAlpha(dlOn ? 1.0f : 0.42f);
+            extDlMinSizeSummaryView.setText(SBrowserXHooks.getExternalDownloaderMinSizeSummary(this));
+            if (extDlMinSizeSummaryView.getParent() instanceof View) {
+                View row = (View) extDlMinSizeSummaryView.getParent();
+                row.setEnabled(dlOn);
+                row.setAlpha(dlOn ? 1.0f : 0.42f);
             }
         }
         if (compactBtnSummaryView != null) {
@@ -562,10 +432,7 @@ public final class SBrowserXSettingsActivity extends Activity {
                     ? SBrowserXStrings.compactButtonLabel(SBrowserXPrefs.getCompactAiButton(this))
                     : SBrowserXStrings.get(SBrowserXStrings.LAYOUT_ONLY_COMPACT));
         }
-        if (extDlImagesSwitch != null && extDlImagesSwitch.getParent() instanceof View) {
-            boolean extOn = SBrowserXPrefs.isExternalDownloaderEnabled(this);
-            ((View) extDlImagesSwitch.getParent()).setAlpha(extOn ? 1.0f : 0.45f);
-        }
+
         setDot(extInstallDot, SBrowserXPrefs.FEATURE_EXT_INSTALLER);
         setDot(extPackDot, SBrowserXPrefs.FEATURE_EXT_PACK);
         setDot(webrtcDot, SBrowserXPrefs.FEATURE_WEBRTC);
@@ -807,7 +674,7 @@ public final class SBrowserXSettingsActivity extends Activity {
         target.requestApplyInsets();
     }
 
-    static android.graphics.drawable.Drawable createOneUiBackChevron(float density, int color) {
+    public static android.graphics.drawable.Drawable createOneUiBackChevron(float density, int color) {
         return new android.graphics.drawable.Drawable() {
             private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             private final android.graphics.Path path = new android.graphics.Path();
@@ -846,8 +713,11 @@ public final class SBrowserXSettingsActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(0, Math.round(6 * d), Math.round(4 * d), Math.round(18 * d));
 
+        int myHdr = SBrowserXHooks.getMaterialYouAccentColor(act);
+        int hdrColor = myHdr != 0 ? myHdr : textPrimary;
+
         android.widget.ImageView backBtn = new android.widget.ImageView(act);
-        backBtn.setImageDrawable(createOneUiBackChevron(d, textPrimary));
+        backBtn.setImageDrawable(createOneUiBackChevron(d, hdrColor));
         backBtn.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
         TypedValue ripple = new TypedValue();
         act.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
@@ -863,31 +733,169 @@ public final class SBrowserXSettingsActivity extends Activity {
         title.setText(titleText);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        title.setTextColor(textPrimary);
+        title.setTextColor(hdrColor);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(title);
         dev.vortexnode.sbrowserx.extension.SBrowserXRestartManager.attachToCustomHeader(act, header, night);
         return header;
     }
 
-    static void styleOneUiSeekBar(SeekBar sb, boolean night) {
+
+    public static void styleAnyOneUiSeekBarView(View sbView, boolean night) {
+        if (sbView == null) return;
+        if (sbView instanceof SeekBar) {
+            styleOneUiSeekBar((SeekBar) sbView, night);
+            return;
+        }
+        try {
+            android.content.Context ctx = sbView.getContext();
+            float d = sbView.getResources().getDisplayMetrics().density;
+            int trackH = Math.max(8, Math.round(14f * d));
+            int thumbSz = Math.round(20f * d);
+            int strokeW = Math.max(2, Math.round(2.5f * d));
+            int padH = Math.round(11f * d);
+            int radius = Math.round(999 * d);
+
+            int myControl = SBrowserXHooks.getMaterialYouControlColor(ctx);
+            int myTrackBg = SBrowserXHooks.getMaterialYouTrackBgColor(ctx, night);
+            int accent = myControl != 0 ? myControl : (night ? 0xFF3E91FF : ONEUI_BLUE);
+            int inactiveBg = myTrackBg != 0 ? myTrackBg : (night ? 0xFF2E3340 : 0xFFDCE4F2);
+
+            GradientDrawable trackBg = new GradientDrawable();
+            trackBg.setShape(GradientDrawable.RECTANGLE);
+            trackBg.setCornerRadius(radius);
+            trackBg.setColor(inactiveBg);
+            trackBg.setSize(-1, trackH);
+
+            GradientDrawable progGrad = new GradientDrawable();
+            progGrad.setShape(GradientDrawable.RECTANGLE);
+            progGrad.setCornerRadius(radius);
+            progGrad.setColor(accent);
+            progGrad.setSize(-1, trackH);
+
+            android.graphics.drawable.ClipDrawable progClip =
+                    new android.graphics.drawable.ClipDrawable(progGrad, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL);
+
+            android.graphics.drawable.LayerDrawable layers =
+                    new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { trackBg, progClip });
+            layers.setId(0, android.R.id.background);
+            layers.setId(1, android.R.id.progress);
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                layers.setLayerHeight(0, trackH);
+                layers.setLayerHeight(1, trackH);
+                layers.setLayerGravity(0, Gravity.CENTER_VERTICAL);
+                layers.setLayerGravity(1, Gravity.CENTER_VERTICAL);
+            }
+
+            GradientDrawable thumb = new GradientDrawable();
+            thumb.setShape(GradientDrawable.OVAL);
+            thumb.setSize(thumbSz, thumbSz);
+            thumb.setColor(0xFFFFFFFF);
+            thumb.setStroke(strokeW, accent);
+
+            Class<?> cls = sbView.getClass();
+            try { cls.getMethod("setProgressTintList", android.content.res.ColorStateList.class).invoke(sbView, (Object) null); } catch (Throwable ignored) {}
+            try { cls.getMethod("setThumbTintList", android.content.res.ColorStateList.class).invoke(sbView, (Object) null); } catch (Throwable ignored) {}
+            try { cls.getMethod("setProgressDrawable", android.graphics.drawable.Drawable.class).invoke(sbView, layers); } catch (Throwable ignored) {}
+            try { cls.getMethod("setThumb", android.graphics.drawable.Drawable.class).invoke(sbView, thumb); } catch (Throwable ignored) {}
+            try { cls.getMethod("setSplitTrack", boolean.class).invoke(sbView, false); } catch (Throwable ignored) {}
+            try { cls.getMethod("setThumbOffset", int.class).invoke(sbView, Math.round(thumbSz / 2f)); } catch (Throwable ignored) {}
+            int minH = Math.round(28f * d);
+            try { cls.getMethod("setMinimumHeight", int.class).invoke(sbView, minH); } catch (Throwable ignored) {}
+            sbView.setPadding(padH, sbView.getPaddingTop(), padH, sbView.getPaddingBottom());
+            int myAccent = SBrowserXHooks.getMaterialYouAccentColor(ctx);
+            sbView.setTag(SBrowserXHooks.TAG_ONEUI_SEEKBAR_KEY, Integer.valueOf(myAccent ^ (night ? 0x00010101 : 0)));
+            sbView.invalidate();
+        } catch (Throwable ignored) {}
+    }
+
+    public static void applyOneUi8SwitchDrawables(CompoundButton cb, int onColor, int offColor, boolean night) {
+        if (cb == null) return;
+        try {
+            float d = cb.getResources().getDisplayMetrics().density;
+            // Exact One UI 8 (90736.jpg) proportions: elongated 2:1 track (38x19dp)
+            // with 14dp white circle centered inside 19x19dp transparent box (2.5dp uniform border)
+            int trackW = Math.round(38f * d);
+            int trackH = Math.round(19f * d);
+            int trackR = Math.round(9.5f * d);
+            int thumbBox = Math.round(19f * d);
+            int thumbDot = Math.round(14f * d);
+            int inset = Math.round(2.5f * d);
+
+            boolean checked = cb.isChecked();
+            boolean enabled = cb.isEnabled();
+            int baseColor = checked ? onColor : offColor;
+            int trackColor = enabled ? baseColor : ((baseColor & 0x00FFFFFF) | 0x66000000);
+
+            GradientDrawable track = new GradientDrawable();
+            track.setShape(GradientDrawable.RECTANGLE);
+            track.setSize(trackW, trackH);
+            track.setCornerRadius(trackR);
+            track.setColor(trackColor);
+
+            GradientDrawable thumbBg = new GradientDrawable();
+            thumbBg.setShape(GradientDrawable.RECTANGLE);
+            thumbBg.setSize(thumbBox, thumbBox);
+            thumbBg.setColor(0x00000000);
+
+            GradientDrawable thumbCircle = new GradientDrawable();
+            thumbCircle.setShape(GradientDrawable.OVAL);
+            thumbCircle.setSize(thumbDot, thumbDot);
+            thumbCircle.setColor(enabled ? 0xFFFFFFFF : (night ? 0xFFB0B0B6 : 0xFFF5F5F7));
+
+            android.graphics.drawable.LayerDrawable thumbLayer =
+                    new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] { thumbBg, thumbCircle });
+            thumbLayer.setLayerInset(1, inset, inset, inset, inset);
+
+            if (cb instanceof Switch) {
+                Switch sw = (Switch) cb;
+                sw.setTrackTintList(null);
+                sw.setThumbTintList(null);
+                sw.setTrackDrawable(track);
+                sw.setThumbDrawable(thumbLayer);
+                sw.setShowText(false);
+                sw.setTextOn("");
+                sw.setTextOff("");
+                sw.setSplitTrack(false);
+                sw.setSwitchMinWidth(trackW);
+            } else {
+                Class<?> cls = cb.getClass();
+                try { cls.getMethod("setTrackTintList", android.content.res.ColorStateList.class).invoke(cb, (Object) null); } catch (Throwable ignored) {}
+                try { cls.getMethod("setThumbTintList", android.content.res.ColorStateList.class).invoke(cb, (Object) null); } catch (Throwable ignored) {}
+                try { cls.getMethod("setTrackDrawable", android.graphics.drawable.Drawable.class).invoke(cb, track); } catch (Throwable ignored) {}
+                try { cls.getMethod("setThumbDrawable", android.graphics.drawable.Drawable.class).invoke(cb, thumbLayer); } catch (Throwable ignored) {}
+                try { cls.getMethod("setShowText", boolean.class).invoke(cb, false); } catch (Throwable ignored) {}
+                try { cls.getMethod("setSplitTrack", boolean.class).invoke(cb, false); } catch (Throwable ignored) {}
+                try { cls.getMethod("setSwitchMinWidth", int.class).invoke(cb, trackW); } catch (Throwable ignored) {}
+            }
+            cb.invalidate();
+        } catch (Throwable ignored) {}
+    }
+
+    public static void styleOneUiSeekBar(SeekBar sb, boolean night) {
+        android.content.Context ctx = sb.getContext();
         float d = sb.getResources().getDisplayMetrics().density;
-        int trackH = Math.max(3, Math.round(4.5f * d));
-        int thumbSz = Math.round(18 * d);
-        int padH = Math.round(10 * d);
+        int trackH = Math.max(8, Math.round(14f * d));
+        int thumbSz = Math.round(20f * d);
+        int strokeW = Math.max(2, Math.round(2.5f * d));
+        int padH = Math.round(11f * d);
         int radius = Math.round(999 * d);
+
+        int myControl = SBrowserXHooks.getMaterialYouControlColor(ctx);
+        int myTrackBg = SBrowserXHooks.getMaterialYouTrackBgColor(ctx, night);
+        int accent = myControl != 0 ? myControl : (night ? 0xFF3E91FF : ONEUI_BLUE);
+        int inactiveBg = myTrackBg != 0 ? myTrackBg : (night ? 0xFF2E3340 : 0xFFDCE4F2);
 
         GradientDrawable trackBg = new GradientDrawable();
         trackBg.setShape(GradientDrawable.RECTANGLE);
         trackBg.setCornerRadius(radius);
-        trackBg.setColor(night ? 0xFF3A3B42 : 0xFFD8DCE6);
+        trackBg.setColor(inactiveBg);
         trackBg.setSize(-1, trackH);
 
-        GradientDrawable progGrad = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] { 0xFF2962FF, 0xFF387AFF, 0xFF63A4FF });
+        GradientDrawable progGrad = new GradientDrawable();
         progGrad.setShape(GradientDrawable.RECTANGLE);
         progGrad.setCornerRadius(radius);
+        progGrad.setColor(accent);
         progGrad.setSize(-1, trackH);
 
         android.graphics.drawable.ClipDrawable progClip =
@@ -908,13 +916,22 @@ public final class SBrowserXSettingsActivity extends Activity {
         thumb.setShape(GradientDrawable.OVAL);
         thumb.setSize(thumbSz, thumbSz);
         thumb.setColor(0xFFFFFFFF);
-        thumb.setStroke(Math.max(2, Math.round(2f * d)), ONEUI_BLUE);
+        thumb.setStroke(strokeW, accent);
 
         sb.setProgressDrawable(layers);
+        sb.setProgressTintList(null);
+        sb.setThumbTintList(null);
         sb.setThumb(thumb);
         sb.setSplitTrack(false);
         sb.setThumbOffset(Math.round(thumbSz / 2f));
+        int minH = Math.round(28f * d);
+        sb.setMinimumHeight(minH);
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            sb.setMaxHeight(minH);
+        }
         sb.setPadding(padH, sb.getPaddingTop(), padH, sb.getPaddingBottom());
+        int myAccent = SBrowserXHooks.getMaterialYouAccentColor(ctx);
+        sb.setTag(SBrowserXHooks.TAG_ONEUI_SEEKBAR_KEY, Integer.valueOf(myAccent ^ (night ? 0x00010101 : 0)));
     }
 
     private static volatile int sStockSettingsThemeId = -1;
@@ -976,30 +993,38 @@ public final class SBrowserXSettingsActivity extends Activity {
         return sw;
     }
 
-    static void styleOneUiBlueSwitch(Switch sw, boolean night) {
+    public static void styleOneUiBlueSwitch(Switch sw, boolean night) {
         android.content.Context ctx = sw.getContext();
         float d = sw.getResources().getDisplayMetrics().density;
         // Exact native One UI 8 SwitchCompat geometry from stock APK:
         // sesl_switch_width=32dp, height=20dp, cornerRadius=10dp, thumb=16dp centered inside 20dp box (2dp inset)
-        int trackW = Math.round(32 * d);
-        int trackH = Math.round(20 * d);
-        int trackR = Math.round(10 * d);
-        int thumbBox = Math.round(20 * d);
-        int thumbDot = Math.round(16 * d);
+        int trackW = Math.round(38f * d);
+        int trackH = Math.round(19f * d);
+        int trackR = Math.round(9.5f * d);
+        int thumbBox = Math.round(19f * d);
+        int thumbDot = Math.round(14f * d);
 
-        // Resolve exact One UI theme primary color from stock APK resources (fallback #FF387AFF)
+        // Resolve Material You accent if enabled, else exact One UI theme primary color (fallback #FF387AFF)
         int onColor = 0xFF387AFF;
         try {
-            int resId = ctx.getResources().getIdentifier(
-                    night ? "sesl_primary_color_dark" : "sesl_primary_color_light",
-                    "color", ctx.getPackageName());
-            if (resId != 0) {
-                onColor = ctx.getResources().getColor(resId, ctx.getTheme());
+            int my = dev.vortexnode.sbrowserx.extension.SBrowserXHooks.getMaterialYouControlColor(ctx);
+            if (my != 0) {
+                onColor = my;
+            } else {
+                int resId = ctx.getResources().getIdentifier(
+                        night ? "sesl_primary_color_dark" : "sesl_primary_color_light",
+                        "color", ctx.getPackageName());
+                if (resId != 0) {
+                    onColor = ctx.getResources().getColor(resId, ctx.getTheme());
+                }
             }
         } catch (Throwable ignored) {}
 
+        int tagAccent = dev.vortexnode.sbrowserx.extension.SBrowserXHooks.getMaterialYouAccentColor(ctx);
+        sw.setTag(dev.vortexnode.sbrowserx.extension.SBrowserXHooks.TAG_ONEUI_SWITCH_KEY,
+                Integer.valueOf((tagAccent != 0 ? tagAccent : onColor) ^ (night ? 0x00010101 : 0)));
         int onDisabledColor = (onColor & 0x00FFFFFF) | 0x66000000;
-        int offColor = night ? 0xFF636368 : 0xFFA3A3A7;
+        int offColor = night ? 0xFF5A5A63 : 0xFF8D8D94;
         int offDisabledColor = night ? 0x66636368 : 0x6699999E;
         int thumbEnabledColor = 0xFFFCFCFF;
         int thumbDisabledColor = night ? 0xFF858585 : 0xFFFCFCFF;

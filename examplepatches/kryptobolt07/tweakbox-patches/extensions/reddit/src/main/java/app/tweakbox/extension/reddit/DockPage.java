@@ -68,6 +68,7 @@ final class DockPage {
         handle.setContentDescription(context.getString(SettingsPage.string(context, "dock_move")) + " " + label(tab.name));
         int pad = ChatSearchUi.dp(context, 12);
         handle.setPaddingRelative(ChatSearchUi.dp(context, 16), pad, ChatSearchUi.dp(context, 4), pad);
+        if (Diagnostics.RECORDING) Diagnostics.delegated(handle, "dock.drag");
         handle.setOnTouchListener(new Drag(row));
         row.addView(handle, new LinearLayout.LayoutParams(ChatSearchUi.dp(context, 44), ChatSearchUi.dp(context, 48)));
         View body;
@@ -140,6 +141,7 @@ final class DockPage {
         reset.setMinHeight(ChatSearchUi.dp(context, 48));
         reset.setPaddingRelative(ChatSearchUi.dp(context, 16), 0, ChatSearchUi.dp(context, 16), 0);
         reset.setForeground(context.getDrawable(ChatSearchUi.attribute(context, android.R.attr.selectableItemBackground)));
+        if (Diagnostics.RECORDING) Diagnostics.watch(reset, "dock.reset");
         reset.setOnClickListener(view -> {
             DockSettings.reset(context);
             tabs.clear();

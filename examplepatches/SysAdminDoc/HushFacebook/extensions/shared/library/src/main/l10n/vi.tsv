@@ -407,7 +407,7 @@ With %1$s on, Facebook will open on %2$s.	Khi %1$s bật, Facebook sẽ mở ở
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	Bảng feed Đang theo dõi trên Trang chủ
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	Trang chủ hiện bài viết mới nhất từ bạn bè, nhóm và Trang bạn theo dõi, giống Tất cả trong tab Bảng feed, hoặc bộ lọc bạn chọn bên dưới. Các bộ lọc của tab Bảng feed không đổi.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	Trang chủ hiện bài viết mới nhất từ bạn bè, nhóm và Trang bạn theo dõi, giống Tất cả trong tab Bảng feed, hoặc bộ lọc bạn chọn bên dưới. Các bộ lọc của tab Bảng feed không đổi. Facebook có thể không hiển thị hàng Reels trong bảng feed này.
 Jump to a section	Chuyển đến một mục
 Go straight to one group of settings. Back returns to where you were.	Đi thẳng đến một nhóm cài đặt. Nút Quay lại đưa bạn về chỗ cũ.
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept
@@ -1277,6 +1277,8 @@ Tap Resume, then restart Facebook.	Nhấn Tiếp tục, rồi khởi động l�
 Turn off haptics	Tắt rung phản hồi
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	Ngừng các rung nhẹ Facebook tạo ra khi bạn nhấn hoặc vuốt. Rung của bàn phím và điện thoại không bị ảnh hưởng.
 Turn off screen transitions	Tắt hiệu ứng chuyển màn hình
+Black background for photos	Nền đen cho ảnh
+Show plain black around full-screen photos instead of a blurred copy of the photo.	Hiện nền đen quanh ảnh toàn màn hình thay cho bản sao làm mờ của ảnh.
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	Các tab, Menu, ảnh và màn hình mở đè lên Facebook xuất hiện ngay thay vì trượt hay phóng to vào. Vuốt giữa các tab vẫn hoạt động.
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	Hình trong hình
@@ -1388,6 +1390,8 @@ With Save any photo on, a post with photos gets Save photo in its three-dot menu
 Search photo	Tìm bằng ảnh
 Search photo with	Tìm bằng ảnh với
 Search photo in post menus	Tìm bằng ảnh trong menu bài viết
+Copy text with Google Lens	Sao chép văn bản bằng Google Ống kính
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	Từ menu ba chấm, chọn ứng dụng để đọc văn bản trong một ảnh hoặc khung hình video hiện tại. Trước tiên, hãy tắt Cho phép chụp màn hình.
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	Khi bật Lưu mọi ảnh, bài viết có một ảnh sẽ có Tìm bằng ảnh trong menu ba chấm. Ảnh được gửi tới ứng dụng bạn chọn, như Google Lens, để xem trong ảnh có gì hoặc sao chép chữ trong ảnh.
 No app on this phone can search with a photo	Không có ứng dụng tìm bằng ảnh
 Couldn't get this photo. Try again in a moment.	Không lấy được ảnh này. Thử lại sau giây lát.
@@ -2117,6 +2121,8 @@ Replay feed videos in place	Phát lại video trong bảng tin ngay tại chỗ
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	"Xem lại" ở cuối video trong bảng tin sẽ phát lại video ngay tại đó, thay vì mở nó trong Reels.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	Mở video đã lưu trong trình phát video
+Sort saved collections A to Z	Sắp xếp bộ sưu tập đã lưu từ A đến Z
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	Khi bạn lưu bài viết hoặc thước phim, các bộ sưu tập sẽ hiện theo thứ tự bảng chữ cái. Facebook vẫn có thể gợi ý một bộ sưu tập ở đầu danh sách.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	Video bạn nhấn trong mục Đã lưu sẽ phát trong trình phát video thay vì Reels, nơi lần vuốt tiếp theo là một thước phim được đề xuất.
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels
@@ -2837,6 +2843,9 @@ Like "%1$s". A change shows from the next reel.	Ví dụ "%1$s". Thay đổi hi�
 Reel post dates will show how long ago they were posted.	Ngày đăng reel sẽ hiện là đăng cách đây bao lâu.
 Reel post dates will show the day they were posted.	Ngày đăng reel sẽ hiện ngày cụ thể đã đăng.
 Hide pictures on the Blocked list	Ẩn ảnh trong danh sách chặn
+Count blocked accounts	Đếm tài khoản đã chặn
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	Đếm số người khi trang Chặn tải danh sách. Cuộn xuống cuối để xem tổng số.
+Blocked accounts	Tài khoản đã chặn
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Những người bạn đã chặn hiển thị không có ảnh đại diện trên trang Chặn trong phần cài đặt Facebook. Mở lại trang nếu trang đang mở.
 Hide Up next on videos	Ẩn Tiếp theo trên video
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Gỡ thanh TIẾP THEO kèm video kế tiếp khỏi cuối video bạn mở từ bảng tin, cùng khoảng trống dành cho nó, nên thanh tiến trình vẫn ở dưới cùng. Thay đổi áp dụng từ video tiếp theo bạn mở.
@@ -2961,6 +2970,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	Thanh tab bo tròn giữ lại %1$s phần trăm chiều cao.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	Thanh tab kính
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	Trượt dọc thanh tab
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	Trượt ngón tay sang ngang dọc thanh tab để chuyển giữa các tab. Mỗi tab mở ra ngay khi ngón tay chạm tới, và tab bên dưới vẫn mở khi bạn thả tay. Chạm vẫn hoạt động như trước.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	Khi bật Thanh tab bo tròn, thanh có viền kính sáng và bóng đổ nhẹ, còn vệt sáng phía sau tab bạn đang mở sẽ trượt sang tab bạn chọn.
 # context: title of a row under About that picks how long a dot marks settings an update added
@@ -3513,6 +3526,8 @@ About your account	Về tài khoản của bạn
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook không cho phép các phiên bản đã chỉnh sửa của ứng dụng. Đến nay chúng tôi chưa thấy báo cáo nào về tài khoản Facebook bị cấm vì dùng các bản vá này. Công tắc có dấu ! màu đỏ thay đổi những gì ứng dụng báo cho Meta, nên Meta có thể thấy khi chúng được bật. Hãy để tắt nếu bạn muốn giữ riêng tư.
 # context: button that closes the notice under the settings header for good
 Got it	Đã hiểu
+Show About your account	Hiện “Về tài khoản của bạn”
+Puts the card about what Meta can see back at the top of this page.	Đưa thẻ về những gì Meta có thể thấy trở lại đầu trang này.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta có thể thấy điều này.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
@@ -3807,5 +3822,27 @@ Saving the %1$d photos Facebook sent with the post.	Đang lưu %1$d ảnh Facebo
 Saving %1$d photos...	Đang lưu %1$d ảnh...
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	Đã lưu ảnh: %1$d.
+Photos saved: %1$d of %2$d.	Đã lưu ảnh: %1$d/%2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Hình: %1$s, %2$s, rồi %3$s
+Story priorities	Ưu tiên tin
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Chọn người hoặc Trang trong khay tin. Lần tải tiếp theo, số nhỏ hơn sẽ hiện trước.
+Open Home to load some stories, then come back here.	Mở Trang chủ để tải tin rồi quay lại đây.
+No priority	Không ưu tiên
+If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Nếu ai đó gửi cho bạn tệp APK đã sửa đổi, hãy tự vá Facebook bằng Morphe Manager trước khi đăng nhập.
+Fewest views	Số lượt xem tối thiểu
+Fewest comments	Số bình luận tối thiểu
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Ẩn các thước phim có số lượng dưới mức này trong tab Reels. Nhập số từ 1 đến %1$s hoặc để trống để tắt bộ lọc. Thước phim không có số liệu vẫn hiển thị.
+Minimum view count of %1$s.	Ít nhất %1$s lượt xem.
+Minimum comment count of %1$s.	Ít nhất %1$s bình luận.
+Reel buttons in a row	Xếp các nút Reels thành một hàng
+Reel buttons in the accent color	Dùng màu nhấn cho nút Reels
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Chuyển các nút bên cạnh thước phim thành một hàng phía trên chú thích. Nếu không đủ chỗ, các nút vẫn ở bên cạnh.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Dùng màu nhấn cho các nút và số đếm trên thước phim, dù xếp thành hàng hay ở bên cạnh.
+Review sent requests	Xem lại lời mời đã gửi
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	Trong mục Lời mời đã gửi, chọn những lời mời kết bạn muốn hủy. Facebook nhận một yêu cầu hủy mỗi 3 giây, tối đa 50 lần mỗi ngày.
+Cancel selected	Hủy lời mời đã chọn
+Daily cancellation limit reached.	Đã đạt giới hạn hủy trong ngày.
+The list changed. Review sent requests again.	Danh sách đã thay đổi. Hãy xem lại lời mời đã gửi.
+Keep story order	Giữ thứ tự tin
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Tin mới được thêm vào cuối cho đến khi bạn kéo xuống để làm mới Trang chủ hoặc khởi động lại Facebook. Thứ tự ưu tiên của bạn vẫn được áp dụng.

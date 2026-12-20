@@ -68,6 +68,9 @@ public final class ForsighSettings {
     /** {@code panel_lang}: panel language override ("fr", "zh_TW", ...); empty means Waze's own. */
     public static final String KEY_PANEL_LANG = "panel_lang";
 
+    /** {@code hide_recents}: true keeps past destinations out of the recent lists. */
+    public static final String KEY_HIDE_RECENTS = "hide_recents";
+
     private ForsighSettings() {
     }
 
@@ -189,9 +192,49 @@ public final class ForsighSettings {
 
     // ------------------------------------------------------------------ bytecode gate
 
-    /** True while the resume-drive prompt should stay hidden (the row's default). */
+    /**
+     * True while the resume-drive prompt should stay hidden.
+     *
+     * The row is included by default now (issue #51), so the switch starts ON = Waze may offer the
+     * last trip again (stock). Turning it off hides the prompt.
+     */
     public static boolean resumeDrivePromptHidden() {
-        return !flag(KEY_RESUME_DRIVE_PROMPT, false);
+        return !flag(KEY_RESUME_DRIVE_PROMPT, true);
+    }
+
+    /** {@code hide_recents}: true keeps past destinations out of the recent lists (stock: shown). */
+    public static boolean recentsHidden() {
+        return flag(KEY_HIDE_RECENTS, false);
+    }
+
+    /** Cached handle for {@link #recentsOrEmpty}, resolved once. */
+    private static volatile java.lang.reflect.Method fetchRecents;
+
+    /**
+     * The recents list as the UI should see it: Waze's own bytes while the switch is off, an empty
+     * byte array while it is on. Replaces the dispatcher's direct call so the switch needs no branch
+     * injected into Waze's generated switch table (a label there resolved to the wrong offset and
+     * fell into another case at boot). A read failure never reaches the caller as a crash: it logs
+     * and returns the empty list.
+     */
+    public static byte[] recentsOrEmpty(Object placesManager) {
+        if (recentsHidden()) {
+            return new byte[0];
+        }
+        try {
+            java.lang.reflect.Method method = fetchRecents;
+            if (method == null) {
+                method = Class.forName("com.waze.places.PlacesNativeManager")
+                        .getDeclaredMethod("fetchRecentsNTV");
+                method.setAccessible(true);
+                fetchRecents = method;
+            }
+            Object result = method.invoke(placesManager);
+            return result instanceof byte[] ? (byte[]) result : new byte[0];
+        } catch (Throwable t) {
+            android.util.Log.w("ForsighSettings", "recents read failed", t);
+            return new byte[0];
+        }
     }
 
     /** {@code no_car_alert_card}: true means the row suppresses the car alert card. */

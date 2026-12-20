@@ -3,109 +3,66 @@ package dev.jason.gboardpatches.extension.calculator;
 import android.inputmethodservice.InputMethodService;
 import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
-
 import java.lang.reflect.Method;
 import java.util.function.BooleanSupplier;
 
 /** Fail-closed execution and sensitive-field checks for calculator runtime boundaries. */
 final class GboardCalculatorSafety {
-    private static final String MANUAL_INCOGNITO_RUNTIME_CLASS =
-            "dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime";
-    private static final String MANUAL_INCOGNITO_PREDICATE_METHOD =
-            "applyIncognitoPredicate";
+    private static final String MANUAL_INCOGNITO_CLASS = "dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime";
     private static volatile boolean manualIncognitoLookupDone;
     private static volatile Method manualIncognitoPredicate;
 
-    private GboardCalculatorSafety() {
-    }
+    private GboardCalculatorSafety() {}
 
     static void run(Runnable action) {
-        try {
-            action.run();
-        } catch (Throwable ignored) {
-            // Calculator callbacks must never escape into Gboard.
-        }
+        try { action.run(); } catch (Throwable ignored) {}
     }
 
     static boolean booleanValue(BooleanSupplier action, boolean fallback) {
-        try {
-            return action.getAsBoolean();
-        } catch (Throwable ignored) {
-            return fallback;
-        }
+        try { return action.getAsBoolean(); } catch (Throwable ignored) { return fallback; }
     }
 
-    /** Fail-closed check: returns true when receiver is not an IME or editor is sensitive/unknown. */
     static boolean isSensitiveEditor(Object receiver) {
         try {
-            if (!(receiver instanceof InputMethodService service)) {
-                return true;
-            }
-            return isSensitiveEditor(service.getCurrentInputEditorInfo());
+            return !(receiver instanceof InputMethodService s) || isSensitiveEditor(s.getCurrentInputEditorInfo());
         } catch (Throwable ignored) {
             return true;
         }
     }
 
-    /** Fail-closed check: null EditorInfo, incognito, or password/PIN fields are sensitive. */
     static boolean isSensitiveEditor(EditorInfo editorInfo) {
-        if (editorInfo == null) {
-            return true;
-        }
-        if (isSensitiveEditor(editorInfo.inputType, editorInfo.imeOptions)) {
-            return true;
-        }
-        return isManualIncognitoActive();
+        return editorInfo == null || isSensitiveEditor(editorInfo.inputType, editorInfo.imeOptions) || isManualIncognitoActive();
     }
 
-    /**
-     * Checks Manual Incognito reflectively so gboard-calculator.rve remains decoupled
-     * from gboard-patches.rve while still failing closed when Manual Incognito is active.
-     */
     private static boolean isManualIncognitoActive() {
-        Method method = resolveManualIncognitoPredicate();
-        if (method == null) {
-            return false;
-        }
+        Method m = resolveManualIncognitoPredicate();
+        if (m == null) return false;
         try {
-            Object result = method.invoke(null, Boolean.FALSE);
-            return Boolean.TRUE.equals(result);
+            return Boolean.TRUE.equals(m.invoke(null, Boolean.FALSE));
         } catch (Throwable ignored) {
             return true;
         }
     }
 
     private static Method resolveManualIncognitoPredicate() {
-        if (manualIncognitoLookupDone) {
-            return manualIncognitoPredicate;
-        }
+        if (manualIncognitoLookupDone) return manualIncognitoPredicate;
         Method resolved = null;
         try {
-            Class<?> runtimeClass = Class.forName(MANUAL_INCOGNITO_RUNTIME_CLASS);
-            resolved = runtimeClass.getMethod(MANUAL_INCOGNITO_PREDICATE_METHOD, boolean.class);
-        } catch (Throwable ignored) {
-            // Manual Incognito extension is absent (e.g. standalone calculator or pure JVM test).
-        }
+            resolved = Class.forName(MANUAL_INCOGNITO_CLASS).getMethod("applyIncognitoPredicate", boolean.class);
+        } catch (Throwable ignored) {}
         manualIncognitoPredicate = resolved;
         manualIncognitoLookupDone = true;
         return resolved;
     }
 
-    /** Pure-JVM check for incognito and password/PIN input types. */
     static boolean isSensitiveEditor(int inputType, int imeOptions) {
-        if ((imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
-            return true;
+        if ((imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) return true;
+        int cls = inputType & InputType.TYPE_MASK_CLASS, var = inputType & InputType.TYPE_MASK_VARIATION;
+        if (cls == InputType.TYPE_CLASS_TEXT) {
+            return var == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    || var == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                    || var == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
         }
-        int inputClass = inputType & InputType.TYPE_MASK_CLASS;
-        int variation = inputType & InputType.TYPE_MASK_VARIATION;
-        if (inputClass == InputType.TYPE_CLASS_TEXT) {
-            return variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
-                    || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                    || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
-        }
-        if (inputClass == InputType.TYPE_CLASS_NUMBER) {
-            return variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD;
-        }
-        return false;
+        return cls == InputType.TYPE_CLASS_NUMBER && var == InputType.TYPE_NUMBER_VARIATION_PASSWORD;
     }
 }

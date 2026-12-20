@@ -1,3 +1,15 @@
+## [1.12.0](https://github.com/WZSE/aapam-patches/compare/v1.11.0...v1.12.0) (2026-12-19)
+
+### ✨ New Features
+
+* **airtelxtream:** add Airtel Xstream Play TV patches for ads and tracking ([d97fb4c](https://github.com/WZSE/aapam-patches/commit/d97fb4c093e08cce3abd32788b9c35c6711065dc))
+
+## [1.12.0-dev.1](https://github.com/WZSE/aapam-patches/compare/v1.11.0...v1.12.0-dev.1) (2026-12-18)
+
+### ✨ New Features
+
+* **airtelxtream:** add Airtel Xstream Play TV patches for ads and tracking ([d97fb4c](https://github.com/WZSE/aapam-patches/commit/d97fb4c093e08cce3abd32788b9c35c6711065dc))
+
 ## [1.11.0](https://github.com/WZSE/aapam-patches/compare/v1.10.0...v1.11.0) (2026-12-17)
 
 ### 🐛 Bug Fixes

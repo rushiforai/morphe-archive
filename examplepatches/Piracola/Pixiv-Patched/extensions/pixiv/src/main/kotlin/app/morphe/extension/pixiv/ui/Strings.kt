@@ -225,6 +225,9 @@ object Strings {
     val downloadDeselectAll: String get() = pick("取消全选", "選択を解除", "Deselect all")
     val downloadPickerNeedsApp: String get() = pick("只能在 App 内使用下载功能", "アプリ内でのみ利用できます", "Downloads only work inside the app")
 
+    fun downloadIncomplete(count: Int): String =
+        pick("作品页数不完整，只找到 $count 张", "ページ数が不完全です。見つかったのは $count 枚です", "Page list is incomplete; only $count pages were found")
+
     fun downloadSelectedCount(selected: Int, total: Int): String =
         pick("已选 $selected / $total", "$selected / $total 件選択", "$selected / $total selected")
 

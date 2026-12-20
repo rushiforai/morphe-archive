@@ -5,9 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import app.template.patches.brave.BRAVE_NIGHTLY_PACKAGE_NAME
 import app.template.patches.brave.BRAVE_PACKAGE_NAME
-import app.template.patches.brave.braveNightlyCompatibility
 import app.template.patches.brave.braveCompatibility
 import app.template.patches.brave.addStrings
 import app.template.patches.brave.setAppearanceSummary
@@ -32,7 +30,7 @@ private val nativePayloadPatch = resourcePatch(
     description = "Native font engine for custom webpage fonts (ARM64).",
     default = false,
 ) {
-    compatibleWith(targetCompatibility, braveNightlyCompatibility())
+    compatibleWith(targetCompatibility)
 
     execute {
         // Native libraries stay in the archive instead of being staged to the working directory.
@@ -81,7 +79,7 @@ val fontismNativeFontPatch = bytecodePatch(
     description = "Renders webpages in your chosen font. Icons and emoji keep theirs. Restart the browser after changing.",
     default = true,
 ) {
-    compatibleWith(targetCompatibility, braveNightlyCompatibility())
+    compatibleWith(targetCompatibility)
     dependsOn(nativePayloadPatch)
     extendWith("extensions/extension.mpe")
 
@@ -305,8 +303,8 @@ private val CUSTOM_FONT_ICON_XML = """
 private val fontSummaryPatch = bytecodePatch {
     extendWith("extensions/extension.mpe")
     execute {
-        // Cosmetic only, and verified on stable: where Appearance does not match (Nightly can
-        // differ), the entry keeps its static "Default" summary instead of failing the font patch.
+        // Cosmetic only: where Appearance does not match, the entry keeps its static
+        // "Default" summary instead of failing the font patch.
         runCatching {
             setAppearanceSummary(
                 "brave_custom_font",
@@ -322,14 +320,14 @@ val customFontSettingsPatch = resourcePatch(
     description = "Adds Settings > Appearance > Font. Use a font APK or a TTF, OTF or TTC file.",
     default = false,
 ) {
-    compatibleWith(targetCompatibility, braveNightlyCompatibility())
+    compatibleWith(targetCompatibility)
     dependsOn(fontismNativeFontPatch, fontSummaryPatch)
 
     execute {
         val targetPackage = document("AndroidManifest.xml").use { manifest ->
             manifest.documentElement.getAttribute("package")
         }
-        if (targetPackage != BRAVE_PACKAGE_NAME && targetPackage != BRAVE_NIGHTLY_PACKAGE_NAME) {
+        if (targetPackage != BRAVE_PACKAGE_NAME) {
             throw PatchException("Unexpected Brave package: $targetPackage")
         }
         // Patcher 2 decodes resources on request; a directory only lists decoded files.

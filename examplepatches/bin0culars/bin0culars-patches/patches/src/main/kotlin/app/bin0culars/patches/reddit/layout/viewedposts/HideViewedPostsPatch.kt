@@ -2,6 +2,7 @@ package app.bin0culars.patches.reddit.layout.viewedposts
 
 import app.bin0culars.patches.reddit.layout.contenttypefilter.feedPageFilterPatch
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsChoice
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.FEED_FILTERS
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
@@ -58,6 +59,7 @@ val hideViewedPostsPatch =
                         BinocularsModsChoice("seen", "Posts I opened or scrolled past"),
                     ),
                     defaultChoice = "off",
+                    group = FEED_FILTERS,
                 ),
             )
             addBinocularsModsSetting(
@@ -68,6 +70,7 @@ val hideViewedPostsPatch =
                     summary = "Search and reopen posts you've viewed while Hide viewed posts is on",
                     aiHint = "List, search, filter and reopen viewed posts",
                     customRow = PAGE_CLASS,
+                    group = FEED_FILTERS,
                     restartRequired = false,
                 ),
             )

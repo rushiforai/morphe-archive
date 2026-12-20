@@ -18,11 +18,12 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 @Suppress("unused")
-val blockAdsPatch = bytecodePatch(
-    name = "Block display & client ads",
-    description = "Blocks display, feed, audio, and tracker ad requests and declines native client-side ad eligibility requests.",
+val blockDisplayAdsPatch = bytecodePatch(
+    name = "Block display & tracker ads",
+    description = "Blocks display, feed, audio, and tracker ad requests by wrapping native ad API services and filtering React Native ad/tracker hosts.",
     default = true,
 ) {
+    category("Twitch")
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
 
@@ -68,8 +69,21 @@ val blockAdsPatch = bytecodePatch(
                 move-result-object p2
             """,
         )
+    }
+}
 
-        // 3. Decline native client ad eligibility when enabled
+@Suppress("unused")
+val blockClientAdsPatch = bytecodePatch(
+    name = "Decline client-side ads",
+    description = "Declines native client-side ad eligibility requests so Twitch does not request or insert client-side video ads.",
+    default = true,
+) {
+    category("Twitch")
+    compatibleWith(COMPATIBILITY_TWITCH)
+    dependsOn(twitchSettingsPatch)
+
+    execute {
+        // Decline native client ad eligibility when enabled
         val eligibility = ClientAdEligibilityFingerprint.method
         val instructions = eligibility.implementation!!.instructions.toList()
         val start = instructions.withIndex().filter { (_, instruction) ->

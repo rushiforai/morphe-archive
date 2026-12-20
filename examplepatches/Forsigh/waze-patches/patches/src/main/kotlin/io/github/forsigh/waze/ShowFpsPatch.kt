@@ -24,8 +24,8 @@ private const val FPS_METER = "Lio/github/forsigh/waze/extension/audioapps/setti
 @Suppress("unused")
 val showFpsPatch = bytecodePatch(
     name = "Show FPS counter",
-    description = "Shows the map's frame rate in a small box at the top of the screen.",
-    default = false,
+    description = "Adds a switch to show the map's frame rate at the top of the screen.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)
     category("Experimental")

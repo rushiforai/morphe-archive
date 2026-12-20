@@ -1,10 +1,4 @@
-import java.util.AbstractSet;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.LinkedHashSet;
-import java.util.Set;
-
+import java.util.*;
 public abstract class wpa extends AbstractSet<String> {
     public static wpa n(Collection<?> source) {
         if (source instanceof wpa catalog) return catalog;
@@ -12,7 +6,6 @@ public abstract class wpa extends AbstractSet<String> {
         for (Object value : source) values.add((String) value);
         return new Catalog(values);
     }
-
     private static final class Catalog extends wpa {
         private final Set<String> values;
         Catalog(Set<String> values) { this.values = Collections.unmodifiableSet(values); }

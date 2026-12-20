@@ -407,7 +407,7 @@ With %1$s on, Facebook will open on %2$s.	%1$s açıkken Facebook %2$s sekmesind
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	Ana Sayfa'da Takip Edilenler akışı
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	Ana Sayfa, takip ettiğiniz arkadaşların, grupların ve Sayfaların en yeni gönderilerini gösterir; Akışlar sekmesindeki Tümü ya da aşağıda seçtiğiniz filtre gibi. Akışlar sekmesinin filtreleri değişmez.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	Ana Sayfa, takip ettiğiniz arkadaşların, grupların ve Sayfaların en yeni gönderilerini gösterir; Akışlar sekmesindeki Tümü ya da aşağıda seçtiğiniz filtre gibi. Akışlar sekmesinin filtreleri değişmez. Facebook bu akışta Reels satırını göstermeyebilir.
 Jump to a section	Bir bölüme git
 Go straight to one group of settings. Back returns to where you were.	Doğrudan bir ayar grubuna git. Geri, bulunduğun yere döndürür.
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept
@@ -1277,6 +1277,8 @@ Tap Resume, then restart Facebook.	Devam et'e dokunun, ardından Facebook'u yeni
 Turn off haptics	Dokunsal titreşimi kapat
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	Facebook'un dokunma veya kaydırma sırasında yaptığı küçük titreşimleri durdurur. Klavyenizin ve telefonunuzun titreşimleri etkilenmez.
 Turn off screen transitions	Ekran geçişlerini kapat
+Black background for photos	Fotoğraflar için siyah arka plan
+Show plain black around full-screen photos instead of a blurred copy of the photo.	Tam ekran fotoğrafların çevresinde fotoğrafın bulanık bir kopyası yerine düz siyah arka plan gösterir.
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	Sekmeler, Menü, fotoğraflar ve Facebook'un üzerinde açılan ekranlar kayarak ya da yakınlaşarak gelmek yerine hemen görünür. Sekmeler arasında kaydırma yine çalışır.
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	Pencere içinde pencere
@@ -1388,6 +1390,8 @@ With Save any photo on, a post with photos gets Save photo in its three-dot menu
 Search photo	Fotoğrafla ara
 Search photo with	Fotoğrafla şununla ara
 Search photo in post menus	Gönderi menülerinde fotoğrafla ara
+Copy text with Google Lens	Google Lens ile metni kopyala
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	Üç nokta menüsünden bir fotoğraftaki veya geçerli video karesindeki metni okuyacak uygulamayı seç. Önce ekran görüntülerine izin veren ayarı kapat.
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	Her fotoğrafı kaydet açıkken tek fotoğraflı bir gönderinin üç nokta menüsüne Fotoğrafla ara eklenir. Fotoğraf, içinde ne olduğunu bulmak ya da metnini kopyalamak için seçtiğin uygulamaya, örneğin Google Lens'e gider.
 No app on this phone can search with a photo	Fotoğrafla arayacak uygulama yok
 Couldn't get this photo. Try again in a moment.	Bu fotoğraf alınamadı. Birazdan tekrar dene.
@@ -2117,6 +2121,8 @@ Replay feed videos in place	Akıştaki videoları yerinde tekrar oynat
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	Akıştaki bir videonun sonundaki “Tekrar izle”, videoyu Reels'te açmak yerine olduğu yerde yeniden oynatır.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	Kaydedilen videoları video oynatıcıda aç
+Sort saved collections A to Z	Kaydedilen koleksiyonları A'dan Z'ye sırala
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	Bir gönderi veya Reels videosu kaydettiğinde koleksiyonların alfabetik sırayla görünür. Facebook yine de en üstte bir koleksiyon önerebilir.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	Kaydedilenler'de dokunduğun bir video, sonraki kaydırmada önerilen bir reel gösteren Reels yerine video oynatıcıda oynar.
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels
@@ -2837,6 +2843,9 @@ Like "%1$s". A change shows from the next reel.	Örneğin "%1$s". Değişiklik b
 Reel post dates will show how long ago they were posted.	Reels'in paylaşım tarihi ne kadar önce paylaşıldığını gösterecek.
 Reel post dates will show the day they were posted.	Reels'in paylaşım tarihi paylaşıldığı günü gösterecek.
 Hide pictures on the Blocked list	Engellenenler listesinde fotoğrafları gizle
+Count blocked accounts	Engellenen hesapları say
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	Engelleme sayfası yüklendikçe kişileri sayar. Toplam sayıyı görmek için en alta kaydırın.
+Blocked accounts	Engellenen hesaplar
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Engellediğiniz kişiler, Facebook ayarlarındaki Engelleme sayfasında profil fotoğrafı olmadan görünür. Sayfa zaten açıksa yeniden açın.
 Hide Up next on videos	Videolarda Sıradaki'ni gizle
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Akıştan açtığın bir videonun altındaki, sonraki videoyu gösteren SIRADAKİ çubuğunu ve onun için ayrılan boş alanı kaldırır, böylece ilerleme çubuğu altta kalır. Değişiklik açtığın bir sonraki videodan itibaren geçerli olur.
@@ -2961,6 +2970,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	Yuvarlak sekme çubuğu yüksekliğinin yüzde %1$s kadarını korur.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	Cam sekme çubuğu
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	Sekme çubuğu boyunca kaydır
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	Sekmeler arasında geçmek için parmağınızı sekme çubuğu boyunca yana kaydırın. Her sekme parmağınız ona ulaştığında açılır ve parmağınızı kaldırdığınızda altındaki sekme açık kalır. Dokunma eskisi gibi çalışır.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	Yuvarlak sekme çubuğu açıkken çubuk açık renkli bir cam kenar ve hafif bir gölge alır, açık olan sekmenin arkasındaki vurgu da seçtiğin sekmeye kayar.
 # context: title of a row under About that picks how long a dot marks settings an update added
@@ -3513,6 +3526,8 @@ About your account	Hesabın hakkında
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook, uygulamasının değiştirilmiş sürümlerine izin vermez. Şimdiye kadar bu yamaları kullandığı için yasaklanan bir Facebook hesabı bildirimi görmedik. Kırmızı ! işaretli anahtarlar uygulamanın Meta'ya söylediklerini değiştirir, bu yüzden Meta açık olduklarını görebilir. Bunu gizli tutmayı tercih ediyorsan kapalı bırak.
 # context: button that closes the notice under the settings header for good
 Got it	Anladım
+Show About your account	“Hesabın hakkında” kartını göster
+Puts the card about what Meta can see back at the top of this page.	Meta'nın neleri görebildiğini anlatan kartı bu sayfanın en üstüne geri getirir.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta bunu görebilir.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
@@ -3807,5 +3822,27 @@ Saving the %1$d photos Facebook sent with the post.	Gönderiyle gelen %1$d foto�
 Saving %1$d photos...	%1$d fotoğraf kaydediliyor...
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	Kaydedilen fotoğraf: %1$d.
+Photos saved: %1$d of %2$d.	Kaydedilen fotoğraf: %1$d / %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Resim: %1$s, %2$s, sonra %3$s
+Story priorities	Hikaye öncelikleri
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Hikaye çubuğundan kişi veya Sayfa seç. Bir sonraki yüklemede küçük numaralar önce görünür.
+Open Home to load some stories, then come back here.	Hikayeleri yüklemek için Ana Sayfa'yı aç, sonra buraya dön.
+No priority	Öncelik yok
+If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Biri size değiştirilmiş bir APK gönderdiyse giriş yapmadan önce Facebook'u Morphe Manager ile kendiniz yamalayın.
+Fewest views	En az görüntüleme
+Fewest comments	En az yorum
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Reels sekmesinde bu sayının altındaki videoları gizle. 1 ile %1$s arasında bir sayı gir veya filtreyi kapatmak için boş bırak. Sayı bilinmiyorsa video görünür kalır.
+Minimum view count of %1$s.	En az %1$s görüntüleme.
+Minimum comment count of %1$s.	En az %1$s yorum.
+Reel buttons in a row	Reels düğmelerini yan yana diz
+Reel buttons in the accent color	Reels düğmelerinde vurgu rengi
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Yandaki düğmeleri açıklamanın üstüne yan yana taşır. Yer yoksa düğmeler yanda kalır.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Hem yan yana hem de yanda duran Reels düğmeleri ve sayaçları için vurgu rengini kullanır.
+Review sent requests	Gönderilen istekleri incele
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	Gönderilen İstekler'den iptal etmek istediğin arkadaşlık isteklerini seç. Facebook'a her 3 saniyede bir, günde en fazla 50 iptal gönderilir.
+Cancel selected	Seçilenleri iptal et
+Daily cancellation limit reached.	Günlük iptal sınırına ulaşıldı.
+The list changed. Review sent requests again.	Liste değişti. Gönderilen istekleri tekrar incele.
+Keep story order	Hikâye sırasını koru
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Ana sayfayı yenilemek için aşağı çekene veya Facebook'u yeniden başlatana kadar yeni hikâyeler sona eklenir. Hikâye önceliklerin geçerli kalır.

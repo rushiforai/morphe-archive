@@ -119,3 +119,9 @@ tasks {
         dependsOn("generatePatchesList")
     }
 }
+
+// Dev tooling is absent from stable bundles, including the patch discovery index.
+if (providers.gradleProperty("version").get().matches(Regex("""\d+\.\d+\.\d+-dev\.\d+"""))) {
+    kotlin.sourceSets["main"].kotlin.srcDir("src/dev/kotlin")
+    sourceSets.main { resources.srcDir("src/dev/resources") }
+}

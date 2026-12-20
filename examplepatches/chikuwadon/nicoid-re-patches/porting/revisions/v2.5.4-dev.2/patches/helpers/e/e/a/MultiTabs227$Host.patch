@@ -1,0 +1,97 @@
+--- MultiTabs227$Host.smali
++++ MultiTabs227$Host.smali
+@@ -2282,6 +2282,10 @@
+     .registers 5
+ 
+     .line 44
++    iget-object v0, p0, Le/e/a/MultiTabs227$Host;->tabScroll:Landroid/widget/HorizontalScrollView;
++
++    if-ne v0, p1, :cond_0
++
+     iget v0, p0, Le/e/a/MultiTabs227$Host;->stripX:I
+ 
+     const/4 v1, 0x0
+@@ -2601,7 +2605,11 @@
+ 
+     if-eqz v0, :cond_0
+ 
+-    iget-object v0, p0, Le/e/a/MultiTabs227$Host;->tabScroll:Landroid/widget/HorizontalScrollView;
++    invoke-virtual {v0}, Landroid/widget/HorizontalScrollView;->getWidth()I
++
++    move-result v1
++
++    if-lez v1, :cond_0
+ 
+     invoke-virtual {v0}, Landroid/widget/HorizontalScrollView;->getScrollX()I
+ 
+@@ -2920,7 +2928,7 @@
+ .end method
+ 
+ .method revealSelected()V
+-    .registers 6
++    .registers 8
+ 
+     .line 45
+     iget-object v0, p0, Le/e/a/MultiTabs227$Host;->tabScroll:Landroid/widget/HorizontalScrollView;
+@@ -2934,39 +2942,35 @@
+     goto :goto_1
+ 
+     :cond_0
+-    const/4 v0, 0x0
++    invoke-static {}, Le/e/a/MultiTabs227;->data()Le/e/a/SavedTabs227;
+ 
+-    const/4 v1, 0x0
++    move-result-object v5
+ 
+-    :goto_0
+-    iget-object v2, p0, Le/e/a/MultiTabs227$Host;->strip:Landroid/widget/LinearLayout;
++    iget-object v5, v5, Le/e/a/SavedTabs227;->selected:Ljava/lang/String;
+ 
+-    invoke-virtual {v2}, Landroid/widget/LinearLayout;->getChildCount()I
++    if-eqz v5, :cond_4
+ 
+-    move-result v2
++    invoke-virtual {v0}, Landroid/widget/LinearLayout;->getChildCount()I
+ 
+-    if-lt v1, v2, :cond_1
++    move-result v6
++
++    const/4 v1, 0x0
++
++    :goto_0
++    if-lt v1, v6, :cond_1
+ 
+     return-void
+ 
+     :cond_1
+-    iget-object v2, p0, Le/e/a/MultiTabs227$Host;->strip:Landroid/widget/LinearLayout;
+-
+-    invoke-virtual {v2, v1}, Landroid/widget/LinearLayout;->getChildAt(I)Landroid/view/View;
++    invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->getChildAt(I)Landroid/view/View;
+ 
+     move-result-object v2
+ 
+-    invoke-static {}, Le/e/a/MultiTabs227;->data()Le/e/a/SavedTabs227;
+-
+-    move-result-object v3
+-
+-    iget-object v3, v3, Le/e/a/SavedTabs227;->selected:Ljava/lang/String;
+-
+     invoke-virtual {v2}, Landroid/view/View;->getTag()Ljava/lang/Object;
+ 
+     move-result-object v4
+ 
+-    invoke-virtual {v3, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    invoke-virtual {v5, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v3
+ 
+@@ -3006,6 +3010,8 @@
+ 
+     iget-object v2, p0, Le/e/a/MultiTabs227$Host;->tabScroll:Landroid/widget/HorizontalScrollView;
+ 
++    const/4 v0, 0x0
++
+     invoke-static {v2, v1, v0}, Le/e/a/FlatUi191;->reveal235(Landroid/widget/HorizontalScrollView;II)V
+ 
+     :cond_2

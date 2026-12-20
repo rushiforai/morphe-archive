@@ -1,0 +1,41 @@
+--- a/e/e/a/PlayerControls194$Binding.smali
++++ b/e/e/a/PlayerControls194$Binding.smali
+@@ -97,6 +97,29 @@
+ 
+     check-cast p1, Landroid/view/View;
+ 
++    if-eqz p1, :native
++
++    if-eqz p2, :setting_changed
++
++    const-string v1, "nicoid_glass_normal_controls"
++
++    invoke-virtual {v1, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    move-result v1
++
++    if-eqz v1, :native
++
++    :setting_changed
++    invoke-static {p1}, Le/e/a/NormalVideoInsets;->glassPreferenceChanged255(Landroid/view/View;)V
++
++    return-void
++
++    :native
++    if-nez p2, :native_nonnull
++
++    return-void
++
++    :native_nonnull
++
+     iget-object v0, p0, Le/e/a/PlayerControls194$Binding;->row:Ljava/lang/ref/WeakReference;
+ 
+     invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
+@@ -154,6 +177,8 @@
+ 
+     invoke-static {p1}, Le/e/a/Revision201;->watchButtons(Landroid/view/View;)V
+ 
++    invoke-static {p1}, Le/e/a/NormalVideoInsets;->glassPreferenceChanged255(Landroid/view/View;)V
++
+     return-void
+ .end method
+ 

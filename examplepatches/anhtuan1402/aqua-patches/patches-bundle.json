@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T07:32:16",
-  "description": "## v1.19.0\n\n* feat: add Messenger & Facebook patches, native Reels download button (v1.19.0) (8c1e240)\n* feat(messenger): add Keep unsent messages & release only on version bump (4649a38)\n* chore: Publish v1.18.1 in patches-bundle.json [skip ci] (b6b5791)",
-  "download_url": "https://github.com/anhtuan1402/aqua-patches/releases/download/v1.19.0/patches-1.19.0.mpp",
+  "created_at": "2026-12-19T14:54:47",
+  "description": "## v1.21.1\n\n* fix(glass): restore 24/26dp icon size and fix badged icon crop (v1.21.1) (54dbb30)",
+  "download_url": "https://github.com/anhtuan1402/aqua-patches/releases/download/v1.21.1/patches-1.21.1.mpp",
   "signature_download_url": "",
-  "version": "1.19.0"
+  "version": "1.21.1"
 }

@@ -62,7 +62,7 @@ final class InlineGifPlayback {
         void load(android.content.Context context){
             try{
                 if(!VideoViewerSettings.inlineNetworkAllowed(context)){MAIN.post(()->{loading=false;});return;}
-                if(url==null){String json=XPostMetadata.fetchPreview(id);if(json!=null)for(String candidate:XMediaAttachments.fromJson(json,id))if(VideoViewerSettings.xGif(candidate)){url=candidate;break;}}
+                if(url==null){String json=XPostMetadata.fetch(id);if(json!=null)for(String candidate:XMediaAttachments.fromJson(json,id))if(VideoViewerSettings.xGif(candidate)){url=candidate;break;}}
                 if(url==null)throw new IOException("No GIF in post");
                 if(VideoViewerSettings.xGif(url)){
                     // Playback uses Media3 on a row-local clipped TextureView.

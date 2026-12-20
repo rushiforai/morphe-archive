@@ -7,64 +7,45 @@
 package dev.abotmaker.ramblerenhancements;
 
 import android.content.Context;
-
-import com.k2fsa.sherpa.onnx.FeatureConfig;
-import com.k2fsa.sherpa.onnx.OfflineModelConfig;
-import com.k2fsa.sherpa.onnx.OfflineRecognizer;
-import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig;
-import com.k2fsa.sherpa.onnx.OfflineRecognizerResult;
-import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig;
-import com.k2fsa.sherpa.onnx.OfflineStream;
-import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig;
-import com.k2fsa.sherpa.onnx.OnlineModelConfig;
-import com.k2fsa.sherpa.onnx.OnlineRecognizer;
-import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig;
-import com.k2fsa.sherpa.onnx.OnlineRecognizerResult;
-import com.k2fsa.sherpa.onnx.OnlineStream;
-import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig;
-import com.k2fsa.sherpa.onnx.SileroVadModelConfig;
-import com.k2fsa.sherpa.onnx.SpeechSegment;
-import com.k2fsa.sherpa.onnx.Vad;
-import com.k2fsa.sherpa.onnx.VadModelConfig;
-
-import java.io.BufferedReader;
-import java.io.Closeable;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
+import com.k2fsa.sherpa.onnx.*;
+import java.io.*;
 import java.text.Normalizer;
-import java.util.Arrays;
-import java.util.Locale;
+import java.util.*;
 
-/**
- * Wraps {@link OfflineRecognizer}, {@link OnlineRecognizer} (streaming Zipformer transducers),
- * and optional {@link Vad} (Silero VAD) using the pinned {@code sherpa-onnx 1.13.8} native runtime
- * loaded by {@link RamblerOfflineNativeLoader}, enforcing RMS/VAD/hallucination gates.
- */
+/** Wraps Sherpa-ONNX offline/online recognizers and optional Silero VAD. */
 public final class RamblerSherpaAsrEngine implements Closeable {
     public static final int SAMPLE_RATE = 16_000;
+    static final int VAD_WINDOW_SIZE = 512, MAX_OFFLINE_TRANSDUCER_CHUNK_SAMPLES = SAMPLE_RATE * 18,
+            VAD_SEGMENT_PAD_SAMPLES = 1_600, VAD_MERGE_GAP_SAMPLES = 3_840;
     private static final float VAD_MIN_SILENCE_S = 0.4f;
-    private static final int VAD_WINDOW_SIZE = 512;
+
+    public static final class TimedWord {
+        public final String text;
+        public final float startSec, endSec;
+        public TimedWord(String text, float startSec, float endSec) {
+            this.text = text == null ? "" : text;
+            this.startSec = Math.max(0f, startSec);
+            this.endSec = Math.max(this.startSec, endSec);
+        }
+    }
+
+    public static final class TimedTranscript {
+        public static final TimedTranscript EMPTY = new TimedTranscript("", Collections.emptyList());
+        public final String text;
+        public final List<TimedWord> words;
+        public TimedTranscript(String text, List<TimedWord> words) {
+            this.text = text == null ? "" : text;
+            this.words = words == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(words));
+        }
+    }
 
     private final OfflineRecognizer recognizer;
     private final OnlineRecognizer onlineRecognizer;
-    private final String packId;
-    private final String engineType;
+    private final String packId, engineType;
     private Vad vad;
 
-    private RamblerSherpaAsrEngine(
-            OfflineRecognizer recognizer,
-            OnlineRecognizer onlineRecognizer,
-            Vad vad,
-            String packId,
-            String engineType) {
-        this.recognizer = recognizer;
-        this.onlineRecognizer = onlineRecognizer;
-        this.vad = vad;
-        this.packId = packId;
-        this.engineType = engineType;
+    private RamblerSherpaAsrEngine(OfflineRecognizer off, OnlineRecognizer on, Vad vad, String id, String type) {
+        recognizer = off; onlineRecognizer = on; this.vad = vad; packId = id; engineType = type;
     }
 
     public String getPackId() { return packId; }
@@ -72,154 +53,160 @@ public final class RamblerSherpaAsrEngine implements Closeable {
 
     /** Performance-core count heuristic mirroring Humming's {@code CoreLoader.threads()}. */
     public static int resolvePerformanceThreads() {
-        int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
-        long[] freqs = new long[cores];
-        int valid = 0;
-        long top = 0L;
-        for (int i = 0; i < cores; i++) {
-            File f = new File("/sys/devices/system/cpu/cpu" + i + "/cpufreq/cpuinfo_max_freq");
-            if (!f.isFile()) continue;
-            try (BufferedReader br = new BufferedReader(
-                    new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
-                String line = br.readLine();
-                if (line != null) {
-                    long freq = Long.parseLong(line.trim());
-                    freqs[i] = freq;
-                    valid++;
-                    if (freq > top) top = freq;
+        long mask = RamblerHexWhisperEngine.detectFastCoreMask();
+        return mask != 0L ? Math.max(2, Math.min(4, Long.bitCount(mask))) : Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()));
+    }
+
+    static Vad openSileroVad(Context ctx, File vadFile, boolean ensureOrtLoaded) {
+        if (vadFile == null || !vadFile.isFile() || vadFile.length() <= 0L) return null;
+        if (ensureOrtLoaded && !RamblerOfflineNativeLoader.ensureLoaded(ctx)) return null;
+        try {
+            VadModelConfig vc = new VadModelConfig();
+            vc.setSileroVadModelConfig(new SileroVadModelConfig(vadFile.getAbsolutePath(), 0.35f, VAD_MIN_SILENCE_S, 0.15f, VAD_WINDOW_SIZE, 18.0f));
+            vc.setSampleRate(SAMPLE_RATE); vc.setNumThreads(1); vc.setProvider("cpu");
+            return new Vad(vc);
+        } catch (Throwable ignored) { return null; }
+    }
+
+    static float[] pcm16ToFloats(short[] pcm16, int count) {
+        if (pcm16 == null || count <= 0) return new float[0];
+        int n = Math.min(count, pcm16.length);
+        float[] f = new float[n]; for (int i = 0; i < n; i++) f[i] = pcm16[i] / 32768.0f;
+        return f;
+    }
+
+    static List<int[]> extractVadSpeechRanges(Vad vad, float[] floats) {
+        if (vad == null || floats == null || floats.length == 0) return Collections.emptyList();
+        vad.reset();
+        float[] win = new float[VAD_WINDOW_SIZE]; int off = 0;
+        while (off + VAD_WINDOW_SIZE <= floats.length) { System.arraycopy(floats, off, win, 0, VAD_WINDOW_SIZE); vad.acceptWaveform(win); off += VAD_WINDOW_SIZE; }
+        if (off < floats.length) { float[] tail = new float[VAD_WINDOW_SIZE]; System.arraycopy(floats, off, tail, 0, floats.length - off); vad.acceptWaveform(tail); }
+        vad.flush();
+        ArrayList<int[]> raw = new ArrayList<>();
+        while (!vad.empty()) {
+            SpeechSegment s = vad.front(); vad.pop();
+            if (s == null || s.getSamples().length < 800) continue;
+            int st = Math.max(0, s.getStart()), en = Math.min(floats.length, st + s.getSamples().length);
+            if (en <= st) continue;
+            raw.add(new int[] {Math.max(0, st - VAD_SEGMENT_PAD_SAMPLES), Math.min(floats.length, en + VAD_SEGMENT_PAD_SAMPLES)});
+        }
+        if (raw.isEmpty()) return Collections.emptyList();
+        raw.sort(Comparator.comparingInt(a -> a[0]));
+        ArrayList<int[]> merged = new ArrayList<>(raw.size());
+        for (int[] r : raw) {
+            if (!merged.isEmpty()) {
+                int[] prev = merged.get(merged.size() - 1);
+                if (r[0] - prev[1] <= VAD_MERGE_GAP_SAMPLES && r[1] - prev[0] <= MAX_OFFLINE_TRANSDUCER_CHUNK_SAMPLES) {
+                    prev[1] = Math.max(prev[1], r[1]);
+                    continue;
                 }
-            } catch (Throwable ignored) {}
-        }
-        if (valid < 2 || top <= 0L) {
-            return Math.max(1, Math.min(4, cores));
-        }
-        long thresh = (top * 3L) / 4L;
-        int big = 0;
-        boolean allEqual = true;
-        long first = -1L;
-        for (int i = 0; i < cores; i++) {
-            if (freqs[i] > 0L) {
-                if (first < 0L) first = freqs[i];
-                else if (freqs[i] != first) allEqual = false;
-                if (freqs[i] >= thresh) big++;
             }
+            merged.add(new int[] {r[0], r[1]});
         }
-        if (allEqual) return Math.max(1, Math.min(4, cores));
-        return Math.max(2, Math.min(4, big));
+        return merged;
     }
 
-    public static RamblerSherpaAsrEngine open(
-            Context ctx,
-            RamblerDirectAsrModelManager.ModelPackDescriptor pack,
-            File packDir,
-            File sileroVadOnnx,
-            String languageCode) {
-        if (!RamblerOfflineNativeLoader.ensureLoaded(ctx)) {
-            throw new IllegalStateException(
-                    "Native sherpa-onnx runtime unavailable: " + RamblerOfflineNativeLoader.getLastError());
-        }
-        if (pack == null || packDir == null || !packDir.isDirectory()) {
-            throw new IllegalArgumentException("Model pack directory is unavailable.");
-        }
-        int threads = resolvePerformanceThreads();
-
-        OfflineRecognizer offlineRec = null;
-        OnlineRecognizer onlineRec = null;
-        if (RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_ONLINE_TRANSDUCER.equals(pack.engineType)) {
-            OnlineModelConfig omc;
-            try {
-                omc = buildOnlineModelConfig(packDir, threads);
-            } catch (FileNotFoundException missing) {
-                throw new IllegalStateException(missing.getMessage(), missing);
-            }
-            OnlineRecognizerConfig orc = new OnlineRecognizerConfig();
-            orc.setFeatConfig(new FeatureConfig(SAMPLE_RATE, 80, 0.0f));
-            orc.setModelConfig(omc);
-            orc.setDecodingMethod("greedy_search");
-            orc.setEnableEndpoint(false);
-            onlineRec = new OnlineRecognizer(orc);
-        } else {
-            OfflineModelConfig mc;
-            try {
-                mc = buildModelConfig(pack, packDir, threads, languageCode);
-            } catch (FileNotFoundException missing) {
-                throw new IllegalStateException(missing.getMessage(), missing);
-            }
-            OfflineRecognizerConfig rc = new OfflineRecognizerConfig();
-            rc.setFeatConfig(new FeatureConfig(SAMPLE_RATE, 80, 0.0f));
-            rc.setModelConfig(mc);
-            rc.setDecodingMethod("greedy_search");
-            offlineRec = new OfflineRecognizer(rc);
-        }
-
-        Vad vad = null;
-        if (sileroVadOnnx != null && sileroVadOnnx.isFile() && sileroVadOnnx.length() > 0L) {
-            try {
-                VadModelConfig vc = new VadModelConfig();
-                SileroVadModelConfig svc = new SileroVadModelConfig(
-                        sileroVadOnnx.getAbsolutePath(), 0.5f, VAD_MIN_SILENCE_S, 0.25f, VAD_WINDOW_SIZE, 20.0f);
-                vc.setSileroVadModelConfig(svc);
-                vc.setSampleRate(SAMPLE_RATE);
-                vc.setNumThreads(1);
-                vc.setProvider("cpu");
-                vad = new Vad(vc);
-            } catch (Throwable ignored) {
-                vad = null;
-            }
-        }
-        return new RamblerSherpaAsrEngine(offlineRec, onlineRec, vad, pack.id, pack.engineType);
+    static List<float[]> extractVadSpeechSegments(Vad vad, float[] floats) {
+        List<int[]> ranges = extractVadSpeechRanges(vad, floats);
+        ArrayList<float[]> segs = new ArrayList<>(ranges.size());
+        for (int[] r : ranges) segs.add(Arrays.copyOfRange(floats, r[0], r[1]));
+        return segs;
     }
 
-    private static OnlineModelConfig buildOnlineModelConfig(File dir, int threads) throws FileNotFoundException {
-        OnlineModelConfig omc = new OnlineModelConfig();
-        omc.setNumThreads(threads);
-        omc.setProvider("cpu");
-        OnlineTransducerModelConfig otc = omc.getTransducer();
-        otc.setEncoder(resolveFirstExisting(dir, "encoder.onnx", "encoder.int8.onnx"));
-        otc.setDecoder(resolveFirstExisting(dir, "decoder.onnx", "decoder.int8.onnx"));
-        otc.setJoiner(resolveFirstExisting(dir, "joiner.onnx", "joiner.int8.onnx"));
+    static List<TimedWord> groupTokensToWords(String[] tokens, float[] timestamps, float baseOffsetSec) {
+        if (tokens == null || tokens.length == 0) return Collections.emptyList();
+        ArrayList<TimedWord> out = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        float tStart = baseOffsetSec, tEnd = baseOffsetSec;
+        for (int i = 0; i < tokens.length; i++) {
+            String tok = tokens[i];
+            if (tok == null || tok.isEmpty()) continue;
+            float ts = (timestamps != null && i < timestamps.length && Float.isFinite(timestamps[i]))
+                    ? (baseOffsetSec + Math.max(0f, timestamps[i])) : tEnd;
+            boolean isNew = tok.charAt(0) == ' ' || tok.charAt(0) == '\u2581';
+            int startIdx = 0;
+            while (startIdx < tok.length() && (tok.charAt(startIdx) == ' ' || tok.charAt(startIdx) == '\u2581')) startIdx++;
+            String clean = startIdx > 0 ? tok.substring(startIdx) : tok;
+            if (clean.isEmpty()) continue;
+            if (isNew && cur.length() > 0) {
+                String w = normalizeText(cur.toString());
+                if (!w.isEmpty()) out.add(new TimedWord(w, tStart, tEnd));
+                cur.setLength(0);
+                cur.append(clean);
+                tStart = tEnd = ts;
+            } else {
+                if (cur.length() == 0) tStart = ts;
+                cur.append(clean);
+                tEnd = Math.max(tStart, ts);
+            }
+        }
+        if (cur.length() > 0) {
+            String w = normalizeText(cur.toString());
+            if (!w.isEmpty()) out.add(new TimedWord(w, tStart, tEnd));
+        }
+        return out;
+    }
+
+    public static RamblerSherpaAsrEngine open(Context ctx, RamblerDirectAsrModelManager.ModelPackDescriptor pack, File dir, File vadFile, String lang) {
+        if (!RamblerOfflineNativeLoader.ensureLoaded(ctx)) throw new IllegalStateException("Native sherpa-onnx runtime unavailable: " + RamblerOfflineNativeLoader.getLastError());
+        if (pack == null || dir == null || !dir.isDirectory()) throw new IllegalArgumentException("Model pack directory is unavailable.");
+        int th = resolvePerformanceThreads(); OfflineRecognizer off = null; OnlineRecognizer on = null;
+        try {
+            if (RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_ONLINE_TRANSDUCER.equals(pack.engineType)) {
+                OnlineRecognizerConfig orc = new OnlineRecognizerConfig();
+                orc.setFeatConfig(new FeatureConfig(SAMPLE_RATE, 80, 0.0f)); orc.setModelConfig(buildOnlineModelConfig(dir, th));
+                orc.setDecodingMethod("greedy_search"); orc.setEnableEndpoint(false); on = new OnlineRecognizer(orc);
+            } else {
+                OfflineRecognizerConfig rc = new OfflineRecognizerConfig();
+                rc.setFeatConfig(new FeatureConfig(SAMPLE_RATE, 80, 0.0f)); rc.setModelConfig(buildModelConfig(pack, dir, th, lang));
+                if (RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_OFFLINE_TRANSDUCER.equals(pack.engineType)) {
+                    rc.setDecodingMethod("modified_beam_search"); rc.setMaxActivePaths(4);
+                } else rc.setDecodingMethod("greedy_search");
+                off = new OfflineRecognizer(rc);
+            }
+        } catch (FileNotFoundException miss) { throw new IllegalStateException(miss.getMessage(), miss); }
+        return new RamblerSherpaAsrEngine(off, on, openSileroVad(ctx, vadFile, false), pack.id, pack.engineType);
+    }
+
+    private static OnlineModelConfig buildOnlineModelConfig(File dir, int th) throws FileNotFoundException {
+        OnlineModelConfig omc = new OnlineModelConfig(); omc.setNumThreads(th); omc.setProvider("cpu");
+        OnlineTransducerModelConfig tc = omc.getTransducer();
+        tc.setEncoder(resolveFirstExisting(dir, "encoder.onnx", "encoder.int8.onnx"));
+        tc.setDecoder(resolveFirstExisting(dir, "decoder.onnx", "decoder.int8.onnx"));
+        tc.setJoiner(resolveFirstExisting(dir, "joiner.onnx", "joiner.int8.onnx"));
         omc.setTokens(resolveFirstExisting(dir, "tokens.txt"));
         return omc;
     }
 
-    private static OfflineModelConfig buildModelConfig(
-            RamblerDirectAsrModelManager.ModelPackDescriptor pack,
-            File dir,
-            int threads,
-            String languageCode) throws FileNotFoundException {
-        OfflineModelConfig mc = new OfflineModelConfig();
-        mc.setNumThreads(threads);
-        mc.setProvider("cpu");
-
-        String validatedWhisperLang = RamblerHexWhisperEngine.normalizeWhisperLanguage(languageCode);
-        String whisperLang = "auto".equals(validatedWhisperLang) ? "" : validatedWhisperLang;
-
+    private static OfflineModelConfig buildModelConfig(RamblerDirectAsrModelManager.ModelPackDescriptor pack, File dir, int th, String lang) throws FileNotFoundException {
+        OfflineModelConfig mc = new OfflineModelConfig(); mc.setNumThreads(th); mc.setProvider("cpu");
+        String wl = RamblerHexWhisperEngine.normalizeWhisperLanguage(lang);
         switch (pack.engineType) {
             case RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_NEMO_CTC -> {
-                mc.getNemo().setModel(resolveFirstExisting(dir, "model.int8.onnx", "model.onnx"));
+                mc.getNemo().setModel(resolveFirstExisting(dir, "model.int8.onnx", "model.onnx")); mc.setTokens(resolveFirstExisting(dir, "tokens.txt"));
+            }
+            case RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_OFFLINE_TRANSDUCER -> {
+                mc.getTransducer().setEncoder(resolveFirstExisting(dir, "encoder.onnx", "encoder.int8.onnx"));
+                mc.getTransducer().setDecoder(resolveFirstExisting(dir, "decoder.onnx", "decoder.int8.onnx"));
+                mc.getTransducer().setJoiner(resolveFirstExisting(dir, "joiner.onnx", "joiner.int8.onnx"));
                 mc.setTokens(resolveFirstExisting(dir, "tokens.txt"));
             }
             case RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_NEMO_TRANSDUCER -> {
                 mc.getTransducer().setEncoder(resolveFirstExisting(dir, "encoder.int8.onnx", "encoder.onnx"));
                 mc.getTransducer().setDecoder(resolveFirstExisting(dir, "decoder.int8.onnx", "decoder.onnx"));
                 mc.getTransducer().setJoiner(resolveFirstExisting(dir, "joiner.int8.onnx", "joiner.onnx"));
-                mc.setModelType("nemo_transducer");
-                mc.setTokens(resolveFirstExisting(dir, "tokens.txt"));
+                mc.setModelType("nemo_transducer"); mc.setTokens(resolveFirstExisting(dir, "tokens.txt"));
             }
             case RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_SENSEVOICE -> {
                 OfflineSenseVoiceModelConfig sv = mc.getSenseVoice();
-                sv.setModel(resolveFirstExisting(dir, "model.int8.onnx", "model.onnx"));
-                sv.setLanguage(clampSenseVoiceLanguage(languageCode));
-                sv.setUseInverseTextNormalization(true);
-                mc.setTokens(resolveFirstExisting(dir, "tokens.txt"));
+                sv.setModel(resolveFirstExisting(dir, "model.int8.onnx", "model.onnx")); sv.setLanguage(clampSenseVoiceLanguage(lang));
+                sv.setUseInverseTextNormalization(true); mc.setTokens(resolveFirstExisting(dir, "tokens.txt"));
             }
-            case RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_WHISPER,
-                 RamblerDirectAsrModelManager.ENGINE_SHERPA_ONNX_WHISPER_BN -> {
+            case RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_WHISPER, RamblerDirectAsrModelManager.ENGINE_SHERPA_ONNX_WHISPER_BN -> {
                 OfflineWhisperModelConfig wh = mc.getWhisper();
                 wh.setEncoder(resolveFirstExisting(dir, "tiny-encoder.int8.onnx", "base-encoder.int8.onnx", "encoder.int8.onnx"));
                 wh.setDecoder(resolveFirstExisting(dir, "tiny-decoder.int8.onnx", "base-decoder.int8.onnx", "decoder.int8.onnx"));
-                wh.setLanguage(whisperLang);
-                wh.setTask("transcribe");
+                wh.setLanguage("auto".equals(wl) ? "" : wl); wh.setTask("transcribe");
                 mc.setTokens(resolveFirstExisting(dir, "tiny-tokens.txt", "base-tokens.txt", "tokens.txt"));
             }
             default -> throw new IllegalArgumentException("Unsupported sherpa engine type: " + pack.engineType);
@@ -229,190 +216,135 @@ public final class RamblerSherpaAsrEngine implements Closeable {
 
     static String clampSenseVoiceLanguage(String rawLang) {
         if (rawLang == null) return "auto";
-        String clean = rawLang.trim().toLowerCase(Locale.US);
-        if (clean.isEmpty() || "auto".equals(clean)) return "auto";
-        if ("en".equals(clean) || clean.startsWith("en-") || clean.startsWith("en_")) return "en";
-        if ("zh".equals(clean) || clean.startsWith("zh-") || clean.startsWith("zh_")) return "zh";
-        if ("yue".equals(clean) || "ja".equals(clean) || "ko".equals(clean)) return clean;
-        return "auto";
+        String c = rawLang.trim().toLowerCase(Locale.US);
+        if (c.isEmpty() || "auto".equals(c)) return "auto";
+        if ("en".equals(c) || c.startsWith("en-") || c.startsWith("en_")) return "en";
+        if ("zh".equals(c) || c.startsWith("zh-") || c.startsWith("zh_")) return "zh";
+        return ("yue".equals(c) || "ja".equals(c) || "ko".equals(c)) ? c : "auto";
     }
 
-    public synchronized String transcribePcm16(short[] pcm16, int count, boolean useVadSegmentation) {
-        if (pcm16 == null || count <= 0) return "";
-        int n = Math.min(count, pcm16.length);
-        float[] floats = new float[n];
-        for (int i = 0; i < n; i++) {
-            floats[i] = pcm16[i] / 32768.0f;
-        }
-        return transcribeFloatPcm(floats, useVadSegmentation);
+    public synchronized String transcribePcm16(short[] pcm16, int count, boolean useVad) {
+        return transcribeFloatPcm(pcm16ToFloats(pcm16, count), useVad);
     }
 
-    public synchronized String transcribeFloatPcm(float[] samples, boolean useVadSegmentation) {
-        if (samples == null || samples.length < 1600) return "";
-        float[] stats = RamblerHexWhisperEngine.computeRmsAndPeak(samples);
-        float rms = stats[0];
-        float peak = stats[1];
-        if (rms < RamblerHexWhisperEngine.MIN_SPEECH_RMS || peak < RamblerHexWhisperEngine.MIN_SPEECH_PEAK) {
-            return "";
-        }
-        if (useVadSegmentation && vad != null && samples.length >= VAD_WINDOW_SIZE) {
-            VadDecodeResult vadRes = decodeWithVad(samples);
-            if (!vadRes.sawSpeech) {
-                if (rms < 0.025f) {
-                    return "";
-                }
-                String rawFallback = decodeSingleSegment(samples);
-                return RamblerHexWhisperEngine.filterHallucinations(rawFallback, rms, false);
+    public synchronized TimedTranscript transcribePcm16Timed(short[] pcm16, int count, boolean useVad) {
+        return transcribeFloatPcmTimed(pcm16ToFloats(pcm16, count), useVad);
+    }
+
+    public synchronized String transcribeFloatPcm(float[] samples, boolean useVad) {
+        return transcribeFloatPcmTimed(samples, useVad).text;
+    }
+
+    public synchronized TimedTranscript transcribeFloatPcmTimed(float[] samples, boolean useVad) {
+        if (samples == null || samples.length < 1600) return TimedTranscript.EMPTY;
+        float[] stats = RamblerHexWhisperEngine.computeRmsAndPeak(samples); float rms = stats[0], peak = stats[1];
+        if (rms < RamblerHexWhisperEngine.MIN_SPEECH_RMS || peak < RamblerHexWhisperEngine.MIN_SPEECH_PEAK) return TimedTranscript.EMPTY;
+        if (useVad && vad != null && samples.length >= VAD_WINDOW_SIZE) {
+            List<int[]> ranges = extractVadSpeechRanges(vad, samples);
+            if (ranges.isEmpty()) {
+                if (rms < 0.025f) return TimedTranscript.EMPTY;
+                TimedTranscript raw = decodeSingleSegmentTimed(samples, 0f);
+                String filt = RamblerHexWhisperEngine.filterHallucinations(raw.text, rms, false);
+                return filt.isEmpty() ? TimedTranscript.EMPTY : new TimedTranscript(filt, raw.words);
             }
-            return RamblerHexWhisperEngine.filterHallucinations(vadRes.text, rms, true);
-        }
-        String raw = decodeSingleSegment(samples);
-        return RamblerHexWhisperEngine.filterHallucinations(raw, rms, rms >= 0.012f);
-    }
-
-    private static final class VadDecodeResult {
-        final boolean sawSpeech;
-        final String text;
-
-        VadDecodeResult(boolean sawSpeech, String text) {
-            this.sawSpeech = sawSpeech;
-            this.text = text;
-        }
-    }
-
-    private VadDecodeResult decodeWithVad(float[] samples) {
-        vad.reset();
-        int offset = 0;
-        float[] win = new float[VAD_WINDOW_SIZE];
-        while (offset + VAD_WINDOW_SIZE <= samples.length) {
-            System.arraycopy(samples, offset, win, 0, VAD_WINDOW_SIZE);
-            vad.acceptWaveform(win);
-            offset += VAD_WINDOW_SIZE;
-        }
-        if (offset < samples.length) {
-            float[] tail = new float[VAD_WINDOW_SIZE];
-            System.arraycopy(samples, offset, tail, 0, samples.length - offset);
-            vad.acceptWaveform(tail);
-        }
-        vad.flush();
-
-        boolean sawSpeech = false;
-        StringBuilder joined = new StringBuilder();
-        while (!vad.empty()) {
-            SpeechSegment seg = vad.front();
-            vad.pop();
-            if (seg != null && seg.getSamples().length >= 800) {
-                sawSpeech = true;
-                String piece = decodeSingleSegment(seg.getSamples());
-                if (!piece.isEmpty()) {
+            StringBuilder joined = new StringBuilder();
+            ArrayList<TimedWord> words = new ArrayList<>();
+            for (int[] r : ranges) {
+                float[] seg = Arrays.copyOfRange(samples, r[0], r[1]);
+                TimedTranscript part = decodeSingleSegmentTimed(seg, r[0] / (float) SAMPLE_RATE);
+                if (!part.text.isEmpty()) {
                     if (joined.length() > 0) joined.append(' ');
-                    joined.append(piece);
+                    joined.append(part.text);
+                    words.addAll(part.words);
                 }
             }
+            String filt = RamblerHexWhisperEngine.filterHallucinations(normalizeText(joined.toString()), rms, true);
+            return filt.isEmpty() ? TimedTranscript.EMPTY : new TimedTranscript(filt, words);
         }
-        return new VadDecodeResult(sawSpeech, normalizeText(joined.toString()));
+        TimedTranscript raw = decodeSingleSegmentTimed(samples, 0f);
+        String filt = RamblerHexWhisperEngine.filterHallucinations(raw.text, rms, rms >= 0.012f);
+        return filt.isEmpty() ? TimedTranscript.EMPTY : new TimedTranscript(filt, raw.words);
     }
 
-    private String decodeSingleSegment(float[] samples) {
+    private TimedTranscript decodeSingleSegmentTimed(float[] samples, float baseOffsetSec) {
         if (onlineRecognizer != null) {
-            OnlineStream stream = onlineRecognizer.createStream();
+            OnlineStream s = onlineRecognizer.createStream();
             try {
-                if (stream.getPtr() == 0L) {
-                    throw new IllegalStateException("Sherpa OnlineStream pointer is 0");
+                if (s.getPtr() == 0L) throw new IllegalStateException("Sherpa OnlineStream pointer is 0");
+                s.acceptWaveform(samples, SAMPLE_RATE); s.acceptWaveform(new float[(SAMPLE_RATE * 2) / 3], SAMPLE_RATE); s.inputFinished();
+                while (onlineRecognizer.isReady(s)) onlineRecognizer.decode(s);
+                OnlineRecognizerResult r = onlineRecognizer.getResult(s);
+                if (r == null) return TimedTranscript.EMPTY;
+                String txt = normalizeText(r.getText());
+                if (txt.isEmpty()) return TimedTranscript.EMPTY;
+                List<TimedWord> words = groupTokensToWords(r.getTokens(), r.getTimestamps(), baseOffsetSec);
+                return new TimedTranscript(txt, words.isEmpty() ? fallbackWords(txt, baseOffsetSec, samples.length) : words);
+            } finally { s.release(); }
+        }
+        if (recognizer == null) throw new IllegalStateException("Sherpa recognizer is not initialized");
+        if (RamblerOfflineModelCatalog.ENGINE_TYPE_SHERPA_OFFLINE_TRANSDUCER.equals(engineType) && samples.length > MAX_OFFLINE_TRANSDUCER_CHUNK_SAMPLES) {
+            StringBuilder joined = new StringBuilder();
+            ArrayList<TimedWord> words = new ArrayList<>();
+            for (int off = 0; off < samples.length; off += MAX_OFFLINE_TRANSDUCER_CHUNK_SAMPLES) {
+                int end = Math.min(samples.length, off + MAX_OFFLINE_TRANSDUCER_CHUNK_SAMPLES);
+                if (end - off < 1600) continue;
+                TimedTranscript part = decodeOfflineChunkTimed(Arrays.copyOfRange(samples, off, end), baseOffsetSec + off / (float) SAMPLE_RATE);
+                if (!part.text.isEmpty()) {
+                    if (joined.length() > 0) joined.append(' ');
+                    joined.append(part.text);
+                    words.addAll(part.words);
                 }
-                stream.acceptWaveform(samples, SAMPLE_RATE);
-                stream.acceptWaveform(new float[SAMPLE_RATE / 3], SAMPLE_RATE);
-                stream.inputFinished();
-                while (onlineRecognizer.isReady(stream)) {
-                    onlineRecognizer.decode(stream);
-                }
-                OnlineRecognizerResult res = onlineRecognizer.getResult(stream);
-                return res == null ? "" : normalizeText(res.getText());
-            } finally {
-                stream.release();
             }
+            return new TimedTranscript(normalizeText(joined.toString()), words);
         }
-        if (recognizer == null) {
-            throw new IllegalStateException("Sherpa recognizer is not initialized");
-        }
-        OfflineStream stream = recognizer.createStream();
-        try {
-            if (stream.getPtr() == 0L) {
-                throw new IllegalStateException("Sherpa OfflineStream pointer is 0");
-            }
-            stream.acceptWaveform(samples, SAMPLE_RATE);
-            recognizer.decode(stream);
-            OfflineRecognizerResult res = recognizer.getResult(stream);
-            return res == null ? "" : normalizeText(res.getText());
-        } finally {
-            stream.release();
-        }
+        return decodeOfflineChunkTimed(samples, baseOffsetSec);
     }
 
-    private static String normalizeText(String raw) {
-        if (raw == null) return "";
-        String t = raw.trim();
-        return t.isEmpty() ? "" : Normalizer.normalize(t, Normalizer.Form.NFC);
+    private TimedTranscript decodeOfflineChunkTimed(float[] samples, float baseOffsetSec) {
+        OfflineStream s = recognizer.createStream();
+        try {
+            if (s.getPtr() == 0L) throw new IllegalStateException("Sherpa OfflineStream pointer is 0");
+            s.acceptWaveform(samples, SAMPLE_RATE); recognizer.decode(s);
+            OfflineRecognizerResult r = recognizer.getResult(s);
+            if (r == null) return TimedTranscript.EMPTY;
+            String txt = normalizeText(r.getText());
+            if (txt.isEmpty()) return TimedTranscript.EMPTY;
+            List<TimedWord> words = groupTokensToWords(r.getTokens(), r.getTimestamps(), baseOffsetSec);
+            return new TimedTranscript(txt, words.isEmpty() ? fallbackWords(txt, baseOffsetSec, samples.length) : words);
+        } finally { s.release(); }
     }
+
+    private static List<TimedWord> fallbackWords(String text, float baseOffsetSec, int sampleCount) {
+        String[] parts = text.split("\\s+");
+        if (parts.length == 0) return Collections.emptyList();
+        float dur = Math.max(0.05f, sampleCount / (float) SAMPLE_RATE), step = dur / parts.length;
+        ArrayList<TimedWord> out = new ArrayList<>(parts.length);
+        for (int i = 0; i < parts.length; i++) {
+            String p = parts[i].trim();
+            if (!p.isEmpty()) out.add(new TimedWord(p, baseOffsetSec + i * step, baseOffsetSec + (i + 1) * step));
+        }
+        return out;
+    }
+
+    private static String normalizeText(String raw) { String t = raw == null ? "" : raw.trim(); return t.isEmpty() ? "" : Normalizer.normalize(t, Normalizer.Form.NFC); }
 
     static String resolveFirstExisting(File dir, String... candidates) throws FileNotFoundException {
-        if (dir == null || candidates == null || candidates.length == 0) {
-            throw new FileNotFoundException("Model directory or candidate list is empty.");
-        }
-        for (String name : candidates) {
-            if (name == null || name.trim().isEmpty()) continue;
-            File f = new File(dir, name);
-            if (f.isFile() && f.length() > 0L) {
-                return f.getAbsolutePath();
-            }
-        }
-        for (String name : candidates) {
-            if (name == null || name.trim().isEmpty()) continue;
-            File nested = findNestedFile(dir, new File(name).getName(), 4);
-            if (nested != null && nested.isFile() && nested.length() > 0L) {
-                return nested.getAbsolutePath();
-            }
-        }
-        throw new FileNotFoundException(
-                "Missing required ASR model file in " + dir.getAbsolutePath()
-                        + "; expected one of " + Arrays.toString(candidates));
+        if (dir == null || candidates == null || candidates.length == 0) throw new FileNotFoundException("Model directory or candidate list is empty.");
+        for (String n : candidates) if (n != null && !n.trim().isEmpty()) { File f = new File(dir, n); if (f.isFile() && f.length() > 0L) return f.getAbsolutePath(); }
+        for (String n : candidates) if (n != null && !n.trim().isEmpty()) { File h = findNestedFile(dir, new File(n).getName(), 4); if (h != null && h.isFile() && h.length() > 0L) return h.getAbsolutePath(); }
+        throw new FileNotFoundException("Missing required ASR model file in " + dir.getAbsolutePath() + "; expected one of " + Arrays.toString(candidates));
     }
 
-    private static File findNestedFile(File dir, String targetName, int depth) {
+    private static File findNestedFile(File dir, String name, int depth) {
         if (depth <= 0 || dir == null || !dir.isDirectory()) return null;
-        File[] children = dir.listFiles();
-        if (children == null) return null;
-        for (File child : children) {
-            if (child.isFile() && targetName.equals(child.getName()) && child.length() > 0L) {
-                return child;
-            }
-        }
-        for (File child : children) {
-            if (child.isDirectory() && !child.getName().startsWith(".")) {
-                File hit = findNestedFile(child, targetName, depth - 1);
-                if (hit != null) return hit;
-            }
-        }
+        File[] children = dir.listFiles(); if (children == null) return null;
+        for (File c : children) if (c.isFile() && name.equals(c.getName()) && c.length() > 0L) return c;
+        for (File c : children) if (c.isDirectory() && !c.getName().startsWith(".")) { File hit = findNestedFile(c, name, depth - 1); if (hit != null) return hit; }
         return null;
     }
 
-    @Override
-    public synchronized void close() {
-        try {
-            if (vad != null) {
-                vad.release();
-                vad = null;
-            }
-        } finally {
-            try {
-                if (recognizer != null) {
-                    recognizer.release();
-                }
-            } finally {
-                if (onlineRecognizer != null) {
-                    onlineRecognizer.release();
-                }
-            }
-        }
+    @Override public synchronized void close() {
+        try { if (vad != null) { vad.release(); vad = null; } }
+        finally { try { if (recognizer != null) recognizer.release(); } finally { if (onlineRecognizer != null) onlineRecognizer.release(); } }
     }
 }

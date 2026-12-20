@@ -44,10 +44,22 @@ final class LocketFilmProcessor {
      */
     static int[] applyToPixel(Preset preset, int r, int g, int b,
                               int x, int y, int width, int height) {
-        double[] rgb = gradePixel(preset, r, g, b);
-        double red = rgb[0];
-        double green = rgb[1];
-        double blue = rgb[2];
+        int packed = applyToPixelPacked(preset, r, g, b, x, y, width, height, new double[3]);
+        return new int[]{(packed >> 16) & 0xFF, (packed >> 8) & 0xFF, packed & 0xFF};
+    }
+
+    /**
+     * Zero-allocation per-pixel entry point writing intermediate graded channels
+     * into caller-provided {@code scratchRgb} (length >= 3) and returning packed
+     * {@code 0x00RRGGBB}.
+     */
+    static int applyToPixelPacked(Preset preset, int r, int g, int b,
+                                  int x, int y, int width, int height,
+                                  double[] scratchRgb) {
+        gradePixelInto(preset, r, g, b, scratchRgb);
+        double red = scratchRgb[0];
+        double green = scratchRgb[1];
+        double blue = scratchRgb[2];
 
         // Posterize (non-lofi path; lofi uses its own kernel in applyPreset()).
         if (preset.posterizeSteps > 0 && !"lofi".equals(preset.id)) {
@@ -115,7 +127,7 @@ final class LocketFilmProcessor {
             }
         }
 
-        return new int[]{clamp(red), clamp(green), clamp(blue)};
+        return (clamp(red) << 16) | (clamp(green) << 8) | clamp(blue);
     }
 
     private static double lerp(double a, double b, double t) {
@@ -134,6 +146,16 @@ final class LocketFilmProcessor {
      * Flash weight is 0 (capture flash state is not exposed to writers).
      */
     static double[] gradePixel(Preset preset, double r255, double g255, double b255) {
+        double[] out = new double[3];
+        gradePixelInto(preset, r255, g255, b255, out);
+        return out;
+    }
+
+    /**
+     * Zero-allocation variant of {@link #gradePixel} writing R, G, B into {@code outRgb[0..2]}.
+     */
+    static void gradePixelInto(Preset preset, double r255, double g255, double b255,
+                               double[] outRgb) {
         double red = r255 * (1.0 + 0.14 * preset.warmth);
         double green = g255 * (1.0 + 0.02 * preset.warmth);
         double blue = b255 * (1.0 - 0.16 * preset.warmth);
@@ -145,10 +167,14 @@ final class LocketFilmProcessor {
         double r = red / 255.0;
         double g = green / 255.0;
         double b = blue / 255.0;
-        double[] graded;
+        double outR;
+        double outG;
+        double outB;
         if (preset.colorMode == 3) {
             double y = 0.25 * r + 0.65 * g + 0.10 * b;
-            graded = new double[]{y, y, y};
+            outR = y;
+            outG = y;
+            outB = y;
         } else {
             double y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
             double sat = preset.saturation;
@@ -165,10 +191,9 @@ final class LocketFilmProcessor {
                 case 2: {
                     double cyan = Math.max(0.0, Math.min(cg, cb) - cr);
                     double magenta = Math.max(0.0, Math.min(cr, cb) - cg);
-                    graded = new double[]{
-                            cr + 0.02 * redDom - 0.05 * magenta,
-                            cg - 0.04 * cyan,
-                            cb + 0.10 * (magenta + cyan)};
+                    outR = cr + 0.02 * redDom - 0.05 * magenta;
+                    outG = cg - 0.04 * cyan;
+                    outB = cb + 0.10 * (magenta + cyan);
                     break;
                 }
                 case 4: {
@@ -177,26 +202,23 @@ final class LocketFilmProcessor {
                     double warm = smoothstep(0.02, 0.15, cr - cb)
                             * (1.0 - smoothstep(0.12, 0.35, cr - cg))
                             * smoothstep(0.3, 0.7, y);
-                    graded = new double[]{
-                            cr + 0.018 * mask * warm,
-                            cg - 0.006 * mask * warm,
-                            cb + 0.01 * mask * warm};
+                    outR = cr + 0.018 * mask * warm;
+                    outG = cg - 0.006 * mask * warm;
+                    outB = cb + 0.01 * mask * warm;
                     break;
                 }
                 case 5:
-                    graded = new double[]{
-                            cr + mask * (0.035 * (low + 0.5 * mid) + 0.016 * high)
-                                    + 0.20 * low * blueDom,
-                            cg + mask * (0.012 * (low + 0.5 * mid) - 0.012 * high)
-                                    - 0.08 * low * blueDom,
-                            cb + mask * (-0.028 * (low + 0.5 * mid) - 0.018 * high)
-                                    + 0.02 * low * blueDom};
+                    outR = cr + mask * (0.035 * (low + 0.5 * mid) + 0.016 * high)
+                            + 0.20 * low * blueDom;
+                    outG = cg + mask * (0.012 * (low + 0.5 * mid) - 0.012 * high)
+                            - 0.08 * low * blueDom;
+                    outB = cb + mask * (-0.028 * (low + 0.5 * mid) - 0.018 * high)
+                            + 0.02 * low * blueDom;
                     break;
                 case 6:
-                    graded = new double[]{
-                            cr + mask * (-0.07 * 0.05 * low) - 0.02 * blueDom,
-                            cg + 0.10 * blueDom,
-                            cb + mask * (-0.15 * 0.05 * low)};
+                    outR = cr + mask * (-0.07 * 0.05 * low) - 0.02 * blueDom;
+                    outG = cg + 0.10 * blueDom;
+                    outB = cb + mask * (-0.15 * 0.05 * low);
                     break;
                 case 7: {
                     double cr2 = cr + low * -0.04 + high * 0.06;
@@ -204,29 +226,25 @@ final class LocketFilmProcessor {
                     double cb2 = cb + low * 0.06 + high * 0.02;
                     if (preset.warmth < 0) {
                         double t = -preset.warmth;
-                        graded = new double[]{
-                                lerp(cr2, 0.5 + (cr2 - 0.5) * 0.85 + low * -0.04, t),
-                                lerp(cg2, 0.5 + (cg2 - 0.5) * 0.85 + low * 0.015, t),
-                                lerp(cb2, 0.5 + (cb2 - 0.5) * 0.85 + low * 0.05, t)};
+                        outR = lerp(cr2, 0.5 + (cr2 - 0.5) * 0.85 + low * -0.04, t);
+                        outG = lerp(cg2, 0.5 + (cg2 - 0.5) * 0.85 + low * 0.015, t);
+                        outB = lerp(cb2, 0.5 + (cb2 - 0.5) * 0.85 + low * 0.05, t);
                     } else {
-                        graded = new double[]{
-                                cr2 + 0.06 * preset.warmth * mid,
-                                cg2 + 0.02 * preset.warmth * mid,
-                                cb2 - 0.06 * preset.warmth * mid};
+                        outR = cr2 + 0.06 * preset.warmth * mid;
+                        outG = cg2 + 0.02 * preset.warmth * mid;
+                        outB = cb2 - 0.06 * preset.warmth * mid;
                     }
                     break;
                 }
                 case 8:
-                    graded = new double[]{
-                            cr * (1.0 - 0.3 * blueDom) + 0.02 * mid,
-                            cg * (1.0 - 0.3 * blueDom) - 0.02 * mid,
-                            cb * (1.0 - 0.3 * blueDom) + 0.02 * mid};
+                    outR = cr * (1.0 - 0.3 * blueDom) + 0.02 * mid;
+                    outG = cg * (1.0 - 0.3 * blueDom) - 0.02 * mid;
+                    outB = cb * (1.0 - 0.3 * blueDom) + 0.02 * mid;
                     break;
                 case 10:
-                    graded = new double[]{
-                            lerp(y, cr + mask * -0.025, 1.0 - 0.15 * low),
-                            lerp(y, cg, 1.0 - 0.15 * low),
-                            lerp(y, cb + mask * 0.03, 1.0 - 0.15 * low)};
+                    outR = lerp(y, cr + mask * -0.025, 1.0 - 0.15 * low);
+                    outG = lerp(y, cg, 1.0 - 0.15 * low);
+                    outB = lerp(y, cb + mask * 0.03, 1.0 - 0.15 * low);
                     break;
                 case 11: {
                     double greenDom = Math.max(0.0, cg - Math.max(cr, cb));
@@ -236,44 +254,47 @@ final class LocketFilmProcessor {
                             + greenDom * -0.015;
                     double nb = cb * 0.98 + blueDom * 0.01 + redDom * -0.01
                             + greenDom * -0.01 + low * mask * -0.01;
-                    graded = new double[]{
-                            nr * lerp(1.0, 1.0, high),
-                            ng * lerp(1.0, 0.99, high),
-                            nb * lerp(1.0, 0.965, high)};
+                    outR = nr * lerp(1.0, 1.0, high);
+                    outG = ng * lerp(1.0, 0.99, high);
+                    outB = nb * lerp(1.0, 0.965, high);
                     break;
                 }
                 case 12:
-                    graded = new double[]{
-                            (cr - 0.5) * 1.06 + 0.5 + blueDom * -0.01,
-                            (cg - 0.5) * 1.06 + 0.5,
-                            (cb - 0.5) * 1.06 + 0.5 + blueDom * 0.02};
+                    outR = (cr - 0.5) * 1.06 + 0.5 + blueDom * -0.01;
+                    outG = (cg - 0.5) * 1.06 + 0.5;
+                    outB = (cb - 0.5) * 1.06 + 0.5 + blueDom * 0.02;
                     break;
                 default:
-                    graded = new double[]{cr, cg, cb};
+                    outR = cr;
+                    outG = cg;
+                    outB = cb;
                     break;
             }
         }
+
+        outRgb[0] = outR;
+        outRgb[1] = outG;
+        outRgb[2] = outB;
 
         double contrast = preset.contrast;
         double lift = preset.fade * 42.0;
         double clip = preset.clip * 255.0;
         for (int i = 0; i < 3; i++) {
-            double v = graded[i] * 255.0;
+            double v = outRgb[i] * 255.0;
             v = (v - 128.0) * contrast + 128.0 + preset.brightness + lift;
             if (v > clip) {
                 v = clip + (v - clip) * 0.3;
             }
-            graded[i] = v;
+            outRgb[i] = v;
         }
         // Recovered tone curve (host pass; recipe tones/tonePositions):
         // piecewise-linear per channel, after the mode color grade.
         if (preset.tones != null && preset.tonePositions != null) {
             for (int i = 0; i < 3; i++) {
-                graded[i] = applyToneCurve(
-                        preset.tones, preset.tonePositions, graded[i] / 255.0) * 255.0;
+                outRgb[i] = applyToneCurve(
+                        preset.tones, preset.tonePositions, outRgb[i] / 255.0) * 255.0;
             }
         }
-        return graded;
     }
 
     /**
@@ -491,18 +512,22 @@ final class LocketFilmProcessor {
         int height = bitmap.getHeight();
         int[] pixels = new int[width * height];
         bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+        gradePixelsInPlace(pixels, width, height, preset);
+        bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
+    }
+
+    static void gradePixelsInPlace(int[] pixels, int width, int height, Preset preset) {
+        double[] scratchRgb = new double[3];
         for (int y = 0; y < height; y++) {
             int row = y * width;
             for (int x = 0; x < width; x++) {
                 int argb = pixels[row + x];
-                int[] rgb = applyToPixel(preset,
+                int rgb = applyToPixelPacked(preset,
                         (argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF,
-                        x, y, width, height);
-                pixels[row + x] = (argb & 0xFF000000)
-                        | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+                        x, y, width, height, scratchRgb);
+                pixels[row + x] = (argb & 0xFF000000) | rgb;
             }
         }
-        bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
     }
 
     /**
@@ -512,6 +537,16 @@ final class LocketFilmProcessor {
      */
     static float[] warpSamplePos(double fx, double fy, int width, int height,
                                  double barrel, double fisheyeK) {
+        float[] out = new float[2];
+        warpSamplePosInto(fx, fy, width, height, barrel, fisheyeK, out);
+        return out;
+    }
+
+    /**
+     * Zero-allocation variant of {@link #warpSamplePos} writing (x, y) into {@code outPos[0..1]}.
+     */
+    static void warpSamplePosInto(double fx, double fy, int width, int height,
+                                  double barrel, double fisheyeK, float[] outPos) {
         double dx = fx - width / 2.0;
         double dy = fy - height / 2.0;
         double minDim = Math.min(width, height);
@@ -523,9 +558,8 @@ final class LocketFilmProcessor {
             double k = Math.max(fisheyeK, -0.45);
             scale = (1.0 + k * radiusSquared) / (1.0 + 2.0 * k);
         }
-        return new float[]{
-                (float) (width / 2.0 + scale * dx),
-                (float) (height / 2.0 + scale * dy)};
+        outPos[0] = (float) (width / 2.0 + scale * dx);
+        outPos[1] = (float) (height / 2.0 + scale * dy);
     }
 
     private static void warpInPlace(Bitmap bitmap, Preset preset) {
@@ -533,12 +567,18 @@ final class LocketFilmProcessor {
         int height = bitmap.getHeight();
         int[] src = new int[width * height];
         bitmap.getPixels(src, 0, width, 0, 0, width, height);
+        int[] dst = warpPixels(src, width, height, preset);
+        bitmap.setPixels(dst, 0, width, 0, 0, width, height);
+    }
+
+    static int[] warpPixels(int[] src, int width, int height, Preset preset) {
         int[] dst = new int[width * height];
+        float[] pos = new float[2];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 // Metal uses pixel centers. Bilinear array indices start at zero.
-                float[] pos = warpSamplePos(x + 0.5, y + 0.5, width, height,
-                        preset.barrel, preset.fisheyeK);
+                warpSamplePosInto(x + 0.5, y + 0.5, width, height,
+                        preset.barrel, preset.fisheyeK, pos);
                 double shiftX = preset.ca * (x + 0.5 - width / 2.0);
                 double shiftY = preset.ca * (y + 0.5 - height / 2.0);
                 double sx = pos[0] - 0.5;
@@ -549,7 +589,7 @@ final class LocketFilmProcessor {
                 dst[y * width + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
             }
         }
-        bitmap.setPixels(dst, 0, width, 0, 0, width, height);
+        return dst;
     }
 
     private static int sampleChannel(int[] pixels, int width, int height,
@@ -585,14 +625,29 @@ final class LocketFilmProcessor {
         int height = bitmap.getHeight();
         int smallW = Math.max(1, width / 6);
         int smallH = Math.max(1, height / 6);
-        Bitmap small = Bitmap.createScaledBitmap(bitmap, smallW, smallH, true);
-        Bitmap blurred = Bitmap.createScaledBitmap(small, width, height, true);
-        small.recycle();
-        int[] orig = new int[width * height];
-        int[] blur = new int[width * height];
-        bitmap.getPixels(orig, 0, width, 0, 0, width, height);
-        blurred.getPixels(blur, 0, width, 0, 0, width, height);
-        blurred.recycle();
+        Bitmap small = null;
+        Bitmap blurred = null;
+        int[] orig;
+        int[] blur;
+        try {
+            small = Bitmap.createScaledBitmap(bitmap, smallW, smallH, true);
+            blurred = Bitmap.createScaledBitmap(small, width, height, true);
+            if (small != bitmap && !small.isRecycled()) {
+                small.recycle();
+            }
+            small = null;
+            orig = new int[width * height];
+            blur = new int[width * height];
+            bitmap.getPixels(orig, 0, width, 0, 0, width, height);
+            blurred.getPixels(blur, 0, width, 0, 0, width, height);
+        } finally {
+            if (blurred != null && blurred != small && blurred != bitmap && !blurred.isRecycled()) {
+                blurred.recycle();
+            }
+            if (small != null && small != bitmap && !small.isRecycled()) {
+                small.recycle();
+            }
+        }
         blurMixPixelsInPlace(orig, blur, width, height, preset);
         bitmap.setPixels(orig, 0, width, 0, 0, width, height);
     }

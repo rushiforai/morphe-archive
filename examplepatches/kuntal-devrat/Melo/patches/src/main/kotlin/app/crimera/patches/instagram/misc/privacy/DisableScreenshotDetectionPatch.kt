@@ -6,12 +6,15 @@
 
 package app.crimera.patches.instagram.misc.privacy
 
+import app.crimera.patches.instagram.misc.extension.hooks.instagramInitHook
 import app.crimera.patches.instagram.misc.settings.settingsPatch
 import app.crimera.patches.instagram.utils.Constants.COMPATIBILITY_INSTAGRAM
+import app.crimera.patches.instagram.utils.Constants.PATCHES_DESCRIPTOR
 import app.crimera.patches.instagram.utils.Constants.PREF_DESCRIPTOR
 import app.crimera.patches.instagram.utils.enableSettings
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
@@ -22,10 +25,12 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.registersUsed
+import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val FLAG_SECURE = 0x2000
+private const val SCREENSHOTS_DESCRIPTOR = "$PATCHES_DESCRIPTOR/privacy/Screenshots;"
 
 internal object ScreenshotDetectorFingerprint : Fingerprint(
     strings = listOf("screenshot_detector"),
@@ -100,6 +105,15 @@ val disableScreenshotDetection =
         compatibleWith(COMPATIBILITY_INSTAGRAM)
 
         execute {
+            // IG 458 applies FLAG_SECURE from fragments and the story viewer as well, which the
+            // fingerprints below never reach, so the resumed window is swept clean too.
+            instagramInitHook.fingerprint.method.apply {
+                val superIndex = indexOfFirstInstructionOrThrow(Opcode.INVOKE_SUPER)
+                addInstruction(
+                    superIndex + 1,
+                    "invoke-static/range {p0 .. p0}, $SCREENSHOTS_DESCRIPTOR->init(Landroid/app/Application;)V",
+                )
+            }
 
             val PREF_CALL =
                 """

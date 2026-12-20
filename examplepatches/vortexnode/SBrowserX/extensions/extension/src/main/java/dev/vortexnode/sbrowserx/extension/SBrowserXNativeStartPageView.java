@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
@@ -57,6 +58,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
     private static volatile String sCachedWpBitmapKey;
     private static volatile Bitmap sCachedWpBitmap;
     private static final ConcurrentHashMap<String, Bitmap> sFaviconBitmapCache = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Integer> sFaviconOrigMaxDim = new ConcurrentHashMap<>();
 
     private final WeakReference<ViewGroup> mHostRef;
     private final ImageView mWallpaperView;
@@ -323,27 +325,86 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         refreshContent(true);
     }
 
+    private int mLastAppliedConstraintW = -1;
+    private int mLastOrientation = -1;
+
+    private void applyContentWidthConstraint(int w) {
+        if (w <= 0) return;
+        int availW = w - dp(28);
+        int targetW = (availW > dp(480)) ? dp(480) : LayoutParams.MATCH_PARENT;
+        boolean changed = false;
+
+        ViewGroup.LayoutParams wxLp = mWeatherCard.getLayoutParams();
+        if (wxLp != null && !"compact".equals(SBrowserXPrefs.getStartPageWeatherStyle(getContext()))) {
+            if (wxLp.width != targetW) {
+                wxLp.width = targetW;
+                mWeatherCard.setLayoutParams(wxLp);
+                changed = true;
+            }
+        }
+        ViewGroup.LayoutParams sbLp = mTopSearchBar != null ? mTopSearchBar.getLayoutParams() : null;
+        if (sbLp != null && sbLp.width != targetW) {
+            sbLp.width = targetW;
+            mTopSearchBar.setLayoutParams(sbLp);
+            changed = true;
+        }
+        ViewGroup.LayoutParams gridLp = mGridContainer.getLayoutParams();
+        if (gridLp != null && gridLp.width != targetW) {
+            gridLp.width = targetW;
+            mGridContainer.setLayoutParams(gridLp);
+            changed = true;
+        }
+        if (changed) {
+            mContentWrap.requestLayout();
+            mScrollView.requestLayout();
+            mWeatherCard.requestLayout();
+            invalidate();
+        }
+    }
+
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        if (w > 0 && w != oldw) {
-            int targetW = (w - dp(28) > dp(480)) ? dp(480) : LayoutParams.MATCH_PARENT;
-            ViewGroup.LayoutParams wxLp = mWeatherCard.getLayoutParams();
-            if (wxLp != null && !"compact".equals(SBrowserXPrefs.getStartPageWeatherStyle(getContext()))) {
-                wxLp.width = targetW;
-                mWeatherCard.setLayoutParams(wxLp);
-            }
-            ViewGroup.LayoutParams sbLp = mTopSearchBar != null ? mTopSearchBar.getLayoutParams() : null;
-            if (sbLp != null) {
-                sbLp.width = targetW;
-                mTopSearchBar.setLayoutParams(sbLp);
-            }
-            ViewGroup.LayoutParams gridLp = mGridContainer.getLayoutParams();
-            if (gridLp != null) {
-                gridLp.width = targetW;
-                mGridContainer.setLayoutParams(gridLp);
-            }
+        if (w > 0 && (w != oldw || h != oldh)) {
+            post(() -> {
+                int curW = getWidth();
+                if (curW <= 0) curW = w;
+                int curOrient = getResources().getConfiguration().orientation;
+                boolean orientChanged = (mLastOrientation != -1 && mLastOrientation != curOrient);
+                mLastOrientation = curOrient;
+                if (curW != mLastAppliedConstraintW || orientChanged) {
+                    mLastAppliedConstraintW = curW;
+                    Context ctx = getContext();
+                    int topOffset = SBrowserXPrefs.getStartPageTopOffset(ctx);
+                    int statusBarH = getStatusBarHeightPx(ctx);
+                    mContentWrap.setPadding(dp(14), statusBarH + dp(topOffset), dp(14), dp(128));
+                    applyContentWidthConstraint(curW);
+                    if (orientChanged) {
+                        mScrollView.scrollTo(0, 0);
+                        mContentWrap.requestLayout();
+                    }
+                }
+            });
         }
+    }
+
+    @Override
+    protected void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (newConfig == null) return;
+        final int newOrient = newConfig.orientation;
+        post(() -> {
+            mLastOrientation = newOrient;
+            int curW = getWidth() > 0 ? getWidth() : getScreenWidthPx(getContext());
+            mLastAppliedConstraintW = curW;
+            Context ctx = getContext();
+            int topOffset = SBrowserXPrefs.getStartPageTopOffset(ctx);
+            int statusBarH = getStatusBarHeightPx(ctx);
+            mContentWrap.setPadding(dp(14), statusBarH + dp(topOffset), dp(14), dp(128));
+            applyContentWidthConstraint(curW);
+            mScrollView.scrollTo(0, 0);
+            mContentWrap.requestLayout();
+        });
     }
 
     /**
@@ -475,7 +536,9 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
 
     public static void invalidateFaviconHost(String host) {
         if (host != null && !host.isEmpty()) {
-            sFaviconBitmapCache.remove(host.trim().toLowerCase(Locale.US));
+            String key = host.trim().toLowerCase(Locale.US);
+            sFaviconBitmapCache.remove(key);
+            sFaviconOrigMaxDim.remove(key);
         }
     }
 
@@ -663,7 +726,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         if (!wxOn) {
             mWeatherCard.setVisibility(View.GONE);
         } else {
-            String cachedWx = SBrowserXStartPageServer.getCachedWeatherJson();
+            String cachedWx = SBrowserXStartPageServer.getCachedWeatherJson(ctx);
             if (cachedWx != null) {
                 applyWeatherJson(cachedWx);
             }
@@ -691,6 +754,167 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         iv.setClipToOutline(true);
     }
 
+
+    private static final int FAV_FLAG_TRANSPARENT = 1;
+    private static final int FAV_FLAG_LIGHT_ONLY = 2;
+
+    private static int inspectFaviconFlags(Bitmap bmp) {
+        if (bmp == null || bmp.isRecycled()) return 0;
+        int w = bmp.getWidth();
+        int h = bmp.getHeight();
+        if (w <= 0 || h <= 0) return 0;
+        int flags = 0;
+        try {
+            int insetX = Math.min(2, Math.max(0, w / 20));
+            int insetY = Math.min(2, Math.max(0, h / 20));
+            int[][] probes = {
+                    {insetX, insetY},
+                    {w - 1 - insetX, insetY},
+                    {insetX, h - 1 - insetY},
+                    {w - 1 - insetX, h - 1 - insetY},
+                    {w / 2, insetY},
+                    {w / 2, h - 1 - insetY},
+                    {insetX, h / 2},
+                    {w - 1 - insetX, h / 2}
+            };
+            for (int[] p : probes) {
+                int a = (bmp.getPixel(p[0], p[1]) >>> 24) & 0xFF;
+                if (a < 215) {
+                    flags |= FAV_FLAG_TRANSPARENT;
+                    break;
+                }
+            }
+            if ((flags & FAV_FLAG_TRANSPARENT) != 0) {
+                long lumSum = 0;
+                int visibleCount = 0;
+                int darkCount = 0;
+                int steps = 8;
+                for (int gy = 0; gy < steps; gy++) {
+                    int y = Math.min(h - 1, (gy * h) / steps + h / (steps * 2));
+                    for (int gx = 0; gx < steps; gx++) {
+                        int x = Math.min(w - 1, (gx * w) / steps + w / (steps * 2));
+                        int px = bmp.getPixel(x, y);
+                        int a = (px >>> 24) & 0xFF;
+                        if (a >= 128) {
+                            int r = (px >>> 16) & 0xFF;
+                            int g = (px >>> 8) & 0xFF;
+                            int b = px & 0xFF;
+                            int lum = (r * 299 + g * 587 + b * 114) / 1000;
+                            lumSum += lum;
+                            visibleCount++;
+                            if (lum < 170) darkCount++;
+                        }
+                    }
+                }
+                if (visibleCount > 0 && (lumSum / visibleCount) > 222 && (darkCount * 10) < visibleCount) {
+                    flags |= FAV_FLAG_LIGHT_ONLY;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return flags;
+    }
+
+    private LayerDrawable buildElevatedSquircleBg(int boxSize, int topColor, int botColor, int strokeColor) {
+        int radius = Math.round(boxSize * 0.31f);
+        GradientDrawable base = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{topColor, botColor});
+        base.setCornerRadius(radius);
+
+        GradientDrawable sheen = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.argb(30, 0xFF, 0xFF, 0xFF), Color.argb(0, 0xFF, 0xFF, 0xFF), Color.argb(18, 0x00, 0x00, 0x00)});
+        sheen.setCornerRadius(radius);
+
+        GradientDrawable rim = new GradientDrawable();
+        rim.setColor(Color.TRANSPARENT);
+        rim.setCornerRadius(radius);
+        if (Color.alpha(strokeColor) > 0) {
+            rim.setStroke(Math.max(1, dp(1)), strokeColor);
+        }
+
+        return new LayerDrawable(new android.graphics.drawable.Drawable[]{base, sheen, rim});
+    }
+
+    private LayerDrawable buildConvexForeground(int boxSize) {
+        int radius = Math.round(boxSize * 0.31f);
+        GradientDrawable gloss = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.argb(26, 0xFF, 0xFF, 0xFF), Color.argb(0, 0xFF, 0xFF, 0xFF), Color.argb(16, 0x00, 0x00, 0x00)});
+        gloss.setCornerRadius(radius);
+
+        GradientDrawable edge = new GradientDrawable();
+        edge.setColor(Color.TRANSPARENT);
+        edge.setCornerRadius(radius);
+        edge.setStroke(Math.max(1, dp(1)), Color.argb(28, 0xFF, 0xFF, 0xFF));
+
+        return new LayerDrawable(new android.graphics.drawable.Drawable[]{gloss, edge});
+    }
+
+    private void applyTileIconPresentation(FrameLayout iconBox, ImageView iconIv, Bitmap bmp,
+                                           int origMaxDim, int boxSize, boolean tileFill, int glassOpacity) {
+        int flags = inspectFaviconFlags(bmp);
+        boolean isTransparent = (flags & FAV_FLAG_TRANSPARENT) != 0;
+        boolean isLightOnly = (flags & FAV_FLAG_LIGHT_ONLY) != 0;
+        boolean isLowRes = origMaxDim > 0 && origMaxDim <= 48;
+
+        int alphaFull = Math.max(0, Math.min(230, Math.round(glassOpacity * 2.55f)));
+        int strokeAlpha = glassOpacity <= 5 ? 0 : Math.min(54, Math.max(20, Math.round(glassOpacity * 0.58f)));
+
+        if (tileFill) {
+            if (!isTransparent && !isLowRes) {
+                // Full-bleed crisp square icon fills the entire squircle edge-to-edge.
+                iconBox.setBackground(buildElevatedSquircleBg(
+                        boxSize,
+                        Color.argb(alphaFull, 0x1E, 0x22, 0x2B),
+                        Color.argb(alphaFull, 0x10, 0x12, 0x18),
+                        Color.argb(22, 0xFF, 0xFF, 0xFF)));
+                LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
+                iconIv.setLayoutParams(lp);
+                iconIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                iconIv.setOutlineProvider(null);
+                iconIv.setClipToOutline(false);
+            } else {
+                // Transparent/shaped or tiny low-res icon gets a clean unified One UI squircle plate.
+                int topCol = isLightOnly ? 0xFF282E3A : 0xFFFFFFFF;
+                int botCol = isLightOnly ? 0xFF191D26 : 0xFFEEF1F6;
+                int rimCol = isLightOnly ? Color.argb(46, 0xFF, 0xFF, 0xFF) : Color.argb(26, 0x00, 0x00, 0x00);
+                iconBox.setBackground(buildElevatedSquircleBg(boxSize, topCol, botCol, rimCol));
+
+                float frac = isLowRes ? 0.56f : 0.72f;
+                int inner = Math.max(dp(24), Math.round(boxSize * frac));
+                LayoutParams lp = new LayoutParams(inner, inner, Gravity.CENTER);
+                iconIv.setLayoutParams(lp);
+                iconIv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                if (!isTransparent) {
+                    applyRoundedFaviconOutline(iconIv, 0.24f);
+                } else {
+                    iconIv.setOutlineProvider(null);
+                    iconIv.setClipToOutline(false);
+                }
+            }
+        } else {
+            // Glass mode with convex sheen and crisp rim.
+            int topAlpha = Math.min(240, alphaFull + (alphaFull > 0 ? 12 : 0));
+            iconBox.setBackground(buildElevatedSquircleBg(
+                    boxSize,
+                    Color.argb(topAlpha, 0x20, 0x24, 0x2F),
+                    Color.argb(alphaFull, 0x11, 0x13, 0x1A),
+                    Color.argb(strokeAlpha, 0xFF, 0xFF, 0xFF)));
+            int inner = Math.max(dp(24), Math.round(boxSize * 0.58f));
+            LayoutParams lp = new LayoutParams(inner, inner, Gravity.CENTER);
+            iconIv.setLayoutParams(lp);
+            iconIv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            if (!isTransparent) {
+                applyRoundedFaviconOutline(iconIv, 0.26f);
+            } else {
+                iconIv.setOutlineProvider(null);
+                iconIv.setClipToOutline(false);
+            }
+        }
+        iconBox.setClipToOutline(true);
+    }
+
     private void renderShortcutsGrid(int cols, boolean tileFill, boolean hideLabels, int tileSize, int glassOpacity) {
         mDragCols = cols;
         mDragTileFill = tileFill;
@@ -706,6 +930,8 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
             return;
         }
         mGridContainer.setVisibility(View.VISIBLE);
+        mGridContainer.setClipChildren(false);
+        mGridContainer.setClipToPadding(false);
         Context ctx = getContext();
 
         int rows = (count + cols - 1) / cols;
@@ -718,6 +944,8 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                     LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
             if (r > 0) rowLp.topMargin = dp(16);
             row.setLayoutParams(rowLp);
+            row.setClipChildren(false);
+            row.setClipToPadding(false);
 
             for (int c = 0; c < cols; c++) {
                 if (c > 0) {
@@ -759,21 +987,22 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER_HORIZONTAL);
         tile.setPadding(dp(4), dp(2), dp(4), dp(2));
+        tile.setClipChildren(false);
+        tile.setClipToPadding(false);
 
         int boxSize = dp(tileSize);
         FrameLayout iconBox = new FrameLayout(ctx);
         iconBox.setLayoutParams(new LinearLayout.LayoutParams(boxSize, boxSize));
-        GradientDrawable boxBg = new GradientDrawable();
-        boxBg.setCornerRadius(Math.round(boxSize * 0.31f));
         int alphaFull = Math.max(0, Math.min(230, Math.round(glassOpacity * 2.55f)));
-        int strokeAlpha = glassOpacity <= 5 ? 0 : Math.min(48, Math.max(18, Math.round(glassOpacity * 0.55f)));
-        if (tileFill) {
-            boxBg.setColor(Color.argb(alphaFull / 2, 0x14, 0x16, 0x1E));
-        } else {
-            boxBg.setColor(Color.argb(alphaFull, 0x14, 0x16, 0x1E));
-            if (strokeAlpha > 0) boxBg.setStroke(dp(1), Color.argb(strokeAlpha, 0xFF, 0xFF, 0xFF));
-        }
-        iconBox.setBackground(boxBg);
+        int strokeAlpha = glassOpacity <= 5 ? 0 : Math.min(54, Math.max(20, Math.round(glassOpacity * 0.58f)));
+        int topAlpha = Math.min(240, alphaFull + (alphaFull > 0 ? 12 : 0));
+        iconBox.setBackground(buildElevatedSquircleBg(
+                boxSize,
+                Color.argb(topAlpha, 0x20, 0x24, 0x2F),
+                Color.argb(alphaFull, 0x11, 0x13, 0x1A),
+                Color.argb(strokeAlpha, 0xFF, 0xFF, 0xFF)));
+        iconBox.setForeground(buildConvexForeground(boxSize));
+        iconBox.setElevation(dp(3));
         iconBox.setClipToOutline(true);
 
         TextView fallbackTv = new TextView(ctx);
@@ -786,16 +1015,9 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         iconBox.addView(fallbackTv);
 
         ImageView iconIv = new ImageView(ctx);
-        LayoutParams ivLp;
-        if (tileFill) {
-            ivLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
-            iconIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        } else {
-            int innerIcon = Math.max(dp(24), Math.round(boxSize * 0.54f));
-            ivLp = new LayoutParams(innerIcon, innerIcon, Gravity.CENTER);
-            iconIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            applyRoundedFaviconOutline(iconIv, 0.28f);
-        }
+        int initInner = Math.max(dp(24), Math.round(boxSize * (tileFill ? 0.72f : 0.58f)));
+        LayoutParams ivLp = new LayoutParams(initInner, initInner, Gravity.CENTER);
+        iconIv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         iconIv.setLayoutParams(ivLp);
         iconIv.setVisibility(View.GONE);
         iconBox.addView(iconIv);
@@ -803,21 +1025,33 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         if (!host.isEmpty()) {
             Bitmap cachedIcon = sFaviconBitmapCache.get(host);
             if (cachedIcon != null && !cachedIcon.isRecycled()) {
+                Integer origDim = sFaviconOrigMaxDim.get(host);
+                applyTileIconPresentation(iconBox, iconIv, cachedIcon,
+                        origDim != null ? origDim : Math.max(cachedIcon.getWidth(), cachedIcon.getHeight()),
+                        boxSize, tileFill, glassOpacity);
                 iconIv.setImageBitmap(cachedIcon);
                 iconIv.setVisibility(View.VISIBLE);
                 fallbackTv.setVisibility(View.GONE);
             } else {
                 final Context appCtx = ctx.getApplicationContext();
                 final Runnable fetchTask = () -> sBgExecutor.execute(() -> {
-                    byte[] iconBytes = SBrowserXStartPageServer.loadOrFetchFaviconPublic(appCtx, host);
+                    byte[] iconBytes = SBrowserXStartPageServer.loadOrFetchFaviconPublic(appCtx, host, url);
                     if (iconBytes != null && iconBytes.length > 32) {
-                        Bitmap bmp = BitmapFactory.decodeByteArray(iconBytes, 0, iconBytes.length);
-                        if (bmp != null) {
-                            if (bmp.getWidth() > 16 || bmp.getHeight() > 16) {
-                                if (sFaviconBitmapCache.size() >= 64) sFaviconBitmapCache.clear();
+                        Bitmap rawBmp = BitmapFactory.decodeByteArray(iconBytes, 0, iconBytes.length);
+                        if (rawBmp != null) {
+                            final int rawMaxDim = Math.max(rawBmp.getWidth(), rawBmp.getHeight());
+                            final Bitmap bmp = SBrowserXStartPageServer.enhanceSmallFaviconIfNeeded(rawBmp);
+                            if (rawBmp.getWidth() >= 16 || rawBmp.getHeight() >= 16) {
+                                if (sFaviconBitmapCache.size() >= 64) {
+                                    sFaviconBitmapCache.clear();
+                                    sFaviconOrigMaxDim.clear();
+                                }
                                 sFaviconBitmapCache.put(host, bmp);
+                                sFaviconOrigMaxDim.put(host, rawMaxDim);
                             }
+                            if (bmp != rawBmp && !rawBmp.isRecycled()) rawBmp.recycle();
                             sMainHandler.post(() -> {
+                                applyTileIconPresentation(iconBox, iconIv, bmp, rawMaxDim, boxSize, tileFill, glassOpacity);
                                 iconIv.setImageBitmap(bmp);
                                 iconIv.setVisibility(View.VISIBLE);
                                 fallbackTv.setVisibility(View.GONE);
@@ -2149,12 +2383,18 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         sBgExecutor.execute(() -> {
             byte[] iconBytes = SBrowserXStartPageServer.loadOrFetchFaviconPublic(appCtx, host);
             if (iconBytes != null && iconBytes.length > 32) {
-                Bitmap bmp = BitmapFactory.decodeByteArray(iconBytes, 0, iconBytes.length);
-                if (bmp != null) {
-                    if (bmp.getWidth() > 16 || bmp.getHeight() > 16) {
-                        if (sFaviconBitmapCache.size() >= 64) sFaviconBitmapCache.clear();
+                Bitmap rawBmp = BitmapFactory.decodeByteArray(iconBytes, 0, iconBytes.length);
+                if (rawBmp != null) {
+                    final Bitmap bmp = SBrowserXStartPageServer.enhanceSmallFaviconIfNeeded(rawBmp);
+                    if (rawBmp.getWidth() >= 16 || rawBmp.getHeight() >= 16) {
+                        if (sFaviconBitmapCache.size() >= 64) {
+                            sFaviconBitmapCache.clear();
+                            sFaviconOrigMaxDim.clear();
+                        }
                         sFaviconBitmapCache.put(host, bmp);
+                        sFaviconOrigMaxDim.put(host, Math.max(rawBmp.getWidth(), rawBmp.getHeight()));
                     }
+                    if (bmp != rawBmp && !rawBmp.isRecycled()) rawBmp.recycle();
                     sMainHandler.post(() -> {
                         iv.setImageBitmap(bmp);
                         iv.setVisibility(View.VISIBLE);

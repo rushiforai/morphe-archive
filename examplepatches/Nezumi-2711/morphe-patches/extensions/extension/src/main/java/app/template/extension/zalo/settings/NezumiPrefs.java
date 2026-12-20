@@ -20,6 +20,12 @@ public final class NezumiPrefs {
     public static final String RICH_TEXT_TOOLBAR_OPEN = "rich_text_toolbar_open";
     /** Message input lines before scrolling: 1-25 (clamped), 0 = up to the header; default 4 (Zalo's own). */
     public static final String MESSAGE_INPUT_LINES = "message_input_lines";
+    /** Send a text longer than Zalo's per-message limit as a .txt file in 1-1 chats, and raise the composer cap; default on. */
+    public static final String SEND_LONG_TEXT_AS_FILE = "send_long_text_as_file";
+    /** Ask before a voice, video or group call is placed; default on. */
+    public static final String CONFIRM_BEFORE_CALLING = "confirm_before_calling";
+    /** Give every chat notification its own group instead of one shared "Zalo" bundle; default on. */
+    public static final String GROUP_NOTIFICATIONS_BY_CONVERSATION = "group_notifications_by_conversation";
     public static final String HIDE_MEDIA_BOX = "hide_media_box";
     public static final String HIDE_BUSINESS_BOX = "hide_business_box";
     public static final String HIDE_OA_MESSAGES = "hide_oa_messages";

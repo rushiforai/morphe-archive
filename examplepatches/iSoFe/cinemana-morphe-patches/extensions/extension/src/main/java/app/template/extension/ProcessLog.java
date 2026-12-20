@@ -30,6 +30,13 @@ public final class ProcessLog {
     private static final ArrayDeque<String> LINES = new ArrayDeque<>();
     private static volatile String status = "Starting own-process logcat";
     private static Uri destination;
+    private static final java.util.concurrent.ScheduledExecutorService IO =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "morphe-log-export");
+                t.setDaemon(true);
+                return t;
+            });
+    private static final AtomicBoolean SOON = new AtomicBoolean();
     private ProcessLog() {}
 
     static void install(Application app) {
@@ -38,11 +45,16 @@ public final class ProcessLog {
         Thread reader = new Thread(ProcessLog::read, "morphe-logcat");
         reader.setDaemon(true);
         reader.start();
-        Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "morphe-log-export");
-            t.setDaemon(true);
-            return t;
-        }).scheduleWithFixedDelay(() -> persist(app), 0, 5, TimeUnit.SECONDS);
+        IO.scheduleWithFixedDelay(() -> persist(app), 0, 15, TimeUnit.SECONDS);
+    }
+
+    static void persistSoon(Application app) {
+        if(!STARTED.get()||!SOON.compareAndSet(false,true))return;
+        try { IO.schedule(() -> {
+            SOON.set(false);
+            persist(app);
+        }, 1, TimeUnit.SECONDS); }
+        catch(Throwable ignored) { SOON.set(false); }
     }
 
     static String status78(){return status;}
@@ -91,7 +103,7 @@ public final class ProcessLog {
         return body.toString();
     }
 
-    private static String lastSaved;
+    private static String lastSaved, lastPrivate;
     private static void persist(Context ctx) {
         try {
             String report = snapshot();
@@ -100,7 +112,10 @@ public final class ProcessLog {
             if (content.equals(lastSaved)) return;
             byte[] bytes = report.getBytes(StandardCharsets.UTF_8);
             // Private copy survives a failed public export.
-            try (FileOutputStream out = ctx.openFileOutput(NAME, Context.MODE_PRIVATE)) { out.write(bytes); }
+            if (!content.equals(lastPrivate)) {
+                try (FileOutputStream out = ctx.openFileOutput(NAME, Context.MODE_PRIVATE)) { out.write(bytes); }
+                lastPrivate = content;
+            }
             if (savePublic(ctx, bytes)) lastSaved = content;
         } catch (Throwable ignored) { /* Never crash the app for diagnostics. */ }
     }

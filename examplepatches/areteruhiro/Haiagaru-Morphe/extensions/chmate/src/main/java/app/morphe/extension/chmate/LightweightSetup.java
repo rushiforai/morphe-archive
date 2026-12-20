@@ -104,6 +104,8 @@ final class LightweightSetup {
             for(Map.Entry<String,Object> value:group.getValue().entrySet())write(editor,value.getKey(),value.getValue());
             if(!editor.commit())throw new IllegalStateException("設定の保存に失敗しました。退避設定から戻せます。");
         }
+        if(!SettingsProfiles.prefs(activity).edit().putBoolean("hideAd",true).commit())
+            throw new IllegalStateException("広告削除設定の保存に失敗しました。退避設定から戻せます。");
         SettingsProfiles.setBaselineProfile(activity,"adsOnly");
         for(WacchoiBackgroundJob job:WacchoiSearchService.jobs().values())if(job.running)job.cancel();
     }

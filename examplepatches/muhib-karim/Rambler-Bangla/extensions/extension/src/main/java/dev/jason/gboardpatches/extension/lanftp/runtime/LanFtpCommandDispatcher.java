@@ -1,822 +1,419 @@
 package dev.jason.gboardpatches.extension.lanftp.runtime;
 
-import java.io.IOException;
-import java.net.Inet4Address;
-import java.net.Inet6Address;
+import java.io.*;
+import java.net.*;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.time.format.ResolverStyle;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.time.*;
+import java.time.format.*;
+import java.util.*;
+import dev.jason.gboardpatches.extension.lanftp.runtime.LanFtpTransferCoordinator.TransferReply;
+import dev.jason.gboardpatches.extension.lanftp.runtime.fs.*;
 
-import dev.jason.gboardpatches.extension.lanftp.runtime.fs.FtpFile;
-import dev.jason.gboardpatches.extension.lanftp.runtime.fs.FtpFileSystemView;
-import dev.jason.gboardpatches.extension.lanftp.runtime.fs.FtpUser;
-import dev.jason.gboardpatches.extension.lanftp.runtime.fs.LanFtpFile;
-
-/** RFC 959/2428/3659 reviewed command table and pure-Java dispatcher. */
 final class LanFtpCommandDispatcher {
     private static final int MAX_LOGIN_FAILURES = 3;
-    private static final long LOGIN_FAILURE_DELAY_MILLIS = 500L;
-    private static final long SIX_MONTHS_MILLIS = 15_552_000_000L;
+    private static final long LOGIN_FAILURE_DELAY_MILLIS = 500L, ABOR_GRACE_MILLIS = 500L, CANCEL_TIMEOUT_MILLIS = 5_000L, SIX_MONTHS_MILLIS = 15_552_000_000L;
+    private static final DateTimeFormatter LIST_RECENT = DateTimeFormatter.ofPattern("MMM dd HH:mm", Locale.US).withZone(ZoneOffset.UTC);
+    private static final DateTimeFormatter LIST_OLD = DateTimeFormatter.ofPattern("MMM dd  yyyy", Locale.US).withZone(ZoneOffset.UTC);
+    private static final DateTimeFormatter COMPACT_UTC = DateTimeFormatter.ofPattern("uuuuMMddHHmmss", Locale.US).withResolverStyle(ResolverStyle.STRICT).withZone(ZoneOffset.UTC);
+    private static final DateTimeFormatter MLST_UTC = DateTimeFormatter.ofPattern("uuuuMMddHHmmss.SSS", Locale.US).withResolverStyle(ResolverStyle.STRICT).withZone(ZoneOffset.UTC);
+    private static final Set<String> PRE_AUTH = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "USER", "PASS", "QUIT", "NOOP", "FEAT", "SYST", "OPTS", "PORT", "EPRT", "SITE", "APPE", "STOU")));
 
-    private static final DateTimeFormatter LIST_RECENT_FMT =
-            DateTimeFormatter.ofPattern("MMM dd HH:mm", Locale.US).withZone(ZoneOffset.UTC);
-    private static final DateTimeFormatter LIST_OLD_FMT =
-            DateTimeFormatter.ofPattern("MMM dd  yyyy", Locale.US).withZone(ZoneOffset.UTC);
-    private static final DateTimeFormatter COMPACT_UTC_FMT =
-            DateTimeFormatter.ofPattern("uuuuMMddHHmmss", Locale.US)
-                    .withResolverStyle(ResolverStyle.STRICT)
-                    .withZone(ZoneOffset.UTC);
-    private static final DateTimeFormatter MLST_UTC_FMT =
-            DateTimeFormatter.ofPattern("uuuuMMddHHmmss.SSS", Locale.US)
-                    .withResolverStyle(ResolverStyle.STRICT)
-                    .withZone(ZoneOffset.UTC);
-
-    private static final Set<String> PRE_AUTH_COMMANDS = Collections.unmodifiableSet(
-            new HashSet<>(Arrays.asList(
-                    "USER", "PASS", "QUIT", "NOOP", "FEAT", "SYST", "OPTS",
-                    "PORT", "EPRT", "SITE", "APPE", "STOU")));
-
-    private final Map<String, LanFtpCommand> commands;
+    private final Map<String, LanFtpCommand> commands = new HashMap<>();
+    private final LanFtpTransferCoordinator transfers;
 
     LanFtpCommandDispatcher(LanFtpTransferCoordinator transfers) {
-        Map<String, LanFtpCommand> table = new HashMap<>();
-        table.put("USER", this::handleUser);
-        table.put("PASS", this::handlePass);
-        table.put("QUIT", this::handleQuit);
-        table.put("NOOP", this::handleNoop);
-        table.put("SYST", this::handleSyst);
-        table.put("FEAT", new LanFtpFeatCommand());
-        table.put("OPTS", this::handleOpts);
-        table.put("TYPE", new LanFtpTypeCommand());
-        table.put("MODE", new LanFtpModeCommand());
-        table.put("STRU", this::handleStru);
-
-        table.put("PWD", this::handlePwd);
-        table.put("XPWD", this::handlePwd);
-        table.put("CWD", this::handleCwd);
-        table.put("XCWD", this::handleCwd);
-        table.put("CDUP", this::handleCdup);
-        table.put("XCUP", this::handleCdup);
-
-        table.put("PASV", new LanFtpPasvCommand());
-        table.put("EPSV", this::handleEpsv);
-
-        table.put("LIST", (s, a) -> handleList(s, a, ListingFormat.LIST));
-        table.put("NLST", (s, a) -> handleList(s, a, ListingFormat.NLST));
-        table.put("MLSD", (s, a) -> handleList(s, a, ListingFormat.MLSD));
-        table.put("MLST", this::handleMlst);
-
-        table.put("SIZE", this::handleSize);
-        table.put("MDTM", this::handleMdtm);
-        table.put("MFMT", this::handleMfmt);
-
-        table.put("REST", this::handleRest);
-        table.put("RETR", new LanFtpRetrCommand(transfers));
-        table.put("STOR", new LanFtpStorCommand(transfers));
-        table.put("ABOR", new LanFtpAborCommand(transfers));
-
-        table.put("DELE", this::handleDele);
-        table.put("MKD", this::handleMkd);
-        table.put("XMKD", this::handleMkd);
-        table.put("RMD", this::handleRmd);
-        table.put("XRMD", this::handleRmd);
-        table.put("RNFR", this::handleRnfr);
-        table.put("RNTO", this::handleRnto);
-
-        table.put("PORT", new LanFtpRejectedCommand("PORT"));
-        table.put("EPRT", new LanFtpRejectedCommand("EPRT"));
-        table.put("SITE", new LanFtpRejectedCommand("SITE"));
-        table.put("APPE", new LanFtpRejectedCommand("APPE"));
-        table.put("STOU", new LanFtpRejectedCommand("STOU"));
-
-        this.commands = Collections.unmodifiableMap(table);
+        this.transfers = transfers;
+        commands.put("USER", this::handleUser); commands.put("PASS", this::handlePass);
+        commands.put("QUIT", (s, a) -> { s.writeReply(221, "Goodbye."); s.requestDisconnect(); });
+        commands.put("NOOP", (s, a) -> s.writeReply(200, "Command okay."));
+        commands.put("SYST", (s, a) -> s.writeReply(215, "UNIX Type: L8"));
+        commands.put("FEAT", (s, a) -> { s.resetState(); s.writeReply(211, "Extensions supported\n SIZE\n MDTM\n MFMT\n REST STREAM\n MLST Size;Modify;Type;Perm\n UTF8\n TVFS\nEnd"); });
+        commands.put("OPTS", this::handleOpts); commands.put("TYPE", this::handleType);
+        commands.put("MODE", (s, a) -> s.writeReply(!isBlank(a) && Character.toUpperCase(a.trim().charAt(0)) == 'S' ? 200 : 504, !isBlank(a) && Character.toUpperCase(a.trim().charAt(0)) == 'S' ? "MODE S enabled." : "Only MODE S is supported."));
+        commands.put("STRU", (s, a) -> s.writeReply(!isBlank(a) && Character.toUpperCase(a.trim().charAt(0)) == 'F' ? 200 : 504, !isBlank(a) && Character.toUpperCase(a.trim().charAt(0)) == 'F' ? "Command STRU okay." : "Only STRU F is supported."));
+        commands.put("PWD", this::handlePwd); commands.put("XPWD", this::handlePwd);
+        commands.put("CWD", this::handleCwd); commands.put("XCWD", this::handleCwd);
+        commands.put("CDUP", (s, a) -> changeDir(s, "..", "Cannot change above export root."));
+        commands.put("XCUP", (s, a) -> changeDir(s, "..", "Cannot change above export root."));
+        commands.put("PASV", this::handlePasv); commands.put("EPSV", this::handleEpsv);
+        commands.put("LIST", (s, a) -> handleList(s, a, ListingFormat.LIST));
+        commands.put("NLST", (s, a) -> handleList(s, a, ListingFormat.NLST));
+        commands.put("MLSD", (s, a) -> handleList(s, a, ListingFormat.MLSD));
+        commands.put("MLST", this::handleMlst); commands.put("SIZE", this::handleSize);
+        commands.put("MDTM", this::handleMdtm); commands.put("MFMT", this::handleMfmt);
+        commands.put("REST", this::handleRest); commands.put("RETR", this::handleRetr);
+        commands.put("STOR", this::handleStor); commands.put("ABOR", this::handleAbor);
+        commands.put("DELE", this::handleDele); commands.put("MKD", this::handleMkd); commands.put("XMKD", this::handleMkd);
+        commands.put("RMD", this::handleRmd); commands.put("XRMD", this::handleRmd);
+        commands.put("RNFR", this::handleRnfr); commands.put("RNTO", this::handleRnto);
+        for (String rej : new String[]{"PORT", "EPRT", "SITE", "APPE", "STOU"}) commands.put(rej, new LanFtpRejectedCommand(rej));
     }
 
-    LanFtpCommand getCommand(String name) {
-        return name == null ? null : commands.get(name.toUpperCase(Locale.ROOT));
-    }
+    LanFtpCommand getCommand(String name) { return name == null ? null : commands.get(name.toUpperCase(Locale.ROOT)); }
 
     void dispatch(LanFtpSession session, String rawLine) throws IOException {
         if (rawLine == null || rawLine.isEmpty() || rawLine.charAt(0) == ' ') {
-            session.clearRenameState();
-            session.writeReply(500, "Syntax error, command unrecognized.");
-            return;
+            session.clearRenameState(); session.writeReply(500, "Syntax error, command unrecognized."); return;
         }
-        int space = rawLine.indexOf(' ');
-        String name = (space < 0 ? rawLine : rawLine.substring(0, space))
-                .toUpperCase(Locale.ROOT);
-        String argument = space < 0 ? null : rawLine.substring(space + 1);
-        if (name.isEmpty()) {
-            session.clearRenameState();
-            session.writeReply(500, "Syntax error, command unrecognized.");
-            return;
-        }
-        if (!"RNTO".equals(name)) {
-            session.clearRenameState();
-        }
-        LanFtpCommand command = commands.get(name);
-        if (command == null) {
-            session.writeReply(502, "Command " + sanitizeName(name) + " not implemented.");
-            return;
-        }
-        if (!session.isLoggedIn() && !PRE_AUTH_COMMANDS.contains(name)) {
-            session.writeReply(530, "Access denied.");
-            return;
-        }
-        command.execute(session, argument);
+        int sp = rawLine.indexOf(' ');
+        String name = (sp < 0 ? rawLine : rawLine.substring(0, sp)).toUpperCase(Locale.ROOT), arg = sp < 0 ? null : rawLine.substring(sp + 1);
+        if (name.isEmpty()) { session.clearRenameState(); session.writeReply(500, "Syntax error, command unrecognized."); return; }
+        if (!"RNTO".equals(name)) session.clearRenameState();
+        LanFtpCommand cmd = commands.get(name);
+        if (cmd == null) { session.writeReply(502, "Command " + sanitizeName(name) + " not implemented."); return; }
+        if (!session.isLoggedIn() && !PRE_AUTH.contains(name)) { session.writeReply(530, "Access denied."); return; }
+        cmd.execute(session, arg);
     }
 
-    private void handleUser(LanFtpSession session, String argument) {
-        if (argument == null || argument.isBlank()) {
-            session.writeReply(501, "Syntax error in parameters or arguments.");
-            return;
-        }
-        session.setPendingUsername(argument);
-        session.writeReply(331, "User name okay, need password for " + argument + ".");
+    private void handleUser(LanFtpSession s, String arg) {
+        if (isBlank(arg)) { s.writeReply(501, "Syntax error in parameters or arguments."); return; }
+        s.setPendingUsername(arg); s.writeReply(331, "User name okay, need password for " + arg + ".");
     }
 
-    private void handlePass(LanFtpSession session, String argument) {
-        String pending = session.getPendingUsername();
-        if (pending == null) {
-            session.writeReply(503, "Login with USER first.");
-            return;
-        }
-        LanFtpLoginRateLimiter limiter = session.getLoginRateLimiter();
-        String peer = session.getPeerHostAddress();
+    private void handlePass(LanFtpSession s, String arg) {
+        String pending = s.getPendingUsername();
+        if (pending == null) { s.writeReply(503, "Login with USER first."); return; }
+        LanFtpLoginRateLimiter limiter = s.getLoginRateLimiter();
+        String peer = s.getPeerHostAddress();
         if (limiter != null && !limiter.isAllowed(peer, System.currentTimeMillis())) {
-            session.writeReply(421, "Too many failed FTP logins from this LAN; retry later.");
-            session.requestDisconnect();
-            return;
+            s.writeReply(421, "Too many failed FTP logins from this LAN; retry later."); s.requestDisconnect(); return;
         }
-        FtpUser authenticated;
+        FtpUser auth;
         try {
-            if (session.getConfig().allowAnonymous()
-                    && LanFtpUserManager.ANONYMOUS_USERNAME.equals(pending)) {
-                authenticated = session.getUserManager().authenticateAnonymous();
-            } else {
-                authenticated = session.getUserManager().authenticate(
-                        pending, argument == null ? "" : argument);
-            }
-        } catch (LanFtpUserManager.AuthenticationFailedException rejected) {
-            session.setPendingUsername(null);
-            if (limiter != null) {
-                limiter.recordFailure(peer, System.currentTimeMillis());
-            }
-            sleepQuietly(LOGIN_FAILURE_DELAY_MILLIS);
-            int failures = session.incrementLoginFailures();
-            session.writeReply(530, "Authentication failed.");
-            if (failures >= MAX_LOGIN_FAILURES) {
-                session.requestDisconnect();
-            }
+            auth = s.getConfig().allowAnonymous() && LanFtpUserManager.ANONYMOUS_USERNAME.equals(pending)
+                    ? s.getUserManager().authenticateAnonymous() : s.getUserManager().authenticate(pending, arg == null ? "" : arg);
+        } catch (LanFtpUserManager.AuthenticationFailedException rej) {
+            s.setPendingUsername(null);
+            if (limiter != null) limiter.recordFailure(peer, System.currentTimeMillis());
+            try { Thread.sleep(LOGIN_FAILURE_DELAY_MILLIS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            s.writeReply(530, "Authentication failed.");
+            if (s.incrementLoginFailures() >= MAX_LOGIN_FAILURES) s.requestDisconnect();
             return;
         }
-        if (session.hasMaxLoggedInCapacity()) {
-            session.writeReply(421, "Maximum concurrent FTP sessions reached.");
-            session.requestDisconnect();
-            return;
-        }
-        FtpFileSystemView view;
+        if (s.hasMaxLoggedInCapacity()) { s.writeReply(421, "Maximum concurrent FTP sessions reached."); s.requestDisconnect(); return; }
+        FtpFileSystemView view = null;
+        try { view = s.getFileSystemFactory().createFileSystemView(auth); } catch (IOException ignored) {}
+        if (view == null) { s.writeReply(530, "Unable to open FTP home directory."); s.requestDisconnect(); return; }
+        if (limiter != null) limiter.recordSuccess(peer);
+        s.completeLogin(auth, view);
+        s.writeReply(230, "User logged in, proceed.");
+    }
+
+    private void handleOpts(LanFtpSession s, String arg) {
+        if (isBlank(arg)) { s.writeReply(501, "OPTS requires an option name."); return; }
+        String t = arg.trim(); int sp = t.indexOf(' ');
+        String opt = (sp < 0 ? t : t.substring(0, sp)).toUpperCase(Locale.ROOT), val = sp < 0 ? "" : t.substring(sp + 1).trim();
+        if ("UTF8".equals(opt) || "UTF-8".equals(opt)) s.writeReply(val.isEmpty() || "ON".equalsIgnoreCase(val) ? 200 : 501, val.isEmpty() || "ON".equalsIgnoreCase(val) ? "Command OPTS okay." : "UTF-8 mode cannot be disabled.");
+        else s.writeReply("MLST".equals(opt) ? 200 : 501, "MLST".equals(opt) ? "Command OPTS okay." : "Option not implemented.");
+    }
+
+    private void handleType(LanFtpSession s, String arg) {
+        if (isBlank(arg)) { s.writeReply(501, "TYPE requires A or I."); return; }
+        char type = Character.toUpperCase(arg.trim().charAt(0));
+        s.writeReply(type == 'A' || type == 'I' ? 200 : 504, type == 'A' || type == 'I' ? "TYPE " + type + " accepted; file payloads remain binary." : "Only TYPE A and TYPE I are supported.");
+    }
+
+    private void handlePwd(LanFtpSession s, String a) { s.writeReply(257, "\"" + s.getFileSystemView().getWorkingDirectory().getAbsolutePath().replace("\"", "\"\"") + "\" is current directory."); }
+
+    private void handleCwd(LanFtpSession s, String arg) {
+        if (arg == null || arg.isEmpty()) s.writeReply(501, "CWD requires a directory path.");
+        else changeDir(s, arg, "Invalid directory path.");
+    }
+
+    private void changeDir(LanFtpSession s, String target, String errMsg) {
         try {
-            view = session.getFileSystemFactory().createFileSystemView(authenticated);
-        } catch (IOException exception) {
-            session.writeReply(530, "Unable to open FTP home directory.");
-            session.requestDisconnect();
-            return;
-        }
-        if (view == null) {
-            session.writeReply(530, "Unable to open FTP home directory.");
-            session.requestDisconnect();
-            return;
-        }
-        if (limiter != null) {
-            limiter.recordSuccess(peer);
-        }
-        session.completeLogin(authenticated, view);
-        session.writeReply(230, "User logged in, proceed.");
+            if (s.getFileSystemView().changeWorkingDirectory(target)) {
+                s.writeReply(250, "Directory changed to \"" + s.getFileSystemView().getWorkingDirectory().getAbsolutePath().replace("\"", "\"\"") + "\"");
+            } else s.writeReply(550, "..".equals(target) ? "Cannot change to parent directory." : "No such directory.");
+        } catch (IOException e) { s.writeReply(550, errMsg); }
     }
 
-    private void handleQuit(LanFtpSession session, String argument) {
-        session.writeReply(221, "Goodbye.");
-        session.requestDisconnect();
-    }
-
-    private void handleNoop(LanFtpSession session, String argument) {
-        session.writeReply(200, "Command okay.");
-    }
-
-    private void handleSyst(LanFtpSession session, String argument) {
-        session.writeReply(215, "UNIX Type: L8");
-    }
-
-    private void handleOpts(LanFtpSession session, String argument) {
-        if (argument == null || argument.isBlank()) {
-            session.writeReply(501, "OPTS requires an option name.");
-            return;
-        }
-        String trimmed = argument.trim();
-        int space = trimmed.indexOf(' ');
-        String option = (space < 0 ? trimmed : trimmed.substring(0, space))
-                .toUpperCase(Locale.ROOT);
-        String value = space < 0 ? "" : trimmed.substring(space + 1).trim();
-        if ("UTF8".equals(option) || "UTF-8".equals(option)) {
-            if (value.isEmpty() || "ON".equalsIgnoreCase(value)) {
-                session.writeReply(200, "Command OPTS okay.");
-            } else {
-                session.writeReply(501, "UTF-8 mode cannot be disabled.");
-            }
-            return;
-        }
-        if ("MLST".equals(option)) {
-            session.writeReply(200, "Command OPTS okay.");
-            return;
-        }
-        session.writeReply(501, "Option not implemented.");
-    }
-
-    private void handleStru(LanFtpSession session, String argument) {
-        if (argument != null && !argument.isBlank()
-                && Character.toUpperCase(argument.trim().charAt(0)) == 'F') {
-            session.writeReply(200, "Command STRU okay.");
-            return;
-        }
-        session.writeReply(504, "Only STRU F is supported.");
-    }
-
-    private void handlePwd(LanFtpSession session, String argument) {
-        String cwd = session.getFileSystemView().getWorkingDirectory().getAbsolutePath();
-        session.writeReply(257, "\"" + escapeQuotedPath(cwd) + "\" is current directory.");
-    }
-
-    private void handleCwd(LanFtpSession session, String argument) {
-        if (argument == null || argument.isEmpty()) {
-            session.writeReply(501, "CWD requires a directory path.");
+    private void handlePasv(LanFtpSession s, String a) {
+        InetAddress local = s.getLocalAddress(), remote = s.getRemoteAddress();
+        if (local instanceof Inet6Address || remote instanceof Inet6Address || !(local instanceof Inet4Address)) {
+            try { s.writeReply(522, "Network protocol not supported by PASV; use EPSV."); } finally { s.resetState(); s.closeDataConnection(); }
             return;
         }
         try {
-            if (session.getFileSystemView().changeWorkingDirectory(argument)) {
-                String cwd = session.getFileSystemView()
-                        .getWorkingDirectory().getAbsolutePath();
-                session.writeReply(250, "Directory changed to \""
-                        + escapeQuotedPath(cwd) + "\"");
-            } else {
-                session.writeReply(550, "No such directory.");
-            }
-        } catch (IOException exception) {
-            session.writeReply(550, "Invalid directory path.");
-        }
+            int p = s.openPassiveSocket(); byte[] b = local.getAddress();
+            s.writeReply(227, "Entering Passive Mode (" + (b[0] & 0xFF) + "," + (b[1] & 0xFF) + "," + (b[2] & 0xFF) + "," + (b[3] & 0xFF) + "," + ((p >> 8) & 0xFF) + "," + (p & 0xFF) + ")");
+        } catch (IOException e) { s.closeDataConnection(); s.writeReply(425, "Cannot open passive connection."); }
     }
 
-    private void handleCdup(LanFtpSession session, String argument) {
-        try {
-            if (session.getFileSystemView().changeWorkingDirectory("..")) {
-                session.writeReply(250, "Directory changed to \""
-                        + escapeQuotedPath(session.getFileSystemView()
-                                .getWorkingDirectory().getAbsolutePath()) + "\"");
-            } else {
-                session.writeReply(550, "Cannot change to parent directory.");
-            }
-        } catch (IOException exception) {
-            session.writeReply(550, "Cannot change above export root.");
+    private void handleEpsv(LanFtpSession s, String arg) {
+        if (!isBlank(arg)) {
+            String t = arg.trim();
+            if ("ALL".equalsIgnoreCase(t)) { s.writeReply(200, "Command EPSV ALL okay."); return; }
+            if ("1".equals(t) && !(s.getLocalAddress() instanceof Inet4Address)) { s.writeReply(522, "Network protocol not supported, use (2)."); return; }
+            if ("2".equals(t) && !(s.getLocalAddress() instanceof Inet6Address)) { s.writeReply(522, "Network protocol not supported, use (1)."); return; }
+            if (!"1".equals(t) && !"2".equals(t)) { s.writeReply(522, "Network protocol not supported, use (1,2)."); return; }
         }
+        try { s.writeReply(229, "Entering Extended Passive Mode (|||" + s.openPassiveSocket() + "|)"); }
+        catch (IOException e) { s.closeDataConnection(); s.writeReply(425, "Cannot open passive connection."); }
     }
 
-    private void handleEpsv(LanFtpSession session, String argument) {
-        if (argument != null && !argument.isBlank()) {
-            String trimmed = argument.trim();
-            if ("ALL".equalsIgnoreCase(trimmed)) {
-                session.writeReply(200, "Command EPSV ALL okay.");
-                return;
-            }
-            if ("1".equals(trimmed)) {
-                if (!(session.getLocalAddress() instanceof Inet4Address)) {
-                    session.writeReply(522, "Network protocol not supported, use (2).");
-                    return;
-                }
-            } else if ("2".equals(trimmed)) {
-                if (!(session.getLocalAddress() instanceof Inet6Address)) {
-                    session.writeReply(522, "Network protocol not supported, use (1).");
-                    return;
-                }
-            } else {
-                session.writeReply(522, "Network protocol not supported, use (1,2).");
-                return;
-            }
-        }
+    private void handleList(LanFtpSession s, String arg, ListingFormat format) {
         try {
-            int port = session.openPassiveSocket();
-            session.writeReply(229, "Entering Extended Passive Mode (|||" + port + "|)");
-        } catch (IOException exception) {
-            session.closeDataConnection();
-            session.writeReply(425, "Cannot open passive connection.");
-        }
-    }
-
-    private void handleList(LanFtpSession session, String argument, ListingFormat format) {
-        try {
-            if (!LanFtpDataCommandSupport.hasPassiveEndpoint(session)) {
-                session.writeReply(503, "PASV or EPSV must be issued before listing.");
-                return;
-            }
+            if (!LanFtpDataCommandSupport.hasPassiveEndpoint(s)) { s.writeReply(503, "PASV or EPSV must be issued before listing."); return; }
             FtpFile target;
-            try {
-                target = resolveListTarget(
-                        session.getFileSystemView(), argument, format != ListingFormat.MLSD);
-            } catch (IOException exception) {
-                session.writeReply(550, "Invalid FTP listing path.");
-                return;
-            }
-            if (target == null || !target.doesExist()) {
-                session.writeReply(550, "No such file or directory.");
-                return;
-            }
-            if (format == ListingFormat.MLSD && !target.isDirectory()) {
-                session.writeReply(501, "MLSD requires a directory.");
-                return;
-            }
-            if (target.isDirectory() && !target.isReadable()) {
-                session.writeReply(550, "Directory is not readable.");
-                return;
-            }
-            List<? extends FtpFile> entries = target.isDirectory()
-                    ? target.listFiles()
-                    : Collections.singletonList(target);
-            if (entries == null) {
-                session.writeReply(550, "Could not list directory.");
-                return;
-            }
-            String listing = formatListing(entries, format);
-            LanFtpDataConnection data = LanFtpDataCommandSupport.openPassiveConnection(
-                    session, format.name());
-            if (data == null) {
-                return;
-            }
-            try {
-                data.sendBytes(listing.getBytes(StandardCharsets.UTF_8));
-                session.writeReply(226, "Transfer complete.");
-            } catch (IOException exception) {
-                session.writeReply(426, "Data connection closed during listing.");
-            }
-        } finally {
-            LanFtpDataCommandSupport.finish(session);
-        }
+            try { target = resolveListTarget(s.getFileSystemView(), arg, format != ListingFormat.MLSD); }
+            catch (IOException e) { s.writeReply(550, "Invalid FTP listing path."); return; }
+            if (target == null || !target.doesExist()) { s.writeReply(550, "No such file or directory."); return; }
+            if (format == ListingFormat.MLSD && !target.isDirectory()) { s.writeReply(501, "MLSD requires a directory."); return; }
+            if (target.isDirectory() && !target.isReadable()) { s.writeReply(550, "Directory is not readable."); return; }
+            List<? extends FtpFile> entries = target.isDirectory() ? target.listFiles() : Collections.singletonList(target);
+            if (entries == null) { s.writeReply(550, "Could not list directory."); return; }
+            LanFtpDataConnection data = LanFtpDataCommandSupport.openPassiveConnection(s, format.name());
+            if (data == null) return;
+            try { data.sendBytes(formatListing(entries, format).getBytes(StandardCharsets.UTF_8)); s.writeReply(226, "Transfer complete."); }
+            catch (IOException e) { s.writeReply(426, "Data connection closed during listing."); }
+        } finally { LanFtpDataCommandSupport.finish(s); }
     }
 
-    private void handleMlst(LanFtpSession session, String argument) {
-        FtpFile target;
-        try {
-            target = (argument == null || argument.isBlank())
-                    ? session.getFileSystemView().getWorkingDirectory()
-                    : session.getFileSystemView().getFile(argument);
-        } catch (IOException exception) {
-            session.writeReply(550, "Invalid FTP path.");
-            return;
-        }
-        if (target == null || !target.doesExist()) {
-            session.writeReply(550, "File not found.");
-            return;
-        }
-        String factLine = formatMlstEntry(target, target.getAbsolutePath());
-        session.writeReply(250,
-                "Listing " + target.getAbsolutePath() + "\n " + factLine + "\nEnd");
+    private void handleMlst(LanFtpSession s, String arg) {
+        FtpFile t;
+        try { t = isBlank(arg) ? s.getFileSystemView().getWorkingDirectory() : s.getFileSystemView().getFile(arg); }
+        catch (IOException e) { s.writeReply(550, "Invalid FTP path."); return; }
+        if (t == null || !t.doesExist()) { s.writeReply(550, "File not found."); return; }
+        s.writeReply(250, "Listing " + t.getAbsolutePath() + "\n " + formatMlstEntry(t, t.getAbsolutePath()) + "\nEnd");
     }
 
-    private void handleSize(LanFtpSession session, String argument) {
-        if (argument == null || argument.isBlank()) {
-            session.writeReply(501, "SIZE requires a file path.");
-            return;
-        }
-        FtpFile file;
-        try {
-            file = session.getFileSystemView().getFile(argument);
-        } catch (IOException exception) {
-            session.writeReply(550, "Invalid FTP path.");
-            return;
-        }
-        if (file == null || !file.doesExist() || !file.isFile()) {
-            session.writeReply(550, "Not a regular file.");
-            return;
-        }
-        session.writeReply(213, Long.toString(file.getSize()));
+    private void handleSize(LanFtpSession s, String arg) {
+        if (isBlank(arg)) { s.writeReply(501, "SIZE requires a file path."); return; }
+        FtpFile f = resolveFile(s, arg, 550, "Invalid FTP path.");
+        if (f != null) s.writeReply(f.doesExist() && f.isFile() ? 213 : 550, f.doesExist() && f.isFile() ? Long.toString(f.getSize()) : "Not a regular file.");
     }
 
-    private void handleMdtm(LanFtpSession session, String argument) {
-        if (argument == null || argument.isBlank()) {
-            session.writeReply(501, "MDTM requires a file path.");
-            return;
-        }
-        FtpFile file;
-        try {
-            file = session.getFileSystemView().getFile(argument);
-        } catch (IOException exception) {
-            session.writeReply(550, "Invalid FTP path.");
-            return;
-        }
-        if (file == null || !file.doesExist()) {
-            session.writeReply(550, "No such file or directory.");
-            return;
-        }
-        long modified = Math.max(0L, file.getLastModified());
-        session.writeReply(213, COMPACT_UTC_FMT.format(Instant.ofEpochMilli(modified)));
+    private void handleMdtm(LanFtpSession s, String arg) {
+        if (isBlank(arg)) { s.writeReply(501, "MDTM requires a file path."); return; }
+        FtpFile f = resolveFile(s, arg, 550, "Invalid FTP path.");
+        if (f != null) s.writeReply(f.doesExist() ? 213 : 550, f.doesExist() ? COMPACT_UTC.format(Instant.ofEpochMilli(Math.max(0L, f.getLastModified()))) : "No such file or directory.");
     }
 
-    private void handleMfmt(LanFtpSession session, String argument) {
-        if (session.getConfig().readOnly() || !session.getUser().canWrite()) {
-            session.writeReply(550, "FTP export is read-only.");
-            return;
-        }
-        if (argument == null || argument.isBlank()) {
-            session.writeReply(501, "MFMT requires a timestamp and file path.");
-            return;
-        }
-        String trimmed = argument.trim();
-        int space = trimmed.indexOf(' ');
-        if (space <= 0) {
-            session.writeReply(501, "MFMT requires a timestamp and file path.");
-            return;
-        }
-        String timeStr = trimmed.substring(0, space);
-        String path = trimmed.substring(space + 1).trim();
-        if (path.isEmpty() || timeStr.length() < 14) {
-            session.writeReply(501, "Invalid MFMT arguments.");
-            return;
-        }
-        String wholeSeconds = timeStr.substring(0, 14);
-        if (timeStr.length() > 14 && timeStr.charAt(14) != '.') {
-            session.writeReply(501, "Invalid MFMT timestamp.");
-            return;
-        }
+    private void handleMfmt(LanFtpSession s, String arg) {
+        if (!requireWritable(s)) return;
+        String t = isBlank(arg) ? "" : arg.trim(); int sp = t.indexOf(' ');
+        if (sp <= 0) { s.writeReply(501, "MFMT requires a timestamp and file path."); return; }
+        String ts = t.substring(0, sp), path = t.substring(sp + 1).trim();
+        if (path.isEmpty() || ts.length() < 14 || (ts.length() > 14 && ts.charAt(14) != '.')) { s.writeReply(501, "Invalid MFMT arguments."); return; }
         long millis;
+        try { millis = LocalDateTime.parse(ts.substring(0, 14), COMPACT_UTC).toInstant(ZoneOffset.UTC).toEpochMilli(); }
+        catch (DateTimeParseException e) { s.writeReply(501, "Invalid MFMT timestamp."); return; }
+        FtpFile f = resolveFile(s, path, 550, "Invalid FTP path.");
+        if (f == null) return;
+        if (!f.doesExist() || !f.isWritable()) { s.writeReply(550, "Target is not writable."); return; }
+        boolean ok = f.setLastModified(millis);
+        s.writeReply(ok ? 213 : 550, ok ? "Modify=" + ts.substring(0, 14) + "; " + f.getAbsolutePath() : "Could not update modification time.");
+    }
+
+    private void handleRest(LanFtpSession s, String arg) {
+        if (isBlank(arg)) { s.writeReply(501, "REST requires a non-negative offset."); return; }
+        String token = arg.trim();
+        int st = token.startsWith("+") ? 1 : 0;
+        if (st >= token.length()) { s.writeReply(501, "Invalid restart offset."); return; }
+        for (int i = st; i < token.length(); i++) if (token.charAt(i) < '0' || token.charAt(i) > '9') { s.writeReply(501, "Invalid restart offset."); return; }
+        long off;
+        try { off = Long.parseLong(token); } catch (NumberFormatException e) { s.writeReply(501, "Restart offset out of range."); return; }
+        if (off < 0L) { s.writeReply(501, "Restart offset cannot be negative."); return; }
+        s.setFileOffset(off); s.writeReply(350, "Restarting at " + off + ". Send STOR or RETR.");
+    }
+
+    private void handleRetr(LanFtpSession s, String path) { submitFileTransfer(s, "RETR", path, s.getFileOffset(), false); }
+    private void handleStor(LanFtpSession s, String path) { submitFileTransfer(s, "STOR", path, s.getFileOffset(), true); }
+
+    private void submitFileTransfer(LanFtpSession s, String cmd, String path, long off, boolean upload) {
+        boolean handedOff = false;
         try {
-            LocalDateTime parsed = LocalDateTime.parse(wholeSeconds, COMPACT_UTC_FMT);
-            millis = parsed.toInstant(ZoneOffset.UTC).toEpochMilli();
-        } catch (DateTimeParseException invalid) {
-            session.writeReply(501, "Invalid MFMT timestamp.");
-            return;
-        }
-        FtpFile file;
+            if (isBlank(path)) { LanFtpDataCommandSupport.reply(s, 501, cmd + " requires a file path."); return; }
+            if (upload && off != 0L) { LanFtpDataCommandSupport.reply(s, 550, "Upload resume is disabled; restart the upload from byte 0."); return; }
+            if (!LanFtpDataCommandSupport.hasPassiveEndpoint(s)) { LanFtpDataCommandSupport.reply(s, 503, "PASV or EPSV must be issued before " + cmd + "."); return; }
+            if (upload && !requireWritable(s)) return;
+            FtpFile file = resolveFile(s, path, 550, upload ? "Invalid FTP upload path." : "Invalid FTP download path.");
+            if (file == null) return;
+            if (!upload) {
+                if (file instanceof LanFtpFile lf && lf.isUploadIncomplete()) { LanFtpDataCommandSupport.reply(s, 550, "FTP upload is still active; retry after it finishes."); return; }
+                if (!file.doesExist() || !file.isFile() || !file.isReadable()) { LanFtpDataCommandSupport.reply(s, 550, "FTP download target is not a readable file."); return; }
+                if (off < 0L || off > file.getSize()) { LanFtpDataCommandSupport.reply(s, 551, "FTP restart offset exceeds file size."); return; }
+            } else if (!file.isWritable() || file.isDirectory()) {
+                LanFtpDataCommandSupport.reply(s, 550, "FTP upload target is not writable."); return;
+            }
+            LanFtpDataConnection conn = LanFtpDataCommandSupport.openPassiveConnection(s, cmd);
+            if (conn == null) return;
+            long total = upload ? -1L : file.getSize() - off;
+            if (!transfers.submit(s, cmd, path, upload ? "upload" : "download", total, () -> upload ? runStor(s, file, conn, off) : runRetr(s, file, conn, off))) {
+                conn.close(); LanFtpDataCommandSupport.reply(s, 450, "Too many active LAN FTP transfers; retry later."); return;
+            }
+            handedOff = true;
+        } finally { if (!handedOff) LanFtpDataCommandSupport.finish(s); }
+    }
+
+    private TransferReply runRetr(LanFtpSession s, FtpFile f, LanFtpDataConnection c, long off) {
         try {
-            file = session.getFileSystemView().getFile(path);
-        } catch (IOException exception) {
-            session.writeReply(550, "Invalid FTP path.");
-            return;
-        }
-        if (file == null || !file.doesExist() || !file.isWritable()) {
-            session.writeReply(550, "Target is not writable.");
-            return;
-        }
-        if (file.setLastModified(millis)) {
-            session.writeReply(213, "Modify=" + wholeSeconds + "; " + file.getAbsolutePath());
-        } else {
-            session.writeReply(550, "Could not update modification time.");
+            long n; try (InputStream in = LanFtpTransferProgress.input(s, f.createInputStream(off))) { n = c.transferToClient(in); }
+            s.publishTransferredBytes(n); return new TransferReply(226, "Transfer complete (" + n + " bytes).");
+        } catch (SocketException e) { return new TransferReply(426, "Data connection closed during download."); }
+        catch (IOException e) { return new TransferReply(transfers.isCancellationRequested(s) ? 426 : 551, "Download failed: " + LanFtpDataCommandSupport.safeReason(e)); }
+        catch (Throwable t) { return new TransferReply(451, "Download failed safely."); }
+    }
+
+    private TransferReply runStor(LanFtpSession s, FtpFile f, LanFtpDataConnection c, long off) {
+        try {
+            long n; try (OutputStream out = LanFtpTransferProgress.output(s, f.createOutputStream(off))) { n = c.transferFromClient(out); }
+            if (transfers.awaitCancellationRequest(s, ABOR_GRACE_MILLIS)) {
+                return abortUploadReply(f, 426, "Upload cancelled; incomplete data was discarded.", "Upload cancelled; incomplete data cleanup failed.");
+            }
+            try { if (f instanceof LanFtpFile lf) lf.completeUpload(); }
+            catch (IOException e) {
+                String why = LanFtpDataCommandSupport.safeReason(e);
+                return abortUploadReply(f, 551, "Upload received but could not be safely promoted; incomplete data was discarded: " + why,
+                        "Upload received but could not be safely promoted; incomplete data cleanup failed: " + why);
+            }
+            s.publishTransferredBytes(n); return new TransferReply(226, "Transfer complete (" + n + " bytes).");
+        } catch (SocketException e) {
+            return abortUploadReply(f, 426, "Data connection closed; incomplete data was discarded.", "Data connection closed; incomplete data cleanup failed.");
+        } catch (IOException e) {
+            String why = LanFtpDataCommandSupport.safeReason(e);
+            return abortUploadReply(f, transfers.isCancellationRequested(s) ? 426 : 551, "Upload failed; incomplete data was discarded: " + why,
+                    "Upload failed; incomplete data cleanup failed: " + why);
+        } catch (Throwable t) {
+            return abortUploadReply(f, 451, "Upload failed; incomplete data was discarded.", "Upload failed; incomplete data cleanup failed.");
         }
     }
 
-    private void handleRest(LanFtpSession session, String argument) {
-        if (argument == null || argument.isBlank()) {
-            session.writeReply(501, "REST requires a non-negative offset.");
-            return;
-        }
-        String token = argument.trim();
-        if (!isUnsignedDecimalWithOptionalPlus(token)) {
-            session.writeReply(501, "Invalid restart offset.");
-            return;
-        }
-        long offset;
-        try {
-            offset = Long.parseLong(token);
-        } catch (NumberFormatException overflow) {
-            session.writeReply(501, "Restart offset out of range.");
-            return;
-        }
-        if (offset < 0L) {
-            session.writeReply(501, "Restart offset cannot be negative.");
-            return;
-        }
-        session.setFileOffset(offset);
-        session.writeReply(350, "Restarting at " + offset + ". Send STOR or RETR.");
+    private static TransferReply abortUploadReply(FtpFile f, int discardedCode, String discardedMsg, String cleanupFailedMsg) {
+        boolean disc = !(f instanceof LanFtpFile lf) || lf.abortUpload();
+        return new TransferReply(disc ? discardedCode : 451, disc ? discardedMsg : cleanupFailedMsg);
     }
 
-    private void handleDele(LanFtpSession session, String argument) {
-        if (argument == null || argument.isBlank()) {
-            session.writeReply(501, "DELE requires a file path.");
-            return;
-        }
-        if (session.getConfig().readOnly() || !session.getUser().canWrite()) {
-            session.writeReply(550, "FTP export is read-only.");
-            return;
-        }
-        FtpFile file;
-        try {
-            file = session.getFileSystemView().getFile(argument);
-        } catch (IOException exception) {
-            session.writeReply(550, "Invalid FTP path.");
-            return;
-        }
-        if (file instanceof LanFtpFile lanFile && lanFile.isUploadIncomplete()) {
-            session.writeReply(550, "Upload is still active.");
-            return;
-        }
-        if (file == null || !file.doesExist() || !file.isFile() || !file.isRemovable()) {
-            session.writeReply(550, "Cannot delete target file.");
-            return;
-        }
-        if (file.delete()) {
-            session.writeReply(250, "File deleted.");
-        } else {
-            session.writeReply(550, "Could not delete file.");
-        }
+    private void handleAbor(LanFtpSession s, String a) {
+        boolean done = transfers.cancelAndAwait(s, CANCEL_TIMEOUT_MILLIS);
+        LanFtpDataCommandSupport.reply(s, done ? 226 : 451, done ? "ABOR completed; data connection closed." : "ABOR timed out while closing the data task.");
+        LanFtpDataCommandSupport.finish(s);
     }
 
-    private void handleMkd(LanFtpSession session, String argument) {
-        if (argument == null || argument.isBlank()) {
-            session.writeReply(501, "MKD requires a directory path.");
-            return;
-        }
-        if (session.getConfig().readOnly() || !session.getUser().canWrite()) {
-            session.writeReply(550, "FTP export is read-only.");
-            return;
-        }
-        FtpFile dir;
-        try {
-            dir = session.getFileSystemView().getFile(argument);
-        } catch (IOException exception) {
-            session.writeReply(550, "Invalid FTP path.");
-            return;
-        }
-        if (dir == null || dir.doesExist() || !dir.isWritable()) {
-            session.writeReply(550, "Cannot create directory.");
-            return;
-        }
-        if (dir.mkdir()) {
-            session.writeReply(257,
-                    "\"" + escapeQuotedPath(dir.getAbsolutePath()) + "\" created.");
-        } else {
-            session.writeReply(550, "Could not create directory.");
-        }
+    private void handleDele(LanFtpSession s, String arg) {
+        FtpFile f = resolveWritableTarget(s, arg, "DELE requires a file path.");
+        if (f == null) return;
+        if (f instanceof LanFtpFile lf && lf.isUploadIncomplete()) { s.writeReply(550, "Upload is still active."); return; }
+        if (!f.doesExist() || !f.isFile() || !f.isRemovable()) { s.writeReply(550, "Cannot delete target file."); return; }
+        boolean deleted = f.delete();
+        s.writeReply(deleted ? 250 : 550, deleted ? "File deleted." : "Could not delete file.");
     }
 
-    private void handleRmd(LanFtpSession session, String argument) {
-        if (argument == null || argument.isBlank()) {
-            session.writeReply(501, "RMD requires a directory path.");
-            return;
-        }
-        if (session.getConfig().readOnly() || !session.getUser().canWrite()) {
-            session.writeReply(550, "FTP export is read-only.");
-            return;
-        }
-        FtpFile dir;
-        try {
-            dir = session.getFileSystemView().getFile(argument);
-        } catch (IOException exception) {
-            session.writeReply(550, "Invalid FTP path.");
-            return;
-        }
-        String cwd = session.getFileSystemView().getWorkingDirectory().getAbsolutePath();
-        if (dir == null || !dir.doesExist() || !dir.isDirectory() || !dir.isRemovable()
-                || "/".equals(dir.getAbsolutePath()) || cwd.equals(dir.getAbsolutePath())) {
-            session.writeReply(550, "Cannot remove directory.");
-            return;
-        }
-        if (dir.delete()) {
-            session.writeReply(250, "Directory removed.");
-        } else {
-            session.writeReply(550, "Could not remove directory.");
-        }
+    private void handleMkd(LanFtpSession s, String arg) {
+        FtpFile d = resolveWritableTarget(s, arg, "MKD requires a directory path.");
+        if (d == null) return;
+        if (d.doesExist() || !d.isWritable()) { s.writeReply(550, "Cannot create directory."); return; }
+        boolean created = d.mkdir();
+        s.writeReply(created ? 257 : 550, created ? "\"" + d.getAbsolutePath().replace("\"", "\"\"") + "\" created." : "Could not create directory.");
     }
 
-    private void handleRnfr(LanFtpSession session, String argument) {
-        if (argument == null || argument.isBlank()) {
-            session.writeReply(501, "RNFR requires a source path.");
-            return;
+    private void handleRmd(LanFtpSession s, String arg) {
+        FtpFile d = resolveWritableTarget(s, arg, "RMD requires a directory path.");
+        if (d == null) return;
+        String cwd = s.getFileSystemView().getWorkingDirectory().getAbsolutePath();
+        if (!d.doesExist() || !d.isDirectory() || !d.isRemovable() || "/".equals(d.getAbsolutePath()) || cwd.equals(d.getAbsolutePath())) {
+            s.writeReply(550, "Cannot remove directory."); return;
         }
-        if (session.getConfig().readOnly() || !session.getUser().canWrite()) {
-            session.writeReply(550, "FTP export is read-only.");
-            return;
-        }
-        FtpFile source;
-        try {
-            source = session.getFileSystemView().getFile(argument);
-        } catch (IOException exception) {
-            session.writeReply(550, "Invalid FTP path.");
-            return;
-        }
-        if (source instanceof LanFtpFile lanFile && lanFile.isUploadIncomplete()) {
-            session.writeReply(550, "Upload is still active.");
-            return;
-        }
-        if (source == null || !source.doesExist() || "/".equals(source.getAbsolutePath())) {
-            session.writeReply(550, "Source path does not exist.");
-            return;
-        }
-        session.setRenameFrom(source);
-        session.writeReply(350, "Requested file action pending further information.");
+        boolean removed = d.delete();
+        s.writeReply(removed ? 250 : 550, removed ? "Directory removed." : "Could not remove directory.");
     }
 
-    private void handleRnto(LanFtpSession session, String argument) {
-        FtpFile source = session.consumeRenameFrom();
-        if (source == null) {
-            session.writeReply(503, "RNFR required before RNTO.");
-            return;
-        }
-        if (argument == null || argument.isBlank()) {
-            session.writeReply(501, "RNTO requires a target path.");
-            return;
-        }
-        if (session.getConfig().readOnly() || !session.getUser().canWrite()) {
-            session.writeReply(550, "FTP export is read-only.");
-            return;
-        }
-        FtpFile destination;
-        try {
-            destination = session.getFileSystemView().getFile(argument);
-        } catch (IOException exception) {
-            session.writeReply(553, "Invalid destination path.");
-            return;
-        }
-        if (destination == null || !destination.isWritable()) {
-            session.writeReply(553, "Destination path is not writable.");
-            return;
-        }
-        if (source.move(destination)) {
-            session.writeReply(250, "Rename successful.");
-        } else {
-            session.writeReply(553, "Rename failed.");
-        }
+    private void handleRnfr(LanFtpSession s, String arg) {
+        FtpFile f = resolveWritableTarget(s, arg, "RNFR requires a source path.");
+        if (f == null) return;
+        if (f instanceof LanFtpFile lf && lf.isUploadIncomplete()) { s.writeReply(550, "Upload is still active."); return; }
+        if (!f.doesExist() || "/".equals(f.getAbsolutePath())) { s.writeReply(550, "Source path does not exist."); return; }
+        s.setRenameFrom(f); s.writeReply(350, "Requested file action pending further information.");
     }
 
-    private static FtpFile resolveListTarget(FtpFileSystemView fsView, String argument,
-            boolean stripFlags) throws IOException {
-        if (argument == null || argument.isBlank()) {
-            return fsView.getWorkingDirectory();
-        }
-        String trimmed = argument.trim();
-        if (stripFlags && trimmed.startsWith("-")) {
-            int space = trimmed.indexOf(' ');
-            String first = space < 0 ? trimmed : trimmed.substring(0, space);
-            if (isListFlagToken(first) && !existsSafely(fsView, trimmed)) {
-                if (space < 0) {
-                    return fsView.getWorkingDirectory();
-                }
-                String rest = trimmed.substring(space + 1).trim();
-                return rest.isEmpty() ? fsView.getWorkingDirectory() : fsView.getFile(rest);
+    private void handleRnto(LanFtpSession s, String arg) {
+        FtpFile src = s.consumeRenameFrom();
+        if (src == null) { s.writeReply(503, "RNFR required before RNTO."); return; }
+        if (isBlank(arg)) { s.writeReply(501, "RNTO requires a target path."); return; }
+        if (!requireWritable(s)) return;
+        FtpFile dst = resolveFile(s, arg, 553, "Invalid destination path.");
+        if (dst == null) return;
+        if (!dst.isWritable()) { s.writeReply(553, "Destination path is not writable."); return; }
+        boolean moved = src.move(dst);
+        s.writeReply(moved ? 250 : 553, moved ? "Rename successful." : "Rename failed.");
+    }
+
+    private static boolean requireWritable(LanFtpSession s) {
+        if (!s.getConfig().readOnly() && s.getUser().canWrite()) return true;
+        s.writeReply(550, "FTP export is read-only."); return false;
+    }
+
+    private static FtpFile resolveWritableTarget(LanFtpSession s, String arg, String reqMsg) {
+        if (isBlank(arg)) { s.writeReply(501, reqMsg); return null; }
+        return requireWritable(s) ? resolveFile(s, arg, 550, "Invalid FTP path.") : null;
+    }
+
+    private static FtpFile resolveFile(LanFtpSession s, String arg, int code, String errMsg) {
+        try { FtpFile f = s.getFileSystemView().getFile(arg); if (f == null) s.writeReply(code, errMsg); return f; }
+        catch (Exception e) { s.writeReply(code, errMsg); return null; }
+    }
+
+    private static FtpFile resolveListTarget(FtpFileSystemView v, String arg, boolean stripFlags) throws IOException {
+        if (isBlank(arg)) return v.getWorkingDirectory();
+        String t = arg.trim();
+        if (stripFlags && t.startsWith("-")) {
+            int sp = t.indexOf(' ');
+            String first = sp < 0 ? t : t.substring(0, sp);
+            if (isListFlagToken(first)) {
+                try { FtpFile f = v.getFile(t); if (f != null && f.doesExist()) return f; } catch (IOException ignored) {}
+                String rest = sp < 0 ? "" : t.substring(sp + 1).trim();
+                return rest.isEmpty() ? v.getWorkingDirectory() : v.getFile(rest);
             }
         }
-        return fsView.getFile(trimmed);
+        return v.getFile(t);
     }
 
-    private static boolean existsSafely(FtpFileSystemView fsView, String path) {
-        try {
-            FtpFile file = fsView.getFile(path);
-            return file != null && file.doesExist();
-        } catch (IOException ignored) {
-            return false;
-        }
-    }
-
-    private static boolean isListFlagToken(String token) {
-        if (token.length() < 2 || token.charAt(0) != '-') {
-            return false;
-        }
-        for (int index = 1; index < token.length(); index++) {
-            char ch = token.charAt(index);
-            if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
-                    || (ch >= '0' && ch <= '9'))) {
-                return false;
-            }
+    private static boolean isListFlagToken(String t) {
+        if (t.length() < 2 || t.charAt(0) != '-') return false;
+        for (int i = 1; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) return false;
         }
         return true;
     }
 
-    private static String formatListing(List<? extends FtpFile> entries, ListingFormat format) {
-        long nowMillis = System.currentTimeMillis();
+    private static String formatListing(List<? extends FtpFile> entries, ListingFormat fmt) {
+        long now = System.currentTimeMillis();
         StringBuilder out = new StringBuilder(entries.size() * 64);
-        for (FtpFile entry : entries) {
-            if (entry == null) {
-                continue;
-            }
-            switch (format) {
-                case NLST -> out.append(sanitizeName(entry.getName())).append("\r\n");
-                case MLSD -> out.append(formatMlstEntry(entry, sanitizeName(entry.getName())))
-                        .append("\r\n");
-                case LIST -> out.append(formatUnixListLine(entry, nowMillis)).append("\r\n");
+        for (FtpFile e : entries) {
+            if (e == null) continue;
+            switch (fmt) {
+                case NLST -> out.append(sanitizeName(e.getName())).append("\r\n");
+                case MLSD -> out.append(formatMlstEntry(e, sanitizeName(e.getName()))).append("\r\n");
+                case LIST -> out.append(formatUnixListLine(e, now)).append("\r\n");
             }
         }
         return out.toString();
     }
 
-    private static String formatUnixListLine(FtpFile entry, long nowMillis) {
-        boolean dir = entry.isDirectory();
-        String perms = (dir ? "d" : "-")
-                + (entry.isReadable() ? "r" : "-")
-                + (entry.isWritable() ? "w" : "-")
-                + (dir ? "x" : "-")
-                + (entry.isReadable() ? (dir ? "r-xr-x" : "r--r--") : "------");
-        String owner = sanitizeToken(entry.getOwnerName(), "user");
-        String group = sanitizeToken(entry.getGroupName(), "group");
-        long modified = Math.max(0L, entry.getLastModified());
-        DateTimeFormatter dateFmt = Math.abs(nowMillis - modified) < SIX_MONTHS_MILLIS
-                ? LIST_RECENT_FMT
-                : LIST_OLD_FMT;
-        String timestamp = dateFmt.format(Instant.ofEpochMilli(modified));
-        return perms + " "
-                + String.format(Locale.US, "%3d", entry.getLinkCount()) + " "
-                + owner + " "
-                + group + " "
-                + String.format(Locale.US, "%12d", entry.getSize()) + " "
-                + timestamp + " "
-                + sanitizeName(entry.getName());
+    private static String formatUnixListLine(FtpFile e, long now) {
+        boolean dir = e.isDirectory();
+        String perms = (dir ? "d" : "-") + (e.isReadable() ? "r" : "-") + (e.isWritable() ? "w" : "-") + (dir ? "x" : "-")
+                + (e.isReadable() ? (dir ? "r-xr-x" : "r--r--") : "------");
+        long mod = Math.max(0L, e.getLastModified());
+        String ts = (Math.abs(now - mod) < SIX_MONTHS_MILLIS ? LIST_RECENT : LIST_OLD).format(Instant.ofEpochMilli(mod));
+        return perms + " " + String.format(Locale.US, "%3d", e.getLinkCount()) + " " + sanitizeToken(e.getOwnerName(), "user")
+                + " " + sanitizeToken(e.getGroupName(), "group") + " " + String.format(Locale.US, "%12d", e.getSize()) + " " + ts + " " + sanitizeName(e.getName());
     }
 
-    private static String formatMlstEntry(FtpFile entry, String displayName) {
-        boolean dir = entry.isDirectory();
-        long modified = Math.max(0L, entry.getLastModified());
+    private static String formatMlstEntry(FtpFile e, String name) {
+        boolean dir = e.isDirectory();
         StringBuilder perm = new StringBuilder(8);
-        if (dir) {
-            if (entry.isReadable()) {
-                perm.append("el");
-            }
-            if (entry.isWritable()) {
-                perm.append("cmp");
-            }
-            if (entry.isRemovable()) {
-                perm.append("d");
-            }
-            if (entry.isWritable()) {
-                perm.append("f");
-            }
-        } else {
-            if (entry.isReadable()) {
-                perm.append("r");
-            }
-            if (entry.isWritable()) {
-                perm.append("wf");
-            }
-            if (entry.isRemovable()) {
-                perm.append("d");
-            }
-        }
-        return "Size=" + entry.getSize()
-                + ";Modify=" + MLST_UTC_FMT.format(Instant.ofEpochMilli(modified))
-                + ";Type=" + (dir ? "dir" : "file")
-                + ";Perm=" + perm
-                + "; " + sanitizeName(displayName);
+        if (dir) { if (e.isReadable()) perm.append("el"); if (e.isWritable()) perm.append("cmp"); if (e.isRemovable()) perm.append("d"); if (e.isWritable()) perm.append("f"); }
+        else { if (e.isReadable()) perm.append("r"); if (e.isWritable()) perm.append("wf"); if (e.isRemovable()) perm.append("d"); }
+        return "Size=" + e.getSize() + ";Modify=" + MLST_UTC.format(Instant.ofEpochMilli(Math.max(0L, e.getLastModified())))
+                + ";Type=" + (dir ? "dir" : "file") + ";Perm=" + perm + "; " + sanitizeName(name);
     }
 
-    private static boolean isUnsignedDecimalWithOptionalPlus(String token) {
-        int start = token.startsWith("+") ? 1 : 0;
-        if (start >= token.length()) {
-            return false;
-        }
-        for (int index = start; index < token.length(); index++) {
-            char ch = token.charAt(index);
-            if (ch < '0' || ch > '9') {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static String sanitizeToken(String value, String fallback) {
-        if (value == null || value.isBlank()) {
-            return fallback;
-        }
-        return value.trim().replace(' ', '_').replace('\r', '_').replace('\n', '_');
-    }
-
-    private static String sanitizeName(String value) {
-        if (value == null) {
-            return "";
-        }
-        return value.replace('\r', ' ').replace('\n', ' ');
-    }
-
-    private static String escapeQuotedPath(String path) {
-        return path.replace("\"", "\"\"");
-    }
-
-    private static void sleepQuietly(long millis) {
-        try {
-            Thread.sleep(millis);
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    private enum ListingFormat {
-        LIST,
-        NLST,
-        MLSD
-    }
+    private static String sanitizeToken(String v, String fb) { return isBlank(v) ? fb : v.trim().replace(' ', '_').replace('\r', '_').replace('\n', '_'); }
+    private static String sanitizeName(String v) { return v == null ? "" : v.replace('\r', ' ').replace('\n', ' '); }
+    private static boolean isBlank(String s) { return s == null || s.trim().isEmpty(); }
+    private enum ListingFormat { LIST, NLST, MLSD }
 }

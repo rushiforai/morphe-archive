@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 280" width="560" height="280" role="img" aria-label="Chess.com Live Stockfish 19 HUD preview">
+  <defs>
+    <style>
+      .t { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      @keyframes arrowPulse {
+        0%, 100% { opacity: 0.78; }
+        50% { opacity: 1; }
+      }
+      @keyframes evalShift {
+        0%, 100% { height: 146px; y: 62px; }
+        50% { height: 162px; y: 46px; }
+      }
+      @keyframes dotBlink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+      }
+      .arrow { animation: arrowPulse 2.4s ease-in-out infinite; }
+      .eval { animation: evalShift 3.6s ease-in-out infinite; }
+      .dot { animation: dotBlink 1.8s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .arrow, .eval, .dot { animation: none; }
+      }
+    </style>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#181715"/>
+      <stop offset="100%" stop-color="#262421"/>
+    </linearGradient>
+    <linearGradient id="hud" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <marker id="headGreen" markerWidth="6" markerHeight="6" refX="4.5" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#81b64c"/>
+    </marker>
+    <marker id="headBlue" markerWidth="6" markerHeight="6" refX="4.5" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#38bdf8"/>
+    </marker>
+    <marker id="headRed" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto">
+      <path d="M0,0 L5,2.5 L0,5 Z" fill="#f87171"/>
+    </marker>
+  </defs>
+
+  <rect x="2" y="2" width="556" height="276" rx="20" fill="url(#bg)" stroke="#3f3d38" stroke-width="1.5"/>
+
+  <!-- Mini 6x6 stylized Chess board on the left -->
+  <g transform="translate(28, 34)">
+    <rect x="-4" y="-4" width="212" height="212" rx="12" fill="#141311"/>
+    <!-- Eval bar beside board -->
+    <rect x="216" y="-4" width="14" height="212" rx="7" fill="#3b3936"/>
+    <rect x="216" y="54" width="14" height="154" rx="7" fill="#f1f5f9" class="eval"/>
+    <text x="223" y="200" text-anchor="middle" class="t" font-size="8.5" font-weight="800" fill="#181715">+1.8</text>
+
+    <!-- Board squares (6x6, 34px each = 204px) -->
+    <g>
+      <!-- Row 0 -->
+      <rect x="0" y="0" width="34" height="34" fill="#eeeed2"/><rect x="34" y="0" width="34" height="34" fill="#769656"/><rect x="68" y="0" width="34" height="34" fill="#eeeed2"/><rect x="102" y="0" width="34" height="34" fill="#769656"/><rect x="136" y="0" width="34" height="34" fill="#eeeed2"/><rect x="170" y="0" width="34" height="34" fill="#769656"/>
+      <!-- Row 1 -->
+      <rect x="0" y="34" width="34" height="34" fill="#769656"/><rect x="34" y="34" width="34" height="34" fill="#eeeed2"/><rect x="68" y="34" width="34" height="34" fill="#769656"/><rect x="102" y="34" width="34" height="34" fill="#eeeed2"/><rect x="136" y="34" width="34" height="34" fill="#769656"/><rect x="170" y="34" width="34" height="34" fill="#eeeed2"/>
+      <!-- Row 2 -->
+      <rect x="0" y="68" width="34" height="34" fill="#eeeed2"/><rect x="34" y="68" width="34" height="34" fill="#769656"/><rect x="68" y="68" width="34" height="34" fill="#eeeed2"/><rect x="102" y="68" width="34" height="34" fill="#769656"/><rect x="136" y="68" width="34" height="34" fill="#eeeed2"/><rect x="170" y="68" width="34" height="34" fill="#769656"/>
+      <!-- Row 3 -->
+      <rect x="0" y="102" width="34" height="34" fill="#769656"/><rect x="34" y="102" width="34" height="34" fill="#eeeed2"/><rect x="68" y="102" width="34" height="34" fill="#769656"/><rect x="102" y="102" width="34" height="34" fill="#eeeed2"/><rect x="136" y="102" width="34" height="34" fill="#769656"/><rect x="170" y="102" width="34" height="34" fill="#eeeed2"/>
+      <!-- Row 4 -->
+      <rect x="0" y="136" width="34" height="34" fill="#eeeed2"/><rect x="34" y="136" width="34" height="34" fill="#769656"/><rect x="68" y="136" width="34" height="34" fill="#eeeed2"/><rect x="102" y="136" width="34" height="34" fill="#769656"/><rect x="136" y="136" width="34" height="34" fill="#eeeed2"/><rect x="170" y="136" width="34" height="34" fill="#769656"/>
+      <!-- Row 5 -->
+      <rect x="0" y="170" width="34" height="34" fill="#769656"/><rect x="34" y="170" width="34" height="34" fill="#eeeed2"/><rect x="68" y="170" width="34" height="34" fill="#769656"/><rect x="102" y="170" width="34" height="34" fill="#eeeed2"/><rect x="136" y="170" width="34" height="34" fill="#769656"/><rect x="170" y="170" width="34" height="34" fill="#eeeed2"/>
+    </g>
+
+    <!-- Highlighted best-move destination -->
+    <rect x="102" y="68" width="34" height="34" fill="#facc15" fill-opacity="0.35"/>
+
+    <!-- Minimal crisp chess piece glyphs -->
+    <text x="119" y="25" text-anchor="middle" font-size="22" fill="#181715">♚</text>
+    <text x="51" y="59" text-anchor="middle" font-size="21" fill="#181715">♞</text>
+    <text x="153" y="59" text-anchor="middle" font-size="21" fill="#181715">♟</text>
+    <text x="85" y="127" text-anchor="middle" font-size="22" fill="#ffffff" stroke="#181715" stroke-width="0.6">♘</text>
+    <text x="119" y="161" text-anchor="middle" font-size="22" fill="#ffffff" stroke="#181715" stroke-width="0.6">♕</text>
+    <text x="85" y="195" text-anchor="middle" font-size="22" fill="#ffffff" stroke="#181715" stroke-width="0.6">♔</text>
+
+    <!-- Stockfish MultiPV arrows -->
+    <g class="arrow">
+      <!-- Best move (green) -->
+      <line x1="119" y1="149" x2="119" y2="90" stroke="#81b64c" stroke-width="6" stroke-linecap="round" marker-end="url(#headGreen)"/>
+      <!-- 2nd line (blue) -->
+      <line x1="85" y1="115" x2="147" y2="88" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-opacity="0.82" marker-end="url(#headBlue)"/>
+      <!-- Opponent threat (dashed red) -->
+      <line x1="51" y1="53" x2="79" y2="107" stroke="#f87171" stroke-width="3.5" stroke-dasharray="6,4" stroke-linecap="round" stroke-opacity="0.85" marker-end="url(#headRed)"/>
+    </g>
+  </g>
+
+  <!-- Right side: Live Stockfish HUD card + feature callouts -->
+  <g transform="translate(284, 32)">
+    <!-- Live pill -->
+    <rect width="128" height="24" rx="12" fill="#81b64c" fill-opacity="0.18" stroke="#81b64c" stroke-opacity="0.5"/>
+    <circle cx="14" cy="12" r="4" fill="#81b64c" class="dot"/>
+    <text x="26" y="16" class="t" font-size="11.5" font-weight="700" fill="#a3e635">STOCKFISH 19</text>
+
+    <text x="0" y="54" class="t" font-size="22" font-weight="800" fill="#f8fafc">Live Chess HUD</text>
+    <text x="0" y="76" class="t" font-size="13" fill="#a8a29e">Built right into Chess.com — no</text>
+    <text x="0" y="94" class="t" font-size="13" fill="#a8a29e">screen capture or overlay needed.</text>
+
+    <!-- Floating HUD mock -->
+    <g transform="translate(0, 112)">
+      <rect width="246" height="66" rx="14" fill="url(#hud)" stroke="#38bdf8" stroke-opacity="0.35"/>
+      <text x="14" y="25" class="t" font-size="13" font-weight="700" fill="#81b64c">★ Best Move: Qf4</text>
+      <text x="196" y="25" class="t" font-size="12" font-weight="700" fill="#f8fafc">+1.8</text>
+      <text x="14" y="47" class="t" font-size="11.5" fill="#94a3b8">Sicilian Defense · Depth 22 · Beast</text>
+    </g>
+
+    <!-- Mini badges -->
+    <g transform="translate(0, 192)">
+      <rect width="76" height="24" rx="8" fill="#32302c"/>
+      <text x="38" y="16" text-anchor="middle" class="t" font-size="11" font-weight="600" fill="#e7e5e4">MultiPV</text>
+
+      <rect x="84" width="78" height="24" rx="8" fill="#32302c"/>
+      <text x="123" y="16" text-anchor="middle" class="t" font-size="11" font-weight="600" fill="#e7e5e4">WDL Bar</text>
+
+      <rect x="170" width="76" height="24" rx="8" fill="#32302c"/>
+      <text x="208" y="16" text-anchor="middle" class="t" font-size="11" font-weight="600" fill="#e7e5e4">Copy PGN</text>
+    </g>
+  </g>
+</svg>

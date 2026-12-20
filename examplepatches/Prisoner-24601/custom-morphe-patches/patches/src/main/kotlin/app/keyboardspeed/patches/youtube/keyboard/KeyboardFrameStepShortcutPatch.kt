@@ -7,8 +7,8 @@ import app.morphe.patcher.patch.intOption
 @Suppress("unused")
 val keyboardFrameStepShortcutPatch = bytecodePatch(
     name = "Keyboard frame step shortcuts",
-    description = "Makes the , and . keys of a hardware keyboard pause the video and step one frame back and forward, " +
-        "like on the YouTube website. Holding a key repeats the step.",
+    description = "Makes the [ and ] keys of a hardware keyboard pause the video and step one frame back and forward. " +
+        "Holding a key repeats the step.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE)

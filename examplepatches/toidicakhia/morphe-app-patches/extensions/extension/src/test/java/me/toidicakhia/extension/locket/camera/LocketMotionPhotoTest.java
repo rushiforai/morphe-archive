@@ -150,4 +150,21 @@ class LocketMotionPhotoTest {
         long start = LocketMotionPhoto.scanForVideoStart(new java.io.ByteArrayInputStream(all));
         assertEquals(eoiPos + 2L, start);
     }
+
+    @Test
+    void headBytesIsCappedAt64KbAndProbeDoesNotScanAppendedTailSynchronously() throws Exception {
+        java.lang.reflect.Field headField = LocketMotionPhoto.class.getDeclaredField("HEAD_BYTES");
+        headField.setAccessible(true);
+        int headBytes = headField.getInt(null);
+        assertTrue(headBytes <= 64 * 1024,
+                "HEAD_BYTES must be <= 64 KB to avoid main-thread stalls, was " + headBytes);
+
+        java.nio.file.Path sourcePath = java.nio.file.Paths.get(
+                "src/main/java/me/toidicakhia/extension/locket/camera/LocketMotionPhoto.java");
+        String src = new String(
+                java.nio.file.Files.readAllBytes(sourcePath),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(!src.contains("hasAppendedVideoTail"),
+                "Synchronous probeVideoLength must not invoke hasAppendedVideoTail");
+    }
 }

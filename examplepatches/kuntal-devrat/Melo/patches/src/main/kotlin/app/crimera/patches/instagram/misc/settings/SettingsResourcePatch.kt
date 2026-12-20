@@ -70,6 +70,7 @@ val settingsResourcePatch =
                     "piko_settings_shortcut_icon.xml",
                     "piko_settings_shortcut_foreground.xml",
                     "piko_ghost_icon.xml",
+                    "piko_local_plus_icon.xml",
                     "piko_navigation_bar_icon.xml",
                     "melo_logo.png",
                 ),

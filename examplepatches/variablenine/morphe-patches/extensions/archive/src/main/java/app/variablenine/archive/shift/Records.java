@@ -4,11 +4,14 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -233,6 +236,50 @@ public final class Records {
             }
         }
         return new Post(found, null);
+    }
+
+    /** The comments the archive has of a post, or why it is not known which. */
+    public static final class Under {
+        /** The newest ones first, as many as the archive hands out at once. Empty where there is trouble. */
+        public final List<Thing> things;
+        /** Null: the archive answered. */
+        public final ArcticShift.Trouble trouble;
+
+        Under(List<Thing> things, ArcticShift.Trouble trouble) {
+            this.things = things;
+            this.trouble = trouble;
+        }
+    }
+
+    /**
+     * The comments of a post, the newest first: as many as the archive hands out for one
+     * question, which is between a hundred and a thousand depending on how busy it is.
+     * Of a post with more comments than that, the older ones are not in the answer.
+     * Never throws. Nothing is kept here: whoever asks keeps the answer.
+     *
+     * @param post the post's id without t3_
+     */
+    public static Under under(ArcticShift.Call call, String post) {
+        if (!Thing.isNumber(post)) return new Under(Collections.<Thing>emptyList(), null);
+        ArcticShift.Trouble alone = ArcticShift.leftAlone();
+        if (alone != null) return new Under(Collections.<Thing>emptyList(), alone);
+
+        JSONArray data;
+        try {
+            data = ArcticShift.lookup(call, ArcticShift.base + "/api/comments/search?link_id=" + post
+                    + "&limit=auto&sort=desc&fields=" + COMMENT_FIELDS);
+        } catch (IOException e) {
+            ArcticShift.Trouble why = ArcticShift.troubleOf(call, e);
+            ArcticShift.lookupFailed(call, why);
+            return new Under(Collections.<Thing>emptyList(), why);
+        }
+        List<Thing> things = new ArrayList<>(data.length());
+        for (int i = 0; i < data.length(); i++) {
+            Thing thing = Thing.comment(data.optJSONObject(i));
+            // Only what was asked for. An answer is not taken at its word about anything else.
+            if (thing != null && post.equals(thing.linkId)) things.add(thing);
+        }
+        return new Under(things, null);
     }
 
     /** For tests: nothing was asked yet. */

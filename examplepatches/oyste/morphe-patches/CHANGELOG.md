@@ -1,3 +1,9 @@
+## [1.2.1](https://github.com/oyste/morphe-patches/compare/v1.2.0...v1.2.1) (2026-12-19)
+
+### Android release tracking
+
+* Verified native emoji and side-by-side patches on Slack 26.12.30 ([b35c8ec](https://github.com/oyste/morphe-patches/commit/b35c8ec5501bf2f2b15f4e094c7140c4559f2915))
+
 ## [1.2.0](https://github.com/oyste/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-15)
 
 ### ✨ New Features

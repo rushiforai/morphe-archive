@@ -42,7 +42,8 @@ public class DanmakuTranslateTest {
         Switches.reset();
         Switches.set(Features.DANMAKU_CHAT, true);
         Switches.set(Features.DANMAKU_TRANSLATE, true);
-        DanmakuTranslate.CACHE.clear();
+        DanmakuTranslate.SKIP.clear();
+        Translators.clearSharedCache();
         DanmakuTranslate.generation.set(0);
         synchronized (DanmakuTranslate.PACE_LOCK) {
             DanmakuTranslate.nextRequestAt = 0;
@@ -51,7 +52,8 @@ public class DanmakuTranslateTest {
         }
         now = 10_000L;
         DanmakuTranslate.clock = () -> now;
-        DanmakuTranslate.worker = Runnable::run;
+        DanmakuTranslate.detectWorker = Runnable::run;
+        DanmakuTranslate.translateWorker = Runnable::run;
         DanmakuTranslate.main = Runnable::run;
         DanmakuTranslate.online = ctx -> true;
         DanmakuTranslate.detector = (ctx, text) -> null;
@@ -63,8 +65,10 @@ public class DanmakuTranslateTest {
     @After
     public void tearDown() {
         Switches.reset();
-        DanmakuTranslate.CACHE.clear();
-        DanmakuTranslate.worker = DanmakuTranslate.OWN;
+        DanmakuTranslate.SKIP.clear();
+        Translators.clearSharedCache();
+        DanmakuTranslate.detectWorker = DanmakuTranslate.OWN_DETECT;
+        DanmakuTranslate.translateWorker = DanmakuTranslate.OWN_TRANSLATE;
         DanmakuTranslate.clock = android.os.SystemClock::elapsedRealtime;
         DanmakuTranslate.online = ctx -> ctx == null || io.github.sabopura.violatv.core.Retry.online(ctx);
         DanmakuTranslate.detector = Translators::detect;
@@ -183,26 +187,57 @@ public class DanmakuTranslateTest {
         assertSame(emoji, DanmakuTranslate.submit(layer, emoji, false));
         assertEquals(0, calls.get());
 
-        // Locally detected as target language returns original immediately.
-        DanmakuTranslate.detector = (ctx, text) -> new String[] {"ja", "script"};
+        // Neither TextClassifier detector NOR ConnectivityManager online IPC runs on the UI thread in submit()!
+        // Same-language messages run on fast detectWorker and bypass a blocked/full HTTP translateWorker completely.
+        AtomicInteger detectCalls = new AtomicInteger();
+        AtomicInteger onlineCalls = new AtomicInteger();
+        java.util.List<Runnable> pendingDetect = new java.util.ArrayList<>();
+        DanmakuTranslate.detectWorker = pendingDetect::add;
+        DanmakuTranslate.translateWorker = r -> {
+            throw new AssertionError("same-language line must never wait behind 700ms HTTP translateWorker");
+        };
+        DanmakuTranslate.online = ctx -> {
+            onlineCalls.incrementAndGet();
+            return true;
+        };
+        DanmakuTranslate.detector = (ctx, text) -> {
+            detectCalls.incrementAndGet();
+            return new String[] {"ja", "script"};
+        };
         Line jp = textLine("こんにちは");
-        assertSame(jp, DanmakuTranslate.submit(layer, jp, false));
+        assertNull("queued without running TextClassifier or ConnectivityManager IPC on UI thread",
+                DanmakuTranslate.submit(layer, jp, false));
+        assertEquals("0 detector IPC calls on UI thread", 0, detectCalls.get());
+        assertEquals("0 online IPC calls on UI thread", 0, onlineCalls.get());
+        assertEquals(1, pendingDetect.size());
+        pendingDetect.remove(0).run();
+        assertEquals(1, detectCalls.get());
+        assertEquals(0, onlineCalls.get());
         assertEquals(0, calls.get());
+        verify(layer).add(jp, false);
+        // Second submit of same target-language message hits O(1) SKIP set on UI thread!
+        assertSame(jp, DanmakuTranslate.submit(layer, jp, false));
+        assertEquals(1, detectCalls.get());
 
-        // Locally detected as excluded language returns original immediately.
+        // Locally detected as excluded language on detectWorker delivers original without touching translateWorker, and caches SKIP.
+        DanmakuTranslate.detectWorker = Runnable::run;
         Switches.list(Features.LIST_DANMAKU_TRANSLATE_EXCLUDE, "ko, fr");
         DanmakuTranslate.detector = (ctx, text) -> new String[] {"ko", "script"};
         Line ko = textLine("안녕");
-        assertSame(ko, DanmakuTranslate.submit(layer, ko, false));
+        assertNull(DanmakuTranslate.submit(layer, ko, false));
         assertEquals(0, calls.get());
+        verify(layer).add(ko, false);
+        assertSame(ko, DanmakuTranslate.submit(layer, ko, false));
 
-        // Foreign message translates asynchronously, caches, and second call hits cache immediately without backend call.
+        // Foreign message translates asynchronously via translateWorker, caches in shared Translators cache, and second call hits on UI thread.
+        DanmakuTranslate.translateWorker = Runnable::run;
         DanmakuTranslate.detector = (ctx, text) -> new String[] {"en", "classifier"};
         Line en = textLine("hello");
         assertNull(DanmakuTranslate.submit(layer, en, true));
         assertEquals(1, calls.get());
+        assertEquals(1, onlineCalls.get());
         ArgumentCaptor<Line> cap = ArgumentCaptor.forClass(Line.class);
-        verify(layer).add(cap.capture(), anyBoolean());
+        verify(layer).add(cap.capture(), org.mockito.ArgumentMatchers.eq(true));
         assertEquals("こんにちは", cap.getValue().plain());
 
         Switches.choose(Features.CHOICE_DANMAKU_TRANSLATE_STYLE, DanmakuTranslate.ORIGINAL_FIRST);
@@ -210,36 +245,90 @@ public class DanmakuTranslateTest {
         assertEquals(1, calls.get());
         assertNotNull(cached);
         assertEquals("hello （こんにちは）", cached.plain());
+
+        // Shared Translators cache hit on UI thread (e.g. already translated by chat.translate) skips detectWorker & IPC!
+        Translators.clearSharedCache();
+        Translators.remember("google", null, "ja", "good game", new Translators.Answer(Translators.DONE, "いい試合", "en"));
+        Line fromShared = DanmakuTranslate.submit(layer, textLine("good game"), false);
+        assertNotNull(fromShared);
+        assertEquals("good game （いい試合）", fromShared.plain());
+        assertEquals(1, calls.get());
+
+        // Explicit-source services (device / mymemory) hit Translators.cached(service, from, target, text) in detectWorker without entering translateWorker!
+        Switches.choose(Features.CHOICE_DANMAKU_TRANSLATE_SERVICE, DanmakuTranslate.MYMEMORY);
+        Translators.remember("mymemory", "en", "ja", "explicit hit", new Translators.Answer(Translators.DONE, "明示ヒット", "en"));
+        DanmakuTranslate.translateWorker = r -> {
+            throw new AssertionError("cached explicit-source answer in detectWorker must skip translateWorker");
+        };
+        Line expLine = textLine("explicit hit");
+        assertNull(DanmakuTranslate.submit(layer, expLine, false));
+        Switches.choose(Features.CHOICE_DANMAKU_TRANSLATE_SERVICE, DanmakuTranslate.GOOGLE);
+        DanmakuTranslate.translateWorker = Runnable::run;
+
+        // Shared Translators cache hit inside translateWorker (populated while job waited in HTTP queue) also skips backend!
+        java.util.List<Runnable> queuedTranslate = new java.util.ArrayList<>();
+        DanmakuTranslate.translateWorker = queuedTranslate::add;
+        assertNull(DanmakuTranslate.submit(layer, textLine("nice shot"), false));
+        assertEquals(1, queuedTranslate.size());
+        Translators.remember("google", null, "ja", "nice shot", new Translators.Answer(Translators.DONE, "ナイスショット", "en"));
+        queuedTranslate.remove(0).run();
+        assertEquals(1, calls.get());
+
+        // Backend returning SAME records in SKIP so repeats hit O(1) on UI thread.
+        DanmakuTranslate.translateWorker = Runnable::run;
+        DanmakuTranslate.detector = (ctx, text) -> null;
+        DanmakuTranslate.backend = (ctx, text, from, target, service, key) ->
+                new Translators.Answer(Translators.SAME, null, "ja");
+        Line sameAns = textLine("romaji nihongo");
+        assertNull(DanmakuTranslate.submit(layer, sameAns, false));
+        assertSame(sameAns, DanmakuTranslate.submit(layer, sameAns, false));
     }
 
     @Test
     public void fallsBackOnOfflineBackoffRejectionErrorAndDropsStaleGeneration() throws Exception {
         Layer layer = activeLayer();
 
-        // Offline skips network and returns original immediately.
+        // Offline check runs off UI thread inside detectWorker and delivers original without touching translateWorker.
         DanmakuTranslate.online = ctx -> false;
         Line off = textLine("offline msg");
-        assertSame(off, DanmakuTranslate.submit(layer, off, false));
+        assertNull(DanmakuTranslate.submit(layer, off, false));
+        verify(layer).add(off, false);
         DanmakuTranslate.online = ctx -> true;
 
-        // Rejected executor returns original immediately.
-        DanmakuTranslate.worker = r -> {
-            throw new RejectedExecutionException("full");
+        // Rejected detectWorker returns original synchronously; rejected translateWorker delivers original via main.
+        DanmakuTranslate.detectWorker = r -> {
+            throw new RejectedExecutionException("detect full");
         };
         Line rej = textLine("queued full");
         assertSame(rej, DanmakuTranslate.submit(layer, rej, false));
+        DanmakuTranslate.detectWorker = Runnable::run;
+        DanmakuTranslate.translateWorker = r -> {
+            throw new RejectedExecutionException("translate full");
+        };
+        Line rejTr = textLine("translate queue full");
+        assertNull(DanmakuTranslate.submit(layer, rejTr, false));
+        verify(layer).add(rejTr, false);
+        DanmakuTranslate.translateWorker = Runnable::run;
 
-        // Stale generation drops delivery.
-        DanmakuTranslate.worker = r -> {
+        // Stale generation drops delivery in both detectWorker and translateWorker.
+        DanmakuTranslate.detectWorker = r -> {
             DanmakuTranslate.reset();
             r.run();
         };
         Line stale = textLine("stale msg");
         assertNull(DanmakuTranslate.submit(layer, stale, false));
         verify(layer, never()).add(stale, false);
+        DanmakuTranslate.detectWorker = Runnable::run;
+        DanmakuTranslate.translateWorker = r -> {
+            DanmakuTranslate.reset();
+            r.run();
+        };
+        Line staleTr = textLine("stale translate msg");
+        assertNull(DanmakuTranslate.submit(layer, staleTr, false));
+        verify(layer, never()).add(staleTr, false);
 
         // Failure triggers backoff and falls back to device, then original.
-        DanmakuTranslate.worker = Runnable::run;
+        DanmakuTranslate.translateWorker = Runnable::run;
         DanmakuTranslate.backend = (ctx, text, from, target, service, key) -> {
             if (!DanmakuTranslate.DEVICE.equals(service)) {
                 return new Translators.Answer(Translators.OUT, null, null);
@@ -251,11 +340,12 @@ public class DanmakuTranslateTest {
         verify(layer).add(limited, false);
         assertTrue(DanmakuTranslate.retryAfter > now);
 
-        // During backoff, submits return original immediately without hitting backend.
+        // During backoff, detectWorker delivers original immediately without hitting backend.
         Line duringBackoff = textLine("during backoff");
-        assertSame(duringBackoff, DanmakuTranslate.submit(layer, duringBackoff, false));
+        assertNull(DanmakuTranslate.submit(layer, duringBackoff, false));
+        verify(layer).add(duringBackoff, false);
 
-        // Unexpected throwable in worker stops feature via Guard and still delivers original.
+        // Unexpected throwable in translateWorker stops feature via Guard and still delivers original.
         now = DanmakuTranslate.retryAfter + 1000;
         DanmakuTranslate.backend = (ctx, text, from, target, service, key) -> {
             throw new RuntimeException("boom");
@@ -266,31 +356,53 @@ public class DanmakuTranslateTest {
         assertFalse(Guard.failed(Features.DANMAKU_CHAT));
         verify(layer).add(crashed, false);
 
-        // Pre-queue exception in detector stops danmaku.translate alone and returns original immediately.
+        // Pre-queue exception in submit stops danmaku.translate alone and returns original immediately.
+        Switches.unfail(Features.DANMAKU_TRANSLATE);
+        DanmakuTranslate.phoneLang = () -> {
+            throw new RuntimeException("lang boom");
+        };
+        Line preErr = textLine("pre queue fail");
+        assertSame(preErr, DanmakuTranslate.submit(layer, preErr, false));
+        assertTrue(Guard.failed(Features.DANMAKU_TRANSLATE));
+        assertFalse(Guard.failed(Features.DANMAKU_CHAT));
+        DanmakuTranslate.phoneLang = () -> "ja";
+
+        // Worker-thread exception in detector stops danmaku.translate alone and delivers original.
         Switches.unfail(Features.DANMAKU_TRANSLATE);
         DanmakuTranslate.detector = (ctx, text) -> {
             throw new RuntimeException("detector boom");
         };
         Line detErr = textLine("detector fail");
-        assertSame(detErr, DanmakuTranslate.submit(layer, detErr, false));
+        assertNull(DanmakuTranslate.submit(layer, detErr, false));
         assertTrue(Guard.failed(Features.DANMAKU_TRANSLATE));
         assertFalse(Guard.failed(Features.DANMAKU_CHAT));
+        verify(layer).add(detErr, false);
 
-        // Turning danmaku.translate off before worker or before main delivery flies the original line.
+        // Turning danmaku.translate off before detectWorker, before translateWorker, or before main delivery flies the original line.
         Switches.unfail(Features.DANMAKU_TRANSLATE);
         DanmakuTranslate.detector = (ctx, text) -> null;
         DanmakuTranslate.backend = (ctx, text, from, target, service, key) ->
                 new Translators.Answer(Translators.DONE, "訳文", "en");
-        DanmakuTranslate.worker = r -> {
+        DanmakuTranslate.detectWorker = r -> {
             Switches.set(Features.DANMAKU_TRANSLATE, false);
             r.run();
         };
-        Line offBeforeWorker = textLine("turned off early");
-        assertNull(DanmakuTranslate.submit(layer, offBeforeWorker, false));
-        verify(layer).add(offBeforeWorker, false);
+        Line offBeforeDetect = textLine("turned off early");
+        assertNull(DanmakuTranslate.submit(layer, offBeforeDetect, false));
+        verify(layer).add(offBeforeDetect, false);
 
         Switches.set(Features.DANMAKU_TRANSLATE, true);
-        DanmakuTranslate.worker = Runnable::run;
+        DanmakuTranslate.detectWorker = Runnable::run;
+        DanmakuTranslate.translateWorker = r -> {
+            Switches.set(Features.DANMAKU_TRANSLATE, false);
+            r.run();
+        };
+        Line offBeforeTranslate = textLine("turned off mid");
+        assertNull(DanmakuTranslate.submit(layer, offBeforeTranslate, false));
+        verify(layer).add(offBeforeTranslate, false);
+
+        Switches.set(Features.DANMAKU_TRANSLATE, true);
+        DanmakuTranslate.translateWorker = Runnable::run;
         DanmakuTranslate.main = r -> {
             Switches.set(Features.DANMAKU_TRANSLATE, false);
             r.run();
@@ -345,16 +457,19 @@ public class DanmakuTranslateTest {
         // Device-only service skips pacing.
         assertEquals(Translators.DONE, DanmakuTranslate.fetch(null, "hi", "en", "ja", DanmakuTranslate.DEVICE, null).state);
 
-        // Cache evicts eldest entry past MAX_CACHE.
-        DanmakuTranslate.CACHE.clear();
-        for (int i = 0; i <= DanmakuTranslate.MAX_CACHE; i++) {
-            DanmakuTranslate.CACHE.put("k" + i, new Translators.Answer(Translators.SAME, null, "ja"));
+        // SKIP set evicts eldest entry past MAX_SKIP and clears on reset().
+        DanmakuTranslate.SKIP.clear();
+        for (int i = 0; i <= DanmakuTranslate.MAX_SKIP; i++) {
+            DanmakuTranslate.SKIP.add("k" + i);
         }
-        assertEquals(DanmakuTranslate.MAX_CACHE, DanmakuTranslate.CACHE.size());
+        assertEquals(DanmakuTranslate.MAX_SKIP, DanmakuTranslate.SKIP.size());
+        DanmakuTranslate.reset();
+        assertTrue(DanmakuTranslate.SKIP.isEmpty());
 
-        // Real worker pool thread factory executes.
-        CountDownLatch ran = new CountDownLatch(1);
-        DanmakuTranslate.OWN.execute(ran::countDown);
+        // Real detect & translate worker pool thread factories execute.
+        CountDownLatch ran = new CountDownLatch(2);
+        DanmakuTranslate.OWN_DETECT.execute(ran::countDown);
+        DanmakuTranslate.OWN_TRANSLATE.execute(ran::countDown);
         assertTrue(ran.await(5, TimeUnit.SECONDS));
 
         // Default callProvider routes to Google, MyMemory, DeepL, and on-device, and default online predicate checks Retry.online.

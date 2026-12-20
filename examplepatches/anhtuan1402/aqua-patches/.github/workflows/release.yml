@@ -117,7 +117,15 @@ jobs:
           subject-name: 'Aqua Patches v${{ steps.version_check.outputs.version }}'
           subject-path: patches/build/libs/patches-*.mpp
 
-      # Verify compilation on normal commits without publishing a release.
-      - name: Verify project compiles
+      # Build and upload .mpp artifact on normal commits without publishing a release.
+      - name: Build test artifact (.mpp)
         if: steps.version_check.outputs.should_release != 'true'
-        run: ./gradlew :patches:buildAndroid clean --no-daemon
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Upload test .mpp artifact
+        if: steps.version_check.outputs.should_release != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: patches-test-${{ steps.version_check.outputs.version }}-${{ github.sha }}
+          path: patches/build/libs/patches-*.mpp
+          retention-days: 14

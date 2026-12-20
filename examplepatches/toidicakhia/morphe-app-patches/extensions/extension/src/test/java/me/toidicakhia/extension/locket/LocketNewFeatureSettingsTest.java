@@ -15,6 +15,7 @@ import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketNewFeatureSettingsTest {
@@ -125,6 +126,68 @@ class LocketNewFeatureSettingsTest {
         assertFalse(LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive());
     }
 
+    @Test
+    void testLogLevelAndStorageAutoDeleteDefaultsAndValidation() {
+        // Defaults
+        assertEquals(LocketLogger.LEVEL_NORMAL, LocketSettings.getLogLevel());
+        assertEquals(168, LocketSettings.getLogAutoDeleteHours());
+        assertEquals(168, LocketSettings.getCacheAutoDeleteHours());
+        assertEquals(0, LocketSettings.getDraftAutoDeleteHours());
+        assertFalse(LocketSettings.isAutoCleanAppCacheEnabled());
+        assertEquals(0L, LocketSettings.getLastAutoCleanupMs());
+
+        // Log level setters & invalid fallback
+        LocketSettings.setLogLevel(null, LocketLogger.LEVEL_MINIMAL);
+        assertEquals(LocketLogger.LEVEL_MINIMAL, LocketSettings.getLogLevel());
+        assertEquals(LocketLogger.LEVEL_MINIMAL, LocketLogger.getLevel());
+
+        LocketSettings.setLogLevel(null, LocketLogger.LEVEL_DETAILED);
+        assertEquals(LocketLogger.LEVEL_DETAILED, LocketSettings.getLogLevel());
+        assertEquals(LocketLogger.LEVEL_DETAILED, LocketLogger.getLevel());
+
+        prefs.edit().putString(LocketSettings.KEY_LOG_LEVEL, "bogus").apply();
+        assertEquals(LocketLogger.LEVEL_NORMAL, LocketSettings.getLogLevel());
+
+        // Allowed presets for log & cache auto-delete
+        int[] logCachePresets = {0, 24, 72, 168, 720};
+        for (int hours : logCachePresets) {
+            LocketSettings.setLogAutoDeleteHours(null, hours);
+            assertEquals(hours, LocketSettings.getLogAutoDeleteHours());
+            LocketSettings.setCacheAutoDeleteHours(null, hours);
+            assertEquals(hours, LocketSettings.getCacheAutoDeleteHours());
+        }
+        // Invalid values fall back to default (168)
+        LocketSettings.setLogAutoDeleteHours(null, 99);
+        assertEquals(168, LocketSettings.getLogAutoDeleteHours());
+        prefs.edit().putInt(LocketSettings.KEY_CACHE_AUTO_DELETE_HOURS, -5).apply();
+        assertEquals(168, LocketSettings.getCacheAutoDeleteHours());
+
+        // Allowed presets for drafts auto-delete (default 0 = Off)
+        int[] draftPresets = {0, 168, 336, 720};
+        for (int hours : draftPresets) {
+            LocketSettings.setDraftAutoDeleteHours(null, hours);
+            assertEquals(hours, LocketSettings.getDraftAutoDeleteHours());
+        }
+        LocketSettings.setDraftAutoDeleteHours(null, 24);
+        assertEquals(0, LocketSettings.getDraftAutoDeleteHours());
+        prefs.edit().putInt(LocketSettings.KEY_DRAFT_AUTO_DELETE_HOURS, 999).apply();
+        assertEquals(0, LocketSettings.getDraftAutoDeleteHours());
+
+        // Opt-in app cache & cleanup timestamp
+        LocketSettings.setAutoCleanAppCacheEnabled(null, true);
+        assertTrue(LocketSettings.isAutoCleanAppCacheEnabled());
+        LocketSettings.setLastAutoCleanupMs(null, 123456789L);
+        assertEquals(123456789L, LocketSettings.getLastAutoCleanupMs());
+        LocketSettings.setLastAutoCleanupMs(null, -10L);
+        assertEquals(0L, LocketSettings.getLastAutoCleanupMs());
+
+        // Reset restores log level to normal
+        LocketSettings.setLogLevel(null, LocketLogger.LEVEL_DETAILED);
+        LocketSettings.resetToDefaults(null);
+        assertEquals(LocketLogger.LEVEL_NORMAL, LocketSettings.getLogLevel());
+        assertEquals(LocketLogger.LEVEL_NORMAL, LocketLogger.getLevel());
+    }
+
     private static void resetSettingsState(SharedPreferences mockPrefs) throws Exception {
         setStaticField("appContext", null);
         setStaticField("cachedPreferences", mockPrefs);
@@ -132,166 +195,12 @@ class LocketNewFeatureSettingsTest {
         LocketSettings.unmarkApplied("fullResAvatar");
         LocketSettings.unmarkApplied("momentDrafts");
         LocketSettings.unmarkApplied("customCaptionsStudio");
+        LocketLogger.setLevel(LocketLogger.LEVEL_NORMAL);
     }
 
     private static void setStaticField(String name, Object value) throws Exception {
         Field field = LocketPreferences.class.getDeclaredField(name);
         field.setAccessible(true);
         field.set(null, value);
-    }
-
-    private static final class InMemorySharedPreferences implements SharedPreferences {
-        private final Map<String, Object> values = new HashMap<>();
-
-        @Override
-        public Map<String, ?> getAll() {
-            return new HashMap<>(values);
-        }
-
-        @Override
-        public String getString(String key, String defValue) {
-            Object v = values.get(key);
-            return v instanceof String ? (String) v : defValue;
-        }
-
-        @Override
-        @SuppressWarnings("unchecked")
-        public Set<String> getStringSet(String key, Set<String> defValues) {
-            Object v = values.get(key);
-            return v instanceof Set ? new HashSet<>((Set<String>) v) : defValues;
-        }
-
-        @Override
-        public int getInt(String key, int defValue) {
-            Object v = values.get(key);
-            return v instanceof Integer ? (Integer) v : defValue;
-        }
-
-        @Override
-        public long getLong(String key, long defValue) {
-            Object v = values.get(key);
-            return v instanceof Long ? (Long) v : defValue;
-        }
-
-        @Override
-        public float getFloat(String key, float defValue) {
-            Object v = values.get(key);
-            return v instanceof Float ? (Float) v : defValue;
-        }
-
-        @Override
-        public boolean getBoolean(String key, boolean defValue) {
-            Object v = values.get(key);
-            return v instanceof Boolean ? (Boolean) v : defValue;
-        }
-
-        @Override
-        public boolean contains(String key) {
-            return values.containsKey(key);
-        }
-
-        @Override
-        public Editor edit() {
-            return new InMemoryEditor(values);
-        }
-
-        @Override
-        public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {
-        }
-
-        @Override
-        public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) {
-        }
-    }
-
-    private static final class InMemoryEditor implements SharedPreferences.Editor {
-        private final Map<String, Object> target;
-        private final Map<String, Object> staged = new HashMap<>();
-        private final Set<String> removals = new HashSet<>();
-        private boolean clear;
-
-        InMemoryEditor(Map<String, Object> target) {
-            this.target = target;
-        }
-
-        @Override
-        public SharedPreferences.Editor putString(String key, String value) {
-            if (value == null) {
-                removals.add(key);
-            } else {
-                staged.put(key, value);
-                removals.remove(key);
-            }
-            return this;
-        }
-
-        @Override
-        public SharedPreferences.Editor putStringSet(String key, Set<String> values) {
-            if (values == null) {
-                removals.add(key);
-            } else {
-                staged.put(key, new HashSet<>(values));
-                removals.remove(key);
-            }
-            return this;
-        }
-
-        @Override
-        public SharedPreferences.Editor putInt(String key, int value) {
-            staged.put(key, value);
-            removals.remove(key);
-            return this;
-        }
-
-        @Override
-        public SharedPreferences.Editor putLong(String key, long value) {
-            staged.put(key, value);
-            removals.remove(key);
-            return this;
-        }
-
-        @Override
-        public SharedPreferences.Editor putFloat(String key, float value) {
-            staged.put(key, value);
-            removals.remove(key);
-            return this;
-        }
-
-        @Override
-        public SharedPreferences.Editor putBoolean(String key, boolean value) {
-            staged.put(key, value);
-            removals.remove(key);
-            return this;
-        }
-
-        @Override
-        public SharedPreferences.Editor remove(String key) {
-            removals.add(key);
-            staged.remove(key);
-            return this;
-        }
-
-        @Override
-        public SharedPreferences.Editor clear() {
-            clear = true;
-            return this;
-        }
-
-        @Override
-        public boolean commit() {
-            apply();
-            return true;
-        }
-
-        @Override
-        public void apply() {
-            if (clear) {
-                target.clear();
-            }
-            for (String key : removals) {
-                target.remove(key);
-            }
-            target.putAll(staged);
-        }
     }
 }

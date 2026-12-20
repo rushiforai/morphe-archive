@@ -102,7 +102,7 @@ public final class AssistantPolicyProbe {
         } catch (NoSuchMethodException e) {
             companion.set(store, empty(companion.getType()));
         }
-        int mask = policy.getName().equals("r") ? 2048 : 4096;
+        int mask = policy.getName().equals("q") ? 1024 : policy.getName().equals("r") ? 2048 : 4096;
         for (String mode : new String[]{"missing", "catalog-change", "status-change", "first", "explicit", "null"}) {
             boolean first = mode.equals("first");
             policy.set(state, first ? null : rules);

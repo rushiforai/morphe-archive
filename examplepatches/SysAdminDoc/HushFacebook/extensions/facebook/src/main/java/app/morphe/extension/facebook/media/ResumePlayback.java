@@ -8,6 +8,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.View;
 
 import androidx.annotation.Nullable;
 
@@ -26,6 +27,7 @@ import java.util.Set;
 import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.settings.SettingsStatus;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.DiagnosticCategory;
@@ -200,6 +202,21 @@ public final class ResumePlayback {
     @Nullable
     static volatile ResumePoints pointsForTests;
 
+    private static volatile WeakReference<Object> lensPlayer = new WeakReference<>(null);
+
+    /** The surface must belong to the same player and video the user opened the menu for. */
+    @Nullable
+    public static View lensSurface(@Nullable String id) {
+        Object player = lensPlayer.get();
+        if (player == null || id == null) return null;
+        Facts facts = facts(player);
+        if (facts == null || facts.ad || facts.gif || facts.audioOnly || !id.equals(facts.videoId)) return null;
+        View container = PictureInPicture.videoViews.of(player);
+        if (container == null) container = TapToPlay.views.of(player);
+        if (container == null) container = PictureInPicture.views.of(player);
+        return container == null || container == container.getRootView() ? null : WatchedThumbs.largestSurface(container);
+    }
+
     static final Players PLAYERS = new Players();
     private static final Object POINTS_LOCK = new Object();
     @Nullable
@@ -245,13 +262,19 @@ public final class ResumePlayback {
     // ------------------------------------------------------------------ hooks
 
     /**
-     * The hook, first thing in FbGrootPlayer's maybeTrackVideoStart. Recently watched, Skip silent
-     * parts' menu row and Take breaks' reel count share it.
+     * The hook, first thing in FbGrootPlayer's maybeTrackVideoStart. Recently watched, the
+     * per-video sound controls and Take breaks' reel count share it.
      */
     public static void started(Object player, Object trigger) {
         try {
             HookStatus.invoked(FAMILY);
-            RecentlyWatched.started(player);
+            // Other patches can install the start hook by itself. Ignore settings left by
+            // an earlier build that included the resume hooks. Tests supply their own player.
+            boolean resumeInstalled = access != PATCHED || SettingsStatus.resumeLongVideos();
+            if (access != PATCHED || SettingsStatus.audioDelay()) AudioDelay.started(player);
+            RecentlyWatched.started(player, resumeInstalled);
+            if (Utils.settingsReady() && Settings.COPY_TEXT_LENS.get()) lensPlayer = new WeakReference<>(player);
+            if (!resumeInstalled) return;
             SkipSilence.started(player, trigger);
             if (player != null && BreakTimer.switchedOn()) reelStarted(player);
             if (!on() || player == null) return;
@@ -280,6 +303,7 @@ public final class ResumePlayback {
     public static void stopped(Object player, Object trigger) {
         try {
             HookStatus.invoked(FAMILY);
+            RecentlyWatched.playerLeft(player);
             if (!on() || player == null) return;
             HookStatus.bound(FAMILY, "player stop");
             // The resume's own seek pauses the player on its way, where it still is at the start.
@@ -294,6 +318,7 @@ public final class ResumePlayback {
     public static void released(Object player, Object trigger) {
         try {
             HookStatus.invoked(FAMILY);
+            RecentlyWatched.playerLeft(player);
             if (player == null) return;
             try {
                 if (on()) {
@@ -301,6 +326,8 @@ public final class ResumePlayback {
                     remember(player, System.currentTimeMillis());
                 }
             } finally {
+                WeakReference<Object> last = lensPlayer;
+                if (last.get() == player) last.clear();
                 PLAYERS.forget(player);
             }
         } catch (Throwable failure) {
@@ -315,6 +342,7 @@ public final class ResumePlayback {
     public static void rebound(Object player) {
         try {
             HookStatus.invoked(FAMILY);
+            RecentlyWatched.playerLeft(player);
             if (!on() || player == null) return;
             HookStatus.bound(FAMILY, "player bind");
             remember(player, System.currentTimeMillis());
@@ -856,6 +884,7 @@ public final class ResumePlayback {
 
     /** Forgets every player, cached field and trigger, and puts the app's player and looper back. */
     static void forget() {
+        lensPlayer.clear();
         PLAYERS.clear();
         synchronized (FIELDS) {
             FIELDS.clear();

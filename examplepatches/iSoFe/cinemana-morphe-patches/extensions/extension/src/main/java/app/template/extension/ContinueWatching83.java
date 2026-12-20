@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -37,6 +36,7 @@ public final class ContinueWatching83 {
     private static final String MODEL = "com.shabakaty.cinemana.domain.models.local.VideoModel";
     private static final String ROW = "morphe83_continue_row", BUTTON = "morphe83_continue_button";
     private static final int LIMIT = 24;
+    private static final String HIDDEN="hidden97";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final java.util.WeakHashMap<TextView, Detail> DETAILS = new java.util.WeakHashMap<>();
@@ -114,6 +114,15 @@ public final class ContinueWatching83 {
         }
         prefs(c).edit().putString("owner",scope).putString("items",a.toString()).apply();
     }
+    // Same account namespace as the index; suppression never removes a detail resume entry.
+    private static JSONObject hidden(Context c){
+        try{return new JSONObject(prefs(c).getString(HIDDEN,"{}"));}catch(Exception e){return new JSONObject();}
+    }
+    private static void saveHidden(Context c,JSONObject h,LinkedHashMap<String,String> idx){
+        java.util.Iterator<String> it=h.keys();
+        while(it.hasNext())if(!idx.containsKey(it.next()))it.remove();
+        prefs(c).edit().putString(HIDDEN,h.toString()).apply();
+    }
     private static String group(Object m) {
         return ContinuePolicy83.group(str(m,"kind"),str(m,"nb"),str(m,"rootSeries"),str(m,"season"),str(m,"episodeNummer"));
     }
@@ -130,10 +139,17 @@ public final class ContinueWatching83 {
                 try {
                     if(!scope.equals(owner(c))) return;
                     LinkedHashMap<String,String> m=index(app,scope);
+                    JSONObject h=hidden(app);JSONObject hiddenEntry=h.optJSONObject(key);
+                    if(hiddenEntry!=null&&ContinueShelf97.resumeAfterRemoval(hiddenEntry.optString("id"),
+                            hiddenEntry.optLong("pos"),id,position)){
+                        h.remove(key);saveHidden(app,h,m);
+                    }
                     // Repeated save from same episode need not rewrite the index.
                     String last=null; for(String k:m.keySet()) last=k;
                     if(key.equals(last) && id.equals(m.get(key))) return;
                     m.remove(key); m.put(key,id); save(app,scope,m);
+                    while(m.size()>LIMIT)m.remove(m.keySet().iterator().next());
+                    if(h.length()>0)saveHidden(app,h,m);
                     DebugLog.log(app,"Continue83 observed native playback");
                 } catch(Throwable ignored) {}
             });
@@ -195,6 +211,7 @@ public final class ContinueWatching83 {
         Runnable refresh=() -> {
             try {
                 View root=(View)call(f,"getView"); if(root==null)return;
+                try{SeasonDownload.restoreHome100(root.getContext(),call(f,"c2"));}catch(Throwable ignored){}
                 View slider=byName(root,"home_page_slider_recycler");
                 if(slider!=null) home(f,slider,byName(root,"pageIndicatorView"));
             } catch(Throwable ignored) {}
@@ -209,19 +226,24 @@ public final class ContinueWatching83 {
             View old=parent.findViewWithTag(ROW);
             Object ticket=new Object(); HOME.put(parent,ticket);
             Object c=cases(f); String scope=owner(c); Context app=slider.getContext().getApplicationContext();
+            try{SeasonDownload.restoreHome100(app,call(f,"c2"));}catch(Throwable ignored){}
             boolean supported=landscape(slider)&&Preferences84.enabled(app,Preferences84.Option.HOME_CONTINUE);
-            if(old!=null&&(!supported||scope.isEmpty()||!scope.equals(HOME_OWNER.get(parent)))) old.setVisibility(View.GONE);
+            if(!supported||scope.isEmpty()||!scope.equals(HOME_OWNER.get(parent))){
+                if(old!=null)old.setVisibility(View.GONE);
+                ShelfNotice98.dismiss(parent);
+            }
             HOME_OWNER.put(parent,scope);
             IO.execute(() -> {
                 try {
                     if(!scope.equals(owner(c)))return;
                     LinkedHashMap<String,String> idx=index(app,scope);
                     if(!supported || scope.isEmpty())return;
+                    JSONObject suppressed=hidden(app);
                     List<Entry> data=new ArrayList<>();
                     List<String> keys=new ArrayList<>(idx.keySet());
                     for(int i=keys.size()-1;i>=0;i--) {
                         String key=keys.get(i); Entry e=read(c,key,idx.get(key));
-                        if(e!=null && e.partial()) data.add(e);
+                        if(e!=null && e.partial() && !suppressed.has(key)) data.add(e);
                     }
                     MAIN.post(() -> {
                         try {
@@ -235,9 +257,6 @@ public final class ContinueWatching83 {
         } catch(Throwable e) { log(slider,"home",e); }
     }
     private static int dp(View v,int value){return Math.round(value*v.getResources().getDisplayMetrics().density);}
-    private static GradientDrawable shape(View v,int color,int radius){
-        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(v,radius));return d;
-    }
     private static TextView text(View v,String value,int size,int color,boolean bold) {
         TextView t=new TextView(v.getContext()); t.setText(value);t.setTextSize(size);t.setTextColor(Appearance85.color(color,bold?Appearance85.INK:Appearance85.MUTED));
         t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
@@ -245,7 +264,13 @@ public final class ContinueWatching83 {
     }
     private static void renderHome(LinearLayout parent,View dots,Object f,Object c,String scope,List<Entry> data) throws Exception {
         View old=parent.findViewWithTag(ROW);
-        StringBuilder signature=new StringBuilder(scope);
+        int size=Preferences84.get(parent.getContext(),Preferences84.Option.CONTINUE_SIZE);
+        int usable=parent.getResources().getConfiguration().screenWidthDp;
+        StringBuilder signature=new StringBuilder(scope).append('|').append(size).append(':').append(usable)
+            .append(':').append(ar(parent)).append(':').append(Appearance85.get(Preferences84.Option.THEME))
+            .append(':').append(Appearance85.get(Preferences84.Option.ACCENT))
+            .append(':').append(Preferences84.enabled(parent.getContext(),Preferences84.Option.SHOW_STILLS))
+            .append(':').append(Preferences84.enabled(parent.getContext(),Preferences84.Option.SHOW_BACKDROP));
         for(Entry e:data)signature.append('|').append(e.id).append(':').append(e.pos).append(':').append(e.total);
         String content=signature.toString();
         if(old!=null && old.getVisibility()==View.VISIBLE && content.equals(HOME_CONTENT.get(parent))) {
@@ -275,40 +300,183 @@ public final class ContinueWatching83 {
         LinearLayout.LayoutParams slp=new LinearLayout.LayoutParams(-1,-2);slp.topMargin=dp(parent,10);section.addView(scroll,slp);
         for(Entry e:data) {
             if(e.name(arabic).isEmpty())continue;
-            LinearLayout card=new LinearLayout(parent.getContext());card.setOrientation(LinearLayout.VERTICAL);
-            int w=dp(parent,220), h=w*9/16;
-            FrameLayout picture=new FrameLayout(parent.getContext());picture.setBackground(shape(parent,Appearance85.color(0xff152630,Appearance85.PANEL),10));picture.setClipToOutline(true);
-            Class<?> imageType=Class.forName("com.facebook.drawee.view.SimpleDraweeView",false,parent.getContext().getClassLoader());
-            ImageView image=(ImageView)imageType.getConstructor(Context.class).newInstance(parent.getContext());
-            image.setTag("VideoThumb"); image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            Context ctx=parent.getContext();
+            LinearLayout card=new LinearLayout(ctx);card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(ContinueShelf97.card(ctx));card.setPadding(dp(parent,3),dp(parent,3),dp(parent,3),dp(parent,3));
+            int w=dp(parent,ContinueShelf97.widthDp(usable,size)),inner=w-dp(parent,6),h=inner*9/16;
+            FrameLayout picture=new FrameLayout(ctx);picture.setBackground(ContinueShelf97.shape(ctx,Appearance85.color(0xff152630,Appearance85.PANEL),8,false));picture.setClipToOutline(true);
+            Class<?> imageType=Class.forName("com.facebook.drawee.view.SimpleDraweeView",false,ctx.getClassLoader());
+            ImageView image=(ImageView)imageType.getConstructor(Context.class).newInstance(ctx);
+            image.setTag("VideoThumb"); // required by both verified native navigation routes
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            try{
+                Object hierarchy=call(image,"getHierarchy");
+                Class<?> scale=type(image,"com.facebook.drawee.drawable.ScalingUtils$ScaleType");
+                call(hierarchy,"o",new Class<?>[]{scale},scale.getField("c").get(null)); // native FIT_CENTER
+            }catch(Throwable ignored){}
             String url=e.poster.isEmpty()?e.medium:e.poster;
             if(url.startsWith("https://")||url.startsWith("http://")) {
                 try { call(image,"setImageURI",new Class<?>[]{Uri.class},Uri.parse(url)); }
                 catch(Throwable ignored) {}
             }
             picture.addView(image,new FrameLayout.LayoutParams(-1,-1));
-            FrameLayout track=new FrameLayout(parent.getContext());track.setBackgroundColor(0x99000000);
+            ImageView cinematic=new ImageView(ctx);cinematic.setScaleType(ImageView.ScaleType.CENTER_CROP);cinematic.setAlpha(0f);
+            cinematic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            picture.addView(cinematic,new FrameLayout.LayoutParams(-1,-1));
+            try{new HomeArtwork97(cinematic,new TmdbImages.Media(e.navigationModel(f)),
+                    ContinuePolicy83.number(e.season),ContinuePolicy83.number(e.episode));}catch(Throwable ignored){}
+            FrameLayout track=new FrameLayout(ctx);track.setBackgroundColor(0x99000000);
             picture.addView(track,new FrameLayout.LayoutParams(-1,dp(parent,3),Gravity.BOTTOM));
-            View fill=new View(parent.getContext());fill.setBackgroundColor(Appearance85.accent(0xffe32931));
-            track.addView(fill,new FrameLayout.LayoutParams((int)(w*(double)e.pos/e.total),-1,Gravity.START));
-            card.addView(picture,new LinearLayout.LayoutParams(w,h));
-            card.addView(text(parent,e.name(arabic),15,0xfff1f4f7,true),new LinearLayout.LayoutParams(w,-2));
+            View fill=new View(ctx);fill.setBackgroundColor(Appearance85.accent(0xff82c8f2));
+            track.addView(fill,new FrameLayout.LayoutParams(Math.max(0,Math.min(inner,(int)(inner*(double)e.pos/e.total))),-1,Gravity.LEFT));
+            card.addView(picture,new LinearLayout.LayoutParams(-1,h));
+            LinearLayout labels=new LinearLayout(ctx);labels.setOrientation(LinearLayout.VERTICAL);
+            labels.setPadding(dp(parent,4),dp(parent,4),dp(parent,4),dp(parent,1));
+            LinearLayout titleRow=new LinearLayout(ctx);titleRow.setGravity(Gravity.CENTER_VERTICAL);
+            TextView name=text(parent,e.name(arabic),14,0xfff1f4f7,true);
+            name.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            titleRow.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+            View options=new ShelfNotice98.More(ctx);
+            options.setContentDescription(arabic?"خيارات "+e.name(arabic):"Options for "+e.name(arabic));
+            titleRow.addView(options,new LinearLayout.LayoutParams(dp(parent,32),dp(parent,36)));
+            labels.addView(titleRow,new LinearLayout.LayoutParams(-1,-2));
             long mins=(e.total-e.pos+59999)/60000;
-            String episode="2".equals(e.kind)? (arabic?"م "+e.season+" · ح "+e.episode+" · ":"S"+e.season+" E"+e.episode+" · "):"";
-            card.addView(text(parent,episode+(arabic?"متبقي "+mins+" د":mins+" min remaining"),12,0xffa5b3bf,false));
-            card.setOnClickListener(v -> {
-                try {
-                    if(!v.isAttachedToWindow() || !scope.equals(owner(c)))return;
-                    Object model=e.navigationModel(f);
-                    v.setEnabled(false);
-                    call(f,"P",new Class<?>[]{type(f,MODEL),View.class},model,card);
-                } catch(Throwable err){v.setEnabled(true);log(v,"home open",err);}
+            TextView meta=new ShelfMeta99(ctx);
+            meta.setText(ContinueLabel99.format(arabic,"2".equals(e.kind),e.season,e.episode,mins));
+            meta.setTextColor(Appearance85.color(0xffa5b3bf,Appearance85.MUTED));
+            meta.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            meta.setTextDirection(arabic?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);
+            meta.setPadding(0,0,0,dp(parent,2));
+            labels.addView(meta,new LinearLayout.LayoutParams(-1,-2));
+            card.addView(labels,new LinearLayout.LayoutParams(-1,-2));
+            options.setOnClickListener(v->{
+                if(!VisibleWork96.visible(card)||!card.isEnabled()||!scope.equals(owner(c)))return;
+                showCardMenu(options,arabic,e,which->{
+                    if(!VisibleWork96.visible(card)||!card.isEnabled()||!scope.equals(owner(c)))return;
+                    if(which==2)hideEntry(parent,dots,f,c,scope,e);
+                    else if(which==1)openDownload98(options,card,f,c,scope,e);
+                    else openEntry(card,f,c,scope,e,1);
+                });
             });
-            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(w,-2);cp.setMarginEnd(dp(parent,12));cards.addView(card,cp);
+            card.setOnClickListener(v->openEntry(card,f,c,scope,e,0));
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(w,-2);cp.setMarginEnd(dp(parent,10));cards.addView(card,cp);
         }
         if(cards.getChildCount()==0)return;
         parent.addView(section,parent.indexOfChild(dots)+1,new LinearLayout.LayoutParams(-1,-2));
         DebugLog.log(parent.getContext(),"Continue83 home rows="+cards.getChildCount());
+    }
+    private interface MenuChoice97 { void select(int which); }
+    private static void showCardMenu(View anchor,boolean arabic,Entry e,MenuChoice97 choose){
+        Context ctx=anchor.getContext();
+        String[] items=arabic?new String[]{"عرض التفاصيل","1".equals(e.kind)?"تنزيل الفيلم":"تنزيل الحلقة","إزالة"}
+            :new String[]{"View details","1".equals(e.kind)?"Download movie":"Download episode","Remove"};
+        try{
+            LinearLayout menu=new LinearLayout(ctx);menu.setOrientation(LinearLayout.VERTICAL);
+            menu.setLayoutDirection(arabic?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
+            menu.setBackground(ContinueShelf97.card(ctx));menu.setPadding(dp(anchor,10),dp(anchor,4),dp(anchor,10),dp(anchor,4));
+            android.widget.PopupWindow popup=new android.widget.PopupWindow(menu,dp(anchor,240),-2,true);
+            popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            popup.setOutsideTouchable(true);popup.setElevation(dp(anchor,8));
+            for(int i=0;i<items.length;i++){
+                final int which=i;
+                if(i!=0){View line=new View(ctx);line.setBackgroundColor(Appearance85.color(0xff30434b,Appearance85.LINE));
+                    menu.addView(line,new LinearLayout.LayoutParams(-1,dp(anchor,1)));}
+                TextView label=text(anchor,items[i],14,0xfff1f4f7,true);
+                label.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);label.setSingleLine(false);label.setMaxLines(2);
+                label.setPadding(dp(anchor,6),0,dp(anchor,6),0);
+                if(i==2)label.setTextColor(Theme87.readable(0xffe66f70,Appearance85.color(0xff152630,Appearance85.PANEL)));
+                menu.addView(label,new LinearLayout.LayoutParams(-1,dp(anchor,48)));
+                label.setOnClickListener(v->{popup.dismiss();anchor.post(()->choose.select(which));});
+            }
+            popup.showAsDropDown(anchor,0,dp(anchor,4),Gravity.END);
+        }catch(Throwable ignored){
+            new SettingsDialog88.Builder(ctx).setTitle(e.name(arabic)).setItems(items,(d,which)->anchor.post(()->choose.select(which)))
+                .setNegativeButton(arabic?"إلغاء":"Cancel",null).show();
+        }
+    }
+    /** Fit the single metadata line to its actual measured card width, not a
+     * guessed tablet size. Measure before TextView lays out to avoid wrapping,
+     * clipping or the former two-row bottom at small card sizes. */
+    private static final class ShelfMeta99 extends TextView {
+        private final android.text.TextPaint probe=new android.text.TextPaint();
+        ShelfMeta99(Context c){
+            super(c);setTextSize(12);setSingleLine(true);setHorizontallyScrolling(false);
+            setEllipsize(null);setIncludeFontPadding(false);setMaxLines(1);
+        }
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            float preferred=android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,12,
+                    getResources().getDisplayMetrics());
+            float target=preferred;
+            if(View.MeasureSpec.getMode(widthSpec)!=View.MeasureSpec.UNSPECIFIED){
+                int available=Math.max(1,View.MeasureSpec.getSize(widthSpec)-getCompoundPaddingLeft()-getCompoundPaddingRight());
+                probe.set(getPaint());probe.setTextSize(preferred);
+                float required=android.text.Layout.getDesiredWidth(getText(),probe);
+                target=ContinueLabel99.fitPx(preferred,available,required);
+            }
+            if(Math.abs(getTextSize()-target)>.02f)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,target);
+            super.onMeasure(widthSpec,heightSpec);
+        }
+    }
+    // Native navigation is unchanged for Watch and Details; Download never navigates.
+    private static void openEntry(View card,Object f,Object c,String scope,Entry e,int mode){
+        try{
+            if(!VisibleWork96.visible(card)||!card.isEnabled()||!scope.equals(owner(c)))return;
+            Object model=e.navigationModel(f);
+            card.setEnabled(false);
+            call(f,mode==0?"P":"a",new Class<?>[]{type(f,MODEL),View.class},model,card);
+        }catch(Throwable err){card.setEnabled(true);log(card,"home open",err);}
+    }
+    private static void openDownload98(View anchor,View card,Object f,Object c,String scope,Entry e){
+        try{
+            int tab=selectedTab(card);View window=card.getRootView();
+            java.util.function.BooleanSupplier active=()->tab!=0&&selectedTab(card)==tab&&window==card.getRootView()
+                    &&VisibleWork96.visible(card)&&scope.equals(owner(c));
+            if(!active.getAsBoolean())return;
+            SeasonDownload.openShelf98(anchor,call(f,"c2"),c,e.navigationModel(f),e.name(ar(card)),active);
+        }catch(Throwable err){log(card,"home download98",err);android.widget.Toast.makeText(card.getContext(),ar(card)?"تعذر تجهيز التنزيل":"Download unavailable",0).show();}
+    }
+    private static void hideEntry(LinearLayout parent,View dots,Object f,Object c,String scope,Entry e){
+        Context app=parent.getContext().getApplicationContext();
+        IO.execute(()->{
+            try{
+                if(!scope.equals(owner(c)))return;
+                LinkedHashMap<String,String> idx=index(app,scope);
+                if(!e.id.equals(idx.get(e.key)))return;
+                Entry now=read(c,e.key,e.id);
+                if(now==null||!now.partial())return;
+                JSONObject h=hidden(app);
+                String stamp=java.util.UUID.randomUUID().toString();
+                h.put(e.key,new JSONObject().put("id",e.id).put("pos",now.pos).put("stamp",stamp));
+                saveHidden(app,h,idx);
+                MAIN.post(()->{
+                    if(!parent.isAttachedToWindow()||!scope.equals(owner(c)))return;
+                    showUndo(parent,dots,f,c,scope,e,stamp);
+                    homeResume(f);
+                });
+            }catch(Throwable err){log(parent,"hide",err);}
+        });
+    }
+    private static void showUndo(LinearLayout parent,View dots,Object f,Object c,String scope,Entry e,String stamp){
+        Context app=parent.getContext().getApplicationContext();
+        int tab=selectedTab(parent);View window=parent.getRootView();
+        ShelfNotice98.show(parent,ar(parent),()->tab!=0&&tab==selectedTab(parent)&&window==parent.getRootView()
+                &&VisibleWork96.visible(parent)&&scope.equals(owner(c)),()->IO.execute(()->{
+            try{
+                if(!scope.equals(owner(c)))return;
+                LinkedHashMap<String,String> idx=index(app,scope);
+                JSONObject h=hidden(app),item=h.optJSONObject(e.key);
+                if(item!=null&&stamp.equals(item.optString("stamp"))){h.remove(e.key);saveHidden(app,h,idx);}
+                MAIN.post(()->{if(parent.isAttachedToWindow()&&scope.equals(owner(c)))homeResume(f);});
+            }catch(Throwable ignored){}
+        }));
+    }
+    private static int selectedTab(View view){
+        try{
+            int key=view.getResources().getIdentifier("home_bottom_nav","id",view.getContext().getPackageName());
+            View nav=key==0?null:view.getRootView().findViewById(key);
+            return nav==null?0:((Number)call(nav,"getSelectedItemId")).intValue();
+        }catch(Throwable ignored){return 0;}
     }
     private static final class Detail {
         final CharSequence original; Object ticket; String scope="",key=""; Entry entry;

@@ -1,0 +1,11 @@
+--- a/e/e/a/AppBarPlacement202$Controller.smali
++++ b/e/e/a/AppBarPlacement202$Controller.smali
+@@ -1176,6 +1176,8 @@
+ 
+     check-cast v2, Landroid/view/View;
+ 
++    invoke-static {v0, v2, v6}, Le/e/a/TabRecovery244;->positionNotice255(Landroid/app/Activity;Landroid/view/View;Landroid/view/View;)V
++
+     invoke-static {v0, v6, v2, v10}, Le/e/a/UiDialogs;->glassDrawerInset35(Landroid/app/Activity;Landroid/view/View;Landroid/view/View;I)V
+ 
+     invoke-static {v0, v7, v14}, Le/e/a/DrawerFront211;->attach(Landroid/app/Activity;Landroid/view/View;Landroid/view/View;)V

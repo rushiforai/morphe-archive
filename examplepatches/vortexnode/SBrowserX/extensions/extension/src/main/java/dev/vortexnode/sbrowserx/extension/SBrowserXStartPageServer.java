@@ -73,6 +73,8 @@ public final class SBrowserXStartPageServer {
     private static final ConcurrentHashMap<String, byte[]> sFaviconRamCache =
             new ConcurrentHashMap<>();
 
+    private static final String WX_DISK_PREFS = "sbrowserx_weather_cache";
+    private static volatile Context sLastWxAppCtx = null;
     private static volatile String sCachedWeatherJson = null;
     private static volatile String sCachedWeatherKey = null;
     private static volatile long sCachedWeatherTs = 0L;
@@ -95,6 +97,17 @@ public final class SBrowserXStartPageServer {
         sCachedWeatherJson = null;
         sCachedWeatherKey = null;
         sCachedWeatherTs = 0L;
+        Context ctx = sLastWxAppCtx;
+        if (ctx != null) {
+            try {
+                ctx.getSharedPreferences(WX_DISK_PREFS, Context.MODE_PRIVATE)
+                        .edit()
+                        .remove("json")
+                        .remove("key")
+                        .remove("ts")
+                        .apply();
+            } catch (Throwable ignored) {}
+        }
         SBrowserXNativeStartPageView.refreshAllAttachedViews();
     }
 
@@ -109,6 +122,24 @@ public final class SBrowserXStartPageServer {
         return sCachedWeatherJson;
     }
 
+    public static String getCachedWeatherJson(Context ctx) {
+        if (sCachedWeatherJson != null) return sCachedWeatherJson;
+        if (ctx == null) return null;
+        try {
+            Context appCtx = ctx.getApplicationContext();
+            sLastWxAppCtx = appCtx;
+            android.content.SharedPreferences sp = appCtx.getSharedPreferences(WX_DISK_PREFS, Context.MODE_PRIVATE);
+            String json = sp.getString("json", null);
+            if (json != null && !json.isEmpty()) {
+                sCachedWeatherJson = json;
+                sCachedWeatherKey = sp.getString("key", null);
+                sCachedWeatherTs = sp.getLong("ts", 0L);
+                return json;
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
     public static boolean isWeatherCacheFreshPublic(Context ctx) {
         return isWeatherCacheFresh(ctx);
     }
@@ -121,8 +152,188 @@ public final class SBrowserXStartPageServer {
         return loadWallpaperBytes(ctx);
     }
 
+    public static Bitmap enhanceSmallFaviconIfNeeded(Bitmap src) {
+        if (src == null || src.isRecycled()) return src;
+        int origW = src.getWidth();
+        int origH = src.getHeight();
+        int maxDim = Math.max(origW, origH);
+        if (maxDim <= 0 || maxDim > 48) return src;
+        try {
+            int w = origW;
+            int h = origH;
+            int[] pixels = new int[w * h];
+            src.getPixels(pixels, 0, w, 0, 0, w, h);
+
+            // Edge-preserving Scale2x/EPX passes with soft tolerance until >= 96px (max 3 passes).
+            int passes = 0;
+            while (Math.max(w, h) < 96 && passes < 3) {
+                int nw = w * 2;
+                int nh = h * 2;
+                int[] out = new int[nw * nh];
+                for (int y = 0; y < h; y++) {
+                    int yUp = y > 0 ? y - 1 : 0;
+                    int yDn = y < h - 1 ? y + 1 : h - 1;
+                    for (int x = 0; x < w; x++) {
+                        int xLt = x > 0 ? x - 1 : 0;
+                        int xRt = x < w - 1 ? x + 1 : w - 1;
+
+                        int p = pixels[y * w + x];
+                        int a = pixels[yUp * w + x];
+                        int b = pixels[y * w + xRt];
+                        int c = pixels[y * w + xLt];
+                        int d = pixels[yDn * w + x];
+
+                        int p1 = p, p2 = p, p3 = p, p4 = p;
+                        if (!areColorsSimilar(c, b) && !areColorsSimilar(a, d)) {
+                            if (areColorsSimilar(c, a)) p1 = blendPixels(c, a);
+                            if (areColorsSimilar(a, b)) p2 = blendPixels(a, b);
+                            if (areColorsSimilar(c, d)) p3 = blendPixels(c, d);
+                            if (areColorsSimilar(d, b)) p4 = blendPixels(d, b);
+                        }
+
+                        int oy = y * 2;
+                        int ox = x * 2;
+                        out[oy * nw + ox] = p1;
+                        out[oy * nw + ox + 1] = p2;
+                        out[(oy + 1) * nw + ox] = p3;
+                        out[(oy + 1) * nw + ox + 1] = p4;
+                    }
+                }
+                pixels = out;
+                w = nw;
+                h = nh;
+                passes++;
+            }
+
+            // Gentle 3x3 unsharp mask to crisp up flat logos and letters without halo ringing.
+            int[] sharp = new int[w * h];
+            for (int y = 0; y < h; y++) {
+                int yUp = y > 0 ? y - 1 : 0;
+                int yDn = y < h - 1 ? y + 1 : h - 1;
+                for (int x = 0; x < w; x++) {
+                    int idx = y * w + x;
+                    int center = pixels[idx];
+                    int ca = (center >>> 24) & 0xFF;
+                    if (ca <= 16) {
+                        sharp[idx] = center;
+                        continue;
+                    }
+                    int xLt = x > 0 ? x - 1 : 0;
+                    int xRt = x < w - 1 ? x + 1 : w - 1;
+                    int n1 = pixels[yUp * w + x];
+                    int n2 = pixels[yDn * w + x];
+                    int n3 = pixels[y * w + xLt];
+                    int n4 = pixels[y * w + xRt];
+
+                    int cr = (center >>> 16) & 0xFF;
+                    int cg = (center >>> 8) & 0xFF;
+                    int cb = center & 0xFF;
+
+                    int ar = (((n1 >>> 16) & 0xFF) + ((n2 >>> 16) & 0xFF) + ((n3 >>> 16) & 0xFF) + ((n4 >>> 16) & 0xFF)) >> 2;
+                    int ag = (((n1 >>> 8) & 0xFF) + ((n2 >>> 8) & 0xFF) + ((n3 >>> 8) & 0xFF) + ((n4 >>> 8) & 0xFF)) >> 2;
+                    int ab = ((n1 & 0xFF) + (n2 & 0xFF) + (n3 & 0xFF) + (n4 & 0xFF)) >> 2;
+
+                    int rr = clampByte(cr + ((cr - ar) * 45) / 100);
+                    int rg = clampByte(cg + ((cg - ag) * 45) / 100);
+                    int rb = clampByte(cb + ((cb - ab) * 45) / 100);
+                    sharp[idx] = (ca << 24) | (rr << 16) | (rg << 8) | rb;
+                }
+            }
+
+            Bitmap enhanced = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            enhanced.setPixels(sharp, 0, w, 0, 0, w, h);
+            Log.i(TAG, "favicon enhanced [EPX] " + origW + "x" + origH + " -> " + w + "x" + h);
+            return enhanced;
+        } catch (Throwable t) {
+            Log.w(TAG, "enhanceSmallFaviconIfNeeded failed: " + t.getMessage());
+            return src;
+        }
+    }
+
+    private static boolean areColorsSimilar(int c1, int c2) {
+        int a1 = (c1 >>> 24) & 0xFF;
+        int a2 = (c2 >>> 24) & 0xFF;
+        if (Math.abs(a1 - a2) > 40) return false;
+        if (a1 < 20 && a2 < 20) return true;
+        int rDiff = Math.abs(((c1 >>> 16) & 0xFF) - ((c2 >>> 16) & 0xFF));
+        int gDiff = Math.abs(((c1 >>> 8) & 0xFF) - ((c2 >>> 8) & 0xFF));
+        int bDiff = Math.abs((c1 & 0xFF) - (c2 & 0xFF));
+        return rDiff <= 28 && gDiff <= 28 && bDiff <= 28;
+    }
+
+    private static int blendPixels(int c1, int c2) {
+        int a = (((c1 >>> 24) & 0xFF) + ((c2 >>> 24) & 0xFF)) >> 1;
+        int r = (((c1 >>> 16) & 0xFF) + ((c2 >>> 16) & 0xFF)) >> 1;
+        int g = (((c1 >>> 8) & 0xFF) + ((c2 >>> 8) & 0xFF)) >> 1;
+        int b = ((c1 & 0xFF) + (c2 & 0xFF)) >> 1;
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    private static int clampByte(int v) {
+        return v < 0 ? 0 : (v > 255 ? 255 : v);
+    }
+
     public static byte[] loadOrFetchFaviconPublic(Context ctx, String rawHost) {
-        return loadOrFetchFavicon(ctx, rawHost);
+        return loadOrFetchFavicon(ctx, rawHost, null);
+    }
+
+    public static byte[] loadOrFetchFaviconPublic(Context ctx, String rawHost, String fullUrl) {
+        return loadOrFetchFavicon(ctx, rawHost, fullUrl);
+    }
+
+    public static boolean saveFaviconBitmapForUrl(Context ctx, String url, Bitmap bmp) {
+        if (ctx == null || url == null || bmp == null || bmp.isRecycled()) return false;
+        if (bmp.getWidth() < 16 && bmp.getHeight() < 16) return false;
+        try {
+            android.net.Uri uri = android.net.Uri.parse(url);
+            String host = uri.getHost();
+            String safeHost = sanitizeFaviconHost(host);
+            if (safeHost == null) return false;
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            if (!bmp.compress(Bitmap.CompressFormat.PNG, 95, baos)) return false;
+            byte[] png = baos.toByteArray();
+            if (png.length <= 32) return false;
+            if (isYandexGreyGlobeStub(png, bmp.getWidth(), bmp.getHeight())) return false;
+            putFaviconRam(safeHost, png);
+            File cacheFile = new File(getFaviconCacheDir(ctx), safeHost + ".png");
+            try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
+                fos.write(png);
+                fos.flush();
+            }
+            Log.i(TAG, "favicon saved [LiveTab] host=" + safeHost + " bytes=" + png.length + " " + bmp.getWidth() + "x" + bmp.getHeight());
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "saveFaviconBitmapForUrl failed: " + t.getMessage());
+            return false;
+        }
+    }
+
+    private static boolean isYandexGreyGlobeStub(byte[] png, int w, int h) {
+        if (png == null || w != 120 || h != 120 || png.length < 3000 || png.length > 7000) return false;
+        try {
+            Bitmap bmp = BitmapFactory.decodeByteArray(png, 0, png.length);
+            if (bmp == null) return false;
+            int nonEmpty = 0;
+            int greyMatches = 0;
+            for (int y = 0; y < 120; y += 6) {
+                for (int x = 0; x < 120; x += 6) {
+                    int px = bmp.getPixel(x, y);
+                    int a = (px >>> 24) & 0xFF;
+                    if (a < 20) continue;
+                    nonEmpty++;
+                    int r = (px >>> 16) & 0xFF;
+                    int g = (px >>> 8) & 0xFF;
+                    int b = px & 0xFF;
+                    if (Math.abs(r - 179) <= 6 && Math.abs(g - 184) <= 6 && Math.abs(b - 198) <= 6) {
+                        greyMatches++;
+                    }
+                }
+            }
+            bmp.recycle();
+            return nonEmpty >= 40 && greyMatches * 100 >= nonEmpty * 92;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     public static synchronized void stop() {
@@ -398,47 +609,119 @@ public final class SBrowserXStartPageServer {
     }
 
     public static byte[] loadOrFetchFavicon(Context ctx, String rawHost) {
+        return loadOrFetchFavicon(ctx, rawHost, null);
+    }
+
+    public static byte[] loadOrFetchFavicon(Context ctx, String rawHost, String fullUrl) {
         String safeHost = sanitizeFaviconHost(rawHost);
         if (safeHost == null) return null;
 
+        byte[] cachedLowRes = null;
+        int cachedMaxPx = 0;
+
         byte[] ram = sFaviconRamCache.get(safeHost);
-        if (ram != null && ram.length > 0) return ram;
+        if (ram != null && ram.length > 0) {
+            int ramPx = getImageMaxDimension(ram);
+            if (ramPx >= 96 || sTriedHiResUpgrade.contains(safeHost)) {
+                return ram;
+            }
+            cachedLowRes = ram;
+            cachedMaxPx = ramPx;
+        }
 
         File cacheFile = ctx != null ? new File(getFaviconCacheDir(ctx), safeHost + ".png") : null;
-        if (cacheFile != null && cacheFile.isFile() && cacheFile.length() > 32L) {
+        if (cachedLowRes == null && cacheFile != null && cacheFile.isFile() && cacheFile.length() > 32L) {
             byte[] disk = readRawFileBytes(cacheFile);
             if (disk != null && disk.length > 32) {
                 BitmapFactory.Options b = new BitmapFactory.Options();
                 b.inJustDecodeBounds = true;
                 BitmapFactory.decodeByteArray(disk, 0, disk.length, b);
-                boolean isTinyGlobe = (b.outWidth > 0 && b.outWidth <= 16 && b.outHeight <= 16);
-                if (!isTinyGlobe) {
+                boolean isTinyGlobe = (b.outWidth > 0 && b.outWidth < 16 && b.outHeight < 16);
+                boolean isGreyStub = isYandexGreyGlobeStub(disk, b.outWidth, b.outHeight);
+                if (!isTinyGlobe && !isGreyStub) {
+                    int diskPx = Math.max(b.outWidth, b.outHeight);
                     putFaviconRam(safeHost, disk);
-                    return disk;
+                    if (diskPx >= 96 || sTriedHiResUpgrade.contains(safeHost)) {
+                        return disk;
+                    }
+                    cachedLowRes = disk;
+                    cachedMaxPx = diskPx;
                 }
             }
         }
-
-        // Tier 0: Chromium's native TerraceFaviconHelper DB (instant, renders SVG/data-URI/manifest icons from visited pages)
-        byte[] best = tryLoadFromChromiumFaviconDb(safeHost);
-        if (best == null) {
-            best = fetchFaviconPipeline(safeHost);
+        String normalizedUrl = null;
+        if (fullUrl != null) {
+            String trimmed = fullUrl.trim();
+            if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+                normalizedUrl = trimmed;
+            }
         }
-        if (best == null) {
+        if (cachedLowRes != null && cachedMaxPx > 0) {
+            if (sTriedHiResUpgrade.add(safeHost)) {
+                final int existingPx = cachedMaxPx;
+                final File targetFile = cacheFile;
+                final String bgUrl = normalizedUrl;
+                Thread bg = new Thread(() -> {
+                    try {
+                        byte[] upgraded = fetchFaviconPipeline(safeHost, bgUrl);
+                        int upPx = getImageMaxDimension(upgraded);
+                        if (upgraded != null && upPx > existingPx) {
+                            putFaviconRam(safeHost, upgraded);
+                            if (targetFile != null) {
+                                try (FileOutputStream fos = new FileOutputStream(targetFile)) {
+                                    fos.write(upgraded);
+                                    fos.flush();
+                                } catch (Throwable ignored) {}
+                            }
+                            Log.i(TAG, "favicon upgraded [BG] host=" + safeHost + " " + existingPx + "px -> " + upPx + "px");
+                        }
+                    } catch (Throwable ignored) {}
+                }, "sbx-fav-up");
+                bg.setDaemon(true);
+                bg.start();
+            }
+            return cachedLowRes;
+        }
+        sTriedHiResUpgrade.add(safeHost);
+
+        // Tier 0: Chromium's native TerraceFaviconHelper DB (instant, checks full URL first)
+        byte[] best = cachedLowRes;
+        int bestPx = cachedMaxPx;
+        byte[] dbIcon = tryLoadFromChromiumFaviconDb(safeHost, normalizedUrl);
+        int dbPx = getImageMaxDimension(dbIcon);
+        if (dbIcon != null && dbPx > bestPx) {
+            best = dbIcon;
+            bestPx = dbPx;
+        }
+        if (bestPx < 96) {
+            byte[] netIcon = fetchFaviconPipeline(safeHost, normalizedUrl);
+            int netPx = getImageMaxDimension(netIcon);
+            if (netIcon != null && netPx > bestPx) {
+                best = netIcon;
+                bestPx = netPx;
+            }
+        }
+        if (bestPx < 24) {
             String parentHost = extractParentDomain(safeHost);
             if (parentHost != null) {
-                best = tryLoadFromChromiumFaviconDb(parentHost);
-                if (best == null) {
-                    best = fetchFaviconPipeline(parentHost);
+                byte[] pDb = tryLoadFromChromiumFaviconDb(parentHost, null);
+                int pDbPx = getImageMaxDimension(pDb);
+                if (pDb != null && pDbPx > bestPx) {
+                    best = pDb;
+                    bestPx = pDbPx;
+                }
+                if (bestPx < 96) {
+                    byte[] pNet = fetchFaviconPipeline(parentHost, null);
+                    int pNetPx = getImageMaxDimension(pNet);
+                    if (pNet != null && pNetPx > bestPx) {
+                        best = pNet;
+                        bestPx = pNetPx;
+                    }
                 }
             }
         }
         if (best != null && best.length > 32) {
-            BitmapFactory.Options bw = new BitmapFactory.Options();
-            bw.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(best, 0, best.length, bw);
-            boolean isValidHiRes = (bw.outWidth > 16 || bw.outHeight > 16);
-            if (isValidHiRes) {
+            if (bestPx >= 16 && best != cachedLowRes) {
                 putFaviconRam(safeHost, best);
                 if (cacheFile != null) {
                     try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
@@ -449,24 +732,33 @@ public final class SBrowserXStartPageServer {
             }
             return best;
         }
-        return null;
+        return cachedLowRes;
     }
 
-    private static byte[] tryLoadFromChromiumFaviconDb(final String safeHost) {
+    private static byte[] tryLoadFromChromiumFaviconDb(final String safeHost, final String fullUrl) {
         if (safeHost == null || safeHost.isEmpty()) return null;
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
             return null;
         }
+        java.util.LinkedHashSet<String> candidateSet = new java.util.LinkedHashSet<>();
+        if (fullUrl != null && !fullUrl.isEmpty()) {
+            candidateSet.add(fullUrl);
+        }
+        candidateSet.add("https://" + safeHost + "/");
+        candidateSet.add("https://" + safeHost);
+        candidateSet.add("http://" + safeHost + "/");
+        String[] candidates = candidateSet.toArray(new String[0]);
+
         // Check Samsung IconFetcher memory cache first
         try {
             Class<?> fetcherCls = Class.forName("com.sec.android.app.sbrowser.common.utils.IconFetcher");
             Object inst = fetcherCls.getMethod("getInstance").invoke(null);
             if (inst != null) {
-                for (String u : new String[]{"https://" + safeHost + "/", "https://" + safeHost, "http://" + safeHost + "/"}) {
+                for (String u : candidates) {
                     Object bmpObj = fetcherCls.getMethod("getBitmapFromMemCache", String.class).invoke(inst, u);
                     if (bmpObj instanceof Bitmap) {
                         Bitmap bmp = (Bitmap) bmpObj;
-                        if (!bmp.isRecycled() && (bmp.getWidth() > 16 || bmp.getHeight() > 16)) {
+                        if (!bmp.isRecycled() && (bmp.getWidth() >= 16 || bmp.getHeight() >= 16)) {
                             ByteArrayOutputStream baos = new ByteArrayOutputStream();
                             bmp.compress(Bitmap.CompressFormat.PNG, 95, baos);
                             byte[] out = baos.toByteArray();
@@ -478,14 +770,22 @@ public final class SBrowserXStartPageServer {
         } catch (Throwable ignored) {}
 
         // Query TerraceFaviconHelper across all icon types (1=FAVICON, 2=TOUCH_ICON, 4=TOUCH_PRECOMPOSED)
-        String[] candidates = new String[]{"https://" + safeHost + "/", "https://" + safeHost, "http://" + safeHost + "/"};
+        // Matching Samsung QuickAccess IconFetcher$2: minSize=10
         for (final String urlCandidate : candidates) {
             try {
                 final Class<?> helperCls = Class.forName("com.sec.terrace.browser.favicon.TerraceFaviconHelper");
                 final Class<?> cbCls = Class.forName("com.sec.terrace.browser.favicon.TerraceFaviconHelper$FaviconImageCallback");
                 final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+                final java.util.concurrent.atomic.AtomicBoolean destroyed = new java.util.concurrent.atomic.AtomicBoolean(false);
                 final byte[][] result = new byte[1][];
                 final Object[] holder = new Object[1];
+
+                final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+                final Runnable safeDestroy = () -> {
+                    if (destroyed.compareAndSet(false, true) && holder[0] != null) {
+                        try { helperCls.getMethod("destroy").invoke(holder[0]); } catch (Throwable ignored) {}
+                    }
+                };
 
                 final Object proxyCb = java.lang.reflect.Proxy.newProxyInstance(
                         cbCls.getClassLoader(),
@@ -495,7 +795,7 @@ public final class SBrowserXStartPageServer {
                                 if ("onFaviconAvailable".equals(method.getName()) && args != null && args.length >= 1) {
                                     if (args[0] instanceof Bitmap) {
                                         Bitmap bmp = (Bitmap) args[0];
-                                        if (!bmp.isRecycled() && (bmp.getWidth() > 16 || bmp.getHeight() > 16)) {
+                                        if (!bmp.isRecycled() && (bmp.getWidth() >= 16 || bmp.getHeight() >= 16)) {
                                             ByteArrayOutputStream baos = new ByteArrayOutputStream();
                                             bmp.compress(Bitmap.CompressFormat.PNG, 95, baos);
                                             byte[] out = baos.toByteArray();
@@ -508,11 +808,11 @@ public final class SBrowserXStartPageServer {
                             } catch (Throwable ignored) {
                             } finally {
                                 latch.countDown();
+                                mainHandler.post(safeDestroy);
                             }
                             return null;
                         });
 
-                android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
                 mainHandler.post(() -> {
                     try {
                         Object helper = helperCls.getConstructor().newInstance();
@@ -520,27 +820,32 @@ public final class SBrowserXStartPageServer {
                         try {
                             java.lang.reflect.Method mLargest = helperCls.getMethod(
                                     "getLargestRawFaviconForUrl", String.class, int[].class, int.class, cbCls);
-                            mLargest.invoke(helper, urlCandidate, new int[]{1, 2, 4}, 0, proxyCb);
+                            mLargest.invoke(helper, urlCandidate, new int[]{1, 2, 4}, 10, proxyCb);
                         } catch (Throwable fallbackEx) {
                             java.lang.reflect.Method mLocal = helperCls.getMethod(
                                     "getLocalFaviconImageForURL", String.class, int.class, int.class, cbCls);
                             boolean started = Boolean.TRUE.equals(mLocal.invoke(helper, urlCandidate, 7, 192, proxyCb));
-                            if (!started) latch.countDown();
+                            if (!started) {
+                                latch.countDown();
+                                safeDestroy.run();
+                            }
                         }
                     } catch (Throwable ignored) {
                         latch.countDown();
                     }
                 });
 
-                latch.await(250L, java.util.concurrent.TimeUnit.MILLISECONDS);
-                mainHandler.post(() -> {
-                    if (holder[0] != null) {
-                        try { helperCls.getMethod("destroy").invoke(holder[0]); } catch (Throwable ignored) {}
-                    }
-                });
-                if (result[0] != null) return result[0];
-            } catch (Throwable ignored) {}
+                latch.await(1200L, java.util.concurrent.TimeUnit.MILLISECONDS);
+                mainHandler.postDelayed(safeDestroy, 200L);
+                if (result[0] != null) {
+                    Log.i(TAG, "favicon hit [ChromiumDB] host=" + safeHost + " url=" + urlCandidate + " bytes=" + result[0].length);
+                    return result[0];
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "favicon err [ChromiumDB] host=" + safeHost + ": " + t.getMessage());
+            }
         }
+        Log.i(TAG, "favicon miss [ChromiumDB] host=" + safeHost + " url=" + fullUrl);
         return null;
     }
 
@@ -558,41 +863,102 @@ public final class SBrowserXStartPageServer {
         return secondLast + "." + last;
     }
 
-    private static byte[] fetchFaviconPipeline(String safeHost) {
-        byte[] lowResFallback = null;
-        // Tier 1: Google S2 favicon service (prefer high-res >16px; keep 16px as fallback)
+    private static byte[] tryFetchWithSamsungWebContentFetcher(String pageUrl, String methodName, boolean cropSquare) {
+        if (pageUrl == null || pageUrl.isEmpty() || methodName == null || methodName.isEmpty()) return null;
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            return null;
+        }
         try {
-            String gUrl = "https://www.google.com/s2/favicons?domain_url=" + URLEncoder.encode("https://" + safeHost, "UTF-8") + "&sz=128";
-            byte[] raw = httpGetBytesFollowRedirects(gUrl, 4500, 262144);
-            byte[] png = normalizeValidBitmapToPng(raw, 24);
-            if (png != null) return png;
-            byte[] smallPng = normalizeValidBitmapToPng(raw, 8);
-            if (smallPng != null) lowResFallback = smallPng;
-        } catch (Throwable ignored) {}
+            final Class<?> wcfCls = Class.forName("com.sec.android.app.sbrowser.common.utils.WebContentFetcher");
+            final Class<?> cbCls = Class.forName("com.sec.android.app.sbrowser.common.utils.WebContentFetcher$FetchContentCallback");
+            final Object wcf = wcfCls.getMethod("getInstance").invoke(null);
+            if (wcf == null) return null;
 
-        // Tier 2: DuckDuckGo favicon service
+            final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+            final byte[][] result = new byte[1][];
+            final Object proxyCb = java.lang.reflect.Proxy.newProxyInstance(
+                    cbCls.getClassLoader(),
+                    new Class<?>[] { cbCls },
+                    (proxy, method, args) -> {
+                        try {
+                            if ("onContentFetched".equals(method.getName()) && args != null && args.length >= 3) {
+                                if (args[2] instanceof Bitmap) {
+                                    Bitmap bmp = (Bitmap) args[2];
+                                    if (!bmp.isRecycled() && (bmp.getWidth() >= 16 || bmp.getHeight() >= 16)) {
+                                        Bitmap outBmp = bmp;
+                                        if (cropSquare) {
+                                            int w = bmp.getWidth();
+                                            int h = bmp.getHeight();
+                                            int side = Math.min(w, h);
+                                            if (side >= 16) {
+                                                Bitmap sq = (w == h) ? bmp : Bitmap.createBitmap(bmp, (w - side) / 2, (h - side) / 2, side, side);
+                                                if (side > 192) {
+                                                    Bitmap scaled = Bitmap.createScaledBitmap(sq, 192, 192, true);
+                                                    if (sq != bmp && sq != scaled) sq.recycle();
+                                                    outBmp = scaled;
+                                                } else {
+                                                    outBmp = sq;
+                                                }
+                                            }
+                                        }
+                                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                                        outBmp.compress(Bitmap.CompressFormat.PNG, 95, baos);
+                                        if (outBmp != bmp) {
+                                            outBmp.recycle();
+                                        }
+                                        byte[] out = baos.toByteArray();
+                                        if (out.length > 32) {
+                                            result[0] = out;
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (Throwable ignored) {
+                        } finally {
+                            latch.countDown();
+                        }
+                        return null;
+                    });
+
+            final java.lang.reflect.Method mFetch = wcfCls.getMethod(methodName, String.class, cbCls);
+            android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+            mainHandler.post(() -> {
+                try {
+                    mFetch.invoke(wcf, pageUrl, proxyCb);
+                } catch (Throwable ignored) {
+                    latch.countDown();
+                }
+            });
+
+            latch.await(2500L, java.util.concurrent.TimeUnit.MILLISECONDS);
+            return result[0];
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static final java.util.Set<String> sTriedHiResUpgrade =
+            java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
+
+    private static int getImageMaxDimension(byte[] png) {
+        if (png == null || png.length <= 32) return 0;
         try {
-            String ddgUrl = "https://icons.duckduckgo.com/ip3/" + URLEncoder.encode(safeHost, "UTF-8") + ".ico";
-            byte[] raw = httpGetBytesFollowRedirects(ddgUrl, 4500, 262144);
-            byte[] png = normalizeValidBitmapToPng(raw, 24);
-            if (png != null) return png;
-            if (lowResFallback == null) {
-                lowResFallback = normalizeValidBitmapToPng(raw, 8);
-            }
-        } catch (Throwable ignored) {}
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(png, 0, png.length, o);
+            return Math.max(o.outWidth, o.outHeight);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
 
-        // Tier 2b: Yandex Favicon v2 (stub=1 returns 404 when absent; great for Cloudflare/CIS/mirror domains)
-        try {
-            String yandexUrl = "https://favicon.yandex.net/favicon/v2/" + URLEncoder.encode("https://" + safeHost, "UTF-8") + "?size=120&stub=1";
-            byte[] raw = httpGetBytesFollowRedirects(yandexUrl, 4500, 262144);
-            byte[] png = normalizeValidBitmapToPng(raw, 24);
-            if (png != null) return png;
-            if (lowResFallback == null) {
-                lowResFallback = normalizeValidBitmapToPng(raw, 8);
-            }
-        } catch (Throwable ignored) {}
+    private static byte[] fetchFaviconPipeline(String safeHost, String fullUrl) {
+        byte[] best = null;
+        int bestPx = 0;
+        String targetUrl = (fullUrl != null && !fullUrl.isEmpty()) ? fullUrl : ("https://" + safeHost + "/");
 
-        // Tier 3: Direct site icons (/apple-touch-icon.png, /favicon.ico)
+        // Tier 1: Direct site icons (/apple-touch-icon.png, /apple-touch-icon-precomposed.png, /favicon.ico)
+        // Prefer native crisp touch icons (usually 180x180) over tiny 32x32 favicons.
         String[] directPaths = new String[] {
             "https://" + safeHost + "/apple-touch-icon.png",
             "https://" + safeHost + "/apple-touch-icon-precomposed.png",
@@ -600,49 +966,110 @@ public final class SBrowserXStartPageServer {
         };
         for (String u : directPaths) {
             try {
-                byte[] raw = httpGetBytesFollowRedirects(u, 4000, 524288);
+                byte[] raw = httpGetBytesFollowRedirects(u, 3500, 524288);
                 byte[] png = normalizeValidBitmapToPng(raw, 16);
-                if (png != null) return png;
+                int px = getImageMaxDimension(png);
+                if (png != null && px > bestPx) {
+                    best = png;
+                    bestPx = px;
+                    Log.i(TAG, "favicon hit [Direct] host=" + safeHost + " url=" + u + " px=" + px);
+                    if (bestPx >= 128) return best;
+                }
             } catch (Throwable ignored) {}
         }
 
-        // Tier 3b: Samsung's built-in WebContentFetcher (uses browser cookie/network stack & Jsoup parser)
-        try {
-            Class<?> wcfCls = Class.forName("com.sec.android.app.sbrowser.common.utils.WebContentFetcher");
-            Object wcf = wcfCls.getMethod("getInstance").invoke(null);
-            if (wcf != null) {
-                Object bmpObj = wcfCls.getMethod("fetchTouchIcon", String.class, int.class)
-                        .invoke(wcf, "https://" + safeHost + "/", 192);
-                if (bmpObj instanceof Bitmap) {
-                    Bitmap bmp = (Bitmap) bmpObj;
-                    if (!bmp.isRecycled() && (bmp.getWidth() > 16 || bmp.getHeight() > 16)) {
-                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                        bmp.compress(Bitmap.CompressFormat.PNG, 95, baos);
-                        byte[] out = baos.toByteArray();
-                        if (out.length > 32) return out;
+        // Tier 2: Samsung native WebContentFetcher.fetchTouchIcon (same stack as stock QuickAccess)
+        byte[] wcfBytes = tryFetchWithSamsungWebContentFetcher(targetUrl, "fetchTouchIcon", false);
+        int wcfPx = getImageMaxDimension(wcfBytes);
+        if (wcfBytes != null && wcfPx > bestPx) {
+            best = wcfBytes;
+            bestPx = wcfPx;
+            Log.i(TAG, "favicon hit [WebContentFetcher:TOUCH_ICON] host=" + safeHost + " px=" + wcfPx);
+            if (bestPx >= 128) return best;
+        }
+
+        // Tier 3: Parse <link rel="...icon..." sizes="..." href="..."> from HTML <head>
+        if (bestPx < 128) {
+            String[] baseCandidates = new String[] {"https://" + safeHost + "/", "http://" + safeHost + "/"};
+            for (String base : baseCandidates) {
+                try {
+                    byte[] htmlBytes = httpGetBytesFollowRedirects(base, 4000, 65536);
+                    if (htmlBytes != null && htmlBytes.length > 0) {
+                        String html = new String(htmlBytes, StandardCharsets.UTF_8);
+                        String iconHref = extractIconHrefFromHtml(html, base);
+                        if (iconHref != null && !iconHref.isEmpty()) {
+                            byte[] png = resolveIconHrefToPng(iconHref);
+                            int px = getImageMaxDimension(png);
+                            if (png != null && px > bestPx) {
+                                best = png;
+                                bestPx = px;
+                                Log.i(TAG, "favicon hit [HTML] host=" + safeHost + " px=" + px);
+                                if (bestPx >= 128) return best;
+                            }
+                        }
+                        break;
                     }
-                }
+                } catch (Throwable ignored) {}
             }
-        } catch (Throwable ignored) {}
-
-        // Tier 4: Parse <link rel="...icon..." href="..."> (and og:image fallback) from HTML <head>
-        String[] baseCandidates = new String[] {"https://" + safeHost + "/", "http://" + safeHost + "/"};
-        for (String base : baseCandidates) {
-            try {
-                byte[] htmlBytes = httpGetBytesFollowRedirects(base, 4500, 49152);
-                if (htmlBytes != null && htmlBytes.length > 0) {
-                    String html = new String(htmlBytes, StandardCharsets.UTF_8);
-                    String iconHref = extractIconHrefFromHtml(html, base);
-                    if (iconHref != null && !iconHref.isEmpty()) {
-                        byte[] png = resolveIconHrefToPng(iconHref);
-                        if (png != null) return png;
-                    }
-                    break;
-                }
-            } catch (Throwable ignored) {}
         }
 
-        return lowResFallback;
+        // Tier 4: Yandex v2 (stub=0 + grey-globe check, 120px) BEFORE Google S2 (only if bestPx < 96)
+        if (bestPx < 120) {
+            try {
+                String yandexUrl = "https://favicon.yandex.net/favicon/v2/" + URLEncoder.encode("https://" + safeHost, "UTF-8") + "?size=120&stub=0";
+                byte[] raw = httpGetBytesFollowRedirects(yandexUrl, 3000, 262144);
+                byte[] png = normalizeValidBitmapToPng(raw, 16);
+                if (png != null && !isYandexGreyGlobeStub(png, 120, 120)) {
+                    int px = getImageMaxDimension(png);
+                    if (px > bestPx) {
+                        best = png;
+                        bestPx = px;
+                        Log.i(TAG, "favicon hit [Yandex-Fallback] host=" + safeHost + " px=" + px);
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "favicon err [Yandex-Fallback] host=" + safeHost + ": " + t.getMessage());
+            }
+            if (bestPx < 96) {
+                try {
+                    String gUrl = "https://www.google.com/s2/favicons?domain_url=" + URLEncoder.encode("https://" + safeHost, "UTF-8") + "&sz=256";
+                    byte[] raw = httpGetBytesFollowRedirects(gUrl, 3000, 262144);
+                    byte[] png = normalizeValidBitmapToPng(raw, 16);
+                    int px = getImageMaxDimension(png);
+                    if (png != null && px > bestPx) {
+                        best = png;
+                        bestPx = px;
+                        Log.i(TAG, "favicon hit [Google-Fallback] host=" + safeHost + " px=" + px);
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (bestPx < 32) {
+                try {
+                    String ddgUrl = "https://icons.duckduckgo.com/ip3/" + URLEncoder.encode(safeHost, "UTF-8") + ".ico";
+                    byte[] raw = httpGetBytesFollowRedirects(ddgUrl, 3000, 262144);
+                    byte[] png = normalizeValidBitmapToPng(raw, 16);
+                    int px = getImageMaxDimension(png);
+                    if (png != null && px > bestPx) {
+                        best = png;
+                        bestPx = px;
+                        Log.i(TAG, "favicon hit [DDG-Fallback] host=" + safeHost + " px=" + px);
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }
+
+        // Tier 5: Samsung native WebContentFetcher.fetchOgImage (uncropped last resort if still tiny/missing)
+        if (bestPx < 64) {
+            byte[] ogBytes = tryFetchWithSamsungWebContentFetcher(targetUrl, "fetchOgImage", false);
+            int ogPx = getImageMaxDimension(ogBytes);
+            if (ogBytes != null && ogPx > bestPx) {
+                best = ogBytes;
+                bestPx = ogPx;
+                Log.i(TAG, "favicon hit [WebContentFetcher:OG_IMAGE] host=" + safeHost + " px=" + ogPx);
+            }
+        }
+
+        return best;
     }
 
     private static byte[] resolveIconHrefToPng(String iconHref) {
@@ -711,30 +1138,112 @@ public final class SBrowserXStartPageServer {
         if (d == null || d.isEmpty()) return path;
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("([a-zA-Z])|([-+]?(?:\\d*\\.\\d+|\\d+))").matcher(d);
         char cmd = 0;
-        float cx = 0f, cy = 0f, sx = 0f, sy = 0f;
+        float[] st = new float[]{0f, 0f, 0f, 0f}; // cx, cy, sx, sy
         java.util.ArrayList<Float> nums = new java.util.ArrayList<>();
-        Runnable flush = null;
         while (m.find()) {
             String tok = m.group();
             if (tok.length() == 1 && Character.isLetter(tok.charAt(0))) {
                 if (cmd != 0) {
-                    applySvgCmd(path, cmd, nums, new float[]{cx, cy, sx, sy});
-                    // update cx, cy via helper
+                    applySvgCmd(path, cmd, nums, st);
                 }
                 cmd = tok.charAt(0);
                 nums.clear();
                 if (cmd == 'Z' || cmd == 'z') {
                     path.close();
+                    st[0] = st[2];
+                    st[1] = st[3];
                     cmd = 0;
                 }
             } else {
                 try { nums.add(Float.parseFloat(tok)); } catch (Throwable ignored) {}
             }
         }
+        if (cmd != 0) {
+            applySvgCmd(path, cmd, nums, st);
+        }
         return path;
     }
 
-    private static void applySvgCmd(android.graphics.Path path, char cmd, java.util.List<Float> nums, float[] st) {}
+    private static void applySvgCmd(android.graphics.Path path, char cmd, java.util.List<Float> nums, float[] st) {
+        int n = nums.size();
+        boolean rel = Character.isLowerCase(cmd);
+        char c = Character.toUpperCase(cmd);
+        switch (c) {
+            case 'M': {
+                int i = 0;
+                boolean first = true;
+                while (i + 1 < n) {
+                    float x = nums.get(i) + (rel ? st[0] : 0f);
+                    float y = nums.get(i + 1) + (rel ? st[1] : 0f);
+                    if (first) {
+                        path.moveTo(x, y);
+                        st[2] = x;
+                        st[3] = y;
+                        first = false;
+                    } else {
+                        path.lineTo(x, y);
+                    }
+                    st[0] = x;
+                    st[1] = y;
+                    i += 2;
+                }
+                break;
+            }
+            case 'L': {
+                for (int i = 0; i + 1 < n; i += 2) {
+                    float x = nums.get(i) + (rel ? st[0] : 0f);
+                    float y = nums.get(i + 1) + (rel ? st[1] : 0f);
+                    path.lineTo(x, y);
+                    st[0] = x;
+                    st[1] = y;
+                }
+                break;
+            }
+            case 'H': {
+                for (int i = 0; i < n; i++) {
+                    float x = nums.get(i) + (rel ? st[0] : 0f);
+                    path.lineTo(x, st[1]);
+                    st[0] = x;
+                }
+                break;
+            }
+            case 'V': {
+                for (int i = 0; i < n; i++) {
+                    float y = nums.get(i) + (rel ? st[1] : 0f);
+                    path.lineTo(st[0], y);
+                    st[1] = y;
+                }
+                break;
+            }
+            case 'C': {
+                for (int i = 0; i + 5 < n; i += 6) {
+                    float bx = rel ? st[0] : 0f;
+                    float by = rel ? st[1] : 0f;
+                    float x1 = nums.get(i) + bx, y1 = nums.get(i + 1) + by;
+                    float x2 = nums.get(i + 2) + bx, y2 = nums.get(i + 3) + by;
+                    float x = nums.get(i + 4) + bx, y = nums.get(i + 5) + by;
+                    path.cubicTo(x1, y1, x2, y2, x, y);
+                    st[0] = x;
+                    st[1] = y;
+                }
+                break;
+            }
+            case 'Q': {
+                for (int i = 0; i + 3 < n; i += 4) {
+                    float bx = rel ? st[0] : 0f;
+                    float by = rel ? st[1] : 0f;
+                    float x1 = nums.get(i) + bx, y1 = nums.get(i + 1) + by;
+                    float x = nums.get(i + 2) + bx, y = nums.get(i + 3) + by;
+                    path.quadTo(x1, y1, x, y);
+                    st[0] = x;
+                    st[1] = y;
+                }
+                break;
+            }
+            default:
+                break;
+        }
+    }
 
     private static byte[] renderSimpleSvgToPng(String svg) {
         if (svg == null || !svg.toLowerCase(Locale.US).contains("<svg")) return null;
@@ -959,8 +1468,8 @@ public final class SBrowserXStartPageServer {
                 bmp.recycle();
                 return null;
             }
-            if (w > 192 || h > 192) {
-                float scale = 192f / Math.max(w, h);
+            if (w > 256 || h > 256) {
+                float scale = 256f / Math.max(w, h);
                 Bitmap scaled = Bitmap.createScaledBitmap(bmp, Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), true);
                 if (scaled != bmp) bmp.recycle();
                 bmp = scaled;
@@ -1001,7 +1510,19 @@ public final class SBrowserXStartPageServer {
             } else if (hrefLower.startsWith("data:image/")) {
                 score = 2;
             } else {
-                score = relLower.contains("apple-touch-icon") ? 4 : (hrefLower.contains(".png") ? 3 : 2);
+                int sizeBonus = 0;
+                String sizesAttr = extractHtmlAttr(tag, "sizes");
+                if (sizesAttr != null) {
+                    String sLow = sizesAttr.toLowerCase(Locale.US);
+                    int xIdx = sLow.indexOf('x');
+                    if (xIdx > 0) {
+                        try {
+                            int parsed = Integer.parseInt(sLow.substring(0, xIdx).replaceAll("[^0-9]", ""));
+                            sizeBonus = Math.min(parsed, 512);
+                        } catch (Throwable ignored) {}
+                    }
+                }
+                score = (relLower.contains("apple-touch-icon") ? 400 : (hrefLower.contains(".png") ? 200 : 100)) + sizeBonus;
             }
             if (score > bestScore) {
                 bestScore = score;
@@ -1721,7 +2242,9 @@ public final class SBrowserXStartPageServer {
     // --- Open-Meteo Weather Engine (Free, No API Key, Russian & English City Support) ---
 
     private static boolean isWeatherCacheFresh(Context ctx) {
-        if (ctx == null || sCachedWeatherJson == null) return false;
+        if (ctx == null) return false;
+        if (sCachedWeatherJson == null) getCachedWeatherJson(ctx);
+        if (sCachedWeatherJson == null) return false;
         String cityPref = SBrowserXPrefs.getStartPageWeatherCity(ctx).trim();
         String unit = SBrowserXPrefs.getStartPageWeatherUnit(ctx);
         String lang = SBrowserXStrings.getAppLang().startsWith("ru") ? "ru" : "en";
@@ -1847,6 +2370,16 @@ public final class SBrowserXStartPageServer {
             sCachedWeatherJson = resStr;
             sCachedWeatherKey = cacheKey;
             sCachedWeatherTs = now;
+            try {
+                Context appCtx = ctx.getApplicationContext();
+                sLastWxAppCtx = appCtx;
+                appCtx.getSharedPreferences(WX_DISK_PREFS, Context.MODE_PRIVATE)
+                        .edit()
+                        .putString("json", resStr)
+                        .putString("key", cacheKey)
+                        .putLong("ts", now)
+                        .apply();
+            } catch (Throwable ignored) {}
             return resStr;
         } catch (Throwable t) {
             Log.w(TAG, "fetchWeatherJson failed", t);

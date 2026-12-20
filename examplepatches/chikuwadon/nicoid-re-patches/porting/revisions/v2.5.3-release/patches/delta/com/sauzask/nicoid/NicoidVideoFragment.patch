@@ -1,0 +1,30 @@
+--- a/com/sauzask/nicoid/NicoidVideoFragment.smali
++++ b/com/sauzask/nicoid/NicoidVideoFragment.smali
+@@ -3392,6 +3392,27 @@
+ 
+     if-ne v1, v2, :cond_2
+ 
++    # Terminal onError paused the old renderer via j(true). On an explicit retry
++    # clear that temporary pause on the same prepared renderer, independently of
++    # whether the player issues a second prepared callback or mounts a new owner.
++    iget-object v1, p0, Lcom/sauzask/nicoid/NicoidVideoFragment;->g1:Le/e/a/v;
++
++    if-eqz v1, :retry263_route
++
++    iget-object v1, v1, Le/e/a/v;->c:Le/e/a/l3/b;
++
++    if-eqz v1, :retry263_route
++
++    invoke-interface {v1}, Le/e/a/l3/b;->i()Z
++
++    move-result v2
++
++    if-eqz v2, :retry263_route
++
++    # e() only clears the renderer's temporary paused flag; no user toggle.
++    invoke-interface {v1}, Le/e/a/l3/b;->e()V
++
++    :retry263_route
+     const-string v1, "http://www.nicovideo.jp/watch/"
+ 
+     invoke-static {v1}, Le/b/a/a/a;->a(Ljava/lang/String;)Ljava/lang/StringBuilder;

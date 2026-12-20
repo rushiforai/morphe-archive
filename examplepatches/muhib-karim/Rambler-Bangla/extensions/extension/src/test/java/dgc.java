@@ -1,3 +1,1 @@
-public final class dgc {
-    private int a = 2;
-}
+public final class dgc { private int a = 2; }

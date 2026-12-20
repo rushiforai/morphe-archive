@@ -88,7 +88,7 @@ val locketKeepUnsentMessagesPatch = bytecodePatch(
                     (applierBody[index] as? ReferenceInstruction)
                         ?.reference
                         ?.toString()
-                        ?.contains("Lv37;") == true
+                        ?.contains("Lg47;") == true
         }
         if (deletedSites.size != 1) {
             throw PatchException(

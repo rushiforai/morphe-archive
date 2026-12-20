@@ -27,7 +27,7 @@ name: Play patch test
 
 on:
   schedule:
-    - cron: "30 */6 * * *" # 6 時間ごと
+    - cron: "30 21 * * *" # 1 日 1 回 (21:30 UTC = 日本時間 6:30)
   workflow_dispatch:
     inputs:
       packages:

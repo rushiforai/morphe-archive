@@ -3,6 +3,7 @@ package io.github.sabopura.violatv.playback;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
 import java.io.BufferedInputStream;
@@ -17,17 +18,21 @@ import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.Retry;
 
 /**
- * Manages the on-device Cohere Transcribe 2.0 Nano quantized GGUF models inside ViolaTV's own
- * no-backup files directory, with redirect-following HTTPS download, progress reporting,
- * SHA-256 verification, and atomic installation.
+ * Manages the on-device Cohere Transcribe 2.0 Nano quantized GGUF models and Silero VAD v6.2 GGUF
+ * inside ViolaTV's own no-backup files directory, with redirect-following HTTPS download, progress
+ * reporting, SHA-256 verification, and atomic installation.
  */
 public final class AsrModels {
     public static final String ID_Q4 = "q4";
     public static final String ID_Q8 = "q8";
+    public static final String ID_VAD = "vad";
 
     public static final class Spec {
         public final String id;
@@ -63,14 +68,26 @@ public final class AsrModels {
             527_797_280L,
             "2afb16bce03e75f2c25aefc3dbc0eaba8734a98a6ddb3bba50147d6b6fcbcd89");
 
+    public static final Spec VAD = new Spec(
+            ID_VAD,
+            "silero-vad-v6.2-F32.gguf",
+            "Silero VAD v6.2",
+            "https://huggingface.co/handy-computer/silero-vad-v6.2-gguf/resolve/main/silero-vad-v6.2-F32.gguf?download=true",
+            1_241_056L,
+            "0d871a800c420fdd5d1b17a3aea4296d1c39608f0ff4a9295eb76457eb1c88e6");
+
     private static final int CONNECT_TIMEOUT_MS = 15_000;
     private static final int READ_TIMEOUT_MS = 30_000;
     private static final int MAX_REDIRECTS = 6;
     private static final String DIR_NAME = "violatv_asr_models";
 
+    static final long[] VAD_BACKOFF_MS = {30_000L, 120_000L, 600_000L};
+
     private static final CopyOnWriteArrayList<Runnable> LISTENERS = new CopyOnWriteArrayList<>();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     static Consumer<Runnable> post = MAIN::post;
+    static LongSupplier clock = SystemClock::elapsedRealtime;
+    static Predicate<Context> online = Retry::online;
 
     private static volatile boolean downloading;
     private static volatile long downloadedBytes;
@@ -78,11 +95,15 @@ public final class AsrModels {
     private static volatile boolean verifying;
     private static volatile String lastError = "";
     private static final AtomicBoolean cancelFlag = new AtomicBoolean(false);
+    static final AtomicBoolean vadBusy = new AtomicBoolean(false);
+    static volatile int vadFailures;
+    static volatile long vadRetryAt;
 
     private AsrModels() {
     }
 
     public static Spec spec(String id) {
+        if (ID_VAD.equals(id)) return VAD;
         return ID_Q8.equals(id) ? Q8 : Q4;
     }
 
@@ -167,6 +188,14 @@ public final class AsrModels {
         File f = modelFile(context, spec);
         File part = new File(f.getParentFile(), spec.fileName + ".part");
         boolean ok = (!f.exists() || f.delete()) & (!part.exists() || part.delete());
+        if ((spec == Q4 || spec == Q8) && !isInstalled(context, Q4) && !isInstalled(context, Q8)) {
+            File vf = modelFile(context, VAD);
+            File vpart = new File(vf.getParentFile(), VAD.fileName + ".part");
+            if (vf.exists()) vf.delete();
+            if (vpart.exists()) vpart.delete();
+        }
+        vadFailures = 0;
+        vadRetryAt = 0L;
         lastError = "";
         notifyListeners();
         return ok;
@@ -190,8 +219,50 @@ public final class AsrModels {
         t.start();
     }
 
+    /**
+     * Transparently downloads and SHA-256-verifies Silero VAD v6.2 in the background when a user who
+     * already installed Q4/Q8 in an earlier version starts local captions.
+     */
+    public static void ensureVadAsync(Context context) {
+        if (context == null || isInstalled(context, VAD)) return;
+        if (clock.getAsLong() < vadRetryAt || !online.test(context)) return;
+        if (!vadBusy.compareAndSet(false, true)) return;
+        final Context app = context.getApplicationContext();
+        Thread t = new Thread(() -> {
+            try {
+                if (!isInstalled(app, VAD) && !download(app, VAD, false)) {
+                    int idx = Math.min(vadFailures, VAD_BACKOFF_MS.length - 1);
+                    vadRetryAt = clock.getAsLong() + VAD_BACKOFF_MS[idx];
+                    vadFailures++;
+                }
+            } finally {
+                vadBusy.set(false);
+            }
+        }, "ViolaTV vad-download");
+        t.setDaemon(true);
+        t.start();
+    }
+
     static void runDownload(Context app, Spec spec) {
         cancelFlag.set(false);
+        try {
+            boolean ok = download(app, spec, true);
+            if (ok && (spec == Q4 || spec == Q8) && !cancelFlag.get() && !isInstalled(app, VAD)
+                    && vadBusy.compareAndSet(false, true)) {
+                try {
+                    download(app, VAD, false);
+                } finally {
+                    vadBusy.set(false);
+                }
+            }
+        } finally {
+            downloading = false;
+            verifying = false;
+            notifyListeners();
+        }
+    }
+
+    static boolean download(Context app, Spec spec, boolean trackUi) {
         File dest = modelFile(app, spec);
         File part = new File(dest.getParentFile(), spec.fileName + ".part");
         boolean completed = false;
@@ -200,7 +271,9 @@ public final class AsrModels {
             HttpURLConnection conn = openFollowingRedirects(spec.url);
             try {
                 long len = conn.getContentLengthLong();
-                totalBytes = len > 0 ? len : spec.sizeBytes;
+                if (trackUi) {
+                    totalBytes = len > 0 ? len : spec.sizeBytes;
+                }
                 MessageDigest sha = MessageDigest.getInstance("SHA-256");
                 byte[] buf = new byte[64 * 1024];
                 long got = 0L;
@@ -209,24 +282,28 @@ public final class AsrModels {
                      FileOutputStream out = new FileOutputStream(part)) {
                     int n;
                     while ((n = in.read(buf)) >= 0) {
-                        if (cancelFlag.get()) {
+                        if (trackUi && cancelFlag.get()) {
                             throw new IOException("cancelled");
                         }
                         if (n == 0) continue;
                         out.write(buf, 0, n);
                         sha.update(buf, 0, n);
                         got += n;
-                        downloadedBytes = got;
-                        long now = System.nanoTime();
-                        if (now - lastNotify >= 250_000_000L) {
-                            lastNotify = now;
-                            notifyListeners();
+                        if (trackUi) {
+                            downloadedBytes = got;
+                            long now = System.nanoTime();
+                            if (now - lastNotify >= 250_000_000L) {
+                                lastNotify = now;
+                                notifyListeners();
+                            }
                         }
                     }
                     out.getFD().sync();
                 }
-                verifying = true;
-                notifyListeners();
+                if (trackUi) {
+                    verifying = true;
+                    notifyListeners();
+                }
                 String actual = toHex(sha.digest());
                 if (!spec.sha256.equalsIgnoreCase(actual)) {
                     throw new IOException("SHA-256 mismatch");
@@ -236,7 +313,11 @@ public final class AsrModels {
                     throw new IOException("Could not move model into place");
                 }
                 completed = true;
-                lastError = "";
+                vadFailures = 0;
+                vadRetryAt = 0L;
+                if (trackUi) {
+                    lastError = "";
+                }
             } finally {
                 conn.disconnect();
             }
@@ -246,14 +327,14 @@ public final class AsrModels {
             if (!completed) {
                 part.delete();
                 if (!"cancelled".equals(failure) && !failure.isEmpty()) {
-                    lastError = failure;
-                    Log.w(Guard.TAG, "ASR model download failed: " + failure);
+                    if (trackUi) {
+                        lastError = failure;
+                    }
+                    Log.w(Guard.TAG, "ASR model download failed (" + spec.id + "): " + failure);
                 }
             }
-            downloading = false;
-            verifying = false;
-            notifyListeners();
         }
+        return completed;
     }
 
     interface Opener {

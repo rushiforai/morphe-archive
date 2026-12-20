@@ -21,12 +21,16 @@ internal fun primaryLocaleTarget(owner: String, name: String, descriptor: String
         description = "Save the primary language using Gemini's own locale store in the clone."
     )
 
-internal fun avatarTarget(owner: String, first: String, second: String, child: String) = TargetSpec(
+internal fun avatarTarget(
+    owner: String, first: String, second: String, child: String,
+    photoMethod: String, primary: String, backup: String
+) = TargetSpec(
     className = owner,
     anchorStrings = listOf("ACCOUNT_AVATAR_FRAGMENT"),
     methodSignatures = listOf(first, second).map {
         "$owner->$it(Landroid/support/v4/app/Fragment;Lcom/google/apps/tiktok/account/AccountId;)$child"
     },
     expectedMatches = 2,
+    values = mapOf("photoMethod" to photoMethod, "primary" to primary, "backup" to backup),
     description = "Scope account menu and toolbar avatar fragments to the active local account."
 )

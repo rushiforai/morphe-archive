@@ -12,6 +12,14 @@ fun main(args: Array<String>) {
         for (name in listOf("META-INF/LICENSE", "META-INF/THIRD_PARTY_NOTICES.md")) {
             check((jar.getJarEntry(name)?.size ?: 0L) > 0) { "Missing license document: $name" }
         }
+        for (app in listOf("google", "gemini")) {
+            for (style in listOf("a", "b", "c", "e")) {
+                for (format in listOf("xml", "bin")) {
+                    val entry = "extensions/icons/${app}_$style.$format"
+                    check((jar.getJarEntry(entry)?.size ?: 0L) > 0) { "Missing $entry" }
+                }
+            }
+        }
         val entries = jar.entries().asSequence().toList()
         val jvmTypes = entries.filter { it.name.endsWith(".class") }
             .map { "L${it.name.removeSuffix(".class")};" }.toSet()
@@ -50,6 +58,7 @@ fun main(args: Array<String>) {
             "patch-pair.bin" to "PatchPair",
             "gemini-location.bin" to "GeminiLocationFallback",
             "gemini-task-history.bin" to "GeminiTaskHistory",
+            "video-groups.bin" to "VideoGroups",
         )) {
             val extensionEntry = checkNotNull(jar.getJarEntry("extensions/$entry")) { "Missing $entry" }
             check(jar.getInputStream(extensionEntry).buffered().use {

@@ -1,3 +1,55 @@
+## [0.30.79](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.79) (2026-12-19)
+
+Promotes 0.30.79-dev.2 to the stable channel. Waze 5.29.5.0 is the stable target; Waze 5.30.0.0 stays experimental.
+
+- **Waze: 5.30.0.0 support (experimental).** The bundle patches Waze 5.30.0.0 and 5.29.5.0. 5.30.0.0 is marked experimental in Morphe Manager; 5.29.5.0 stays stable. Waze 5.29.0.0 and 5.28.4.900 are dropped. All 42 rows apply cleanly on both.
+- **Waze: Stop signs on the map.** Opt-in under Forsigh Patches > Alerts with no bundled pack; fetching a city or country and importing an offline SQLite pack both work on 5.30, and its rows, database status, fetch dialog and result messages follow the selected language.
+- **Waze: Driving assistant and translations.** Driving assistant is ported to 5.30, including the fuel search hook and the map and car screens; missing translations for Hide recent destinations and dialog buttons are filled in.
+- **Waze: Car alerts as notifications were removed**, since they only worked on 5.28.4.900.
+
+## [0.30.79-dev.2](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.79-dev.2) (2026-12-18)
+
+- **Waze: Stop signs on the map now speaks every panel language.** Its rows, database status, fetch dialog and result messages follow the selected language; all 34 non-English languages are complete.
+- **Waze: missing translations for Hide recent destinations and dialog buttons are filled in.**
+
+## [0.30.79-dev.1](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.79-dev.1) (2026-12-18)
+
+- **Waze: 5.30.0.0 support (experimental).** The bundle now patches Waze 5.30.0.0 and 5.29.5.0. 5.30.0.0 is marked experimental in Morphe Manager; 5.29.5.0 stays stable. Waze 5.29.0.0 and 5.28.4.900 are dropped. All 42 rows apply cleanly on both.
+- **Stop signs on the map:** still opt-in under Forsigh Patches > Alerts, with no bundled pack. Fetching a city or country and importing an offline SQLite pack both work on 5.30.
+- **Driving assistant:** ported to 5.30, including the fuel search hook and the map and car screens.
+- **Car alerts as notifications:** removed, since it only worked on 5.28.4.900.
+
+## [0.30.78-dev.6](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.78-dev.6) (2026-12-17)
+
+- **Waze: Stop signs on the map.** New opt-in row shows OpenStreetMap stop signs at junctions on the map. Turn it on in Forsigh Patches > Alerts. No pack is bundled: import a SQLite pack or use Fetch stop signs for a city or country. Data © OpenStreetMap contributors (ODbL). Waze 5.29.5.0 and 5.29.0.0.
+- **Stop signs database import:** under the Stop signs row, the database row opens Android's file picker and accepts an offline SQLite file with a `stop_signs` table (`lat_e6`, `lon_e6`). Any country works; the panel shows the imported region. A bad file leaves the current pack untouched.
+- **Fetch stop signs for a city or country:** the new panel row asks for a place name, downloads its OpenStreetMap stop signs over the internet, builds the same SQLite pack and keeps it offline. Typing a country or city name is enough; manual import still works without network.
+
+## [0.30.78-dev.5](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.78-dev.5) (2026-12-17)
+
+- **Waze: RadarBot's speed camera card stops inventing speed when you are stopped.** A zero speed from GPS is now believed instead of being replaced by position jitter; that was the phantom ~14 km/h on a stationary car (issue #56).
+
+## [0.30.78-dev.4](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.78-dev.4) (2026-12-17)
+
+- **Waze: Forsigh Patches menu now speaks 10 more European languages.** Bulgarian, Czech, Danish, Greek, Croatian, Lithuanian, Norwegian Bokmål, Romanian, Slovak and Slovenian are in the language picker, bringing the panel to 35 languages. Hungarian was already there as Magyar. Every panel string is translated, including the newer rows; Driving assistant and Stops are translated too.
+
+## [0.30.78-dev.3](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.78-dev.3) (2026-12-16)
+
+- **Waze: Driving assistant's camera distance is now labelled Camera card distance.** The setting previously called Alert distance only controls the assistant's camera card; Waze's own alert distances stay in the Alert distances sheet. All 24 Driving assistant translations updated; PR #53's automatic takeover is not included.
+
+## [0.30.78-dev.2](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.78-dev.2) (2026-12-16)
+
+- **Waze: Support Forsigh Patches row at the bottom of the Forsigh Patches menu.** It sits under the Language row and opens the same Buy Me a Coffee page linked from the README; optional, no nagging. All 25 panel languages included.
+- **Waze: Report an issue now opens the GitHub issues list.** The existing issues are there to read first; the row says so before you open a new one.
+- Carries every 0.30.78-dev.1 issue #51 change (five default-selected rows that start in stock state).
+
+## [0.30.78-dev.1](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.78-dev.1) (2026-12-16)
+
+- **Waze: five optional rows are now in the default selection but start in stock state (issue #51).** Extra map info, Hide recent destinations, Keep Waze alive, Resume drive prompt and Show FPS counter can be switched on inside Forsigh Patches without repatching; a fresh install behaves like stock Waze until you enable them.
+- **Waze: Extra map info now has separate compass and toll-price switches.** Turning one on no longer forces both.
+- **Waze: Keep Waze alive now has duration pickers inside the panel.** Phone background time and Android Auto reconnect time can each be set from 5 to 60 minutes, or left as patched.
+- **Waze: existing fixes stay in place.** Raitofod's PR #50 changes, including the GO NOW wait fix, and the 2.9.0 patcher toolchain are unchanged. Bigger alert pins and UI Themes remain build-time opt-in.
+
 ## [0.30.77](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.77) (2026-12-16)
 
 Promotes 0.30.77-dev.3 to the stable channel. Held back nothing: the Driving assistant preview, panel language switch, changelog links and Morphe patcher 2.9.0 are all in this build.

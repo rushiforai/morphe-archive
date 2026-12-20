@@ -394,6 +394,7 @@ public final class ActivityFilters {
             }
             // Compose hashes every menu when it animates to a submenu. Validate the complete model here.
             result.hashCode();
+            if (Diagnostics.RECORDING) Diagnostics.event("feed menu delegated groups=" + groups.size());
             return result;
         } catch (RuntimeException | LinkageError ignored) {
             android.util.Log.w("TweakboxRecover", "Feed menu unavailable", ignored);
@@ -404,6 +405,7 @@ public final class ActivityFilters {
     /** Returns true if {@code itemId} is a Tweakbox custom filter item and updates the scope's state. */
     public static boolean handleTap(int itemId, Object subreddit, Object vm) {
         if (itemId < ITEM_RANGE_START || itemId > ITEM_RANGE_END) return false;
+        if (Diagnostics.RECORDING) Diagnostics.event("feed menu action received");
         try {
             String base = resolveScope(subreddit);
             if (base == null) return false;

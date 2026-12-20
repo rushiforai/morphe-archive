@@ -1,2467 +1,827 @@
 package dev.jason.gboardpatches.extension.addsymbols;
 
-import android.content.Context;
-import android.content.SharedPreferences;
-import android.content.res.Configuration;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.Rect;
-import android.graphics.RectF;
-import android.graphics.Typeface;
+import android.content.*;
+import android.content.res.*;
+import android.graphics.*;
 import android.os.SystemClock;
-import android.util.Log;
-import android.util.TypedValue;
-import android.view.View;
-import android.view.ViewGroup;
+import android.util.*;
+import android.view.*;
 import android.widget.TextView;
-
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.WeakHashMap;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
-
+import dev.jason.gboardpatches.extension.core.GboardReflect;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
+import java.lang.reflect.*;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.*;
+import java.util.regex.Pattern;
 
 @SuppressWarnings({"unused", "unchecked"})
 public final class GboardAddSymbolsRuntime {
-    private static final String TAG = "GboardAddSymbols";
-    private static final long PENDING_FLOW_WINDOW_MS = 5_000L;
-    private static final long PENDING_STOCK_EMOTICON_TAB_SWITCH_WINDOW_MS = 2_500L;
-
-    private static final String CUSTOM_CATEGORY_RECENTS = "RECENTS";
-    private static final String[] CUSTOM_EMOTICON_CATEGORY_KEYS = buildCustomCategoryKeys();
-    private static final String[] CUSTOM_EMOTICON_CATEGORY_LABELS_ZH = {
-            "最近",
-            "熱門",
-            "常用",
-            "排版",
-            "人物",
-            "動物",
-            "星號",
-            "箭頭",
-            "圖形",
-            "數學",
-            "語言",
-            "貨幣"
-    };
-    private static final String[] CUSTOM_EMOTICON_CATEGORY_LABELS_EN = {
-            "Recents",
-            "Popular",
-            "Common",
-            "Typography",
-            "People",
-            "Animals",
-            "Stars",
-            "Arrows",
-            "Shapes",
-            "Mathematics",
-            "Language",
-            "Currency"
-    };
-
-    private static final String EMOTICON_EXTENSION_INTERFACE_CLASS =
-            "com.google.android.apps.inputmethod.libs.expression.extension.IEmoticonExtension";
-
-    private static final int SWITCH_KEYBOARD_KEYCODE = -0x2714;
-    private static final int CUSTOM_EMOTICON_RECENTS_HEADER_ICON_RES_ID = 0x7f0804c6;
-    private static final int CUSTOM_EMOTICON_RECENTS_HEADER_CONTENT_DESCRIPTION_RES_ID =
-            0x7f140508;
-
-    private static final String STOCK_RICH_SYMBOL_KEYBOARD_DATA = "rich_symbol";
-    private static final String STOCK_EMOTICON_KEYBOARD_DATA = "emoticon";
-    private static final String JASONDEV_SYMBOL_KEYBOARD_DATA = "jasondev_symbol";
-
-    private static final String CUSTOM_SYMBOL_RECENTS_PREF = "gboardpatches_gboard_symbol_recents";
-    private static final String CUSTOM_SYMBOL_RECENTS_KEY = "jasondev_symbol_recents";
-    private static final String CUSTOM_SYMBOL_LAST_CATEGORY_KEY = "jasondev_symbol_last_category";
-    private static final String CUSTOM_SYMBOL_RECENTS_DELIMITER = "\u0001";
-    private static final int CUSTOM_SYMBOL_RECENTS_LIMIT = 48;
-
-    private static final int CUSTOM_EMOTICON_SPAN_COUNT = 8;
-    private static final int CUSTOM_EMOTICON_ITEM_VIEW_TYPE = 0x4843;
-    private static final int STOCK_EMOTICON_ITEM_LAYOUT_RES_ID = 0x7f0e00e6;
-    private static final int STOCK_EMOTICON_ITEM_TEXT_COLOR_ATTR_RES_ID = 0x7f0404bd;
-    private static final int CUSTOM_EMOTICON_ITEM_MARGIN_DP = 0;
-    private static final int CUSTOM_EMOTICON_ITEM_PADDING_HORIZONTAL_DP = 0;
-    private static final int CUSTOM_EMOTICON_ITEM_PADDING_VERTICAL_DP = 0;
-    private static final int CUSTOM_EMOTICON_FALLBACK_TEXT_MIN_SIZE_DP = 30;
-    private static final float CUSTOM_EMOTICON_ITEM_ICON_SIZE_HEIGHT_RATIO = 0.92f;
-    private static final float CUSTOM_EMOTICON_ITEM_GLYPH_HORIZONTAL_MARGIN_RATIO = 0.04f;
-    private static final float CUSTOM_EMOTICON_ITEM_GLYPH_VERTICAL_MARGIN_RATIO = 0.04f;
-    private static final float CUSTOM_EMOTICON_ITEM_GLYPH_TEXT_SCALE_X = 1f;
-    private static final int CUSTOM_EMOTICON_HEADER_START_EDGE_VIEW_ID = 0x7f0b05e2;
-
-    private static final Map<ClassLoader, Handles> REFLECTION_BY_LOADER =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<Object, Boolean> ACTIVE_CUSTOM_EMOTICON_KEYBOARDS =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<Object, Boolean> CURRENT_CUSTOM_EMOTICON_RENDER_MODE =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<Object, String> CURRENT_CUSTOM_EMOTICON_CATEGORY_BY_KEYBOARD =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<Object, Boolean> CUSTOM_EMOTICON_RECYCLER_ADAPTERS =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<Object, Boolean> CUSTOM_EMOTICON_CONFIGURED_ITEM_VIEWS =
-            Collections.synchronizedMap(new WeakHashMap<>());
-    private static final Map<Object, android.content.res.ColorStateList>
-            STOCK_EMOTICON_TEXT_COLORS_BY_THEME =
-            Collections.synchronizedMap(new WeakHashMap<>());
-
-    private static final AtomicBoolean ACTIVE_CUSTOM_EMOTICON_SESSION =
-            new AtomicBoolean(false);
-    private static final AtomicReference<Object> CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD =
-            new AtomicReference<>();
-    private static final AtomicReference<Object> PENDING_STOCK_EMOTICON_TAB_SWITCH_KEYBOARD =
-            new AtomicReference<>();
-    private static final AtomicReference<Boolean> PENDING_STOCK_EMOTICON_TAB_SWITCH_RENDER_MODE =
-            new AtomicReference<>();
-    private static final AtomicBoolean PENDING_STOCK_EMOTICON_TAB_SWITCH_ACTIVE_SESSION =
-            new AtomicBoolean(false);
+    private static final String TAG = "GboardAddSymbols", CUSTOM_CATEGORY_RECENTS = "RECENTS",
+            STOCK_RICH_SYMBOL_KEYBOARD_DATA = "rich_symbol", STOCK_EMOTICON_KEYBOARD_DATA = "emoticon",
+            JASONDEV_SYMBOL_KEYBOARD_DATA = "jasondev_symbol", CUSTOM_SYMBOL_RECENTS_PREF = "gboardpatches_gboard_symbol_recents",
+            CUSTOM_SYMBOL_RECENTS_KEY = "jasondev_symbol_recents", CUSTOM_SYMBOL_LAST_CATEGORY_KEY = "jasondev_symbol_last_category",
+            CUSTOM_SYMBOL_RECENTS_DELIMITER = "\u0001",
+            EMOTICON_EXTENSION_INTERFACE_CLASS = "com.google.android.apps.inputmethod.libs.expression.extension.IEmoticonExtension";
+    private static final String[] CUSTOM_EMOTICON_CATEGORY_KEYS = buildCustomCategoryKeys(),
+            CUSTOM_EMOTICON_CATEGORY_LABELS_ZH = {"最近", "熱門", "常用", "排版", "人物", "動物", "星號", "箭頭", "圖形", "數學", "語言", "貨幣"},
+            CUSTOM_EMOTICON_CATEGORY_LABELS_EN = {"Recents", "Popular", "Common", "Typography", "People", "Animals",
+                    "Stars", "Arrows", "Shapes", "Mathematics", "Language", "Currency"};
+    private static final int SWITCH_KEYBOARD_KEYCODE = -0x2714, CUSTOM_EMOTICON_RECENTS_HEADER_ICON_RES_ID = 0x7f0804c6,
+            CUSTOM_EMOTICON_RECENTS_HEADER_CONTENT_DESCRIPTION_RES_ID = 0x7f140508, CUSTOM_SYMBOL_RECENTS_LIMIT = 48,
+            CUSTOM_EMOTICON_SPAN_COUNT = 8, CUSTOM_EMOTICON_ITEM_VIEW_TYPE = 0x4843, STOCK_EMOTICON_ITEM_LAYOUT_RES_ID = 0x7f0e00e6,
+            STOCK_EMOTICON_ITEM_TEXT_COLOR_ATTR_RES_ID = 0x7f0404bd, CUSTOM_EMOTICON_FALLBACK_TEXT_MIN_SIZE_DP = 30,
+            CUSTOM_EMOTICON_HEADER_START_EDGE_VIEW_ID = 0x7f0b05e2;
+    private static final long PENDING_FLOW_WINDOW_MS = 5_000L, PENDING_STOCK_EMOTICON_TAB_SWITCH_WINDOW_MS = 2_500L;
+    private static final Map<ClassLoader, Handles> REFLECTION_BY_LOADER = weakMap();
+    private static final Map<Object, Boolean> ACTIVE_CUSTOM_EMOTICON_KEYBOARDS = weakMap(),
+            CURRENT_CUSTOM_EMOTICON_RENDER_MODE = weakMap(), CUSTOM_EMOTICON_RECYCLER_ADAPTERS = weakMap(),
+            CUSTOM_EMOTICON_CONFIGURED_ITEM_VIEWS = weakMap();
+    private static final Map<Object, String> CURRENT_CUSTOM_EMOTICON_CATEGORY_BY_KEYBOARD = weakMap();
+    private static final Map<Object, ColorStateList> STOCK_EMOTICON_TEXT_COLORS_BY_THEME = weakMap();
+    private static final AtomicBoolean ACTIVE_CUSTOM_EMOTICON_SESSION = new AtomicBoolean(false),
+            PENDING_STOCK_EMOTICON_TAB_SWITCH_ACTIVE_SESSION = new AtomicBoolean(false);
+    private static final AtomicReference<Object> CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD = new AtomicReference<>(),
+            PENDING_STOCK_EMOTICON_TAB_SWITCH_KEYBOARD = new AtomicReference<>();
+    private static final AtomicReference<Boolean> PENDING_STOCK_EMOTICON_TAB_SWITCH_RENDER_MODE = new AtomicReference<>();
     private static final AtomicReference<String> LAST_NON_RECENTS_CUSTOM_EMOTICON_CATEGORY =
             new AtomicReference<>(GboardAddSymbolsDataset.defaultCategoryKey());
-    private static final Map<String, AtomicInteger> WARNING_LOG_COUNTS =
-            new ConcurrentHashMap<>();
+    private static final Map<String, AtomicInteger> WARNING_LOG_COUNTS = new ConcurrentHashMap<>();
+    private static long pendingCustomFlowUntilUptimeMs, pendingStockEmoticonTabSwitchUntilUptimeMs;
 
-    private static long pendingCustomFlowUntilUptimeMs;
-    private static long pendingStockEmoticonTabSwitchUntilUptimeMs;
-
-    private GboardAddSymbolsRuntime() {
-    }
+    private GboardAddSymbolsRuntime() {}
+    private static <K, V> Map<K, V> weakMap() { return Collections.synchronizedMap(new WeakHashMap<>()); }
 
     public static Object appendCustomCorpusItem(Object corpusList) {
-        if (corpusList == null) {
-            return null;
-        }
+        if (corpusList == null) return null;
         try {
-            ClassLoader classLoader = corpusList.getClass().getClassLoader();
-            if (classLoader == null) {
+            Handles h = handlesOf(corpusList); if (h == null) return corpusList;
+            Object customType = h.kt(JASONDEV_SYMBOL_KEYBOARD_DATA);
+            boolean hasCustom = containsCorpusType(h, corpusList, customType);
+            Object normalized = removeCorpusType(h, corpusList, STOCK_RICH_SYMBOL_KEYBOARD_DATA);
+            if (hasCustom && normalized == corpusList) {
+                logInfo("appendCustomCorpusItem: custom corpus already present, list=" + describeCorpusList(h, corpusList));
                 return corpusList;
             }
-            Handles handles = handles(classLoader);
-            Object customKeyboardType = handles.buildKeyboardType(JASONDEV_SYMBOL_KEYBOARD_DATA);
-            boolean hasCustomCorpus = containsExpressionCorpusKeyboardType(
-                    handles, corpusList, customKeyboardType);
-            Object normalizedCorpusList = removeExpressionCorpusKeyboardType(
-                    handles, corpusList, STOCK_RICH_SYMBOL_KEYBOARD_DATA);
-            if (hasCustomCorpus && normalizedCorpusList == corpusList) {
-                logInfo("appendCustomCorpusItem: custom corpus already present, list="
-                        + describeExpressionCorpusList(handles, corpusList));
-                return corpusList;
-            }
-
-            Object appended = normalizedCorpusList;
-            if (!hasCustomCorpus) {
-                Object customCorpus = buildCustomExpressionCorpusItem(
-                        handles, customKeyboardType, classLoader);
-                appended = appendImmutableList(handles, normalizedCorpusList, customCorpus);
-            }
-            logInfo("appendCustomCorpusItem: hasCustom=" + hasCustomCorpus
-                    + ", before=" + describeExpressionCorpusList(handles, corpusList)
-                    + ", after=" + describeExpressionCorpusList(handles, appended));
+            Object appended = hasCustom ? normalized : appendImmutableList(h, normalized, buildCustomCorpusItem(h, customType));
+            logInfo("appendCustomCorpusItem: hasCustom=" + hasCustom + ", before=" + describeCorpusList(h, corpusList) + ", after=" + describeCorpusList(h, appended));
             return appended;
-        } catch (Throwable throwable) {
-            logWarn("appendCustomCorpusItem failed", throwable);
-            return corpusList;
-        }
+        } catch (Throwable throwable) { logWarn("appendCustomCorpusItem failed", throwable); return corpusList; }
     }
 
     public static void ensureExtensionProviderMapping(Object extensionManager, Object requestedType) {
-        if (extensionManager == null || requestedType == null) {
-            return;
-        }
+        if (extensionManager == null || requestedType == null) return;
         try {
-            ClassLoader classLoader = extensionManager.getClass().getClassLoader();
-            if (classLoader == null) {
-                return;
-            }
-            Handles handles = handles(classLoader);
-            String requestedTypeName = extractKeyboardTypeName(handles, requestedType);
-            if (!shouldManageCustomSymbolProviderRequest(requestedTypeName)) {
-                return;
-            }
-            Object mappedClass = lookupExtensionProviderClass(handles, extensionManager, requestedType);
-            if (mappedClass != null) {
-                logInfo("ensureExtensionProviderMapping: existing mapping for "
-                        + requestedTypeName + " -> " + mappedClass);
-                return;
-            }
-            Class<?> providerClass = Class.forName(
-                    EMOTICON_EXTENSION_INTERFACE_CLASS, false, classLoader);
-            injectExtensionProviderMapping(handles, extensionManager, requestedType, providerClass);
-            logInfo("ensureExtensionProviderMapping: injected mapping for "
-                    + requestedTypeName + " -> " + providerClass.getName());
-        } catch (Throwable throwable) {
-            logWarn("ensureExtensionProviderMapping failed", throwable);
-        }
+            Handles h = handlesOf(extensionManager); if (h == null) return;
+            String name = ktName(h, requestedType); if (!JASONDEV_SYMBOL_KEYBOARD_DATA.equals(name)) return;
+            Object mapped = lookupProviderClass(h, extensionManager, requestedType);
+            if (mapped != null) { logInfo("ensureExtensionProviderMapping: existing mapping for " + name + " -> " + mapped); return; }
+            Class<?> provider = Class.forName(EMOTICON_EXTENSION_INTERFACE_CLASS, false, h.cl);
+            injectProviderMapping(h, extensionManager, requestedType, provider);
+            logInfo("ensureExtensionProviderMapping: injected mapping for " + name + " -> " + provider.getName());
+        } catch (Throwable throwable) { logWarn("ensureExtensionProviderMapping failed", throwable); }
     }
 
     public static Object rewriteProviderRequestType(Object requestedType) {
-        if (requestedType == null) {
-            return null;
-        }
+        if (requestedType == null) return null;
         try {
-            ClassLoader classLoader = requestedType.getClass().getClassLoader();
-            if (classLoader == null) {
+            Handles h = handlesOf(requestedType); if (h == null) return requestedType;
+            String name = ktName(h, requestedType);
+            if (!JASONDEV_SYMBOL_KEYBOARD_DATA.equals(name)) {
+                if (!isBlank(name)) { CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.set(null); ACTIVE_CUSTOM_EMOTICON_SESSION.set(false); pendingCustomFlowUntilUptimeMs = 0L; }
                 return requestedType;
             }
-            Handles handles = handles(classLoader);
-            String requestedTypeName = extractKeyboardTypeName(handles, requestedType);
-            if (!isCustomSymbolKeyboardType(requestedTypeName)) {
-                if (requestedTypeName != null && !requestedTypeName.isBlank()) {
-                    clearCurrentCustomEmoticonSessionKeyboard();
-                    clearPendingCustomFlow();
-                }
-                return requestedType;
-            }
-            markPendingCustomFlow();
-            logInfo("rewriteProviderRequestType: " + requestedTypeName + " -> "
-                    + STOCK_EMOTICON_KEYBOARD_DATA);
-            return handles.buildKeyboardType(STOCK_EMOTICON_KEYBOARD_DATA);
-        } catch (Throwable throwable) {
-            logWarn("rewriteProviderRequestType failed", throwable);
-            return requestedType;
-        }
+            clearPendingStockEmoticonTabSwitch(); pendingCustomFlowUntilUptimeMs = SystemClock.uptimeMillis() + PENDING_FLOW_WINDOW_MS;
+            logInfo("rewriteProviderRequestType: " + name + " -> " + STOCK_EMOTICON_KEYBOARD_DATA);
+            return h.kt(STOCK_EMOTICON_KEYBOARD_DATA);
+        } catch (Throwable throwable) { logWarn("rewriteProviderRequestType failed", throwable); return requestedType; }
     }
 
-    public static Object bridgeProviderReceiver(
-            Object providerImpl,
-            Object originalKeyboardType,
-            Object receiver) {
-        if (providerImpl == null || originalKeyboardType == null || receiver == null) {
-            return receiver;
-        }
+    public static Object bridgeProviderReceiver(Object providerImpl, Object originalKeyboardType, Object receiver) {
+        if (providerImpl == null || originalKeyboardType == null || receiver == null) return receiver;
         try {
-            ClassLoader classLoader = providerImpl.getClass().getClassLoader();
-            if (classLoader == null) {
-                return receiver;
-            }
-            Handles handles = handles(classLoader);
-            String originalTypeName = extractKeyboardTypeName(handles, originalKeyboardType);
-            if (!isCustomSymbolKeyboardType(originalTypeName)
-                    || !handles.keyboardProviderReceiverInterfaceClass.isInstance(receiver)) {
-                return receiver;
-            }
-            Object rewrittenKeyboardType = handles.buildKeyboardType(STOCK_EMOTICON_KEYBOARD_DATA);
-            logInfo("bridgeProviderReceiver: original=" + originalTypeName
-                    + ", rewritten=" + extractKeyboardTypeName(handles, rewrittenKeyboardType)
-                    + ", receiver=" + receiver.getClass().getName());
-            InvocationHandler handler = new KeyboardProviderReceiverBridge(
-                    handles, originalKeyboardType, rewrittenKeyboardType, receiver);
-            return Proxy.newProxyInstance(
-                    handles.keyboardProviderReceiverInterfaceClass.getClassLoader(),
-                    new Class<?>[] { handles.keyboardProviderReceiverInterfaceClass },
-                    handler);
-        } catch (Throwable throwable) {
-            logWarn("bridgeProviderReceiver failed", throwable);
-            return receiver;
-        }
+            Handles h = handlesOf(providerImpl); if (h == null) return receiver;
+            String origName = ktName(h, originalKeyboardType);
+            if (!JASONDEV_SYMBOL_KEYBOARD_DATA.equals(origName) || !h.provRecvIfc.isInstance(receiver)) return receiver;
+            Object rewritten = h.kt(STOCK_EMOTICON_KEYBOARD_DATA);
+            logInfo("bridgeProviderReceiver: original=" + origName + ", rewritten=" + ktName(h, rewritten) + ", receiver=" + receiver.getClass().getName());
+            return Proxy.newProxyInstance(h.provRecvIfc.getClassLoader(), new Class<?>[] {h.provRecvIfc},
+                    new KeyboardProviderReceiverBridge(h, originalKeyboardType, rewritten, receiver));
+        } catch (Throwable throwable) { logWarn("bridgeProviderReceiver failed", throwable); return receiver; }
     }
 
-    public static Object rewriteProviderWrapperKeyboardType(Object keyboardType) {
-        return rewriteKeyboardTypeIfNeeded(keyboardType, true, false);
-    }
-
-    public static Object rewriteMetricsKeyboardType(Object keyboardType) {
-        return rewriteKeyboardTypeIfNeeded(keyboardType, false, true);
-    }
+    public static Object rewriteProviderWrapperKeyboardType(Object kt) { return rewriteKeyboardTypeIfNeeded(kt, true, false); }
+    public static Object rewriteMetricsKeyboardType(Object kt) { return rewriteKeyboardTypeIfNeeded(kt, false, true); }
 
     public static Object rewriteNavigationKeyboardType(Object keyboardType) {
-        if (keyboardType == null) {
-            return null;
-        }
+        if (keyboardType == null) return null;
         try {
-            ClassLoader classLoader = keyboardType.getClass().getClassLoader();
-            if (classLoader == null) {
-                return keyboardType;
+            Handles h = handlesOf(keyboardType); if (h == null) return keyboardType;
+            String name = ktName(h, keyboardType);
+            if (JASONDEV_SYMBOL_KEYBOARD_DATA.equals(name)) {
+                Object r = h.kt(JASONDEV_SYMBOL_KEYBOARD_DATA);
+                logInfo("rewriteNavigationKeyboardType: custom->canonical, from=" + name + ", to=" + ktName(h, r));
+                return r;
             }
-            Handles handles = handles(classLoader);
-            String keyboardTypeName = extractKeyboardTypeName(handles, keyboardType);
-            if (isCustomSymbolKeyboardType(keyboardTypeName)) {
-                Object rewrittenKeyboardType = handles.buildKeyboardType(JASONDEV_SYMBOL_KEYBOARD_DATA);
-                logInfo("rewriteNavigationKeyboardType: custom->canonical, from="
-                        + keyboardTypeName + ", to="
-                        + extractKeyboardTypeName(handles, rewrittenKeyboardType));
-                return rewrittenKeyboardType;
-            }
-            if (!isStockEmoticonKeyboardType(keyboardTypeName)) {
-                return keyboardType;
-            }
-            boolean aliasToCustom = shouldAliasStockEmoticonBackToCustomForSession(
-                    keyboardTypeName);
-            Object rewrittenKeyboardType = handles.buildKeyboardType(
-                    aliasToCustom ? JASONDEV_SYMBOL_KEYBOARD_DATA : STOCK_EMOTICON_KEYBOARD_DATA);
-            logInfo("rewriteNavigationKeyboardType: stock->"
-                    + (aliasToCustom ? "custom" : "stock")
-                    + ", from=" + keyboardTypeName
-                    + ", to=" + extractKeyboardTypeName(handles, rewrittenKeyboardType)
-                    + ", pendingCustomFlow=" + hasPendingCustomFlow()
-                    + ", pendingStockEmoticonTabSwitch=" + hasPendingStockEmoticonTabSwitch()
-                    + ", activeCustomSession=" + ACTIVE_CUSTOM_EMOTICON_SESSION.get());
-            return rewrittenKeyboardType;
-        } catch (Throwable throwable) {
-            logWarn("rewriteNavigationKeyboardType failed", throwable);
-            return keyboardType;
-        }
+            if (!STOCK_EMOTICON_KEYBOARD_DATA.equals(name)) return keyboardType;
+            boolean alias = !hasPendingStockEmoticonTabSwitch() && (hasPendingCustomFlow() || ACTIVE_CUSTOM_EMOTICON_SESSION.get());
+            Object r = h.kt(alias ? JASONDEV_SYMBOL_KEYBOARD_DATA : STOCK_EMOTICON_KEYBOARD_DATA);
+            logInfo("rewriteNavigationKeyboardType: stock->" + (alias ? "custom" : "stock") + ", from=" + name
+                    + ", to=" + ktName(h, r) + ", pendingCustomFlow=" + hasPendingCustomFlow()
+                    + ", pendingStockEmoticonTabSwitch=" + hasPendingStockEmoticonTabSwitch() + ", activeCustomSession=" + ACTIVE_CUSTOM_EMOTICON_SESSION.get());
+            return r;
+        } catch (Throwable throwable) { logWarn("rewriteNavigationKeyboardType failed", throwable); return keyboardType; }
     }
 
-    public static void onExpressionCorpusFooterTabClick(Object footerTabClickConsumer,
-            Object corpusItem) {
-        if (footerTabClickConsumer == null || corpusItem == null) {
-            return;
-        }
+    public static void onExpressionCorpusFooterTabClick(Object consumer, Object corpusItem) {
+        if (consumer == null || corpusItem == null) return;
         try {
-            restorePendingStockEmoticonTabSwitchStateIfExpired();
-            ClassLoader classLoader = footerTabClickConsumer.getClass().getClassLoader();
-            if (classLoader == null) {
-                return;
-            }
-            Handles handles = handles(classLoader);
-            if (!handles.expressionCorpusItemClass.isInstance(corpusItem)) {
-                return;
-            }
-            Object keyboardType = handles.expressionCorpusItemKeyboardTypeField.get(corpusItem);
-            String keyboardTypeName = extractKeyboardTypeName(handles, keyboardType);
-            if (!isStockEmoticonKeyboardType(keyboardTypeName)
-                    || !ACTIVE_CUSTOM_EMOTICON_SESSION.get()) {
-                return;
-            }
+            restorePendingTabSwitchIfExpired();
+            Handles h = handlesOf(consumer); if (h == null || !h.corpusItem.isInstance(corpusItem)) return;
+            String name = ktName(h, h.corpusKt.get(corpusItem));
+            if (!STOCK_EMOTICON_KEYBOARD_DATA.equals(name) || !ACTIVE_CUSTOM_EMOTICON_SESSION.get()) return;
             markPendingStockEmoticonTabSwitch();
-            logInfo("onExpressionCorpusFooterTabClick: selectedType=" + keyboardTypeName
-                    + ", pendingCustomFlow=" + hasPendingCustomFlow()
+            logInfo("onExpressionCorpusFooterTabClick: selectedType=" + name + ", pendingCustomFlow=" + hasPendingCustomFlow()
                     + ", activeCustomSession=" + ACTIVE_CUSTOM_EMOTICON_SESSION.get()
-                    + ", pendingSourceKeyboard="
-                    + (PENDING_STOCK_EMOTICON_TAB_SWITCH_KEYBOARD.get() != null));
-        } catch (Throwable throwable) {
-            logWarn("onExpressionCorpusFooterTabClick failed", throwable);
-        }
+                    + ", pendingSourceKeyboard=" + (PENDING_STOCK_EMOTICON_TAB_SWITCH_KEYBOARD.get() != null));
+        } catch (Throwable throwable) { logWarn("onExpressionCorpusFooterTabClick failed", throwable); }
     }
 
-    public static void onKeyboardReady(
-            Object keyboardWrapper,
-            Object keyboard,
-            Object keyboardViewDef,
-            Object keyboardType) {
-        if (keyboard == null || keyboardType == null) {
-            return;
-        }
+    public static void onKeyboardReady(Object wrapper, Object keyboard, Object viewDef, Object keyboardType) {
+        if (keyboard == null || keyboardType == null) return;
         try {
-            ClassLoader classLoader = keyboard.getClass().getClassLoader();
-            if (classLoader == null) {
-                return;
+            Handles h = handlesOf(keyboard); if (h == null) return;
+            String name = ktName(h, keyboardType);
+            boolean active = JASONDEV_SYMBOL_KEYBOARD_DATA.equals(name) && ACTIVE_CUSTOM_EMOTICON_KEYBOARDS.containsKey(keyboard);
+            boolean pendingSwitch = hasPendingStockEmoticonTabSwitch();
+            ACTIVE_CUSTOM_EMOTICON_SESSION.set(active);
+            if (h.emoKb.isInstance(keyboard)) CURRENT_CUSTOM_EMOTICON_RENDER_MODE.put(keyboard, JASONDEV_SYMBOL_KEYBOARD_DATA.equals(name));
+            logInfo("onKeyboardReady: type=" + name + ", activeCustomSession=" + active + ", keyboard=" + keyboard.getClass().getName());
+            if (active) {
+                CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.set(keyboard); clearPendingStockEmoticonTabSwitch(); pendingCustomFlowUntilUptimeMs = 0L; return;
             }
-            Handles handles = handles(classLoader);
-            String keyboardTypeName = extractKeyboardTypeName(handles, keyboardType);
-            boolean isActiveCustomSession = isCustomSymbolKeyboardType(keyboardTypeName)
-                    && ACTIVE_CUSTOM_EMOTICON_KEYBOARDS.containsKey(keyboard);
-            boolean pendingStockEmoticonTabSwitch = hasPendingStockEmoticonTabSwitch();
-            ACTIVE_CUSTOM_EMOTICON_SESSION.set(isActiveCustomSession);
-            updateCurrentCustomEmoticonRenderMode(handles, keyboard, keyboardTypeName);
-            logInfo("onKeyboardReady: type=" + keyboardTypeName
-                    + ", activeCustomSession=" + isActiveCustomSession
-                    + ", keyboard=" + keyboard.getClass().getName());
-            if (isActiveCustomSession) {
-                rememberCurrentCustomEmoticonSessionKeyboard(keyboard);
-                clearPendingStockEmoticonTabSwitch();
-                clearPendingCustomFlow();
-                return;
-            }
-            if (pendingStockEmoticonTabSwitch && isStockEmoticonKeyboardType(keyboardTypeName)) {
-                clearPendingStockEmoticonTabSwitch();
-            }
-            clearCurrentCustomEmoticonSessionKeyboard();
-            if (isEmoticonKeyboardInstance(handles, keyboard)) {
-                restoreStockEmoticonRecyclerLayout(handles, keyboard);
-            }
-        } catch (Throwable throwable) {
-            logWarn("onKeyboardReady failed", throwable);
-        }
+            if (pendingSwitch && STOCK_EMOTICON_KEYBOARD_DATA.equals(name)) clearPendingStockEmoticonTabSwitch();
+            CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.set(null); ACTIVE_CUSTOM_EMOTICON_SESSION.set(false);
+            if (h.emoKb.isInstance(keyboard)) restoreStockLayout(h, keyboard);
+        } catch (Throwable throwable) { logWarn("onKeyboardReady failed", throwable); }
     }
 
     public static void onEmoticonKeyboardConstructed(Object keyboard) {
-        if (keyboard == null || !hasPendingCustomFlow()) {
-            return;
-        }
+        if (keyboard == null || !hasPendingCustomFlow()) return;
         ACTIVE_CUSTOM_EMOTICON_KEYBOARDS.put(keyboard, Boolean.TRUE);
-        rememberCurrentCustomEmoticonSessionKeyboard(keyboard);
+        CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.set(keyboard);
     }
 
     public static void onEmoticonBodyReady(Object keyboard) {
-        if (keyboard == null) {
-            return;
-        }
+        if (keyboard == null) return;
         try {
-            ClassLoader classLoader = keyboard.getClass().getClassLoader();
-            if (classLoader == null) {
-                return;
-            }
-            Handles handles = handles(classLoader);
-            if (!isEmoticonKeyboardInstance(handles, keyboard)) {
-                return;
-            }
-            if (isCustomEmoticonRenderMode(keyboard)) {
-                maybeInitializeCustomEmoticonBody(handles, keyboard);
-            } else {
-                restoreStockEmoticonRecyclerLayout(handles, keyboard);
-            }
-        } catch (Throwable throwable) {
-            logWarn("onEmoticonBodyReady failed", throwable);
-        }
+            Handles h = handlesOf(keyboard); if (h == null || !h.emoKb.isInstance(keyboard)) return;
+            if (isCustomRenderMode(keyboard)) maybeInitBody(h, keyboard); else restoreStockLayout(h, keyboard);
+        } catch (Throwable throwable) { logWarn("onEmoticonBodyReady failed", throwable); }
     }
 
     public static int resolveSelectedCategoryIndex(Object keyboard, Object categoryList) {
-        if (!isActiveCustomEmoticonKeyboard(keyboard)) {
-            return -1;
-        }
-        try {
-            ClassLoader classLoader = keyboard.getClass().getClassLoader();
-            if (classLoader == null) {
-                return -1;
-            }
-            Handles handles = handles(classLoader);
-            return clampCustomEmoticonCategoryIndex(resolveCustomEmoticonSelectedIndex(handles, keyboard));
-        } catch (Throwable throwable) {
-            logWarn("resolveSelectedCategoryIndex failed", throwable);
-            return -1;
-        }
+        if (!isActiveCustomKeyboard(keyboard)) return -1;
+        try { Handles h = handlesOf(keyboard); return h == null ? -1 : clampCatIdx(catIdx(initialCategory(h, keyboard))); }
+        catch (Throwable throwable) { logWarn("resolveSelectedCategoryIndex failed", throwable); return -1; }
     }
 
     public static String overrideCategoryNameFromIndex(Object keyboard, int categoryIndex) {
-        if (!isActiveCustomEmoticonKeyboard(keyboard)) {
-            return null;
-        }
-        int index = clampCustomHeaderBuilderCategoryIndex(categoryIndex);
-        return CUSTOM_EMOTICON_CATEGORY_KEYS[index];
+        return isActiveCustomKeyboard(keyboard) ? CUSTOM_EMOTICON_CATEGORY_KEYS[Math.max(0, Math.min(categoryIndex, CUSTOM_EMOTICON_CATEGORY_KEYS.length - 1))] : null;
     }
 
     public static boolean handleCategoryChange(Object keyboard, int categoryIndex, int reason) {
-        if (!isActiveCustomEmoticonKeyboard(keyboard)) {
-            return false;
-        }
+        if (!isActiveCustomKeyboard(keyboard)) return false;
         try {
-            ClassLoader classLoader = keyboard.getClass().getClassLoader();
-            if (classLoader == null) {
-                return false;
-            }
-            Handles handles = handles(classLoader);
-            int index = clampCustomEmoticonCategoryIndex(categoryIndex);
-            rememberCurrentCustomEmoticonSessionKeyboard(keyboard);
-            rememberCustomEmoticonCategory(handles, keyboard, CUSTOM_EMOTICON_CATEGORY_KEYS[index]);
+            Handles h = handlesOf(keyboard); if (h == null) return false;
+            CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.set(keyboard);
+            rememberCategory(h, keyboard, CUSTOM_EMOTICON_CATEGORY_KEYS[clampCatIdx(categoryIndex)]);
             return true;
-        } catch (Throwable throwable) {
-            logWarn("handleCategoryChange failed", throwable);
-            return false;
-        }
+        } catch (Throwable throwable) { logWarn("handleCategoryChange failed", throwable); return false; }
     }
 
     public static boolean handleCategoryBind(Object keyboard, Object recyclerView, String categoryName) {
-        if (keyboard == null || recyclerView == null || categoryName == null
-                || !isActiveCustomEmoticonKeyboard(keyboard)) {
-            return false;
-        }
+        if (keyboard == null || recyclerView == null || categoryName == null || !isActiveCustomKeyboard(keyboard)) return false;
         try {
-            ClassLoader classLoader = keyboard.getClass().getClassLoader();
-            if (classLoader == null) {
-                return false;
-            }
-            Handles handles = handles(classLoader);
-            if (!handles.emoticonRecyclerViewClass.isInstance(recyclerView)) {
-                return false;
-            }
-            List<String> symbols = resolveCustomEmoticonCategorySymbols(handles, keyboard, categoryName);
-            if (symbols == null) {
-                return false;
-            }
-            int customCategoryIndex = clampCustomEmoticonCategoryIndex(
-                    mapToCustomEmoticonCategoryIndex(categoryName));
-            String customCategoryKey = CUSTOM_EMOTICON_CATEGORY_KEYS[customCategoryIndex];
-            rememberCurrentCustomEmoticonSessionKeyboard(keyboard);
-            CURRENT_CUSTOM_EMOTICON_CATEGORY_BY_KEYBOARD.put(keyboard, customCategoryKey);
-            rememberCustomEmoticonCategory(handles, keyboard, customCategoryKey);
-            ensureCustomEmoticonRecyclerAdapterAttached(handles, keyboard, recyclerView);
-            handles.emoticonRecyclerSetItemsMethod.invoke(recyclerView, symbols);
-            configureCustomEmoticonRecyclerLayout(handles, recyclerView);
-            Object emptyState = handles.emoticonEmptyStateField.get(keyboard);
-            boolean hasSymbols = !symbols.isEmpty();
-            if (recyclerView instanceof View) {
-                ((View) recyclerView).setVisibility(hasSymbols ? View.VISIBLE : View.GONE);
-            }
-            if (emptyState instanceof View) {
-                ((View) emptyState).setVisibility(hasSymbols ? View.GONE : View.VISIBLE);
-            }
+            Handles h = handlesOf(keyboard); if (h == null || !h.emoRv.isInstance(recyclerView)) return false;
+            List<String> symbols = categorySymbols(h, keyboard, categoryName); if (symbols == null) return false;
+            CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.set(keyboard);
+            rememberCategory(h, keyboard, CUSTOM_EMOTICON_CATEGORY_KEYS[clampCatIdx(catIdx(categoryName))]);
+            ensureAdapterAttached(h, keyboard, recyclerView); h.rvSetItems.invoke(recyclerView, symbols);
+            configureRvLayout(h, recyclerView, CUSTOM_EMOTICON_SPAN_COUNT, true);
+            Object empty = h.emoEmpty.get(keyboard); boolean has = !symbols.isEmpty();
+            if (recyclerView instanceof View rv) rv.setVisibility(has ? View.VISIBLE : View.GONE);
+            if (empty instanceof View ev) ev.setVisibility(has ? View.GONE : View.VISIBLE);
             return true;
-        } catch (Throwable throwable) {
-            logWarn("handleCategoryBind failed", throwable);
-            return false;
-        }
+        } catch (Throwable throwable) { logWarn("handleCategoryBind failed", throwable); return false; }
     }
 
     public static boolean bindCustomViewHolder(Object adapter, Object viewHolder, int position) {
-        if (adapter == null || viewHolder == null
-                || !CUSTOM_EMOTICON_RECYCLER_ADAPTERS.containsKey(adapter)) {
-            return false;
-        }
+        if (adapter == null || viewHolder == null || !CUSTOM_EMOTICON_RECYCLER_ADAPTERS.containsKey(adapter)) return false;
         try {
-            Handles handles = handles(adapter.getClass().getClassLoader());
-            Object itemView = handles.recyclerViewViewHolderItemViewField.get(viewHolder);
-            if (!(itemView instanceof View)) {
-                return false;
-            }
-            List<?> items = (List<?>) handles.emoticonRecyclerAdapterItemsField.get(adapter);
-            if (items == null || position < 0 || position >= items.size()) {
-                return false;
-            }
-            Object value = items.get(position);
-            if (!(value instanceof String) || ((String) value).isBlank()) {
-                return false;
-            }
-            String symbol = (String) value;
-            if (!(itemView instanceof View view)) {
-                return false;
-            }
-            if (view instanceof CustomEmoticonGlyphView glyphView) {
-                glyphView.bindSymbol(symbol);
-            } else if (view instanceof TextView textView) {
-                textView.setContentDescription(symbol);
-                textView.setIncludeFontPadding(false);
-                textView.setTypeface(Typeface.DEFAULT);
-                textView.setAllCaps(false);
-                textView.setGravity(android.view.Gravity.CENTER);
-                textView.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-                textView.setSingleLine(true);
-                textView.setMinLines(1);
-                textView.setMaxLines(1);
-                textView.setLineSpacing(0f, 1f);
-                textView.setTextColor(resolveCustomEmoticonTextColors(textView.getContext()));
-                textView.setTextScaleX(CUSTOM_EMOTICON_ITEM_GLYPH_TEXT_SCALE_X);
-                textView.setTextSize(
-                        TypedValue.COMPLEX_UNIT_PX,
-                        resolveCustomEmoticonTextSizePx(textView));
-                textView.setText(symbol);
-            } else {
-                view.setContentDescription(symbol);
-            }
-            Object clickConsumer = handles.emoticonRecyclerAdapterClickConsumerField.get(adapter);
-            view.setOnClickListener(clicked -> invokeConsumerAccept(handles, clickConsumer, symbol));
-            tightenCustomEmoticonItemView(handles, viewHolder);
-            return true;
-        } catch (Throwable throwable) {
-            logWarn("bindCustomViewHolder failed", throwable);
-            return false;
-        }
+            Handles h = handlesOf(adapter); if (h == null || !(h.vhItemView.get(viewHolder) instanceof View view)) return false;
+            List<?> items = (List<?>) h.adItems.get(adapter);
+            if (items == null || position < 0 || position >= items.size() || !(items.get(position) instanceof String symbol) || isBlank(symbol)) return false;
+            if (view instanceof CustomEmoticonGlyphView gv) gv.bindSymbol(symbol);
+            else if (view instanceof TextView tv) {
+                tv.setContentDescription(symbol); tv.setIncludeFontPadding(false); tv.setTypeface(Typeface.DEFAULT);
+                tv.setAllCaps(false); tv.setGravity(Gravity.CENTER); tv.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+                tv.setSingleLine(true); tv.setMinLines(1); tv.setMaxLines(1); tv.setLineSpacing(0f, 1f);
+                tv.setTextColor(resolveCustomTextColors(tv.getContext())); tv.setTextScaleX(1f);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, resolveCustomTextSizePx(tv)); tv.setText(symbol);
+            } else view.setContentDescription(symbol);
+            Object clickConsumer = h.adClick.get(adapter);
+            view.setOnClickListener(v -> invokeConsumer(h, clickConsumer, symbol));
+            tightenCustomItemView(h, viewHolder); return true;
+        } catch (Throwable throwable) { logWarn("bindCustomViewHolder failed", throwable); return false; }
     }
 
     public static int resolveCustomViewType(Object adapter, int position) {
-        if (adapter == null || !CUSTOM_EMOTICON_RECYCLER_ADAPTERS.containsKey(adapter)) {
-            return -1;
-        }
-        return CUSTOM_EMOTICON_ITEM_VIEW_TYPE;
+        return adapter != null && CUSTOM_EMOTICON_RECYCLER_ADAPTERS.containsKey(adapter) ? CUSTOM_EMOTICON_ITEM_VIEW_TYPE : -1;
     }
 
-    public static Object createCustomViewHolder(
-            Object adapter,
-            Object parentObject,
-            int requestedViewType) {
-        if (adapter == null
-                || !(parentObject instanceof ViewGroup parent)
-                || !CUSTOM_EMOTICON_RECYCLER_ADAPTERS.containsKey(adapter)) {
-            return null;
-        }
+    public static Object createCustomViewHolder(Object adapter, Object parentObject, int requestedViewType) {
+        if (adapter == null || !(parentObject instanceof ViewGroup parent) || !CUSTOM_EMOTICON_RECYCLER_ADAPTERS.containsKey(adapter)) return null;
         try {
-            ClassLoader classLoader = adapter.getClass().getClassLoader();
-            if (classLoader == null) {
-                return null;
+            Handles h = handlesOf(adapter); if (h == null) return null;
+            CustomEmoticonGlyphView itemView = new CustomEmoticonGlyphView(parent.getContext());
+            int heightPx = h.adHeight.getInt(adapter);
+            ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, heightPx > 0 ? heightPx : ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, 0, 0); itemView.setLayoutParams(lp);
+            itemView.setFocusable(true); itemView.setClickable(true);
+            itemView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            Object vh = h.vhCtor == null ? null : h.vhCtor.newInstance(itemView);
+            if (vh != null) tightenCustomItemView(h, vh);
+            return vh;
+        } catch (Throwable throwable) { logWarn("createCustomViewHolder failed", throwable); return null; }
+    }
+
+    private static void maybeInitBody(Handles h, Object kb) throws Throwable {
+        Object rv = h.emoRvField.get(kb); if (rv == null || !h.emoRv.isInstance(rv)) return;
+        applyCategoryIdentity(h, kb); configureRvLayout(h, rv, CUSTOM_EMOTICON_SPAN_COUNT, true);
+        ensureAdapterAttached(h, kb, rv);
+        String initial = initialCategory(h, kb); h.setEmoticons.invoke(kb, rv, initial);
+        rememberCategory(h, kb, CUSTOM_EMOTICON_CATEGORY_KEYS[clampCatIdx(catIdx(initial))]);
+    }
+
+    private static void ensureAdapterAttached(Handles h, Object kb, Object rv) throws Throwable {
+        if (h == null || kb == null || rv == null || !h.emoRv.isInstance(rv)) return;
+        Object adapter = h.rvAdapter.get(rv);
+        if (adapter == null || !CUSTOM_EMOTICON_RECYCLER_ADAPTERS.containsKey(adapter)) {
+            h.rvAttach.invoke(rv, h.emoDesc.get(kb), h.clickCtor.newInstance(kb, 7));
+        }
+        markRecyclerAdapter(h, rv, true);
+    }
+
+    private static void restoreStockLayout(Handles h, Object kb) throws Throwable {
+        Object rv = h == null || kb == null ? null : h.emoRvField.get(kb);
+        if (rv != null && h.emoRv.isInstance(rv)) configureRvLayout(h, rv, h.rvSpan.getInt(rv), false);
+    }
+
+    private static void configureRvLayout(Handles h, Object rv, int span, boolean custom) throws Throwable {
+        if (h == null || rv == null || !h.supRv.isInstance(rv)) return;
+        Object lm = h.rvLm.get(rv); if (lm == null || !h.glm.isInstance(lm)) return;
+        h.glmSpan.invoke(lm, span);
+        if (custom && rv instanceof View v) {
+            if (v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp && (lp.leftMargin != 0 || lp.rightMargin != 0)) {
+                lp.leftMargin = 0; lp.rightMargin = 0; v.setLayoutParams(lp);
             }
-            Handles handles = handles(classLoader);
-            Object itemViewHolder = createCustomEmoticonViewHolder(handles, adapter, parent);
-            if (itemViewHolder == null) {
-                return null;
+            if (v.getPaddingLeft() != 0 || v.getPaddingRight() != 0) {
+                v.setPadding(0, v.getPaddingTop(), 0, v.getPaddingBottom());
+                v.setPaddingRelative(0, v.getPaddingTop(), 0, v.getPaddingBottom());
             }
-            tightenCustomEmoticonItemView(handles, itemViewHolder);
-            return itemViewHolder;
-        } catch (Throwable throwable) {
-            logWarn("createCustomViewHolder failed", throwable);
-            return null;
+            restoreAncestorClipping(v);
         }
+        if (rv instanceof View v) { v.requestLayout(); v.invalidate(); }
+        markRecyclerAdapter(h, rv, custom);
     }
 
-    private static void maybeInitializeCustomEmoticonBody(Handles handles, Object keyboard)
-            throws Throwable {
-        Object recyclerView = handles.emoticonBodyRecyclerField.get(keyboard);
-        if (recyclerView == null || !handles.emoticonRecyclerViewClass.isInstance(recyclerView)) {
-            return;
-        }
-        applyCustomEmoticonCategoryIdentity(handles, keyboard);
-        configureCustomEmoticonRecyclerLayout(handles, recyclerView);
-        ensureCustomEmoticonRecyclerAdapterAttached(handles, keyboard, recyclerView);
-        String initialCustomCategory = resolveInitialCustomEmoticonCategory(handles, keyboard);
-        handles.emoticonSetEmoticonsMethod.invoke(keyboard, recyclerView, initialCustomCategory);
-        int customCategoryIndex = clampCustomEmoticonCategoryIndex(
-                mapToCustomEmoticonCategoryIndex(initialCustomCategory));
-        String customCategoryKey = CUSTOM_EMOTICON_CATEGORY_KEYS[customCategoryIndex];
-        CURRENT_CUSTOM_EMOTICON_CATEGORY_BY_KEYBOARD.put(keyboard, customCategoryKey);
-        rememberCustomEmoticonCategory(handles, keyboard, customCategoryKey);
-    }
-
-    private static void ensureCustomEmoticonRecyclerAdapterAttached(
-            Handles handles,
-            Object keyboard,
-            Object recyclerView) throws Throwable {
-        if (handles == null || keyboard == null || recyclerView == null
-                || !handles.emoticonRecyclerViewClass.isInstance(recyclerView)) {
-            return;
-        }
-        Object adapter = handles.recyclerViewAdapterField.get(recyclerView);
-        if (adapter != null && CUSTOM_EMOTICON_RECYCLER_ADAPTERS.containsKey(adapter)) {
-            markCustomEmoticonRecyclerAdapter(handles, recyclerView, true);
-            return;
-        }
-        Object descriptionProvider = handles.emoticonDescriptionProviderField.get(keyboard);
-        Object itemClickConsumer = handles.emoticonItemClickConsumerConstructor.newInstance(
-                keyboard, Integer.valueOf(7));
-        handles.emoticonRecyclerAttachAdapterMethod.invoke(
-                recyclerView, descriptionProvider, itemClickConsumer);
-        markCustomEmoticonRecyclerAdapter(handles, recyclerView, true);
-    }
-
-    private static void configureCustomEmoticonRecyclerLayout(Handles handles, Object recyclerView)
-            throws Throwable {
-        configureEmoticonRecyclerLayout(handles, recyclerView, CUSTOM_EMOTICON_SPAN_COUNT, true);
-        markCustomEmoticonRecyclerAdapter(handles, recyclerView, true);
-    }
-
-    private static void restoreStockEmoticonRecyclerLayout(Handles handles, Object keyboard)
-            throws Throwable {
-        if (handles == null || keyboard == null) {
-            return;
-        }
-        Object recyclerView = handles.emoticonBodyRecyclerField.get(keyboard);
-        if (recyclerView == null || !handles.emoticonRecyclerViewClass.isInstance(recyclerView)) {
-            return;
-        }
-        int stockSpanCount = handles.emoticonRecyclerSpanCountField.getInt(recyclerView);
-        configureEmoticonRecyclerLayout(handles, recyclerView, stockSpanCount, false);
-        markCustomEmoticonRecyclerAdapter(handles, recyclerView, false);
-    }
-
-    private static void configureEmoticonRecyclerLayout(
-            Handles handles,
-            Object recyclerView,
-            int spanCount,
-            boolean custom) throws Throwable {
-        if (handles == null || recyclerView == null
-                || !handles.supportRecyclerViewClass.isInstance(recyclerView)) {
-            return;
-        }
-        Object layoutManager = handles.recyclerViewLayoutManagerField.get(recyclerView);
-        if (layoutManager == null || !handles.gridLayoutManagerClass.isInstance(layoutManager)) {
-            return;
-        }
-        handles.gridLayoutManagerSetSpanCountMethod.invoke(layoutManager, Integer.valueOf(spanCount));
-        if (custom) {
-            relaxRecyclerViewBoundsForCustomEmoticon(recyclerView);
-        }
-        if (recyclerView instanceof View) {
-            ((View) recyclerView).requestLayout();
-            ((View) recyclerView).invalidate();
-        }
-        if (!custom) {
-            Object adapter = handles.recyclerViewAdapterField.get(recyclerView);
-            if (adapter != null) {
-                CUSTOM_EMOTICON_RECYCLER_ADAPTERS.remove(adapter);
-            }
-        }
-    }
-
-    private static void markCustomEmoticonRecyclerAdapter(
-            Handles handles,
-            Object recyclerView,
-            boolean custom) throws Throwable {
-        if (handles == null || recyclerView == null
-                || !handles.supportRecyclerViewClass.isInstance(recyclerView)) {
-            return;
-        }
-        Object adapter = handles.recyclerViewAdapterField.get(recyclerView);
-        if (adapter == null) {
-            return;
-        }
+    private static void markRecyclerAdapter(Handles h, Object rv, boolean custom) throws Throwable {
+        if (h == null || rv == null || !h.supRv.isInstance(rv)) return;
+        Object adapter = h.rvAdapter.get(rv); if (adapter == null) return;
         if (custom) {
             CUSTOM_EMOTICON_RECYCLER_ADAPTERS.put(adapter, Boolean.TRUE);
-            configureCustomEmoticonRecyclerAdapterDensity(handles, recyclerView, adapter);
-        } else {
-            CUSTOM_EMOTICON_RECYCLER_ADAPTERS.remove(adapter);
-        }
+            if (rv instanceof View && h.emoAd.isInstance(adapter)) h.adSpace.setInt(adapter, 0);
+        } else CUSTOM_EMOTICON_RECYCLER_ADAPTERS.remove(adapter);
     }
 
-    private static void configureCustomEmoticonRecyclerAdapterDensity(
-            Handles handles,
-            Object recyclerView,
-            Object adapter) throws Throwable {
-        if (!(recyclerView instanceof View)
-                || !handles.emoticonRecyclerAdapterClass.isInstance(adapter)) {
-            return;
+    private static void tightenCustomItemView(Handles h, Object vh) throws Throwable {
+        if (h == null || vh == null || !h.vh.isInstance(vh) || !(h.vhItemView.get(vh) instanceof View view)) return;
+        if (Boolean.TRUE.equals(CUSTOM_EMOTICON_CONFIGURED_ITEM_VIEWS.get(view))) return;
+        view.setClipToOutline(false); view.setScaleX(1f); view.setScaleY(1f);
+        view.setPadding(0, 0, 0, 0); view.setPaddingRelative(0, 0, 0, 0);
+        view.setMinimumWidth(0); view.setMinimumHeight(0); view.setBackgroundColor(Color.TRANSPARENT);
+        if (view instanceof TextView tv) {
+            tv.setMinWidth(0); tv.setMinHeight(0); tv.setMinimumWidth(0); tv.setMinimumHeight(0);
+            tv.setIncludeFontPadding(true); tv.setGravity(Gravity.CENTER); tv.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            tv.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE); tv.setText(""); tv.setTextScaleX(1f);
         }
-        Context context = ((View) recyclerView).getContext();
-        int spacingPx = dpToPx(context, CUSTOM_EMOTICON_ITEM_MARGIN_DP);
-        handles.emoticonRecyclerAdapterItemSpacingField.setInt(adapter, spacingPx);
+        if (view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp
+                && (lp.leftMargin != 0 || lp.topMargin != 0 || lp.rightMargin != 0 || lp.bottomMargin != 0)) {
+            lp.setMargins(0, 0, 0, 0); view.setLayoutParams(lp);
+        }
+        CUSTOM_EMOTICON_CONFIGURED_ITEM_VIEWS.put(view, Boolean.TRUE); view.requestLayout(); view.invalidate();
     }
 
-    private static Object createCustomEmoticonViewHolder(
-            Handles handles,
-            Object adapter,
-            ViewGroup parent) throws Throwable {
-        if (handles == null || adapter == null || parent == null
-                || handles.recyclerViewViewHolderConstructor == null) {
-            return null;
-        }
-        CustomEmoticonGlyphView itemView = new CustomEmoticonGlyphView(parent.getContext());
-        Context context = itemView.getContext();
-        int itemHeightPx = handles.emoticonRecyclerAdapterItemHeightField.getInt(adapter);
-        ViewGroup.MarginLayoutParams layoutParams = new ViewGroup.MarginLayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                itemHeightPx > 0 ? itemHeightPx : ViewGroup.LayoutParams.WRAP_CONTENT);
-        int marginPx = dpToPx(context, CUSTOM_EMOTICON_ITEM_MARGIN_DP);
-        layoutParams.setMargins(marginPx, 0, marginPx, 0);
-        itemView.setLayoutParams(layoutParams);
-        itemView.setBackgroundColor(Color.TRANSPARENT);
-        itemView.setPadding(0, 0, 0, 0);
-        itemView.setPaddingRelative(0, 0, 0, 0);
-        itemView.setMinimumWidth(0);
-        itemView.setMinimumHeight(0);
-        itemView.setFocusable(true);
-        itemView.setClickable(true);
-        itemView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        return handles.recyclerViewViewHolderConstructor.newInstance(itemView);
+    private static ColorStateList resolveCustomTextColors(Context ctx) {
+        if (ctx == null) return ColorStateList.valueOf(Color.WHITE);
+        Object key = ctx.getTheme(); ColorStateList cached = key != null ? STOCK_EMOTICON_TEXT_COLORS_BY_THEME.get(key) : null;
+        if (cached != null) return cached;
+        ColorStateList c = null;
+        try { if (LayoutInflater.from(ctx).inflate(STOCK_EMOTICON_ITEM_LAYOUT_RES_ID, null, false) instanceof TextView tv) c = tv.getTextColors(); } catch (Throwable ignored) {}
+        if (c == null) c = themeColor(ctx, STOCK_EMOTICON_ITEM_TEXT_COLOR_ATTR_RES_ID);
+        if (c == null) c = themeColor(ctx, android.R.attr.textColorPrimary);
+        if (c == null) c = ColorStateList.valueOf(Color.WHITE);
+        if (key != null) STOCK_EMOTICON_TEXT_COLORS_BY_THEME.put(key, c);
+        return c;
     }
 
-    private static void tightenCustomEmoticonItemView(
-            Handles handles,
-            Object itemViewHolder) throws Throwable {
-        if (handles == null || itemViewHolder == null
-                || !handles.recyclerViewViewHolderClass.isInstance(itemViewHolder)) {
-            return;
-        }
-        Object itemView = handles.recyclerViewViewHolderItemViewField.get(itemViewHolder);
-        if (!(itemView instanceof View view)) {
-            return;
-        }
-        if (Boolean.TRUE.equals(CUSTOM_EMOTICON_CONFIGURED_ITEM_VIEWS.get(view))) {
-            return;
-        }
-        Context context = view.getContext();
-        int horizontalPaddingPx = dpToPx(context, CUSTOM_EMOTICON_ITEM_PADDING_HORIZONTAL_DP);
-        int verticalPaddingPx = dpToPx(context, CUSTOM_EMOTICON_ITEM_PADDING_VERTICAL_DP);
-        view.setClipToOutline(false);
-        view.setScaleX(1f);
-        view.setScaleY(1f);
-        view.setPadding(horizontalPaddingPx, verticalPaddingPx,
-                horizontalPaddingPx, verticalPaddingPx);
-        view.setPaddingRelative(horizontalPaddingPx, verticalPaddingPx,
-                horizontalPaddingPx, verticalPaddingPx);
-        view.setMinimumWidth(0);
-        view.setMinimumHeight(0);
-        view.setBackgroundColor(Color.TRANSPARENT);
-        if (view instanceof TextView textView) {
-            textView.setMinWidth(0);
-            textView.setMinHeight(0);
-            textView.setMinimumWidth(0);
-            textView.setMinimumHeight(0);
-            textView.setIncludeFontPadding(true);
-            textView.setGravity(android.view.Gravity.CENTER);
-            textView.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-            textView.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);
-            textView.setText("");
-            textView.setTextScaleX(1f);
-        }
-        ViewGroup.LayoutParams layoutParams = view.getLayoutParams();
-        if (layoutParams instanceof ViewGroup.MarginLayoutParams marginLayoutParams) {
-            int marginPx = dpToPx(context, CUSTOM_EMOTICON_ITEM_MARGIN_DP);
-            if (marginLayoutParams.leftMargin != marginPx
-                    || marginLayoutParams.topMargin != 0
-                    || marginLayoutParams.rightMargin != marginPx
-                    || marginLayoutParams.bottomMargin != 0) {
-                marginLayoutParams.setMargins(marginPx, 0, marginPx, 0);
-                view.setLayoutParams(marginLayoutParams);
-            }
-        }
-        CUSTOM_EMOTICON_CONFIGURED_ITEM_VIEWS.put(view, Boolean.TRUE);
-        view.requestLayout();
-        view.invalidate();
+    private static ColorStateList themeColor(Context ctx, int attr) {
+        TypedArray ta = ctx.obtainStyledAttributes(new int[] {attr});
+        try { ColorStateList c = ta.getColorStateList(0); return c != null ? c : (ta.hasValue(0) ? ColorStateList.valueOf(ta.getColor(0, Color.WHITE)) : null); }
+        finally { ta.recycle(); }
     }
 
-    private static android.content.res.ColorStateList resolveCustomEmoticonTextColors(
-            Context context) {
-        if (context == null) {
-            return android.content.res.ColorStateList.valueOf(Color.WHITE);
-        }
-        Object themeKey = context.getTheme();
-        if (themeKey != null) {
-            android.content.res.ColorStateList cached =
-                    STOCK_EMOTICON_TEXT_COLORS_BY_THEME.get(themeKey);
-            if (cached != null) {
-                return cached;
-            }
-        }
-        android.content.res.ColorStateList textColors =
-                resolveStockEmoticonTextColorsFromLayout(context);
-        if (textColors == null) {
-            textColors = resolveThemeColorStateList(context,
-                    STOCK_EMOTICON_ITEM_TEXT_COLOR_ATTR_RES_ID);
-        }
-        if (textColors == null) {
-            textColors = resolveThemeColorStateList(context, android.R.attr.textColorPrimary);
-        }
-        if (textColors == null) {
-            textColors = android.content.res.ColorStateList.valueOf(Color.WHITE);
-        }
-        if (themeKey != null) {
-            STOCK_EMOTICON_TEXT_COLORS_BY_THEME.put(themeKey, textColors);
-        }
-        return textColors;
-    }
-
-    private static android.content.res.ColorStateList resolveStockEmoticonTextColorsFromLayout(
-            Context context) {
-        if (context == null) {
-            return null;
-        }
-        try {
-            View stockItemView = android.view.LayoutInflater.from(context)
-                    .inflate(STOCK_EMOTICON_ITEM_LAYOUT_RES_ID, null, false);
-            if (stockItemView instanceof TextView textView) {
-                android.content.res.ColorStateList textColors = textView.getTextColors();
-                if (textColors != null) {
-                    return textColors;
-                }
-            }
-        } catch (Throwable ignored) {
-            // Fall back to theme attr lookup when the stock item layout cannot be inflated.
-        }
-        return null;
-    }
-
-    private static android.content.res.ColorStateList resolveThemeColorStateList(
-            Context context,
-            int attrResId) {
-        if (context == null) {
-            return null;
-        }
-        android.content.res.TypedArray typedArray = context.obtainStyledAttributes(
-                new int[] { attrResId });
-        try {
-            android.content.res.ColorStateList colorStateList = typedArray.getColorStateList(0);
-            if (colorStateList != null) {
-                return colorStateList;
-            }
-            if (!typedArray.hasValue(0)) {
-                return null;
-            }
-            return android.content.res.ColorStateList.valueOf(
-                    typedArray.getColor(0, Color.WHITE));
-        } finally {
-            typedArray.recycle();
-        }
-    }
-
-    private static float resolveCustomEmoticonTextSizePx(TextView textView) {
-        if (textView == null) {
-            return 0f;
-        }
-        Context context = textView.getContext();
-        ViewGroup.LayoutParams layoutParams = textView.getLayoutParams();
-        int itemHeightPx = 0;
-        if (layoutParams != null && layoutParams.height > 0) {
-            itemHeightPx = layoutParams.height;
-        } else if (textView.getMeasuredHeight() > 0) {
-            itemHeightPx = textView.getMeasuredHeight();
-        } else if (textView.getHeight() > 0) {
-            itemHeightPx = textView.getHeight();
-        }
-        int itemWidthPx = 0;
-        if (layoutParams != null && layoutParams.width > 0) {
-            itemWidthPx = layoutParams.width;
-        } else if (textView.getMeasuredWidth() > 0) {
-            itemWidthPx = textView.getMeasuredWidth();
-        } else if (textView.getWidth() > 0) {
-            itemWidthPx = textView.getWidth();
-        }
-        float fallbackPx = dpToPx(context, CUSTOM_EMOTICON_FALLBACK_TEXT_MIN_SIZE_DP);
-        if (itemHeightPx <= 0 && itemWidthPx <= 0) {
-            return fallbackPx;
-        }
-        if (itemHeightPx <= 0) {
-            itemHeightPx = itemWidthPx;
-        }
-        if (itemWidthPx <= 0) {
-            itemWidthPx = itemHeightPx;
-        }
-        float availableWidth = itemWidthPx
-                * (1f - (CUSTOM_EMOTICON_ITEM_GLYPH_HORIZONTAL_MARGIN_RATIO * 2f));
-        float availableHeight = itemHeightPx
-                * (1f - (CUSTOM_EMOTICON_ITEM_GLYPH_VERTICAL_MARGIN_RATIO * 2f));
-        availableHeight = Math.min(availableHeight,
-                itemHeightPx * CUSTOM_EMOTICON_ITEM_ICON_SIZE_HEIGHT_RATIO);
-        float glyphSidePx = Math.max(1f, Math.min(availableWidth, availableHeight));
-        return Math.max(fallbackPx, glyphSidePx * 0.94f);
-    }
-
-    private static void relaxRecyclerViewBoundsForCustomEmoticon(Object recyclerView) {
-        if (!(recyclerView instanceof View)) {
-            return;
-        }
-        View view = (View) recyclerView;
-        ViewGroup.LayoutParams layoutParams = view.getLayoutParams();
-        if (layoutParams instanceof ViewGroup.MarginLayoutParams) {
-            ViewGroup.MarginLayoutParams marginLayoutParams =
-                    (ViewGroup.MarginLayoutParams) layoutParams;
-            if (marginLayoutParams.leftMargin != 0 || marginLayoutParams.rightMargin != 0) {
-                marginLayoutParams.leftMargin = 0;
-                marginLayoutParams.rightMargin = 0;
-                view.setLayoutParams(marginLayoutParams);
-            }
-        }
-        if (view.getPaddingLeft() != 0 || view.getPaddingRight() != 0) {
-            view.setPadding(0, view.getPaddingTop(), 0, view.getPaddingBottom());
-            view.setPaddingRelative(0, view.getPaddingTop(), 0, view.getPaddingBottom());
-        }
-        restoreAncestorClipping(view);
+    private static float resolveCustomTextSizePx(TextView tv) {
+        if (tv == null) return 0f;
+        ViewGroup.LayoutParams lp = tv.getLayoutParams();
+        int h = lp != null && lp.height > 0 ? lp.height : (tv.getMeasuredHeight() > 0 ? tv.getMeasuredHeight() : tv.getHeight());
+        int w = lp != null && lp.width > 0 ? lp.width : (tv.getMeasuredWidth() > 0 ? tv.getMeasuredWidth() : tv.getWidth());
+        float fallback = tv.getContext() == null ? CUSTOM_EMOTICON_FALLBACK_TEXT_MIN_SIZE_DP
+                : Math.round(CUSTOM_EMOTICON_FALLBACK_TEXT_MIN_SIZE_DP * tv.getContext().getResources().getDisplayMetrics().density);
+        if (h <= 0 && w <= 0) return fallback;
+        if (h <= 0) h = w; if (w <= 0) w = h;
+        return Math.max(fallback, Math.max(1f, Math.min(w, h) * 0.92f) * 0.94f);
     }
 
     private static void restoreAncestorClipping(View view) {
-        if (view == null) {
-            return;
-        }
-        View current = view;
-        int depth = 0;
-        if (current instanceof ViewGroup) {
-            ((ViewGroup) current).setClipChildren(true);
-            ((ViewGroup) current).setClipToPadding(true);
-        }
-        while (current.getParent() instanceof ViewGroup && depth < 8) {
-            ViewGroup parent = (ViewGroup) current.getParent();
-            parent.setClipChildren(true);
-            parent.setClipToPadding(true);
-            current = parent;
-            depth++;
-        }
+        if (view == null) return; View cur = view;
+        if (cur instanceof ViewGroup vg) { vg.setClipChildren(true); vg.setClipToPadding(true); }
+        for (int i = 0; i < 8 && cur.getParent() instanceof ViewGroup p; i++) { p.setClipChildren(true); p.setClipToPadding(true); cur = p; }
     }
 
-    private static void invokeConsumerAccept(Handles handles, Object consumer, Object value) {
-        if (handles == null || consumer == null || !handles.consumerClass.isInstance(consumer)) {
-            return;
-        }
-        try {
-            handles.consumerAcceptMethod.invoke(consumer, value);
-        } catch (Throwable throwable) {
-            logWarn("invokeConsumerAccept failed", throwable);
-        }
+    private static void invokeConsumer(Handles h, Object c, Object v) {
+        if (h == null || c == null || !h.consumer.isInstance(c)) return;
+        try { h.accept.invoke(c, v); } catch (Throwable throwable) { logWarn("invokeConsumerAccept failed", throwable); }
     }
 
     public static void onHeaderCallbackAfter(Object receiver) {
-        if (receiver == null) {
-            return;
-        }
+        if (receiver == null) return;
         try {
-            ClassLoader classLoader = receiver.getClass().getClassLoader();
-            if (classLoader == null) {
-                return;
-            }
-            Handles handles = handles(classLoader);
-            if (!isActiveCustomEmoticonKeyboard(receiver)) {
-                return;
-            }
-            rememberCurrentCustomEmoticonSessionKeyboard(receiver);
-            applyCustomEmoticonCategoryIdentity(handles, receiver);
-            Object recyclerView = handles.emoticonBodyRecyclerField.get(receiver);
-            if (recyclerView != null && handles.emoticonRecyclerViewClass.isInstance(recyclerView)) {
-                markCustomEmoticonRecyclerAdapter(handles, recyclerView, true);
-                configureCustomEmoticonRecyclerLayout(handles, recyclerView);
-            }
-            applyCustomEmoticonHeader(handles, receiver);
-        } catch (Throwable throwable) {
-            logWarn("onHeaderCallbackAfter failed", throwable);
-        }
+            Handles h = handlesOf(receiver); if (h == null || !isActiveCustomKeyboard(receiver)) return;
+            CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.set(receiver); applyCategoryIdentity(h, receiver);
+            Object rv = h.emoRvField.get(receiver);
+            if (rv != null && h.emoRv.isInstance(rv)) configureRvLayout(h, rv, CUSTOM_EMOTICON_SPAN_COUNT, true);
+            applyCustomHeader(h, receiver);
+        } catch (Throwable throwable) { logWarn("onHeaderCallbackAfter failed", throwable); }
     }
 
     public static boolean shouldSkipHeaderStartEdgeUpdate(Object headerView) {
-        if (!hasTrackedCustomEmoticonSessionKeyboard() || !(headerView instanceof View)) {
-            return false;
-        }
-        return ((View) headerView).findViewById(CUSTOM_EMOTICON_HEADER_START_EDGE_VIEW_ID) == null;
+        return hasTrackedSessionKeyboard() && headerView instanceof View v && v.findViewById(CUSTOM_EMOTICON_HEADER_START_EDGE_VIEW_ID) == null;
     }
 
-    public static boolean shouldSkipDetachedViewTransform(
-            Object matrixObject,
-            Object fromViewObject,
-            Object toViewObject) {
-        if (!hasTrackedCustomEmoticonSessionKeyboard()
-                || !(matrixObject instanceof android.graphics.Matrix)
-                || !(fromViewObject instanceof View)
-                || !(toViewObject instanceof View)) {
-            return false;
-        }
-        android.graphics.Matrix matrix = (android.graphics.Matrix) matrixObject;
-        View fromView = (View) fromViewObject;
-        View toView = (View) toViewObject;
-        if (fromView.isAttachedToWindow() && toView.isAttachedToWindow()) {
-            return false;
-        }
-        matrix.reset();
-        return true;
+    public static boolean shouldSkipDetachedViewTransform(Object matrixObj, Object fromObj, Object toObj) {
+        if (!hasTrackedSessionKeyboard() || !(matrixObj instanceof Matrix matrix)
+                || !(fromObj instanceof View from) || !(toObj instanceof View to)
+                || (from.isAttachedToWindow() && to.isAttachedToWindow())) return false;
+        matrix.reset(); return true;
     }
 
-    public static void onEmoticonRecyclerAdapterConstructed(
-            Object adapter, Object clickConsumer) {
-        if (adapter == null || clickConsumer == null) {
-            return;
-        }
+    public static void onEmoticonRecyclerAdapterConstructed(Object adapter, Object clickConsumer) {
+        if (adapter == null || clickConsumer == null) return;
         try {
-            ClassLoader classLoader = clickConsumer.getClass().getClassLoader();
-            if (classLoader == null) {
-                return;
-            }
-            Handles handles = handles(classLoader);
-            Object keyboard = resolveCustomEmoticonHistoryWriteKeyboard(handles, clickConsumer);
-            if (keyboard != null) {
+            Handles h = handlesOf(clickConsumer);
+            if (h != null && h.clickConsumer.isInstance(clickConsumer)
+                    && isCustomEmoticonHistoryConsumerCase(h.clickCase.get(clickConsumer))
+                    && isCustomRenderMode(h.clickRecv.get(clickConsumer))) {
                 CUSTOM_EMOTICON_RECYCLER_ADAPTERS.put(adapter, Boolean.TRUE);
             }
-        } catch (Throwable throwable) {
-            logWarn("onEmoticonRecyclerAdapterConstructed failed", throwable);
-        }
+        } catch (Throwable throwable) { logWarn("onEmoticonRecyclerAdapterConstructed failed", throwable); }
     }
 
-    public static boolean interceptHistoryWrite(
-            Object consumer, Object historyManager, String symbol) {
-        if (consumer == null || historyManager == null || symbol == null || symbol.isBlank()) {
-            return false;
-        }
+    public static boolean interceptHistoryWrite(Object consumer, Object historyManager, String symbol) {
+        if (consumer == null || historyManager == null || isBlank(symbol)) return false;
         try {
-            ClassLoader classLoader = consumer.getClass().getClassLoader();
-            if (classLoader == null) {
-                return false;
-            }
-            Handles handles = handles(classLoader);
-            return interceptHistoryWriteForConsumer(consumer, historyManager, symbol,
-                    handles.emoticonItemClickConsumerClass,
-                    handles.emoticonItemClickConsumerCaseField,
-                    handles.emoticonItemClickConsumerReceiverField,
-                    handles.emoticonKeyboardContextField, handles.emoticonHistoryField);
-        } catch (Throwable throwable) {
-            logWarn("interceptHistoryWrite failed", throwable);
-            return false;
-        }
+            Handles h = handlesOf(consumer);
+            return h != null && interceptHistoryWriteForConsumer(consumer, historyManager, symbol,
+                    h.clickConsumer, h.clickCase, h.clickRecv, h.emoCtx, h.emoHist);
+        } catch (Throwable throwable) { logWarn("interceptHistoryWrite failed", throwable); return false; }
     }
 
-    static boolean interceptHistoryWriteForConsumer(Object consumer, Object historyManager,
-            String symbol, Class<?> consumerType, Field callbackCaseField, Field receiverField,
-            Field contextField, Field sinkField) throws IllegalAccessException {
-        if (consumer == null || !consumerType.isInstance(consumer) || historyManager == null
-                || symbol == null || symbol.isBlank()) return false;
-        Object callbackCase = callbackCaseField.get(consumer);
-        if (!isCustomEmoticonHistoryConsumerCase(callbackCase)) return false;
-        Object keyboard = receiverField.get(consumer);
-        if (!isCustomEmoticonRenderMode(keyboard)) return false;
-        Object expectedSink = sinkField.get(keyboard);
-        Object value = contextField.get(keyboard);
-        if (!(value instanceof Context context)) return false;
-        return GboardCustomSymbolHistoryRedirect.write(callbackCase, true,
-                expectedSink, historyManager, () -> {
-                    try {
-                        storeCustomRecentSymbol(context, symbol);
-                    } catch (Throwable failure) {
-                        logWarn("custom history persistence failed", failure);
-                    }
-                });
+    static boolean interceptHistoryWriteForConsumer(Object consumer, Object historyManager, String symbol,
+            Class<?> consumerType, Field callbackCaseField, Field receiverField, Field contextField, Field sinkField)
+            throws IllegalAccessException {
+        if (consumer == null || !consumerType.isInstance(consumer) || historyManager == null || isBlank(symbol)) return false;
+        Object cbCase = callbackCaseField.get(consumer); if (!isCustomEmoticonHistoryConsumerCase(cbCase)) return false;
+        Object kb = receiverField.get(consumer); if (!isCustomRenderMode(kb)) return false;
+        Object expectedSink = sinkField.get(kb);
+        if (!(contextField.get(kb) instanceof Context ctx)) return false;
+        return GboardCustomSymbolHistoryRedirect.write(cbCase, true, expectedSink, historyManager, () -> {
+            try { storeCustomRecentSymbol(ctx, symbol); } catch (Throwable failure) { logWarn("custom history persistence failed", failure); }
+        });
     }
 
-    private static Object rewriteKeyboardTypeIfNeeded(
-            Object keyboardType,
-            boolean toCustomWhenPending,
-            boolean toStockWhenCustom) {
-        if (keyboardType == null) {
-            return null;
-        }
+    private static Object rewriteKeyboardTypeIfNeeded(Object kt, boolean toCustomWhenPending, boolean toStockWhenCustom) {
+        if (kt == null) return null;
         try {
-            ClassLoader classLoader = keyboardType.getClass().getClassLoader();
-            if (classLoader == null) {
-                return keyboardType;
+            Handles h = handlesOf(kt); if (h == null) return kt;
+            String name = ktName(h, kt);
+            if (JASONDEV_SYMBOL_KEYBOARD_DATA.equals(name)) {
+                if (toStockWhenCustom) return buildAndLogRewrite(h, "custom->stock", name, STOCK_EMOTICON_KEYBOARD_DATA);
+                if (toCustomWhenPending) return buildAndLogRewrite(h, "custom->canonical", name, JASONDEV_SYMBOL_KEYBOARD_DATA);
+                return kt;
             }
-            Handles handles = handles(classLoader);
-            String keyboardTypeName = extractKeyboardTypeName(handles, keyboardType);
-            if (isCustomSymbolKeyboardType(keyboardTypeName)) {
-                if (toStockWhenCustom) {
-                    Object rewrittenKeyboardType = handles.buildKeyboardType(STOCK_EMOTICON_KEYBOARD_DATA);
-                    logInfo("rewriteKeyboardTypeIfNeeded: custom->stock, from="
-                            + keyboardTypeName + ", to="
-                            + extractKeyboardTypeName(handles, rewrittenKeyboardType));
-                    return rewrittenKeyboardType;
-                }
-                if (toCustomWhenPending) {
-                    Object rewrittenKeyboardType = handles.buildKeyboardType(JASONDEV_SYMBOL_KEYBOARD_DATA);
-                    logInfo("rewriteKeyboardTypeIfNeeded: custom->canonical, from="
-                            + keyboardTypeName + ", to="
-                            + extractKeyboardTypeName(handles, rewrittenKeyboardType));
-                    return rewrittenKeyboardType;
-                }
-                return keyboardType;
+            if (toCustomWhenPending && STOCK_EMOTICON_KEYBOARD_DATA.equals(name)) {
+                return buildAndLogRewrite(h, hasPendingCustomFlow() ? "stock->custom" : "stock->canonical stock",
+                        name, hasPendingCustomFlow() ? JASONDEV_SYMBOL_KEYBOARD_DATA : STOCK_EMOTICON_KEYBOARD_DATA);
             }
-            if (toCustomWhenPending && isStockEmoticonKeyboardType(keyboardTypeName)) {
-                if (hasPendingCustomFlow()) {
-                    Object rewrittenKeyboardType = handles.buildKeyboardType(JASONDEV_SYMBOL_KEYBOARD_DATA);
-                    logInfo("rewriteKeyboardTypeIfNeeded: stock->custom, from="
-                            + keyboardTypeName + ", to="
-                            + extractKeyboardTypeName(handles, rewrittenKeyboardType));
-                    return rewrittenKeyboardType;
-                }
-                Object rewrittenKeyboardType = handles.buildKeyboardType(STOCK_EMOTICON_KEYBOARD_DATA);
-                logInfo("rewriteKeyboardTypeIfNeeded: stock->canonical stock, from="
-                        + keyboardTypeName + ", to="
-                        + extractKeyboardTypeName(handles, rewrittenKeyboardType));
-                return rewrittenKeyboardType;
-            }
-            return keyboardType;
-        } catch (Throwable throwable) {
-            logWarn("rewriteKeyboardTypeIfNeeded failed", throwable);
-            return keyboardType;
-        }
+            return kt;
+        } catch (Throwable throwable) { logWarn("rewriteKeyboardTypeIfNeeded failed", throwable); return kt; }
     }
 
-    private static Object rewriteKeyboardTypeToCustom(Object keyboardType) {
-        if (keyboardType == null) {
-            return null;
-        }
-        try {
-            ClassLoader classLoader = keyboardType.getClass().getClassLoader();
-            if (classLoader == null) {
-                return keyboardType;
-            }
-            Handles handles = handles(classLoader);
-            if (!isStockEmoticonKeyboardType(extractKeyboardTypeName(handles, keyboardType))) {
-                return keyboardType;
-            }
-            return handles.buildKeyboardType(JASONDEV_SYMBOL_KEYBOARD_DATA);
-        } catch (Throwable throwable) {
-            logWarn("rewriteKeyboardTypeToCustom failed", throwable);
-            return keyboardType;
-        }
+    private static Object buildAndLogRewrite(Handles h, String tag, String from, String target) throws Throwable {
+        Object r = h.kt(target); logInfo("rewriteKeyboardTypeIfNeeded: " + tag + ", from=" + from + ", to=" + ktName(h, r)); return r;
     }
 
-    private static void applyCustomEmoticonCategoryIdentity(Handles handles, Object receiver)
-            throws Throwable {
-        if (handles == null || receiver == null) {
-            return;
-        }
+    private static void applyCategoryIdentity(Handles h, Object receiver) throws Throwable {
+        if (h == null || receiver == null) return;
         Object[] entries = new Object[CUSTOM_EMOTICON_CATEGORY_KEYS.length * 2];
-        for (int index = 0; index < CUSTOM_EMOTICON_CATEGORY_KEYS.length; index++) {
-            entries[index * 2] = Integer.valueOf(index);
-            entries[index * 2 + 1] = CUSTOM_EMOTICON_CATEGORY_KEYS[index];
-        }
-        Object categoryMap = handles.integerStringMapConstructor.newInstance(
-                entries, Integer.valueOf(CUSTOM_EMOTICON_CATEGORY_KEYS.length));
-        handles.emoticonCategoryNameMapField.set(receiver, categoryMap);
+        for (int i = 0; i < CUSTOM_EMOTICON_CATEGORY_KEYS.length; i++) { entries[i * 2] = i; entries[i * 2 + 1] = CUSTOM_EMOTICON_CATEGORY_KEYS[i]; }
+        h.emoMap.set(receiver, h.intStrMapCtor.newInstance(entries, CUSTOM_EMOTICON_CATEGORY_KEYS.length));
     }
 
-    private static void applyCustomEmoticonHeader(Handles handles, Object receiver)
-            throws Throwable {
-        Object headerController = handles.emoticonHeaderControllerField.get(receiver);
-        if (headerController == null) {
-            return;
-        }
-        int selectedIndex = clampCustomEmoticonCategoryIndex(
-                resolveCustomEmoticonSelectedIndex(handles, receiver));
-        Object model = buildCustomEmoticonHeaderModel(handles, receiver, selectedIndex);
-        handles.headerControllerSetModelMethod.invoke(headerController, model);
-        syncCustomEmoticonHeaderSelection(handles, receiver, selectedIndex);
-        logInfo("applyCustomEmoticonHeader: selectedIndex=" + selectedIndex
-                + ", selectedKey=" + CUSTOM_EMOTICON_CATEGORY_KEYS[selectedIndex]);
+    private static void applyCustomHeader(Handles h, Object receiver) throws Throwable {
+        Object ctrl = h.emoHdrCtrl.get(receiver); if (ctrl == null) return;
+        int idx = clampCatIdx(catIdx(initialCategory(h, receiver))); Object mb = h.hdrMdlNew.invoke(null);
+        h.hdrMdlStart.set(mb, buildHeaderItem(h, receiver, idx));
+        for (int i = 0; i < CUSTOM_EMOTICON_CATEGORY_KEYS.length; i++) h.hdrMdlAdd.invoke(mb, buildHeaderItem(h, receiver, i));
+        h.hdrMdlSel.set(mb, h.hdrSelCtor.newInstance(h.selMid, idx));
+        h.hdrSetModel.invoke(ctrl, h.hdrMdlBuild.invoke(mb));
+        Object sc = h.emoHdrScroll.get(receiver), beh = sc == null ? null : h.scrollBeh.get(sc);
+        if (beh != null) h.scrollIdx.set(beh, idx);
+        logInfo("applyCustomEmoticonHeader: selectedIndex=" + idx + ", selectedKey=" + CUSTOM_EMOTICON_CATEGORY_KEYS[idx]);
     }
 
-    private static int resolveCustomEmoticonSelectedIndex(Handles handles, Object receiver)
-            throws Throwable {
-        return mapToCustomEmoticonCategoryIndex(resolveInitialCustomEmoticonCategory(handles, receiver));
+    private static Object buildHeaderItem(Handles h, Object receiver, int idx) throws Throwable {
+        Object ib = h.hdrItemNew.invoke(null); String key = CUSTOM_EMOTICON_CATEGORY_KEYS[idx];
+        if (idx == 0) {
+            Object img = h.hdrImgNew.invoke(null);
+            h.hdrImgIcon.invoke(img, CUSTOM_EMOTICON_RECENTS_HEADER_ICON_RES_ID);
+            h.hdrImgDesc.invoke(img, CUSTOM_EMOTICON_RECENTS_HEADER_CONTENT_DESCRIPTION_RES_ID);
+            h.hdrImgSize.set(img, h.szSmall); h.hdrItemImg.set(ib, h.hdrImgBuild.invoke(img)); h.hdrItemType.set(ib, h.ctImg);
+        } else {
+            Object tb = h.hdrTxtNew.invoke(null); String label;
+            try { label = resolveCustomEmoticonCategoryLabel(key, resolveLocale(h, receiver)); }
+            catch (Throwable ignored) { label = categoryLabel(key, CUSTOM_EMOTICON_CATEGORY_LABELS_EN); }
+            h.hdrTxtSet.invoke(tb, label); h.hdrTxtDesc.invoke(tb, label);
+            h.hdrItemTxt.set(ib, h.hdrTxtBuild.invoke(tb)); h.hdrItemType.set(ib, h.ctText);
+        }
+        h.hdrItemCb.set(ib, h.hdrCbCtor.newInstance(SWITCH_KEYBOARD_KEYCODE, key));
+        return h.hdrItemBuild.invoke(ib);
     }
 
-    private static String resolveInitialCustomEmoticonCategory(Handles handles, Object receiver)
-            throws Throwable {
-        String currentCategory = CURRENT_CUSTOM_EMOTICON_CATEGORY_BY_KEYBOARD.get(receiver);
-        if (isValidCustomEmoticonCategoryKey(currentCategory)) {
-            if (!CUSTOM_CATEGORY_RECENTS.equals(currentCategory)) {
-                return currentCategory;
-            }
-            Context context = extractCustomEmoticonContext(handles, receiver);
-            if (hasCustomRecentSymbols(context)) {
-                return currentCategory;
-            }
+    private static String initialCategory(Handles h, Object receiver) throws Throwable {
+        String cur = CURRENT_CUSTOM_EMOTICON_CATEGORY_BY_KEYBOARD.get(receiver); Context ctx = extractContext(h, receiver);
+        if (isValidCategoryKey(cur) && (!CUSTOM_CATEGORY_RECENTS.equals(cur) || !loadRecents(recentsPrefs(ctx)).isEmpty())) return cur;
+        SharedPreferences prefs = recentsPrefs(ctx);
+        if (prefs != null) {
+            String stored = prefs.getString(CUSTOM_SYMBOL_LAST_CATEGORY_KEY, "");
+            if (isValidCategoryKey(stored) && !CUSTOM_CATEGORY_RECENTS.equals(stored)) return stored;
         }
-        Context context = extractCustomEmoticonContext(handles, receiver);
-        String storedCategory = loadStoredCustomLastCategory(context);
-        if (storedCategory != null) {
-            return storedCategory;
-        }
-        String rememberedCategory = LAST_NON_RECENTS_CUSTOM_EMOTICON_CATEGORY.get();
-        if (rememberedCategory != null && !rememberedCategory.isBlank()
-                && !CUSTOM_CATEGORY_RECENTS.equals(rememberedCategory)) {
-            return rememberedCategory;
-        }
-        if (hasCustomRecentSymbols(context)) {
-            return CUSTOM_CATEGORY_RECENTS;
-        }
-        return GboardAddSymbolsDataset.defaultCategoryKey();
+        String rem = LAST_NON_RECENTS_CUSTOM_EMOTICON_CATEGORY.get();
+        if (!isBlank(rem) && !CUSTOM_CATEGORY_RECENTS.equals(rem)) return rem;
+        return ctx != null && !loadRecents(recentsPrefs(ctx)).isEmpty() ? CUSTOM_CATEGORY_RECENTS : GboardAddSymbolsDataset.defaultCategoryKey();
     }
 
-    private static void rememberCustomEmoticonCategory(
-            Handles handles,
-            Object receiver,
-            String categoryKey) throws Throwable {
-        if (categoryKey == null || categoryKey.isBlank()) {
-            return;
-        }
-        CURRENT_CUSTOM_EMOTICON_CATEGORY_BY_KEYBOARD.put(receiver, categoryKey);
-        rememberLastNonRecentsCustomEmoticonCategory(categoryKey);
-        if (CUSTOM_CATEGORY_RECENTS.equals(categoryKey)) {
-            return;
-        }
-        Context context = extractCustomEmoticonContext(handles, receiver);
-        SharedPreferences prefs = GboardPatchesSettings.credentialOnlyPreferencesOrNull(
-                context, CUSTOM_SYMBOL_RECENTS_PREF);
-        if (prefs == null) {
-            return;
-        }
-        prefs.edit()
-                .putString(CUSTOM_SYMBOL_LAST_CATEGORY_KEY, categoryKey)
-                .apply();
+    private static void rememberCategory(Handles h, Object receiver, String key) throws Throwable {
+        if (isBlank(key)) return;
+        CURRENT_CUSTOM_EMOTICON_CATEGORY_BY_KEYBOARD.put(receiver, key);
+        if (CUSTOM_CATEGORY_RECENTS.equals(key)) return;
+        LAST_NON_RECENTS_CUSTOM_EMOTICON_CATEGORY.set(key);
+        SharedPreferences prefs = recentsPrefs(extractContext(h, receiver));
+        if (prefs != null) prefs.edit().putString(CUSTOM_SYMBOL_LAST_CATEGORY_KEY, key).apply();
     }
 
-    private static String loadStoredCustomLastCategory(Context context) {
-        SharedPreferences prefs = GboardPatchesSettings.credentialOnlyPreferencesOrNull(
-                context, CUSTOM_SYMBOL_RECENTS_PREF);
-        if (prefs == null) {
-            return null;
-        }
-        String stored = prefs.getString(CUSTOM_SYMBOL_LAST_CATEGORY_KEY, "");
-        if (!isValidCustomEmoticonCategoryKey(stored)
-                || CUSTOM_CATEGORY_RECENTS.equals(stored)) {
-            return null;
-        }
-        return stored;
+    private static boolean isValidCategoryKey(String k) { return CUSTOM_CATEGORY_RECENTS.equals(k) || GboardAddSymbolsDataset.isKnownCategoryKey(k); }
+    private static int clampCatIdx(int i) { return i < 0 || i >= CUSTOM_EMOTICON_CATEGORY_KEYS.length ? 1 : i; }
+    private static int catIdx(String n) {
+        if (isBlank(n)) return 1; if (CUSTOM_CATEGORY_RECENTS.equals(n)) return 0;
+        int idx = GboardAddSymbolsDataset.indexOf(n); return idx >= 0 ? idx + 1 : 1;
     }
 
-    private static boolean hasCustomRecentSymbols(Context context) {
-        return context != null && !loadCustomRecentSymbols(context).isEmpty();
+    private static List<String> categorySymbols(Handles h, Object r, String name) throws Throwable {
+        if (isBlank(name)) return null;
+        if (catIdx(name) == 0) { Context ctx = extractContext(h, r); return ctx != null ? loadRecents(recentsPrefs(ctx)) : Collections.emptyList(); }
+        List<String> syms = GboardAddSymbolsDataset.symbolsFor(name);
+        return syms.isEmpty() ? GboardAddSymbolsDataset.symbolsFor(GboardAddSymbolsDataset.defaultCategoryKey()) : syms;
     }
 
-    private static void rememberLastNonRecentsCustomEmoticonCategory(String categoryKey) {
-        if (categoryKey == null || categoryKey.isBlank()
-                || CUSTOM_CATEGORY_RECENTS.equals(categoryKey)) {
-            return;
-        }
-        LAST_NON_RECENTS_CUSTOM_EMOTICON_CATEGORY.set(categoryKey);
-    }
+    private static Context extractContext(Handles h, Object r) throws Throwable { return h != null && r != null && h.emoCtx.get(r) instanceof Context c ? c : null; }
 
-    private static boolean isValidCustomEmoticonCategoryKey(String categoryKey) {
-        return CUSTOM_CATEGORY_RECENTS.equals(categoryKey)
-                || GboardAddSymbolsDataset.isKnownCategoryKey(categoryKey);
-    }
-
-    private static int clampCustomEmoticonCategoryIndex(int categoryIndex) {
-        if (categoryIndex < 0 || categoryIndex >= CUSTOM_EMOTICON_CATEGORY_KEYS.length) {
-            return 1;
-        }
-        return categoryIndex;
-    }
-
-    private static int clampCustomHeaderBuilderCategoryIndex(int categoryIndex) {
-        if (categoryIndex < 0) {
-            return 0;
-        }
-        if (categoryIndex >= CUSTOM_EMOTICON_CATEGORY_KEYS.length) {
-            return CUSTOM_EMOTICON_CATEGORY_KEYS.length - 1;
-        }
-        return categoryIndex;
-    }
-
-    private static int mapToCustomEmoticonCategoryIndex(String categoryName) {
-        if (categoryName == null || categoryName.isBlank()) {
-            return 1;
-        }
-        if (CUSTOM_CATEGORY_RECENTS.equals(categoryName)) {
-            return 0;
-        }
-        int datasetIndex = GboardAddSymbolsDataset.indexOf(categoryName);
-        if (datasetIndex >= 0) {
-            return datasetIndex + 1;
-        }
-        return 1;
-    }
-
-    private static Object buildCustomEmoticonHeaderModel(
-            Handles handles,
-            Object receiver,
-            int selectedIndex) throws Throwable {
-        Object modelBuilder = handles.headerModelBuilderFactoryMethod.invoke(null);
-        Object startItem = buildCustomEmoticonHeaderItem(handles, receiver, selectedIndex);
-        handles.headerModelBuilderStartItemField.set(modelBuilder, startItem);
-        for (int index = 0; index < CUSTOM_EMOTICON_CATEGORY_KEYS.length; index++) {
-            Object headerItem = buildCustomEmoticonHeaderItem(handles, receiver, index);
-            handles.headerModelBuilderAddMiddleItemMethod.invoke(modelBuilder, headerItem);
-        }
-        Object selectedPosition = handles.headerSelectedPositionConstructor.newInstance(
-                handles.headerSelectedPositionMiddleEnum, Integer.valueOf(selectedIndex));
-        handles.headerModelBuilderSelectedPositionField.set(modelBuilder, selectedPosition);
-        return handles.headerModelBuilderBuildMethod.invoke(modelBuilder);
-    }
-
-    private static Object buildCustomEmoticonHeaderItem(
-            Handles handles,
-            Object receiver,
-            int categoryIndex) throws Throwable {
-        Object itemBuilder = handles.headerItemBuilderFactoryMethod.invoke(null);
-        String canonicalKey = CUSTOM_EMOTICON_CATEGORY_KEYS[categoryIndex];
-        applyCustomEmoticonHeaderItemContent(handles, receiver, itemBuilder, categoryIndex);
-        Object callbackInfo = handles.headerCallbackInfoConstructor.newInstance(
-                Integer.valueOf(SWITCH_KEYBOARD_KEYCODE), canonicalKey);
-        handles.headerItemBuilderCallbackField.set(itemBuilder, callbackInfo);
-        return handles.headerItemBuilderBuildMethod.invoke(itemBuilder);
-    }
-
-    private static void syncCustomEmoticonHeaderSelection(
-            Handles handles,
-            Object receiver,
-            int selectedIndex) throws Throwable {
-        Object headerScrollController = handles.emoticonHeaderScrollControllerField.get(receiver);
-        if (headerScrollController == null) {
-            return;
-        }
-        Object startBehavior = handles.headerScrollBehaviorField.get(headerScrollController);
-        if (startBehavior == null) {
-            return;
-        }
-        handles.headerScrollSelectedIndexField.set(startBehavior, Integer.valueOf(selectedIndex));
-    }
-
-    private static List<String> resolveCustomEmoticonCategorySymbols(
-            Handles handles,
-            Object receiver,
-            String categoryName) throws Throwable {
-        if (categoryName == null || categoryName.isBlank()) {
-            return null;
-        }
-        int customCategoryIndex = mapToCustomEmoticonCategoryIndex(categoryName);
-        if (customCategoryIndex == 0) {
-            Context context = extractCustomEmoticonContext(handles, receiver);
-            if (context != null) {
-                return loadCustomRecentSymbols(context);
-            }
-            return Collections.emptyList();
-        }
-        List<String> symbols = GboardAddSymbolsDataset.symbolsFor(categoryName);
-        return symbols.isEmpty()
-                ? GboardAddSymbolsDataset.symbolsFor(GboardAddSymbolsDataset.defaultCategoryKey())
-                : symbols;
-    }
-
-    private static Context extractCustomEmoticonContext(Handles handles, Object receiver)
-            throws Throwable {
-        if (handles == null || receiver == null) {
-            return null;
-        }
-        Object context = handles.emoticonKeyboardContextField.get(receiver);
-        return context instanceof Context ? (Context) context : null;
-    }
-
-    private static Locale resolveCustomEmoticonLocale(Handles handles, Object receiver) {
+    private static Locale resolveLocale(Handles h, Object r) {
         try {
-            Context context = extractCustomEmoticonContext(handles, receiver);
-            if (context == null || context.getResources() == null) {
-                return Locale.ENGLISH;
-            }
-            Configuration configuration = context.getResources().getConfiguration();
-            if (configuration == null) {
-                return Locale.ENGLISH;
-            }
-            if (!configuration.getLocales().isEmpty()) {
-                Locale locale = configuration.getLocales().get(0);
-                if (locale != null) {
-                    return locale;
-                }
-            }
-            Locale locale = configuration.locale;
-            return locale != null ? locale : Locale.ENGLISH;
-        } catch (Throwable ignored) {
-            return Locale.ENGLISH;
-        }
+            Context ctx = extractContext(h, r);
+            Configuration cfg = ctx == null || ctx.getResources() == null ? null : ctx.getResources().getConfiguration();
+            if (cfg == null) return Locale.ENGLISH;
+            if (!cfg.getLocales().isEmpty() && cfg.getLocales().get(0) != null) return cfg.getLocales().get(0);
+            return cfg.locale != null ? cfg.locale : Locale.ENGLISH;
+        } catch (Throwable ignored) { return Locale.ENGLISH; }
     }
 
-    private static String resolveCustomEmoticonCategoryLabel(String categoryKey, Locale locale) {
+    private static String resolveCustomEmoticonCategoryLabel(String key, Locale locale) {
         try {
-            String[] labels = shouldUseChineseCategoryLabels(locale)
-                    ? CUSTOM_EMOTICON_CATEGORY_LABELS_ZH
-                    : CUSTOM_EMOTICON_CATEGORY_LABELS_EN;
-            if (CUSTOM_CATEGORY_RECENTS.equals(categoryKey)) {
-                return labels[0];
+            boolean zh = false;
+            if (locale != null) {
+                String tag = isBlank(locale.toLanguageTag()) ? locale.getLanguage() : locale.toLanguageTag();
+                if (!isBlank(tag)) { String n = tag.replace('_', '-').trim().toLowerCase(Locale.ROOT); zh = n.startsWith("zh") || n.startsWith("cmn"); }
             }
-            int datasetIndex = GboardAddSymbolsDataset.indexOf(categoryKey);
-            if (datasetIndex < 0) {
-                return categoryKey != null ? categoryKey : "";
-            }
-            return labels[datasetIndex + 1];
-        } catch (Throwable ignored) {
-            return resolveEnglishCustomEmoticonCategoryLabel(categoryKey);
-        }
+            return categoryLabel(key, zh ? CUSTOM_EMOTICON_CATEGORY_LABELS_ZH : CUSTOM_EMOTICON_CATEGORY_LABELS_EN);
+        } catch (Throwable ignored) { return categoryLabel(key, CUSTOM_EMOTICON_CATEGORY_LABELS_EN); }
     }
 
-    private static String resolveEnglishCustomEmoticonCategoryLabel(String categoryKey) {
-        if (CUSTOM_CATEGORY_RECENTS.equals(categoryKey)) {
-            return CUSTOM_EMOTICON_CATEGORY_LABELS_EN[0];
-        }
-        int datasetIndex = GboardAddSymbolsDataset.indexOf(categoryKey);
-        if (datasetIndex < 0) {
-            return categoryKey != null ? categoryKey : "";
-        }
-        return CUSTOM_EMOTICON_CATEGORY_LABELS_EN[datasetIndex + 1];
+    private static String categoryLabel(String key, String[] labels) {
+        if (CUSTOM_CATEGORY_RECENTS.equals(key)) return labels[0];
+        int idx = GboardAddSymbolsDataset.indexOf(key); return idx < 0 ? (key != null ? key : "") : labels[idx + 1];
     }
 
-    private static boolean shouldUseChineseCategoryLabels(Locale locale) {
-        if (locale == null) {
-            return false;
-        }
-        String languageTag = locale.toLanguageTag();
-        if (languageTag == null || languageTag.isBlank()) {
-            languageTag = locale.getLanguage();
-        }
-        if (languageTag == null || languageTag.isBlank()) {
-            return false;
-        }
-        String normalized = languageTag.replace('_', '-').trim().toLowerCase(Locale.ROOT);
-        return normalized.startsWith("zh") || normalized.startsWith("cmn");
+    private static SharedPreferences recentsPrefs(Context ctx) { return GboardPatchesSettings.credentialOnlyPreferencesOrNull(ctx, CUSTOM_SYMBOL_RECENTS_PREF); }
+
+    private static void storeCustomRecentSymbol(Context ctx, String symbol) {
+        SharedPreferences prefs = ctx == null || isBlank(symbol) ? null : recentsPrefs(ctx); if (prefs == null) return;
+        List<String> recents = loadRecents(prefs); recents.remove(symbol); recents.add(0, symbol);
+        while (recents.size() > CUSTOM_SYMBOL_RECENTS_LIMIT) recents.remove(recents.size() - 1);
+        prefs.edit().putString(CUSTOM_SYMBOL_RECENTS_KEY, String.join(CUSTOM_SYMBOL_RECENTS_DELIMITER, recents)).apply();
     }
 
-    private static void storeCustomRecentSymbol(Context context, String symbol) {
-        if (context == null || symbol == null || symbol.isBlank()) {
-            return;
-        }
-        SharedPreferences prefs = GboardPatchesSettings.credentialOnlyPreferencesOrNull(
-                context, CUSTOM_SYMBOL_RECENTS_PREF);
-        if (prefs == null) {
-            return;
-        }
-        List<String> recents = loadCustomRecentSymbols(prefs);
-        recents.remove(symbol);
-        recents.add(0, symbol);
-        while (recents.size() > CUSTOM_SYMBOL_RECENTS_LIMIT) {
-            recents.remove(recents.size() - 1);
-        }
-        prefs.edit()
-                .putString(CUSTOM_SYMBOL_RECENTS_KEY,
-                        String.join(CUSTOM_SYMBOL_RECENTS_DELIMITER, recents))
-                .apply();
+    private static List<String> loadRecents(SharedPreferences prefs) {
+        List<String> res = new ArrayList<>(); String stored = prefs == null ? "" : prefs.getString(CUSTOM_SYMBOL_RECENTS_KEY, "");
+        if (isBlank(stored)) return res;
+        for (String item : stored.split(Pattern.quote(CUSTOM_SYMBOL_RECENTS_DELIMITER))) if (!isBlank(item) && !res.contains(item)) res.add(item);
+        return res;
     }
 
-    private static List<String> loadCustomRecentSymbols(Context context) {
-        SharedPreferences prefs = GboardPatchesSettings.credentialOnlyPreferencesOrNull(
-                context, CUSTOM_SYMBOL_RECENTS_PREF);
-        return loadCustomRecentSymbols(prefs);
-    }
+    static boolean isCustomEmoticonHistoryConsumerCase(Object cbCase) { return cbCase instanceof Integer i && i == 7; }
 
-    private static List<String> loadCustomRecentSymbols(SharedPreferences prefs) {
-        List<String> result = new ArrayList<>();
-        if (prefs == null) {
-            return result;
-        }
-        String stored = prefs.getString(CUSTOM_SYMBOL_RECENTS_KEY, "");
-        if (stored == null || stored.isBlank()) {
-            return result;
-        }
-        String[] items = stored.split(java.util.regex.Pattern.quote(CUSTOM_SYMBOL_RECENTS_DELIMITER));
-        for (String item : items) {
-            if (item != null && !item.isBlank() && !result.contains(item)) {
-                result.add(item);
-            }
-        }
-        return result;
-    }
-
-    private static Object resolveCustomEmoticonHistoryWriteKeyboard(Handles handles, Object consumer)
-            throws Throwable {
-        if (handles == null || consumer == null
-                || !handles.emoticonItemClickConsumerClass.isInstance(consumer)) {
-            return null;
-        }
-        Object callbackCase = handles.emoticonItemClickConsumerCaseField.get(consumer);
-        if (!isCustomEmoticonHistoryConsumerCase(callbackCase)) {
-            return null;
-        }
-        Object keyboard = handles.emoticonItemClickConsumerReceiverField.get(consumer);
-        return isCustomEmoticonRenderMode(keyboard) ? keyboard : null;
-    }
-
-    static boolean isCustomEmoticonHistoryConsumerCase(Object callbackCase) {
-        return callbackCase instanceof Integer && ((Integer) callbackCase).intValue() == 7;
-    }
-
-    private static void applyCustomEmoticonHeaderItemContent(
-            Handles handles,
-            Object receiver,
-            Object itemBuilder,
-            int categoryIndex) throws Throwable {
-        if (categoryIndex == 0) {
-            Object imageBuilder = handles.headerImageBuilderFactoryMethod.invoke(null);
-            handles.headerImageBuilderSetIconResMethod.invoke(imageBuilder,
-                    Integer.valueOf(CUSTOM_EMOTICON_RECENTS_HEADER_ICON_RES_ID));
-            handles.headerImageBuilderSetContentDescriptionResMethod.invoke(imageBuilder,
-                    Integer.valueOf(CUSTOM_EMOTICON_RECENTS_HEADER_CONTENT_DESCRIPTION_RES_ID));
-            handles.headerImageBuilderSizeField.set(imageBuilder,
-                    handles.headerImageSizeSmallEnum);
-            Object imagePayload = handles.headerImageBuilderBuildMethod.invoke(imageBuilder);
-            handles.headerItemBuilderImageField.set(itemBuilder, imagePayload);
-            handles.headerItemBuilderContentTypeField.set(itemBuilder,
-                    handles.headerItemContentTypeImageResourceEnum);
-            return;
-        }
-
-        Object textBuilder = handles.headerTextBuilderFactoryMethod.invoke(null);
-        String displayLabel;
-        try {
-            Locale locale = resolveCustomEmoticonLocale(handles, receiver);
-            displayLabel = resolveCustomEmoticonCategoryLabel(
-                    CUSTOM_EMOTICON_CATEGORY_KEYS[categoryIndex],
-                    locale);
-        } catch (Throwable ignored) {
-            displayLabel = resolveEnglishCustomEmoticonCategoryLabel(
-                    CUSTOM_EMOTICON_CATEGORY_KEYS[categoryIndex]);
-        }
-        handles.headerTextBuilderSetTextMethod.invoke(textBuilder, displayLabel);
-        handles.headerTextBuilderSetContentDescriptionMethod.invoke(textBuilder, displayLabel);
-        Object textPayload = handles.headerTextBuilderBuildMethod.invoke(textBuilder);
-        handles.headerItemBuilderContentField.set(itemBuilder, textPayload);
-        handles.headerItemBuilderContentTypeField.set(itemBuilder,
-                handles.headerItemContentTypeMiddleEnum);
-    }
-
-    private static boolean containsExpressionCorpusKeyboardType(
-            Handles handles,
-            Object corpusList,
-            Object expectedKeyboardType) throws Throwable {
-        if (!(corpusList instanceof Iterable<?>)) {
-            return false;
-        }
-        for (Object corpusItem : (Iterable<?>) corpusList) {
-            if (corpusItem == null || !handles.expressionCorpusItemClass.isInstance(corpusItem)) {
-                continue;
-            }
-            Object keyboardType = handles.expressionCorpusItemKeyboardTypeField.get(corpusItem);
-            String keyboardTypeName = extractKeyboardTypeName(handles, keyboardType);
-            if (isCustomSymbolKeyboardType(keyboardTypeName)
-                    || java.util.Objects.equals(expectedKeyboardType, keyboardType)) {
-                return true;
-            }
+    private static boolean containsCorpusType(Handles h, Object list, Object expectedKt) throws Throwable {
+        if (!(list instanceof Iterable<?> it)) return false;
+        for (Object item : it) {
+            if (item == null || !h.corpusItem.isInstance(item)) continue;
+            Object kt = h.corpusKt.get(item);
+            if (JASONDEV_SYMBOL_KEYBOARD_DATA.equals(ktName(h, kt)) || Objects.equals(expectedKt, kt)) return true;
         }
         return false;
     }
 
-    private static Object removeExpressionCorpusKeyboardType(
-            Handles handles,
-            Object corpusList,
-            String keyboardTypeNameToRemove) throws Throwable {
-        if (!(corpusList instanceof Iterable<?>)) {
-            return corpusList;
+    private static Object removeCorpusType(Handles h, Object list, String target) throws Throwable {
+        if (!(list instanceof Iterable<?> it)) return list;
+        ArrayList<Object> updated = new ArrayList<>(); boolean removed = false;
+        for (Object item : it) {
+            if (item != null && h.corpusItem.isInstance(item) && target.equals(ktName(h, h.corpusKt.get(item)))) { removed = true; continue; }
+            updated.add(item);
         }
+        return removed ? h.immListCopy.invoke(null, updated) : list;
+    }
+
+    private static Object buildCustomCorpusItem(Handles h, Object customKt) throws Throwable {
+        Class<?> ext = Class.forName(EMOTICON_EXTENSION_INTERFACE_CLASS, false, h.cl);
+        Object template = h.richItem.get(null);
+        if (template == null || !h.corpusItem.isInstance(template)) throw new IllegalStateException("Missing target rich-symbol corpus template");
+        Object b = h.corpusCopy.newInstance(template); h.corpusDefKt.invoke(b, customKt);
+        h.corpusElig.set(b, h.immListCopy.invoke(null, Collections.singletonList(customKt)));
+        h.corpusExt.set(b, ext); return h.corpusBuild.invoke(b);
+    }
+
+    private static Object appendImmutableList(Handles h, Object source, Object appended) throws Throwable {
         ArrayList<Object> updated = new ArrayList<>();
-        boolean removed = false;
-        for (Object corpusItem : (Iterable<?>) corpusList) {
-            if (corpusItem != null && handles.expressionCorpusItemClass.isInstance(corpusItem)) {
-                Object keyboardType = handles.expressionCorpusItemKeyboardTypeField.get(corpusItem);
-                String keyboardTypeName = extractKeyboardTypeName(handles, keyboardType);
-                if (keyboardTypeNameToRemove.equals(keyboardTypeName)) {
-                    removed = true;
-                    continue;
-                }
-            }
-            updated.add(corpusItem);
+        if (source instanceof Iterable<?> it) for (Object item : it) updated.add(item);
+        updated.add(appended); return h.immListCopy.invoke(null, updated);
+    }
+
+    private static Object lookupProviderClass(Handles h, Object r, Object reqType) throws Throwable {
+        Object map = h.extProvMap.get(r);
+        if (map instanceof Map<?, ?> m) return m.get(reqType);
+        return map != null ? map.getClass().getMethod("get", Object.class).invoke(map, reqType) : null;
+    }
+
+    private static void injectProviderMapping(Handles h, Object r, Object reqType, Class<?> cls) throws Throwable {
+        Object src = h.extProvMap.get(r); Map<Object, Object> copy = new HashMap<>();
+        if (src instanceof Map<?, ?> m) for (Map.Entry<?, ?> e : m.entrySet()) copy.put(e.getKey(), e.getValue());
+        else if (src != null && src.getClass().getMethod("entrySet").invoke(src) instanceof Iterable<?> it) {
+            for (Object o : it) if (o instanceof Map.Entry<?, ?> e) copy.put(e.getKey(), e.getValue());
         }
-        if (!removed) {
-            return corpusList;
-        }
-        return handles.immutableListCopyMethod.invoke(null, updated);
+        if (copy.containsKey(reqType)) return;
+        copy.put(reqType, cls);
+        Object b = h.mapBldCtor.newInstance(copy.size()); h.mapBldPut.invoke(b, copy); h.extProvMap.set(r, h.mapBldBuild.invoke(b));
     }
 
-    private static Object buildCustomExpressionCorpusItem(
-            Handles handles,
-            Object customKeyboardType,
-            ClassLoader classLoader) throws Throwable {
-        Class<?> emoticonExtensionClass = Class.forName(
-                EMOTICON_EXTENSION_INTERFACE_CLASS, false, classLoader);
-        Object template = handles.richSymbolCorpusProviderItemField.get(null);
-        if (template == null || !handles.expressionCorpusItemClass.isInstance(template)) {
-            throw new IllegalStateException("Missing target rich-symbol corpus template");
-        }
-        Object builder = handles.expressionCorpusItemBuilderCopyConstructor.newInstance(template);
-        handles.expressionCorpusItemBuilderDefaultKeyboardTypeMethod.invoke(builder, customKeyboardType);
-        Object eligibleKeyboardTypes = handles.immutableListCopyMethod.invoke(
-                null, Collections.singletonList(customKeyboardType));
-        handles.expressionCorpusItemBuilderEligibleKeyboardTypesField.set(builder, eligibleKeyboardTypes);
-        handles.expressionCorpusItemBuilderExtensionClassField.set(builder, emoticonExtensionClass);
-        return handles.expressionCorpusItemBuilderBuildMethod.invoke(builder);
-    }
-
-    private static Object appendImmutableList(Handles handles, Object source, Object appended)
-            throws Throwable {
-        ArrayList<Object> updated = new ArrayList<>();
-        if (source instanceof Iterable<?>) {
-            for (Object item : (Iterable<?>) source) {
-                updated.add(item);
-            }
-        }
-        updated.add(appended);
-        return handles.immutableListCopyMethod.invoke(null, updated);
-    }
-
-    private static Object lookupExtensionProviderClass(
-            Handles handles,
-            Object receiver,
-            Object requestedType) throws Throwable {
-        Object providerMap = handles.extensionManagerKeyboardProviderMapField.get(receiver);
-        if (providerMap instanceof Map<?, ?>) {
-            return ((Map<?, ?>) providerMap).get(requestedType);
-        }
-        Method getMethod = providerMap != null
-                ? providerMap.getClass().getMethod("get", Object.class)
-                : null;
-        return getMethod == null ? null : getMethod.invoke(providerMap, requestedType);
-    }
-
-    private static void injectExtensionProviderMapping(
-            Handles handles,
-            Object receiver,
-            Object requestedType,
-            Class<?> providerClass) throws Throwable {
-        Object providerMap = handles.extensionManagerKeyboardProviderMapField.get(receiver);
-        Map<Object, Object> mutableMap = copyMap(providerMap);
-        if (mutableMap.containsKey(requestedType)) {
-            return;
-        }
-        mutableMap.put(requestedType, providerClass);
-        handles.extensionManagerKeyboardProviderMapField.set(receiver, buildImmutableMap(handles, mutableMap));
-    }
-
-    private static Map<Object, Object> copyMap(Object source) throws Throwable {
-        if (source instanceof Map<?, ?>) {
-            Map<Object, Object> copy = new HashMap<>();
-            for (Map.Entry<?, ?> entry : ((Map<?, ?>) source).entrySet()) {
-                copy.put(entry.getKey(), entry.getValue());
-            }
-            return copy;
-        }
-        Map<Object, Object> copy = new HashMap<>();
-        if (source == null) {
-            return copy;
-        }
-        Method entrySetMethod = source.getClass().getMethod("entrySet");
-        Object entriesObject = entrySetMethod.invoke(source);
-        if (entriesObject instanceof Iterable<?>) {
-            for (Object entryObject : (Iterable<?>) entriesObject) {
-                if (!(entryObject instanceof Map.Entry<?, ?>)) {
-                    continue;
-                }
-                Map.Entry<?, ?> entry = (Map.Entry<?, ?>) entryObject;
-                copy.put(entry.getKey(), entry.getValue());
-            }
-        }
-        return copy;
-    }
-
-    private static Object buildImmutableMap(Handles handles, Map<Object, Object> source)
-            throws Throwable {
-        Object builder = handles.immutableMapBuilderConstructor.newInstance(
-                Integer.valueOf(source.size()));
-        handles.immutableMapBuilderPutMethod.invoke(builder, source);
-        return handles.immutableMapBuilderBuildMethod.invoke(builder);
-    }
-
-    private static Handles handles(ClassLoader classLoader) throws Throwable {
-        synchronized (REFLECTION_BY_LOADER) {
-            Handles cached = REFLECTION_BY_LOADER.get(classLoader);
-            if (cached != null) {
-                return cached;
-            }
-            Handles created = new Handles(classLoader);
-            REFLECTION_BY_LOADER.put(classLoader, created);
-            return created;
-        }
-    }
-
-    private static boolean isCustomSymbolKeyboardType(String keyboardTypeName) {
-        return JASONDEV_SYMBOL_KEYBOARD_DATA.equals(keyboardTypeName);
-    }
-
-    private static boolean isStockEmoticonKeyboardType(String keyboardTypeName) {
-        return STOCK_EMOTICON_KEYBOARD_DATA.equals(keyboardTypeName);
-    }
-
-    private static boolean shouldManageCustomSymbolProviderRequest(String keyboardTypeName) {
-        return isCustomSymbolKeyboardType(keyboardTypeName);
-    }
-
-    private static boolean shouldAliasStockEmoticonBackToCustomForSession(
-            String keyboardTypeName) {
-        return isStockEmoticonKeyboardType(keyboardTypeName)
-                && !hasPendingStockEmoticonTabSwitch()
-                && (hasPendingCustomFlow() || ACTIVE_CUSTOM_EMOTICON_SESSION.get());
-    }
-
-    private static void markPendingCustomFlow() {
-        clearPendingStockEmoticonTabSwitch();
-        pendingCustomFlowUntilUptimeMs = SystemClock.uptimeMillis() + PENDING_FLOW_WINDOW_MS;
+    private static Handles handlesOf(Object target) throws Throwable {
+        ClassLoader cl = target == null ? null : target.getClass().getClassLoader(); if (cl == null) return null;
+        synchronized (REFLECTION_BY_LOADER) { Handles h = REFLECTION_BY_LOADER.get(cl); if (h == null) REFLECTION_BY_LOADER.put(cl, h = new Handles(cl)); return h; }
     }
 
     private static boolean hasPendingCustomFlow() {
-        if (SystemClock.uptimeMillis() > pendingCustomFlowUntilUptimeMs) {
-            pendingCustomFlowUntilUptimeMs = 0L;
-            return false;
-        }
+        if (SystemClock.uptimeMillis() > pendingCustomFlowUntilUptimeMs) { pendingCustomFlowUntilUptimeMs = 0L; return false; }
         return pendingCustomFlowUntilUptimeMs != 0L;
     }
-
-    private static void clearPendingCustomFlow() {
-        pendingCustomFlowUntilUptimeMs = 0L;
-    }
-
-    private static void rememberCurrentCustomEmoticonSessionKeyboard(Object keyboard) {
-        if (keyboard != null) {
-            CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.set(keyboard);
-        }
-    }
-
-    private static void clearCurrentCustomEmoticonSessionKeyboard() {
-        CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.set(null);
-        ACTIVE_CUSTOM_EMOTICON_SESSION.set(false);
-    }
-
-    private static boolean hasTrackedCustomEmoticonSessionKeyboard() {
-        restorePendingStockEmoticonTabSwitchStateIfExpired();
-        Object keyboard = CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.get();
-        return keyboard != null
-                && ACTIVE_CUSTOM_EMOTICON_KEYBOARDS.containsKey(keyboard)
-                && isCustomEmoticonRenderMode(keyboard);
+    private static boolean hasTrackedSessionKeyboard() {
+        restorePendingTabSwitchIfExpired(); Object kb = CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.get();
+        return kb != null && ACTIVE_CUSTOM_EMOTICON_KEYBOARDS.containsKey(kb) && isCustomRenderMode(kb);
     }
 
     private static void markPendingStockEmoticonTabSwitch() {
-        Object sessionKeyboard = CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.get();
-        PENDING_STOCK_EMOTICON_TAB_SWITCH_KEYBOARD.set(sessionKeyboard);
-        PENDING_STOCK_EMOTICON_TAB_SWITCH_ACTIVE_SESSION.set(
-                ACTIVE_CUSTOM_EMOTICON_SESSION.get());
-        if (sessionKeyboard != null) {
-            Boolean previousRenderMode = CURRENT_CUSTOM_EMOTICON_RENDER_MODE.get(sessionKeyboard);
-            if (previousRenderMode == null) {
-                previousRenderMode =
-                        Boolean.valueOf(ACTIVE_CUSTOM_EMOTICON_KEYBOARDS.containsKey(sessionKeyboard));
-            }
-            PENDING_STOCK_EMOTICON_TAB_SWITCH_RENDER_MODE.set(previousRenderMode);
-            CURRENT_CUSTOM_EMOTICON_RENDER_MODE.put(sessionKeyboard, Boolean.FALSE);
-        } else {
-            PENDING_STOCK_EMOTICON_TAB_SWITCH_RENDER_MODE.set(null);
-        }
+        Object kb = CURRENT_CUSTOM_EMOTICON_SESSION_KEYBOARD.get();
+        PENDING_STOCK_EMOTICON_TAB_SWITCH_KEYBOARD.set(kb);
+        PENDING_STOCK_EMOTICON_TAB_SWITCH_ACTIVE_SESSION.set(ACTIVE_CUSTOM_EMOTICON_SESSION.get());
+        if (kb != null) {
+            Boolean prev = CURRENT_CUSTOM_EMOTICON_RENDER_MODE.get(kb);
+            PENDING_STOCK_EMOTICON_TAB_SWITCH_RENDER_MODE.set(prev != null ? prev : ACTIVE_CUSTOM_EMOTICON_KEYBOARDS.containsKey(kb));
+            CURRENT_CUSTOM_EMOTICON_RENDER_MODE.put(kb, Boolean.FALSE);
+        } else PENDING_STOCK_EMOTICON_TAB_SWITCH_RENDER_MODE.set(null);
         ACTIVE_CUSTOM_EMOTICON_SESSION.set(false);
-        pendingStockEmoticonTabSwitchUntilUptimeMs =
-                SystemClock.uptimeMillis() + PENDING_STOCK_EMOTICON_TAB_SWITCH_WINDOW_MS;
+        pendingStockEmoticonTabSwitchUntilUptimeMs = SystemClock.uptimeMillis() + PENDING_STOCK_EMOTICON_TAB_SWITCH_WINDOW_MS;
     }
 
-    private static boolean hasPendingStockEmoticonTabSwitch() {
-        restorePendingStockEmoticonTabSwitchStateIfExpired();
-        return pendingStockEmoticonTabSwitchUntilUptimeMs != 0L;
-    }
+    private static boolean hasPendingStockEmoticonTabSwitch() { restorePendingTabSwitchIfExpired(); return pendingStockEmoticonTabSwitchUntilUptimeMs != 0L; }
 
     private static void clearPendingStockEmoticonTabSwitch() {
         pendingStockEmoticonTabSwitchUntilUptimeMs = 0L;
-        PENDING_STOCK_EMOTICON_TAB_SWITCH_KEYBOARD.set(null);
-        PENDING_STOCK_EMOTICON_TAB_SWITCH_RENDER_MODE.set(null);
+        PENDING_STOCK_EMOTICON_TAB_SWITCH_KEYBOARD.set(null); PENDING_STOCK_EMOTICON_TAB_SWITCH_RENDER_MODE.set(null);
         PENDING_STOCK_EMOTICON_TAB_SWITCH_ACTIVE_SESSION.set(false);
     }
 
-    private static void restorePendingStockEmoticonTabSwitchState() {
+    private static void restorePendingTabSwitchIfExpired() {
+        long until = pendingStockEmoticonTabSwitchUntilUptimeMs; if (until == 0L || until >= SystemClock.uptimeMillis()) return;
         pendingStockEmoticonTabSwitchUntilUptimeMs = 0L;
-        Object sessionKeyboard = PENDING_STOCK_EMOTICON_TAB_SWITCH_KEYBOARD.getAndSet(null);
-        Boolean renderMode = PENDING_STOCK_EMOTICON_TAB_SWITCH_RENDER_MODE.getAndSet(null);
-        boolean activeSession = PENDING_STOCK_EMOTICON_TAB_SWITCH_ACTIVE_SESSION.getAndSet(false);
-        if (sessionKeyboard != null) {
-            if (renderMode != null) {
-                CURRENT_CUSTOM_EMOTICON_RENDER_MODE.put(sessionKeyboard, renderMode);
-            } else {
-                CURRENT_CUSTOM_EMOTICON_RENDER_MODE.remove(sessionKeyboard);
-            }
-        }
-        ACTIVE_CUSTOM_EMOTICON_SESSION.set(activeSession);
+        Object kb = PENDING_STOCK_EMOTICON_TAB_SWITCH_KEYBOARD.getAndSet(null);
+        Boolean rm = PENDING_STOCK_EMOTICON_TAB_SWITCH_RENDER_MODE.getAndSet(null);
+        boolean active = PENDING_STOCK_EMOTICON_TAB_SWITCH_ACTIVE_SESSION.getAndSet(false);
+        if (kb != null) { if (rm != null) CURRENT_CUSTOM_EMOTICON_RENDER_MODE.put(kb, rm); else CURRENT_CUSTOM_EMOTICON_RENDER_MODE.remove(kb); }
+        ACTIVE_CUSTOM_EMOTICON_SESSION.set(active);
     }
 
-    private static void restorePendingStockEmoticonTabSwitchStateIfExpired() {
-        long pendingUntilUptimeMs = pendingStockEmoticonTabSwitchUntilUptimeMs;
-        if (pendingUntilUptimeMs == 0L) {
-            return;
-        }
-        if (pendingUntilUptimeMs < SystemClock.uptimeMillis()) {
-            restorePendingStockEmoticonTabSwitchState();
-        }
+    private static boolean isCustomRenderMode(Object kb) {
+        if (kb == null) return false; restorePendingTabSwitchIfExpired();
+        Boolean ex = CURRENT_CUSTOM_EMOTICON_RENDER_MODE.get(kb); return ex != null ? ex : ACTIVE_CUSTOM_EMOTICON_KEYBOARDS.containsKey(kb);
     }
+    private static boolean isActiveCustomKeyboard(Object kb) { return kb != null && ACTIVE_CUSTOM_EMOTICON_KEYBOARDS.containsKey(kb) && isCustomRenderMode(kb); }
 
-    private static void updateCurrentCustomEmoticonRenderMode(
-            Handles handles,
-            Object keyboard,
-            String keyboardTypeName) {
-        if (!isEmoticonKeyboardInstance(handles, keyboard)) {
-            return;
-        }
-        CURRENT_CUSTOM_EMOTICON_RENDER_MODE.put(
-                keyboard, Boolean.valueOf(isCustomSymbolKeyboardType(keyboardTypeName)));
+    private static String ktName(Handles h, Object kt) {
+        if (kt == null || h == null) return null;
+        try { return h.keyboardTypeNameField.get(kt) instanceof String s ? s : null; }
+        catch (Throwable throwable) { logWarn("extractKeyboardTypeName failed", throwable); return null; }
     }
-
-    private static boolean isCustomEmoticonRenderMode(Object keyboard) {
-        if (keyboard == null) {
-            return false;
-        }
-        restorePendingStockEmoticonTabSwitchStateIfExpired();
-        Boolean explicit = CURRENT_CUSTOM_EMOTICON_RENDER_MODE.get(keyboard);
-        if (explicit != null) {
-            return explicit.booleanValue();
-        }
-        return ACTIVE_CUSTOM_EMOTICON_KEYBOARDS.containsKey(keyboard);
-    }
-
-    private static boolean isActiveCustomEmoticonKeyboard(Object keyboard) {
-        return keyboard != null
-                && ACTIVE_CUSTOM_EMOTICON_KEYBOARDS.containsKey(keyboard)
-                && isCustomEmoticonRenderMode(keyboard);
-    }
-
-    private static boolean isEmoticonKeyboardInstance(Handles handles, Object keyboard) {
-        return handles != null && keyboard != null
-                && handles.emoticonKeyboardClass.isInstance(keyboard);
-    }
-
-    private static String extractKeyboardTypeName(Handles handles, Object keyboardType) {
-        if (keyboardType == null || handles == null) {
-            return null;
-        }
-        try {
-            Object name = handles.keyboardTypeNameField.get(keyboardType);
-            return name instanceof String ? (String) name : null;
-        } catch (Throwable throwable) {
-            logWarn("extractKeyboardTypeName failed", throwable);
-            return null;
-        }
-    }
-
-    private static int dpToPx(Context context, int dp) {
-        if (context == null) {
-            return dp;
-        }
-        float density = context.getResources().getDisplayMetrics().density;
-        return Math.round(dp * density);
-    }
-
+    private static boolean isBlank(String s) { return s == null || s.trim().isEmpty(); }
     private static String[] buildCustomCategoryKeys() {
-        String[] keys = new String[GboardAddSymbolsDataset.CATEGORY_KEYS.length + 1];
-        keys[0] = CUSTOM_CATEGORY_RECENTS;
-        System.arraycopy(GboardAddSymbolsDataset.CATEGORY_KEYS, 0,
-                keys, 1, GboardAddSymbolsDataset.CATEGORY_KEYS.length);
-        return keys;
+        String[] keys = new String[GboardAddSymbolsDataset.CATEGORY_KEYS.length + 1]; keys[0] = CUSTOM_CATEGORY_RECENTS;
+        System.arraycopy(GboardAddSymbolsDataset.CATEGORY_KEYS, 0, keys, 1, GboardAddSymbolsDataset.CATEGORY_KEYS.length); return keys;
     }
 
-    private static String describeExpressionCorpusList(Handles handles, Object corpusList) {
-        if (!(corpusList instanceof Iterable<?>)) {
-            return "<non-iterable>";
-        }
+    private static String describeCorpusList(Handles h, Object list) {
+        if (!(list instanceof Iterable<?> it)) return "<non-iterable>";
         List<String> values = new ArrayList<>();
-        try {
-            for (Object corpusItem : (Iterable<?>) corpusList) {
-                if (corpusItem == null || !handles.expressionCorpusItemClass.isInstance(corpusItem)) {
-                    values.add(String.valueOf(corpusItem));
-                } else {
-                    Object keyboardType = handles.expressionCorpusItemKeyboardTypeField.get(corpusItem);
-                    values.add(extractKeyboardTypeName(handles, keyboardType));
-                }
-                if (values.size() >= 12) {
-                    break;
-                }
-            }
-        } catch (Throwable throwable) {
-            return "<error:" + throwable.getClass().getSimpleName() + ">";
-        }
+        try { for (Object item : it) { values.add(item == null || !h.corpusItem.isInstance(item) ? String.valueOf(item) : ktName(h, h.corpusKt.get(item))); if (values.size() >= 12) break; } }
+        catch (Throwable throwable) { return "<error:" + throwable.getClass().getSimpleName() + ">"; }
         return values.toString();
     }
 
     private static final class CustomEmoticonGlyphView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
-        private final Rect bounds = new Rect();
-        private final RectF glyphBounds = new RectF();
-        private final android.content.res.ColorStateList textColors;
-        private String symbol;
-        private boolean glyphLayoutDirty = true;
-        private float cachedDrawX;
-        private float cachedDrawY;
-        private float cachedTextSizePx;
-        private int cachedLayoutWidth = -1;
-        private int cachedLayoutHeight = -1;
+        private final Rect bounds = new Rect(); private final RectF glyphBounds = new RectF();
+        private final ColorStateList textColors; private String symbol; private boolean dirty = true;
+        private float dx, dy, px; private int lw = -1, lh = -1;
 
-        CustomEmoticonGlyphView(Context context) {
-            super(context);
-            paint.setTypeface(Typeface.DEFAULT);
-            paint.setTextAlign(Paint.Align.LEFT);
-            paint.setTextScaleX(CUSTOM_EMOTICON_ITEM_GLYPH_TEXT_SCALE_X);
-            textColors = resolveCustomEmoticonTextColors(context);
-            applyResolvedGlyphColor();
+        CustomEmoticonGlyphView(Context ctx) {
+            super(ctx); paint.setTypeface(Typeface.DEFAULT); paint.setTextAlign(Paint.Align.LEFT); paint.setTextScaleX(1f);
+            textColors = resolveCustomTextColors(ctx); applyColor();
         }
+        void bindSymbol(String v) { if (!Objects.equals(symbol, v)) { symbol = v; dirty = true; } applyColor(); setContentDescription(v); invalidate(); }
 
-        void bindSymbol(String value) {
-            if (!java.util.Objects.equals(symbol, value)) {
-                symbol = value;
-                markGlyphLayoutDirty();
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas); if (isBlank(symbol)) return; applyColor();
+            int w = getWidth(), h = getHeight(); if (w <= 0 || h <= 0) return;
+            if (dirty || lw != w || lh != h) {
+                float side = Math.max(1f, Math.min(w, h) * 0.92f), l = (w - side) / 2f, t = (h - side) / 2f;
+                glyphBounds.set(l, t, l + side, t + side); float aw = glyphBounds.width(), ah = glyphBounds.height();
+                paint.setTextSize(Math.max(1f, ah)); paint.getTextBounds(symbol, 0, symbol.length(), bounds);
+                Paint.FontMetrics fm = paint.getFontMetrics();
+                float tw = Math.max(1f, Math.max(bounds.width(), paint.measureText(symbol))), th = Math.max(1f, Math.max(bounds.height(), fm.descent - fm.ascent));
+                px = Math.max(1f, paint.getTextSize() * Math.min(Math.min(aw / tw, ah / th), 1f));
+                paint.setTextSize(px); paint.getTextBounds(symbol, 0, symbol.length(), bounds);
+                dx = glyphBounds.centerX() - (bounds.width() / 2f) - bounds.left;
+                dy = glyphBounds.centerY() - (bounds.height() / 2f) - bounds.top;
+                lw = w; lh = h; dirty = false;
             }
-            applyResolvedGlyphColor();
-            paint.setTextScaleX(CUSTOM_EMOTICON_ITEM_GLYPH_TEXT_SCALE_X);
-            setContentDescription(value);
-            invalidate();
+            paint.setTextSize(px); canvas.drawText(symbol, dx, dy, paint);
         }
-
-        boolean hasSymbol() {
-            return symbol != null && !symbol.isBlank();
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            if (!hasSymbol()) {
-                return;
-            }
-            applyResolvedGlyphColor();
-            if (!ensureGlyphLayout()) {
-                return;
-            }
-            paint.setTextScaleX(CUSTOM_EMOTICON_ITEM_GLYPH_TEXT_SCALE_X);
-            paint.setTextSize(cachedTextSizePx);
-            canvas.drawText(symbol, cachedDrawX, cachedDrawY, paint);
-        }
-
-        private RectF buildCenteredSquareGlyphBounds(int viewWidth, int viewHeight) {
-            float availableWidth = viewWidth
-                    * (1f - (CUSTOM_EMOTICON_ITEM_GLYPH_HORIZONTAL_MARGIN_RATIO * 2f));
-            float availableHeight = viewHeight
-                    * (1f - (CUSTOM_EMOTICON_ITEM_GLYPH_VERTICAL_MARGIN_RATIO * 2f));
-            availableHeight = Math.min(availableHeight,
-                    viewHeight * CUSTOM_EMOTICON_ITEM_ICON_SIZE_HEIGHT_RATIO);
-            float side = Math.max(1f, Math.min(availableWidth, availableHeight));
-            float left = (viewWidth - side) / 2f;
-            float top = (viewHeight - side) / 2f;
-            return new RectF(left, top, left + side, top + side);
-        }
-
-        private void markGlyphLayoutDirty() {
-            glyphLayoutDirty = true;
-        }
-
-        private boolean ensureGlyphLayout() {
-            if (!hasSymbol()) {
-                return false;
-            }
-            int viewWidth = getWidth();
-            int viewHeight = getHeight();
-            if (viewWidth <= 0 || viewHeight <= 0) {
-                return false;
-            }
-            if (!glyphLayoutDirty
-                    && cachedLayoutWidth == viewWidth
-                    && cachedLayoutHeight == viewHeight) {
-                return true;
-            }
-            glyphBounds.set(buildCenteredSquareGlyphBounds(viewWidth, viewHeight));
-            float availableWidth = glyphBounds.width();
-            float availableHeight = glyphBounds.height();
-
-            paint.setTextScaleX(CUSTOM_EMOTICON_ITEM_GLYPH_TEXT_SCALE_X);
-            paint.setTextSize(Math.max(1f, availableHeight));
-            paint.getTextBounds(symbol, 0, symbol.length(), bounds);
-            Paint.FontMetrics fontMetrics = paint.getFontMetrics();
-            float textWidth = Math.max(1f, Math.max(bounds.width(), paint.measureText(symbol)));
-            float textHeight = Math.max(1f, Math.max(bounds.height(),
-                    fontMetrics.descent - fontMetrics.ascent));
-            float scale = Math.min(availableWidth / textWidth, availableHeight / textHeight);
-            cachedTextSizePx = Math.max(1f, paint.getTextSize() * Math.min(scale, 1f));
-            paint.setTextSize(cachedTextSizePx);
-
-            paint.getTextBounds(symbol, 0, symbol.length(), bounds);
-            cachedDrawX = (glyphBounds.centerX() - (bounds.width() / 2f)) - bounds.left;
-            cachedDrawY = (glyphBounds.centerY() - (bounds.height() / 2f)) - bounds.top;
-            cachedLayoutWidth = viewWidth;
-            cachedLayoutHeight = viewHeight;
-            glyphLayoutDirty = false;
-            return true;
-        }
-
-        private void applyResolvedGlyphColor() {
-            paint.setColor(resolveCurrentGlyphColor());
-        }
-
-        private int resolveCurrentGlyphColor() {
-            if (textColors == null) {
-                return Color.WHITE;
-            }
-            return textColors.getColorForState(getDrawableState(), textColors.getDefaultColor());
-        }
-
-        @Override
-        protected void drawableStateChanged() {
-            super.drawableStateChanged();
-            applyResolvedGlyphColor();
-        }
-
-        @Override
-        protected void onAttachedToWindow() {
-            super.onAttachedToWindow();
-            restoreAncestorClipping(this);
-        }
-
-        @Override
-        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-            super.onSizeChanged(w, h, oldw, oldh);
-            if (w != oldw || h != oldh) {
-                markGlyphLayoutDirty();
-            }
-        }
+        private void applyColor() { paint.setColor(textColors == null ? Color.WHITE : textColors.getColorForState(getDrawableState(), textColors.getDefaultColor())); }
+        @Override protected void drawableStateChanged() { super.drawableStateChanged(); applyColor(); }
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); restoreAncestorClipping(this); }
+        @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); if (w != ow || h != oh) dirty = true; }
     }
 
-    private static void logInfo(String message) {
-        Log.i(TAG, message);
-    }
-
-    private static void logWarn(String message, Throwable throwable) {
-        AtomicInteger count = WARNING_LOG_COUNTS.computeIfAbsent(
-                message, ignored -> new AtomicInteger(0));
-        if (count.getAndIncrement() < 3) {
-            Log.w(TAG, message, throwable);
-        }
-    }
-
-    private static Field findFieldInHierarchy(Class<?> owner, String name)
-            throws NoSuchFieldException {
-        Class<?> current = owner;
-        while (current != null) {
-            try {
-                Field field = current.getDeclaredField(name);
-                field.setAccessible(true);
-                return field;
-            } catch (NoSuchFieldException ignored) {
-                current = current.getSuperclass();
-            }
-        }
-        throw new NoSuchFieldException(owner.getName() + "#" + name);
+    private static void logInfo(String msg) { Log.i(TAG, msg); }
+    private static void logWarn(String msg, Throwable throwable) {
+        if (WARNING_LOG_COUNTS.computeIfAbsent(msg, k -> new AtomicInteger(0)).getAndIncrement() < 3) Log.w(TAG, msg, throwable);
     }
 
     private static final class Handles {
-        final Class<?> keyboardProviderReceiverInterfaceClass;
-        final Class<?> emoticonKeyboardClass;
-        final Class<?> emoticonRecyclerViewClass;
-        final Class<?> emoticonRecyclerAdapterClass;
-        final Class<?> supportRecyclerViewClass;
-        final Class<?> recyclerViewViewHolderClass;
-        final Class<?> gridLayoutManagerClass;
-        final Constructor<?> immutableMapBuilderConstructor;
-        final Method immutableMapBuilderPutMethod;
-        final Method immutableMapBuilderBuildMethod;
-        final Method keyboardTypeFromStringMethod;
-        final Field keyboardTypeNameField;
-        final Field extensionManagerKeyboardProviderMapField;
-        final Class<?> expressionCorpusItemClass;
-        final Field richSymbolCorpusProviderItemField;
-        final Field expressionCorpusItemExtensionClassField;
-        final Field expressionCorpusItemKeyboardTypeField;
-        final Constructor<?> expressionCorpusItemBuilderCopyConstructor;
-        final Method expressionCorpusItemBuilderDefaultKeyboardTypeMethod;
-        final Method expressionCorpusItemBuilderBuildMethod;
-        final Field expressionCorpusItemBuilderEligibleKeyboardTypesField;
-        final Field expressionCorpusItemBuilderExtensionClassField;
-        final Method immutableListCopyMethod;
-        final Constructor<?> integerStringMapConstructor;
-        final Field emoticonDescriptionProviderField;
-        final Field emoticonBodyRecyclerField;
-        final Field emoticonEmptyStateField;
-        final Field emoticonKeyboardContextField;
-        final Field emoticonHistoryField;
-        final Class<?> consumerClass;
-        final Method consumerAcceptMethod;
-        final Method emoticonRecyclerAttachAdapterMethod;
-        final Method emoticonRecyclerSetItemsMethod;
-        final Method emoticonSetEmoticonsMethod;
-        final Constructor<?> emoticonItemClickConsumerConstructor;
-        final Class<?> emoticonItemClickConsumerClass;
-        final Field emoticonItemClickConsumerReceiverField;
-        final Field emoticonItemClickConsumerCaseField;
-        final Field emoticonRecyclerAdapterItemHeightField;
-        final Field emoticonRecyclerAdapterItemSpacingField;
-        final Field emoticonRecyclerAdapterClickConsumerField;
-        final Field emoticonRecyclerAdapterItemsField;
-        final Field recyclerViewAdapterField;
-        final Constructor<?> recyclerViewViewHolderConstructor;
-        final Field emoticonRecyclerSpanCountField;
-        final Field recyclerViewLayoutManagerField;
-        final Field recyclerViewViewHolderItemViewField;
-        final Field emoticonCategoryNameMapField;
-        final Field emoticonHeaderControllerField;
-        final Field emoticonHeaderScrollControllerField;
-        final Method headerControllerSetModelMethod;
-        final Method headerModelBuilderFactoryMethod;
-        final Method headerModelBuilderAddMiddleItemMethod;
-        final Method headerModelBuilderBuildMethod;
-        final Field headerModelBuilderSelectedPositionField;
-        final Field headerModelBuilderStartItemField;
-        final Method headerItemBuilderFactoryMethod;
-        final Field headerItemBuilderContentTypeField;
-        final Method headerItemBuilderBuildMethod;
-        final Field headerItemBuilderImageField;
-        final Field headerItemBuilderContentField;
-        final Field headerItemBuilderCallbackField;
-        final Method headerImageBuilderFactoryMethod;
-        final Method headerImageBuilderSetIconResMethod;
-        final Method headerImageBuilderSetContentDescriptionResMethod;
-        final Field headerImageBuilderSizeField;
-        final Method headerImageBuilderBuildMethod;
-        final Method headerTextBuilderFactoryMethod;
-        final Method headerTextBuilderSetTextMethod;
-        final Method headerTextBuilderSetContentDescriptionMethod;
-        final Method headerTextBuilderBuildMethod;
-        final Constructor<?> headerCallbackInfoConstructor;
-        final Constructor<?> headerSelectedPositionConstructor;
-        final Object headerSelectedPositionMiddleEnum;
-        final Object headerItemContentTypeMiddleEnum;
-        final Object headerItemContentTypeImageResourceEnum;
-        final Object headerImageSizeSmallEnum;
-        final Field headerScrollBehaviorField;
-        final Field headerScrollSelectedIndexField;
-        final Method gridLayoutManagerSetSpanCountMethod;
+        final ClassLoader cl;
+        final Class<?> provRecvIfc, emoKb, emoRv, emoAd, supRv, vh, glm, corpusItem, consumer, clickConsumer;
+        final Constructor<?> mapBldCtor, corpusCopy, intStrMapCtor, clickCtor, vhCtor, hdrCbCtor, hdrSelCtor;
+        final Method mapBldPut, mapBldBuild, ktFromStr, corpusDefKt, corpusBuild, immListCopy, accept, rvAttach, rvSetItems,
+                setEmoticons, hdrSetModel, hdrMdlNew, hdrMdlAdd, hdrMdlBuild, hdrItemNew, hdrItemBuild, hdrImgNew, hdrImgIcon,
+                hdrImgDesc, hdrImgBuild, hdrTxtNew, hdrTxtSet, hdrTxtDesc, hdrTxtBuild, glmSpan;
+        final Field keyboardTypeNameField, extProvMap, richItem, corpusKt, corpusElig, corpusExt, emoDesc, emoRvField,
+                emoEmpty, emoCtx, emoHist, clickRecv, clickCase, adHeight, adSpace, adClick, adItems, rvAdapter, rvSpan,
+                rvLm, vhItemView, emoMap, emoHdrCtrl, emoHdrScroll, hdrMdlSel, hdrMdlStart, hdrItemType, hdrItemImg,
+                hdrItemTxt, hdrItemCb, hdrImgSize, scrollBeh, scrollIdx;
+        final Object selMid, ctText, ctImg, szSmall;
 
         Handles(ClassLoader classLoader) throws Throwable {
+            this.cl = classLoader;
             Class<?> keyboardTypeClass = Class.forName("qch", false, classLoader);
-            keyboardProviderReceiverInterfaceClass = Class.forName("pla", false, classLoader);
-            supportRecyclerViewClass = Class.forName(
-                    "android.support.v7.widget.RecyclerView", false, classLoader);
-            recyclerViewViewHolderClass = Class.forName("kr", false, classLoader);
-            gridLayoutManagerClass = Class.forName(
-                    "android.support.v7.widget.GridLayoutManager", false, classLoader);
+            provRecvIfc = Class.forName("pla", false, classLoader);
+            supRv = Class.forName("android.support.v7.widget.RecyclerView", false, classLoader);
+            vh = Class.forName("kr", false, classLoader);
+            glm = Class.forName("android.support.v7.widget.GridLayoutManager", false, classLoader);
             Class<?> immutableMapBuilderClass = Class.forName("wnv", false, classLoader);
-            Class<?> immutableListClass = Class.forName("wns", false, classLoader);
-            Class<?> integerStringMapClass = Class.forName("wsw", false, classLoader);
-            emoticonKeyboardClass = Class.forName(
-                    "com.google.android.apps.inputmethod.libs.search.emoticon.EmoticonKeyboardM2",
-                    false, classLoader);
-            emoticonRecyclerViewClass = Class.forName(
-                    "com.google.android.apps.inputmethod.libs.search.emoticon.EmoticonRecyclerView",
-                    false, classLoader);
-            emoticonRecyclerAdapterClass = Class.forName("jiu", false, classLoader);
-            Class<?> emoticonDescriptionProviderClass = Class.forName("jjn", false, classLoader);
-            emoticonItemClickConsumerClass = Class.forName("jhc", false, classLoader);
-            consumerClass = Class.forName("java.util.function.Consumer", false, classLoader);
-            Class<?> emoticonHeaderControllerClass = Class.forName("gpk", false, classLoader);
-            Class<?> emoticonHeaderScrollControllerClass = Class.forName("gpz", false, classLoader);
-            Class<?> emoticonHeaderModelClass = Class.forName("gpm", false, classLoader);
-            Class<?> emoticonHeaderModelBuilderClass = Class.forName("gpl", false, classLoader);
-            Class<?> emoticonHeaderItemClass = Class.forName("gph", false, classLoader);
-            Class<?> emoticonHeaderItemBuilderClass = Class.forName("aaaa", false, classLoader);
-            Class<?> emoticonHeaderTextClass = Class.forName("gpf", false, classLoader);
-            Class<?> emoticonHeaderTextBuilderClass = Class.forName("zmt", false, classLoader);
-            Class<?> emoticonHeaderImageClass = Class.forName("gpd", false, classLoader);
-            Class<?> emoticonHeaderImageBuilderClass = Class.forName("ntv", false, classLoader);
-            Class<?> emoticonHeaderSelectionClass = Class.forName("gpo", false, classLoader);
-            Class<?> emoticonHeaderSelectionTypeClass = Class.forName("gpn", false, classLoader);
-            Class<?> emoticonHeaderContentTypeClass = Class.forName("gpb", false, classLoader);
-            Class<?> emoticonHeaderCallbackInfoClass = Class.forName("gpa", false, classLoader);
-            Class<?> emoticonHeaderImageSizeClass = Class.forName("gpe", false, classLoader);
-            Class<?> startElementScrollBehaviorClass = Class.forName(
-                    "com.google.android.apps.inputmethod.libs.expression.header.StartElementScrollBehavior",
-                    false, classLoader);
-            Class<?> extensionManagerClass = Class.forName("ohx", false, classLoader);
-            expressionCorpusItemClass = Class.forName("ohn", false, classLoader);
-            Class<?> expressionCorpusItemBuilderClass = Class.forName("ohl", false, classLoader);
-            Class<?> richSymbolCorpusProviderClass = Class.forName("jpv", false, classLoader);
+            Class<?> immList = Class.forName("wns", false, classLoader), intStrMap = Class.forName("wsw", false, classLoader);
+            emoKb = Class.forName("com.google.android.apps.inputmethod.libs.search.emoticon.EmoticonKeyboardM2", false, classLoader);
+            Class<?> emoticonRecyclerViewClass = Class.forName("com.google.android.apps.inputmethod.libs.search.emoticon.EmoticonRecyclerView", false, classLoader);
+            emoRv = emoticonRecyclerViewClass; emoAd = Class.forName("jiu", false, classLoader);
+            Class<?> descProv = Class.forName("jjn", false, classLoader);
+            clickConsumer = Class.forName("jhc", false, classLoader);
+            consumer = Class.forName("java.util.function.Consumer", false, classLoader);
+            Class<?> hdrCtrl = Class.forName("gpk", false, classLoader), hdrScrollCtrl = Class.forName("gpz", false, classLoader),
+                    hdrMdl = Class.forName("gpm", false, classLoader), hdrMdlBld = Class.forName("gpl", false, classLoader),
+                    hdrItem = Class.forName("gph", false, classLoader), hdrItemBld = Class.forName("aaaa", false, classLoader),
+                    hdrTxt = Class.forName("gpf", false, classLoader), hdrTxtBld = Class.forName("zmt", false, classLoader),
+                    hdrImg = Class.forName("gpd", false, classLoader), hdrImgBld = Class.forName("ntv", false, classLoader),
+                    hdrSel = Class.forName("gpo", false, classLoader), hdrSelType = Class.forName("gpn", false, classLoader),
+                    hdrCt = Class.forName("gpb", false, classLoader), hdrCb = Class.forName("gpa", false, classLoader),
+                    hdrSz = Class.forName("gpe", false, classLoader),
+                    scrollBehavior = Class.forName("com.google.android.apps.inputmethod.libs.expression.header.StartElementScrollBehavior", false, classLoader),
+                    extMgr = Class.forName("ohx", false, classLoader);
+            corpusItem = Class.forName("ohn", false, classLoader);
+            Class<?> corpusBld = Class.forName("ohl", false, classLoader), richProv = Class.forName("jpv", false, classLoader);
 
-            immutableMapBuilderConstructor = immutableMapBuilderClass.getDeclaredConstructor(int.class);
-            immutableMapBuilderConstructor.setAccessible(true);
-            immutableMapBuilderPutMethod = immutableMapBuilderClass.getDeclaredMethod("l", Map.class);
-            immutableMapBuilderPutMethod.setAccessible(true);
-            immutableMapBuilderBuildMethod = immutableMapBuilderClass.getDeclaredMethod("m");
-            immutableMapBuilderBuildMethod.setAccessible(true);
+            mapBldCtor = ctor(immutableMapBuilderClass, int.class);
+            mapBldPut = immutableMapBuilderClass.getDeclaredMethod("l", Map.class); mapBldPut.setAccessible(true);
+            mapBldBuild = immutableMapBuilderClass.getDeclaredMethod("m"); mapBldBuild.setAccessible(true);
+            ktFromStr = Class.forName("qaz", false, classLoader).getDeclaredMethod("ag", Object.class); ktFromStr.setAccessible(true);
+            keyboardTypeNameField = keyboardTypeClass.getDeclaredField("m"); keyboardTypeNameField.setAccessible(true);
 
-            keyboardTypeFromStringMethod = Class.forName("qaz", false, classLoader).getDeclaredMethod("ag", Object.class);
-            keyboardTypeFromStringMethod.setAccessible(true);
-            keyboardTypeNameField = keyboardTypeClass.getDeclaredField("m");
-            keyboardTypeNameField.setAccessible(true);
-
-            extensionManagerKeyboardProviderMapField = extensionManagerClass.getDeclaredField("c");
-            extensionManagerKeyboardProviderMapField.setAccessible(true);
-
-            expressionCorpusItemKeyboardTypeField = expressionCorpusItemClass.getDeclaredField("c");
-            expressionCorpusItemKeyboardTypeField.setAccessible(true);
-            expressionCorpusItemExtensionClassField = expressionCorpusItemClass.getDeclaredField("g");
-            expressionCorpusItemExtensionClassField.setAccessible(true);
-            richSymbolCorpusProviderItemField =
-                    richSymbolCorpusProviderClass.getDeclaredField("a");
-            richSymbolCorpusProviderItemField.setAccessible(true);
-
-            expressionCorpusItemBuilderCopyConstructor =
-                    expressionCorpusItemBuilderClass.getDeclaredConstructor(expressionCorpusItemClass);
-            expressionCorpusItemBuilderCopyConstructor.setAccessible(true);
-            expressionCorpusItemBuilderDefaultKeyboardTypeMethod =
-                    expressionCorpusItemBuilderClass.getDeclaredMethod("b", keyboardTypeClass);
-            expressionCorpusItemBuilderDefaultKeyboardTypeMethod.setAccessible(true);
-            expressionCorpusItemBuilderBuildMethod =
-                    expressionCorpusItemBuilderClass.getDeclaredMethod("a");
-            expressionCorpusItemBuilderBuildMethod.setAccessible(true);
-            expressionCorpusItemBuilderEligibleKeyboardTypesField =
-                    expressionCorpusItemBuilderClass.getDeclaredField("a");
-            expressionCorpusItemBuilderEligibleKeyboardTypesField.setAccessible(true);
-            expressionCorpusItemBuilderExtensionClassField =
-                    expressionCorpusItemBuilderClass.getDeclaredField("c");
-            expressionCorpusItemBuilderExtensionClassField.setAccessible(true);
-
-            immutableListCopyMethod = immutableListClass.getDeclaredMethod("o", Collection.class);
-            immutableListCopyMethod.setAccessible(true);
-
-            integerStringMapConstructor = integerStringMapClass.getDeclaredConstructor(
-                    Object[].class, int.class);
-            integerStringMapConstructor.setAccessible(true);
-
-            emoticonDescriptionProviderField = emoticonKeyboardClass.getDeclaredField("c");
-            emoticonDescriptionProviderField.setAccessible(true);
-            emoticonBodyRecyclerField = emoticonKeyboardClass.getDeclaredField("e");
-            emoticonBodyRecyclerField.setAccessible(true);
-            emoticonEmptyStateField = emoticonKeyboardClass.getDeclaredField("q");
-            emoticonEmptyStateField.setAccessible(true);
-            emoticonKeyboardContextField = findFieldInHierarchy(emoticonKeyboardClass, "z");
-            emoticonKeyboardContextField.setAccessible(true);
-            emoticonHistoryField = emoticonKeyboardClass.getDeclaredField("b");
-            emoticonHistoryField.setAccessible(true);
-
-            consumerAcceptMethod = consumerClass.getDeclaredMethod("accept", Object.class);
-            consumerAcceptMethod.setAccessible(true);
-            emoticonRecyclerAttachAdapterMethod = emoticonRecyclerViewClass.getDeclaredMethod(
-                    "aL", emoticonDescriptionProviderClass, consumerClass);
-            emoticonRecyclerAttachAdapterMethod.setAccessible(true);
-            emoticonRecyclerSetItemsMethod = emoticonRecyclerViewClass.getDeclaredMethod(
-                    "a", List.class);
-            emoticonRecyclerSetItemsMethod.setAccessible(true);
-            emoticonSetEmoticonsMethod = emoticonKeyboardClass.getDeclaredMethod(
-                    "D", emoticonRecyclerViewClass, String.class);
-            emoticonSetEmoticonsMethod.setAccessible(true);
-
-            emoticonItemClickConsumerConstructor =
-                    emoticonItemClickConsumerClass.getDeclaredConstructor(Object.class, int.class);
-            emoticonItemClickConsumerConstructor.setAccessible(true);
-            emoticonItemClickConsumerReceiverField =
-                    emoticonItemClickConsumerClass.getDeclaredField("a");
-            emoticonItemClickConsumerReceiverField.setAccessible(true);
-            emoticonItemClickConsumerCaseField =
-                    emoticonItemClickConsumerClass.getDeclaredField("$cid");
-            emoticonItemClickConsumerCaseField.setAccessible(true);
-
-            emoticonRecyclerAdapterItemHeightField =
-                    emoticonRecyclerAdapterClass.getDeclaredField("f");
-            emoticonRecyclerAdapterItemHeightField.setAccessible(true);
-            emoticonRecyclerAdapterItemSpacingField =
-                    emoticonRecyclerAdapterClass.getDeclaredField("i");
-            emoticonRecyclerAdapterItemSpacingField.setAccessible(true);
-            emoticonRecyclerAdapterClickConsumerField =
-                    emoticonRecyclerAdapterClass.getDeclaredField("e");
-            emoticonRecyclerAdapterClickConsumerField.setAccessible(true);
-            emoticonRecyclerAdapterItemsField =
-                    emoticonRecyclerAdapterClass.getDeclaredField("d");
-            emoticonRecyclerAdapterItemsField.setAccessible(true);
-
-            recyclerViewAdapterField = supportRecyclerViewClass.getDeclaredField("k");
-            recyclerViewAdapterField.setAccessible(true);
-            recyclerViewViewHolderConstructor =
-                    recyclerViewViewHolderClass.getDeclaredConstructor(View.class);
-            recyclerViewViewHolderConstructor.setAccessible(true);
-            emoticonRecyclerSpanCountField = emoticonRecyclerViewClass.getDeclaredField("ac");
-            emoticonRecyclerSpanCountField.setAccessible(true);
-            recyclerViewLayoutManagerField = supportRecyclerViewClass.getDeclaredField("l");
-            recyclerViewLayoutManagerField.setAccessible(true);
-            recyclerViewViewHolderItemViewField =
-                    recyclerViewViewHolderClass.getDeclaredField("a");
-            recyclerViewViewHolderItemViewField.setAccessible(true);
-
-            emoticonCategoryNameMapField = emoticonKeyboardClass.getDeclaredField("m");
-            emoticonCategoryNameMapField.setAccessible(true);
-            emoticonHeaderControllerField = emoticonKeyboardClass.getDeclaredField("f");
-            emoticonHeaderControllerField.setAccessible(true);
-            emoticonHeaderScrollControllerField = emoticonKeyboardClass.getDeclaredField("g");
-            emoticonHeaderScrollControllerField.setAccessible(true);
-
-            headerControllerSetModelMethod = emoticonHeaderControllerClass.getDeclaredMethod(
-                    "j", emoticonHeaderModelClass);
-            headerControllerSetModelMethod.setAccessible(true);
-            headerModelBuilderFactoryMethod = emoticonHeaderModelClass.getDeclaredMethod("a");
-            headerModelBuilderFactoryMethod.setAccessible(true);
-            headerModelBuilderAddMiddleItemMethod =
-                    emoticonHeaderModelBuilderClass.getDeclaredMethod("b", emoticonHeaderItemClass);
-            headerModelBuilderAddMiddleItemMethod.setAccessible(true);
-            headerModelBuilderBuildMethod =
-                    emoticonHeaderModelBuilderClass.getDeclaredMethod("a");
-            headerModelBuilderBuildMethod.setAccessible(true);
-            headerModelBuilderSelectedPositionField =
-                    emoticonHeaderModelBuilderClass.getDeclaredField("b");
-            headerModelBuilderSelectedPositionField.setAccessible(true);
-            headerModelBuilderStartItemField =
-                    emoticonHeaderModelBuilderClass.getDeclaredField("a");
-            headerModelBuilderStartItemField.setAccessible(true);
-
-            headerItemBuilderFactoryMethod = emoticonHeaderItemClass.getDeclaredMethod("a");
-            headerItemBuilderFactoryMethod.setAccessible(true);
-            headerItemBuilderContentTypeField = emoticonHeaderItemBuilderClass.getDeclaredField("a");
-            headerItemBuilderContentTypeField.setAccessible(true);
-            headerItemBuilderBuildMethod =
-                    emoticonHeaderItemBuilderClass.getDeclaredMethod("o");
-            headerItemBuilderBuildMethod.setAccessible(true);
-            headerItemBuilderImageField = emoticonHeaderItemBuilderClass.getDeclaredField("b");
-            headerItemBuilderImageField.setAccessible(true);
-            headerItemBuilderContentField = emoticonHeaderItemBuilderClass.getDeclaredField("d");
-            headerItemBuilderContentField.setAccessible(true);
-            headerItemBuilderCallbackField = emoticonHeaderItemBuilderClass.getDeclaredField("c");
-            headerItemBuilderCallbackField.setAccessible(true);
-
-            headerImageBuilderFactoryMethod = emoticonHeaderImageClass.getDeclaredMethod("a");
-            headerImageBuilderFactoryMethod.setAccessible(true);
-            headerImageBuilderSetIconResMethod =
-                    emoticonHeaderImageBuilderClass.getDeclaredMethod("o", int.class);
-            headerImageBuilderSetIconResMethod.setAccessible(true);
-            headerImageBuilderSetContentDescriptionResMethod =
-                    emoticonHeaderImageBuilderClass.getDeclaredMethod("n", int.class);
-            headerImageBuilderSetContentDescriptionResMethod.setAccessible(true);
-            headerImageBuilderSizeField = emoticonHeaderImageBuilderClass.getDeclaredField("b");
-            headerImageBuilderSizeField.setAccessible(true);
-            headerImageBuilderBuildMethod =
-                    emoticonHeaderImageBuilderClass.getDeclaredMethod("l");
-            headerImageBuilderBuildMethod.setAccessible(true);
-
-            headerTextBuilderFactoryMethod = emoticonHeaderTextClass.getDeclaredMethod("a");
-            headerTextBuilderFactoryMethod.setAccessible(true);
-            headerTextBuilderSetTextMethod =
-                    emoticonHeaderTextBuilderClass.getDeclaredMethod("i", String.class);
-            headerTextBuilderSetTextMethod.setAccessible(true);
-            headerTextBuilderSetContentDescriptionMethod =
-                    emoticonHeaderTextBuilderClass.getDeclaredMethod("f", String.class);
-            headerTextBuilderSetContentDescriptionMethod.setAccessible(true);
-            headerTextBuilderBuildMethod =
-                    emoticonHeaderTextBuilderClass.getDeclaredMethod("e");
-            headerTextBuilderBuildMethod.setAccessible(true);
-
-            headerCallbackInfoConstructor =
-                    emoticonHeaderCallbackInfoClass.getDeclaredConstructor(int.class, String.class);
-            headerCallbackInfoConstructor.setAccessible(true);
-            headerSelectedPositionConstructor =
-                    emoticonHeaderSelectionClass.getDeclaredConstructor(
-                            emoticonHeaderSelectionTypeClass, int.class);
-            headerSelectedPositionConstructor.setAccessible(true);
-
-            Class<? extends Enum> headerSelectionEnumClass =
-                    (Class<? extends Enum>) emoticonHeaderSelectionTypeClass.asSubclass(Enum.class);
-            headerSelectedPositionMiddleEnum =
-                    Enum.valueOf(headerSelectionEnumClass, "MIDDLE");
-
-            Class<? extends Enum> headerContentTypeEnumClass =
-                    (Class<? extends Enum>) emoticonHeaderContentTypeClass.asSubclass(Enum.class);
-            headerItemContentTypeMiddleEnum =
-                    Enum.valueOf(headerContentTypeEnumClass, "TEXT");
-            headerItemContentTypeImageResourceEnum =
-                    Enum.valueOf(headerContentTypeEnumClass, "IMAGE_RESOURCE");
-
-            Class<? extends Enum> headerImageSizeEnumClass =
-                    (Class<? extends Enum>) emoticonHeaderImageSizeClass.asSubclass(Enum.class);
-            headerImageSizeSmallEnum = Enum.valueOf(headerImageSizeEnumClass, "SMALL");
-
-            headerScrollBehaviorField = emoticonHeaderScrollControllerClass.getDeclaredField("b");
-            headerScrollBehaviorField.setAccessible(true);
-            headerScrollSelectedIndexField =
-                    startElementScrollBehaviorClass.getDeclaredField("h");
-            headerScrollSelectedIndexField.setAccessible(true);
-
-            gridLayoutManagerSetSpanCountMethod =
-                    gridLayoutManagerClass.getDeclaredMethod("z", int.class);
-            gridLayoutManagerSetSpanCountMethod.setAccessible(true);
+            extProvMap = f(extMgr, "c"); corpusKt = f(corpusItem, "c"); richItem = f(richProv, "a");
+            corpusCopy = ctor(corpusBld, corpusItem); corpusDefKt = m(corpusBld, "b", keyboardTypeClass);
+            corpusBuild = m(corpusBld, "a"); corpusElig = f(corpusBld, "a"); corpusExt = f(corpusBld, "c");
+            immListCopy = m(immList, "o", Collection.class); intStrMapCtor = ctor(intStrMap, Object[].class, int.class);
+            emoDesc = f(emoKb, "c"); emoRvField = f(emoKb, "e"); emoEmpty = f(emoKb, "q"); emoCtx = f(emoKb, "z");
+            emoHist = f(emoKb, "b"); emoMap = f(emoKb, "m"); emoHdrCtrl = f(emoKb, "f"); emoHdrScroll = f(emoKb, "g");
+            accept = m(consumer, "accept", Object.class); rvAttach = m(emoticonRecyclerViewClass, "aL", descProv, consumer);
+            rvSetItems = m(emoticonRecyclerViewClass, "a", List.class); setEmoticons = m(emoKb, "D", emoticonRecyclerViewClass, String.class);
+            clickCtor = ctor(clickConsumer, Object.class, int.class); clickRecv = f(clickConsumer, "a"); clickCase = f(clickConsumer, "$cid");
+            adHeight = f(emoAd, "f"); adSpace = f(emoAd, "i"); adClick = f(emoAd, "e"); adItems = f(emoAd, "d");
+            rvAdapter = f(supRv, "k"); vhCtor = ctor(vh, View.class); rvSpan = f(emoticonRecyclerViewClass, "ac");
+            rvLm = f(supRv, "l"); vhItemView = f(vh, "a");
+            hdrSetModel = m(hdrCtrl, "j", hdrMdl); hdrMdlNew = m(hdrMdl, "a"); hdrMdlAdd = m(hdrMdlBld, "b", hdrItem);
+            hdrMdlBuild = m(hdrMdlBld, "a"); hdrMdlSel = f(hdrMdlBld, "b"); hdrMdlStart = f(hdrMdlBld, "a");
+            hdrItemNew = m(hdrItem, "a"); hdrItemType = f(hdrItemBld, "a"); hdrItemBuild = m(hdrItemBld, "o");
+            hdrItemImg = f(hdrItemBld, "b"); hdrItemTxt = f(hdrItemBld, "d"); hdrItemCb = f(hdrItemBld, "c");
+            hdrImgNew = m(hdrImg, "a"); hdrImgIcon = m(hdrImgBld, "o", int.class); hdrImgDesc = m(hdrImgBld, "n", int.class);
+            hdrImgSize = f(hdrImgBld, "b"); hdrImgBuild = m(hdrImgBld, "l"); hdrTxtNew = m(hdrTxt, "a");
+            hdrTxtSet = m(hdrTxtBld, "i", String.class); hdrTxtDesc = m(hdrTxtBld, "f", String.class); hdrTxtBuild = m(hdrTxtBld, "e");
+            hdrCbCtor = ctor(hdrCb, int.class, String.class); hdrSelCtor = ctor(hdrSel, hdrSelType, int.class);
+            selMid = enumVal(hdrSelType, "MIDDLE"); ctText = enumVal(hdrCt, "TEXT");
+            ctImg = enumVal(hdrCt, "IMAGE_RESOURCE"); szSmall = enumVal(hdrSz, "SMALL");
+            scrollBeh = f(hdrScrollCtrl, "b"); scrollIdx = f(scrollBehavior, "h"); glmSpan = m(glm, "z", int.class);
         }
 
-        Object buildKeyboardType(String keyboardType) throws Throwable {
-            return keyboardTypeFromStringMethod.invoke(null, keyboardType);
-        }
+        Object kt(String name) throws Throwable { return ktFromStr.invoke(null, name); }
+        private static Field f(Class<?> c, String n) throws NoSuchFieldException { Field r = GboardReflect.findField(c, n); if (r == null) throw new NoSuchFieldException(c.getName() + "#" + n); return r; }
+        private static Method m(Class<?> c, String n, Class<?>... p) throws NoSuchMethodException { Method r = GboardReflect.findMethod(c, n, p); if (r == null) throw new NoSuchMethodException(c.getName() + "#" + n); return r; }
+        private static Constructor<?> ctor(Class<?> c, Class<?>... p) throws NoSuchMethodException { Constructor<?> r = c.getDeclaredConstructor(p); r.setAccessible(true); return r; }
+        @SuppressWarnings("rawtypes")
+        private static Object enumVal(Class<?> cls, String name) { return Enum.valueOf((Class<? extends Enum>) cls.asSubclass(Enum.class), name); }
     }
 
     private static final class KeyboardProviderReceiverBridge implements InvocationHandler {
-        private final Handles handles;
-        private final Object originalKeyboardType;
-        private final Object rewrittenKeyboardType;
-        private final Object delegate;
-
-        KeyboardProviderReceiverBridge(
-                Handles handles,
-                Object originalKeyboardType,
-                Object rewrittenKeyboardType,
-                Object delegate) {
-            this.handles = handles;
-            this.originalKeyboardType = originalKeyboardType;
-            this.rewrittenKeyboardType = rewrittenKeyboardType;
-            this.delegate = delegate;
+        private final Handles handles; private final Object originalKeyboardType, rewrittenKeyboardType, delegate;
+        KeyboardProviderReceiverBridge(Handles h, Object origType, Object rewrittenType, Object delegate) {
+            this.handles = h; this.originalKeyboardType = origType; this.rewrittenKeyboardType = rewrittenType; this.delegate = delegate;
         }
-
-        @Override
-        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        @Override public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
             if (method.getDeclaringClass() == Object.class) {
-                return invokeObjectMethod(proxy, method, args);
+                String n = method.getName();
+                if ("toString".equals(n)) return "KeyboardProviderReceiverBridge(" + delegate + ")";
+                if ("hashCode".equals(n)) return System.identityHashCode(proxy);
+                return "equals".equals(n) && proxy == (args != null && args.length > 0 ? args[0] : null);
             }
-            Object[] bridgedArgs = bridgeKeyboardTypeArgs(args);
-            try {
-                return method.invoke(delegate, bridgedArgs);
-            } catch (InvocationTargetException exception) {
-                throw exception.getCause();
+            Object[] bridged = args;
+            if (args != null && args.length > 0 && args[0] != null && Objects.equals(ktName(handles, rewrittenKeyboardType), ktName(handles, args[0]))) {
+                bridged = args.clone(); bridged[0] = originalKeyboardType;
             }
-        }
-
-        private Object invokeObjectMethod(Object proxy, Method method, Object[] args) {
-            String name = method.getName();
-            if ("toString".equals(name)) {
-                return "KeyboardProviderReceiverBridge(" + delegate + ")";
-            }
-            if ("hashCode".equals(name)) {
-                return Integer.valueOf(System.identityHashCode(proxy));
-            }
-            if ("equals".equals(name)) {
-                Object other = args != null && args.length > 0 ? args[0] : null;
-                return Boolean.valueOf(proxy == other);
-            }
-            return null;
-        }
-
-        private Object[] bridgeKeyboardTypeArgs(Object[] args) {
-            if (args == null || args.length == 0 || args[0] == null) {
-                return args;
-            }
-            String keyboardTypeName = extractKeyboardTypeName(handles, args[0]);
-            String rewrittenTypeName = extractKeyboardTypeName(handles, rewrittenKeyboardType);
-            if (!java.util.Objects.equals(rewrittenTypeName, keyboardTypeName)) {
-                return args;
-            }
-            Object[] bridged = args.clone();
-            bridged[0] = originalKeyboardType;
-            return bridged;
+            try { return method.invoke(delegate, bridged); } catch (InvocationTargetException e) { throw e.getCause(); }
         }
     }
 }

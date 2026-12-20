@@ -32,3 +32,17 @@ NeoFilm 1.6.5 and Morphe Patcher 2.5.0.
 Source: https://github.com/rushiranpise/morphe-patches/blob/13b8a3d714ab048101da69a358f42ac7932c34e9/patches/src/main/kotlin/app/template/patches/shared/PairIp.kt
 Upstream license: https://github.com/rushiranpise/morphe-patches/blob/13b8a3d714ab048101da69a358f42ac7932c34e9/LICENSE
 Upstream notice: https://github.com/rushiranpise/morphe-patches/blob/13b8a3d714ab048101da69a358f42ac7932c34e9/NOTICE
+
+SongCraft (Spotify) third-party components and references
+--------------------------------------------------------
+
+See spotify/NOTICE for full attribution details covering:
+
+- Mornye (https://github.com/mornyeapp/Mornye), LGPL-3.0-only, pinned commit
+  bef7d83b53680dcc881dce2baebb9a789477a63a. Retain Mornye's LICENSE, COPYING,
+  NOTICE, and RUST_BACKEND_NOTICE in distributions incorporating the compiled
+  native library.
+- Spicetify Android Morphe Patches (https://github.com/spicetify/morphe-patches),
+  GPL-3.0-or-later, inspected commit a4741a4f71a01f35c1b99d6a29db5ed12269d05e.
+- librespot (https://github.com/librespot-org/librespot), MIT.
+- shannon (https://crates.io/crates/shannon, v0.2.0), MIT.

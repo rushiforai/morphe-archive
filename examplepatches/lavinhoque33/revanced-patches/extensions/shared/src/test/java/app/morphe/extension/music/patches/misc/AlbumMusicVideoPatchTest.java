@@ -295,6 +295,7 @@ public class AlbumMusicVideoPatchTest {
                 ClassParameter.from(long.class, 400L), ClassParameter.from(String.class, "digest"),
                 ClassParameter.from(long.class, 1L));
         var media = ReflectionHelpers.callConstructor(sourceType, ClassParameter.from(String.class, VIDEO),
+                ClassParameter.from(String.class, "saved_video"),
                 ClassParameter.from(servedType, served), ClassParameter.from(String.class, null),
                 ClassParameter.from(String.class, "file-token"));
         var audio = ReflectionHelpers.callConstructor(PlaybackSourceInspector.LocalFormat.class,

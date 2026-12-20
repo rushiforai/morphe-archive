@@ -151,9 +151,15 @@ public final class LocketVideoCrop {
             if (displayWidth != size || displayHeight != size) {
                 return false;
             }
-            copy(source, output);
+            try {
+                copy(source, output);
+            } catch (Throwable copyError) {
+                deleteQuietly(output);
+                return false;
+            }
             if (poster != null && !writePoster(source, poster, size, rotation, durationMs)) {
                 deleteQuietly(output);
+                deleteQuietly(poster);
                 return false;
             }
             pendingPlan = null;
@@ -288,7 +294,7 @@ public final class LocketVideoCrop {
         }
         int bitrate = consumePendingBitrateBps();
         if (settings == null || bitrate <= 0) {
-            LocketLogger.w(TAG, "Video bitrate plan not applied (bitrate=" + bitrate + ")");
+            LocketLogger.d(TAG, "Video bitrate plan not applied (bitrate=" + bitrate + ")");
             return settings;
         }
         try {
@@ -403,7 +409,7 @@ public final class LocketVideoCrop {
         }
         int bitrate = consumePendingAudioBitrateBps();
         if (format == null || bitrate <= 0) {
-            LocketLogger.w(TAG, "Audio bitrate plan not applied (bitrate=" + bitrate + ")");
+            LocketLogger.d(TAG, "Audio bitrate plan not applied (bitrate=" + bitrate + ")");
             return format;
         }
         try {

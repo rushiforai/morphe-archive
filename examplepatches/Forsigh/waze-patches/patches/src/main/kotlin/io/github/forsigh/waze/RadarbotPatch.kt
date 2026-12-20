@@ -29,7 +29,7 @@ val radarbotPatch = bytecodePatch(
     category("Map & Alerts")
 
     // The extension dex, the panel and the switch all come from the settings patch.
-    dependsOn(forsighSettingsPatch)
+    dependsOn(forsighSettingsPatch, mapOverlayPatch)
 
     execute {
         markPresent("radars")
@@ -47,7 +47,7 @@ val radarbotPatch = bytecodePatch(
         println("radarbotPatch: feed starts on MainActivity.onCreate")
 
         hookCar()
-        hookMapIcons()
+        hookBannerArbiter()
         hookRoute()
     }
 }
@@ -122,53 +122,13 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookCar() {
     println("radarbotPatch: car card hooked on ${sessions.size} session entry point(s)")
 }
 
-private const val MAP_ICONS = "Lio/github/forsigh/waze/extension/audioapps/radars/MapIcons;"
 private const val WAZE_CAMERAS = "Lio/github/forsigh/waze/extension/audioapps/radars/WazeCameras;"
-private const val MAP_CONTROLLER = "Lcom/waze/map/b/eg;"
-private const val MAP_CONTENT = "Lcom/waze/map/b/be;"
 
 /**
- * Map icons. Waze 5.29 sends all the content of a map (one controller `eg` per map: phone, car,
- * search) through `eg.A(be)`; the extension returns a copy whose markers include the camera icons, so
- * Waze draws them itself on the phone and on Android Auto. The map factory `ec.a` reports each new
- * controller, the map engine reports each move and zoom, and the banner arbiter reports Waze's own
- * camera alerts, so the extension learns which cameras Waze already shows.
+ * The banner arbiter reports Waze's own camera alerts, so the extension learns which cameras Waze
+ * already shows itself. The shared map marker hooks live in MapOverlayPatch.
  */
-private fun app.morphe.patcher.patch.BytecodePatchContext.hookMapIcons() {
-    val funnel = mutableClassDefBy(MAP_CONTROLLER).methods.singleOrNull { m ->
-        m.name == "A" && m.parameterTypes.singleOrNull() == MAP_CONTENT && m.implementation != null
-    } ?: throw PatchException("radarbotPatch: no map content funnel eg.A(be)")
-    // eg.A is a wide method (its parameters sit above v15): range call, then v0 (free at entry) for
-    // the check-cast, which the verifier needs before the body calls be's methods on p1.
-    funnel.addInstructions(
-        0,
-        """
-            invoke-static/range {p0 .. p1}, $MAP_ICONS->enhance(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-            move-result-object v0
-            check-cast v0, $MAP_CONTENT
-            move-object/from16 p1, v0
-        """.trimIndent(),
-    )
-
-    val factory = mutableClassDefBy("Lcom/waze/map/b/ec;").methods.singleOrNull { m ->
-        m.name == "a" && m.returnType == "Lcom/waze/map/b/dy;" && m.parameterTypes.size == 2 && m.implementation != null
-    } ?: throw PatchException("radarbotPatch: no map factory ec.a")
-    val instructions = factory.implementation!!.instructions.toList()
-    val returns = instructions.indices.filter { instructions[it].opcode == Opcode.RETURN_OBJECT }
-    for (index in returns.reversed()) {
-        val register = (instructions[index] as OneRegisterInstruction).registerA
-        factory.addInstructions(index, "invoke-static {v$register}, $MAP_ICONS->onController(Ljava/lang/Object;)V")
-    }
-
-    // The map engine reports each move and zoom of a map: the icons follow the visible area.
-    val visibleArea = mutableClassDefBy("Lcom/waze/map/WazeMapNativeManager;").methods.singleOrNull { m ->
-        m.parameterTypes.singleOrNull() == "Lcom/waze/jni/protos/map/MapVisibleAreaChanged;" && m.implementation != null
-    } ?: throw PatchException("radarbotPatch: no visible area callback")
-    visibleArea.addInstructions(
-        0,
-        "invoke-static/range {p0 .. p1}, $MAP_ICONS->onVisibleArea(Ljava/lang/Object;Ljava/lang/Object;)V",
-    )
-
+private fun app.morphe.patcher.patch.BytecodePatchContext.hookBannerArbiter() {
     // The banner arbiter's pick (the method logging this string) gets every alert Waze weighs.
     val marker = "Highest alert priority: "
     val arbiter = mutableClassDefBy("Lcom/waze/ap/b/j;").methods.singleOrNull { m ->
@@ -180,5 +140,5 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookMapIcons() {
         throw PatchException("radarbotPatch: banner arbiter takes ${arbiter.parameterTypes}")
     }
     arbiter.addInstructions(0, "invoke-static {p1}, $WAZE_CAMERAS->seen(Ljava/util/List;)V")
-    println("radarbotPatch: map icons hooked (${returns.size} factory returns)")
+    println("radarbotPatch: banner arbiter hooked")
 }

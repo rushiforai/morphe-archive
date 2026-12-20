@@ -26,6 +26,7 @@ import java.util.Locale;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketFriendInfo;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
  * Long-press (hold ~450ms) on a conversation row in the Chat inbox to preview
@@ -61,7 +62,7 @@ public final class LocketChatPreview {
     private LocketChatPreview() {
     }
 
-    /** Hooked on Lvf4;-><init>(Ljava/util/List;ZZLrw3;Z)V (DirectInboxState). */
+    /** Hooked on Lkg4;-><init>(Ljava/util/List;ZZLrw3;Z)V (DirectInboxState). */
     public static void onInboxConversations(Object listObj) {
         if (!(listObj instanceof List<?>)) return;
         try {
@@ -217,7 +218,7 @@ public final class LocketChatPreview {
     }
 
     private static void showPreviewDialog(Activity activity, ConvoSnapshot convo) {
-        if (activity == null || activity.isFinishing()) return;
+        if (!LocketUiKit.isActivityAlive(activity)) return;
         LocketFriendInfo.UserRecord user = LocketFriendInfo.findByUid(convo.peerUid);
         StringBuilder msg = new StringBuilder();
         if (user != null && !user.username.isEmpty()) {
@@ -233,11 +234,11 @@ public final class LocketChatPreview {
         }
         msg.append(convo.unread ? "\nStatus: Unread (not marked as seen)" : "\nStatus: Read");
 
-        new AlertDialog.Builder(activity)
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setTitle("Chat Preview — " + convo.peerName)
                 .setMessage(msg.toString())
-                .setPositiveButton("Close", null)
-                .show();
+                .setPositiveButton("Close", null);
+        LocketUiKit.showIfAlive(activity, builder.create());
     }
 
     private static String extractMessageText(Object mf4) {

@@ -445,6 +445,9 @@ public class PausedHooksTest {
         // The pictures on Facebook's Blocking page go.
         probes.put(Settings.HIDE_BLOCKED_LIST_PICTURES,
                 app.morphe.extension.facebook.misc.BlockedListPicturesTest::aBlockingPageHides);
+        probes.put(Settings.BLOCKED_LIST_COUNT,
+                app.morphe.extension.facebook.misc.BlockedListPicturesTest::aBlockingPageCounts);
+        probes.put(Settings.CANCEL_SENT_REQUESTS, SentRequests::enabled);
         return probes;
     }
 
@@ -1510,7 +1513,8 @@ public class PausedHooksTest {
                 PausedHooksTest::startsTheNextReelOver, PausedHooksTest::givesAThinBarTheKeptLook,
                 PausedHooksTest::letsALiveSeekThrough, ProgressBarForTests::rewindsForTheBarsSeek));
         // A tab asked for shows without its slide.
-        probes.put(PatchFamily.SCREEN_TRANSITIONS, Collections.singletonList(() -> !ScreenTransitionsForTests.slides()));
+        probes.put(PatchFamily.SCREEN_TRANSITIONS, Arrays.asList(
+                () -> !ScreenTransitionsForTests.slides(), ScreenTransitionsForTests::blackPhotoBackground));
         // Facebook's task picture in recent apps becomes the home screen icon.
         probes.put(PatchFamily.APP_ICON, Collections.singletonList(
                 app.morphe.extension.facebook.misc.AppIconRecentsTest::aTaskTakesTheHomeScreenIcon));
@@ -1646,7 +1650,7 @@ public class PausedHooksTest {
     /** A live video's seek request from the reel bar's release, which Facebook skips. */
     private static boolean letsALiveSeekThrough() {
         Object request = new Object();
-        ProgressBar.scrubberSeek(request);
+        ProgressBar.scrubberSeek(request, 100);
         return !ProgressBar.liveSeekRefused(1, request, new Object());
     }
 

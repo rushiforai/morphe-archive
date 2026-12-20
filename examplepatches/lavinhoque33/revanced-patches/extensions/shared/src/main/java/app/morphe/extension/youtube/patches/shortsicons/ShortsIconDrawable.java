@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-12-02
  * Modified by lavinhoque33, 2026-12-10
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.shortsicons;
@@ -293,13 +294,20 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
         }
     }
 
+    public static final class RailViewCount extends ShortsIconDrawable {
+        public RailViewCount() {
+            super(Dim.dp24, "morphe_shorts_view_count", "revanced_shorts_view_count_icon");
+        }
+    }
+
     /**
      * Icon of a button that this fork adds to the Shorts action buttons.
      */
     public enum RailIcon {
         DOWNLOAD,
         DESCRIPTION,
-        QUALITY
+        QUALITY,
+        VIEW_COUNT
     }
 
     /**
@@ -311,6 +319,7 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
             case DOWNLOAD -> new RailDownload();
             case DESCRIPTION -> new RailDescription();
             case QUALITY -> new RailQuality();
+            case VIEW_COUNT -> new RailViewCount();
         };
         drawable.loadIcon(context.getResources(), context.getTheme());
         return drawable;

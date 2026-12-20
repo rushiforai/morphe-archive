@@ -34,10 +34,14 @@ val google177815Sa = google177814.copy(
             "Lhbey;->o:Lhpnt;", "Lhbey;->i:Z"
         ),
         HookId.GEMINI_NATIVE_UI to TargetSpec(
-            expectedMatches = 32,
+            expectedMatches = 37,
             values = mapOf(
                 "45748996" to "Lyeu;->me()Z",
                 "45753285" to "Lyeu;->mq()Z",
+                "45711848" to "Lyeu;->mf()Z",
+                "45716822" to "Lydr;->kR()Z",
+                "45752743" to "Libhy;->d()Z",
+                "45755069" to "Lyeu;->ml()Z",
                 "45755070" to "Lyeu;->mk()Z",
                 "45755071" to "Lyeu;->mm()Z",
                 "45756089" to "Lyeu;->ly()Z",
@@ -53,6 +57,7 @@ val google177815Sa = google177814.copy(
                 "45819415" to "Lyeu;->oe()Z",
                 "45824422" to "Libhy;->n()Z",
                 "45828457" to "Libhl;->aT()Z",
+                "45827031" to "Lyem;->eX()Z",
                 "45832874" to "Lyem;->fw()Z",
                 "45835592" to "Libgx;->x()Z",
                 "45843081" to "Libhy;->p()Z",
@@ -88,6 +93,7 @@ val google177815Sa = google177814.copy(
                 "serviceField" to "c",
                 "serviceClass" to "Lbbnn;",
                 "goalsMethod" to "cx",
+                "combinedHistoryField" to "h",
                 "historyPageClass" to "Lawps;",
                 "rowsField" to "a",
                 "chatTokenField" to "b",
@@ -124,7 +130,11 @@ val google177815Sa = google177814.copy(
             ),
             description = "Merge Task conversations through the signed-in account’s native list request."
         ),
-        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget("Lbgie;", "b", "c", "Lbgif;"),
+        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget(
+            "Lbgie;", "b", "c", "Lbgif;",
+            "Lezyj;->j(Lezyg;Ljava/lang/String;I)Lhifg;",
+            "Lezyj;->d:Lezzc;", "Lezyj;->b:Lezxs;"
+        ),
         HookId.GEMINI_PRIMARY_LOCALE to primaryLocaleTarget("Lavzk;", "d", "(Ljava/util/Locale;Lierm;)Ljava/lang/Object;", "e", "f"),
         HookId.GEMINI_TASK_SWITCH to taskSwitchTarget("Libhy;->aX()Z", 4),
         HookId.CONVERSATION_UPDATE_WARNING to conversationUpdateTarget(

@@ -5,33 +5,19 @@ import android.content.pm.PackageManager;
 
 public final class GboardSpeechServicesDetector {
     public static final String PACKAGE_NAME = "com.google.android.tts";
+    private GboardSpeechServicesDetector() {}
 
-    private GboardSpeechServicesDetector() {
-    }
-
-    public static Status detect(Context context) {
-        if (context == null) {
-            return Status.UNKNOWN;
-        }
+    public static Status detect(Context ctx) {
+        if (ctx == null) return Status.UNKNOWN;
         try {
-            Context applicationContext = context.getApplicationContext();
-            Context lookupContext = applicationContext != null ? applicationContext : context;
-            PackageManager packageManager = lookupContext.getPackageManager();
-            if (packageManager == null) {
-                return Status.UNKNOWN;
-            }
-            packageManager.getApplicationInfo(PACKAGE_NAME, 0);
+            Context app = ctx.getApplicationContext();
+            PackageManager pm = (app != null ? app : ctx).getPackageManager();
+            if (pm == null) return Status.UNKNOWN;
+            pm.getApplicationInfo(PACKAGE_NAME, 0);
             return Status.PRESENT;
-        } catch (PackageManager.NameNotFoundException exception) {
-            return Status.ABSENT;
-        } catch (Throwable throwable) {
-            return Status.UNKNOWN;
-        }
+        } catch (PackageManager.NameNotFoundException ignored) { return Status.ABSENT; }
+        catch (Throwable ignored) { return Status.UNKNOWN; }
     }
 
-    public enum Status {
-        PRESENT,
-        ABSENT,
-        UNKNOWN
-    }
+    public enum Status { PRESENT, ABSENT, UNKNOWN }
 }

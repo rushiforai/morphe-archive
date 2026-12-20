@@ -19,7 +19,7 @@ compiler, and extension framework:
 - **Author:** Jason Wu (`@jasonwu1994`)
 - **Upstream Snapshot:** v4.6.0 (`ac288df`) through v4.7.0 + v5.0 Emoji Kitchen Browse (2026-12-07)
 - **License:** **GNU General Public License v3.0** (with Morphe Section 7c notice)
-- **Modifications (2026-11-27 to 2026-12-16, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.18.0`),
+- **Modifications (2026-11-27 to 2026-12-19, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v44.0.0`),
   forced `enable_agentic_dictation` unconditionally true in `GboardRamblerStockPolicy`,
   added Rambler battery fix (`isRamblerSelectedForProcess()`), `2500 ms` rotation deactivation grace,
   SwiftKey strip Shift session synchronization, and SBG coalescing, upgraded `Patches` settings
@@ -45,7 +45,7 @@ settings hub, and dynamic bytecode resolver:
 - **Author:** `@abotmaker`
 - **Upstream Snapshot:** v1.3.8 (`e1e7406`) through v1.3.9–v2.0.0-dev.2 (2026-12-07)
 - **License:** **GNU General Public License v3.0**
-- **Modifications (2026-11-27 to 2026-12-16, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.18.0`),
+- **Modifications (2026-11-27 to 2026-12-19, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v44.0.0`),
   extended `RamblerFlagRuntime`, `RamblerTextPipeline`, `RamblerEnhancementsActivity`, and
   `RamblerSharedPatches` with Bengali phonetic/orthography, `RBLM v5` Context LM (`116` BanglaBERT
   zero-FP confusables), `RBLR v2` Loanword Repair (`16,412` pairs), Pure-Java leak-free `RBCS v2`
@@ -278,8 +278,51 @@ limitations under the License.
 > distribution. Additional Apache-2.0 / MIT runtime components and inspirations incorporated in
 > `Offline Voice Studio` include `muhib-karim/humming-keyboard` (Apache-2.0), `muhib-karim/shobdo`
 > (Apache-2.0), `k2-fsa/sherpa-onnx` (`v1.13.8`, Apache-2.0), `microsoft/onnxruntime` (`v1.28.2`
-> C/C++ runtime + `onnxruntime_c_api.h`, MIT), `jbzip2` (`org.itadaki:bzip2:0.9.1`, MIT),
-> user-downloaded speech model packs (`snakers4/silero-vad` MIT; NVIDIA Parakeet TDT CC-BY-4.0;
-> FunAudioLLM SenseVoice Apache-2.0; OpenAI Whisper MIT), and INT8 ONNX offline translation packs
-> exported from Helsinki-NLP OPUS-MT (`opus-mt-bn-en`, `opus-mt-mul-en`, `opus-mt-en-mul`) and
-> `shhossain/opus-mt-en-to-bn` (Apache-2.0); ZERO code is copied from non-GPL-compatible sources.
+> C/C++ runtime + `rambler_ort_abi.h` ABI v26 subset, MIT), `ggml-org/llama.cpp` (`b13510`, MIT),
+> `jbzip2` (`org.itadaki:bzip2:0.9.1`, MIT), user-downloaded speech model packs (`snakers4/silero-vad` MIT;
+> NVIDIA Parakeet TDT CC-BY-4.0; FunAudioLLM SenseVoice Apache-2.0; OpenAI Whisper MIT;
+`SayedShaun/bangla-zipformer-onnx` CC-BY-SA-4.0, icefall/k2 Zipformer2 trained on IndicVoices,
+OpenSLR-53, OpenSLR-37, Vaani, Kathbath, Common Voice, Shrutilipi, and FLEURS — on-demand download only,
+not bundled), INT8 ONNX
+> offline translation packs exported from Helsinki-NLP OPUS-MT (`opus-mt-bn-en`, `opus-mt-mul-en`,
+> `opus-mt-en-mul`) and `shhossain/opus-mt-en-to-bn` (Apache-2.0), and optional user-downloaded GGUF
+> packs (`unsloth/Qwen3-0.6B-GGUF` and `unsloth/Qwen3-1.7B-GGUF`, Apache-2.0 — never
+> bundled in git or APK); ZERO code is copied from non-GPL-compatible sources.
+
+---
+
+## 11. llama.cpp (`ggml-org/llama.cpp`) & Optional Qwen3 GGUF Packs
+
+- **llama.cpp:** https://github.com/ggml-org/llama.cpp — release tag `b13510` — **MIT License**.
+  Provides the native on-device GGUF LLM runtime (`libhexllm.so.gz`, running inside `:offline_voice`).
+- **Qwen3-0.6B-GGUF & Qwen3-1.7B-GGUF:**
+  https://huggingface.co/unsloth/Qwen3-0.6B-GGUF (revision `50968a4468ef4233ed78cd7c3de230dd1d61a56b`,
+  SHA-256 `ac2d97712095a58e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a`) and
+  https://huggingface.co/unsloth/Qwen3-1.7B-GGUF (revision `d7f544eead698dbd1f15126ef60b45a1e1933222`,
+  SHA-256 `b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897`) — **Apache License 2.0**.
+  Optional user-downloaded quantized GGUF packs verified by pinned revision and SHA-256 checksum;
+  never bundled in git or APK.
+
+```text
+MIT License
+
+Copyright (c) 2023-2026 The ggml authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

@@ -1181,7 +1181,6 @@ public final class Radars {
         rawBest = null;
         rawStreak = 0;
         java.util.Arrays.fill(TRAIL, null);
-        receiverReportsSpeed = false;
     }
 
     /** The card comes up this far from the camera, whatever its type or limit. */
@@ -1495,24 +1494,16 @@ public final class Radars {
         });
     }
 
-    private static boolean receiverReportsSpeed;
-
     /**
-     * Speed in m/s: trusts the receiver's Doppler speed whenever the receiver populates it
-     * (including 0 m/s when braking or stopped at a red light, so a position jump never causes
-     * a phantom overspeed spike). Only derives speed from consecutive fixes when the receiver
-     * genuinely omits Doppler speed (e.g. basic NMEA bridges or emulators without velocity).
+     * Speed in m/s: trusts the receiver's Doppler speed whenever the fix carries it, including
+     * 0 m/s at a stop. Position jumps while stationary are GPS jitter, not speed. Only derives
+     * speed from consecutive fixes when the fix has no speed at all (basic NMEA bridges or
+     * emulators that omit velocity).
      */
     private static float speedOf(Location fix, Location prev) {
         if (fix.hasSpeed()) {
-            float reported = Math.max(0f, fix.getSpeed());
-            if (reported > 0.5f) {
-                receiverReportsSpeed = true;
-                return reported;
-            }
-            if (receiverReportsSpeed) {
-                return reported;
-            }
+            float reported = fix.getSpeed();
+            return reported > 0f ? reported : 0f;
         }
         if (prev != null) {
             long dtMs = fix.getElapsedRealtimeNanos() > 0 && prev.getElapsedRealtimeNanos() > 0
@@ -1525,7 +1516,7 @@ public final class Radars {
                 }
             }
         }
-        return fix.hasSpeed() ? Math.max(0f, fix.getSpeed()) : 0f;
+        return 0f;
     }
 
     private static void pushTrail(Location fix) {

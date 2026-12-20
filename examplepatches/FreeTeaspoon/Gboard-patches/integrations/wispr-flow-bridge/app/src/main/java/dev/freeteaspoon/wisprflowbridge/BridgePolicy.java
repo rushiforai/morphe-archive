@@ -5,7 +5,8 @@ final class BridgePolicy {
 
     static boolean supportsVersion(String versionName) {
         return "2.8.5".equals(versionName) || "2.8.7".equals(versionName)
-                || "2.8.8".equals(versionName) || "2.9.0".equals(versionName);
+                || "2.8.8".equals(versionName) || "2.9.0".equals(versionName)
+                || "2.9.1".equals(versionName);
     }
 
     static boolean acceptsSender(int senderUid, int imeUid) {

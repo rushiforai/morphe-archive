@@ -16,6 +16,14 @@
         <item>MORPHING_TIME</item>
         <item>CUSTOM</item>
     </string-array>
+    <string-array name="revanced_font_source_music_entries">
+        <item>@string/revanced_font_source_entry_default</item>
+        <item>@string/revanced_font_source_entry_custom</item>
+    </string-array>
+    <string-array name="revanced_font_source_music_entry_values" translatable="false">
+        <item>DEFAULT</item>
+        <item>CUSTOM</item>
+    </string-array>
     <string-array name="revanced_change_start_page_entries">
         <item>@string/morphe_app_refresh_rate_default</item>
         <item>@string/revanced_change_start_page_entry_charts</item>

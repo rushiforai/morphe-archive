@@ -1,11 +1,6 @@
 import android.content.Context;
 import android.view.inputmethod.EditorInfo;
-import java.util.AbstractList;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-
+import java.util.*;
 final class gyo {
     public final Context c;
     gyo(Context context) { c=context; }

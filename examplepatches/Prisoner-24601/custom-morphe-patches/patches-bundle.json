@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-03T08:41:52",
-  "description": "## [1.16.0](https://github.com/Prisoner-24601/custom-morphe-patches/compare/v1.15.0...v1.16.0) (2026-12-03)\n\n### ✨ New Features\n\n* Go to channel menu item for videos in feeds and lists, and remove the Remove from watch history menu item ([3fd4e13](https://github.com/Prisoner-24601/custom-morphe-patches/commit/3fd4e13d0c018a27977fcba6ac7c29a3ff00ca49))",
-  "download_url": "https://github.com/Prisoner-24601/custom-morphe-patches/releases/download/v1.16.0/patches-1.16.0.mpp",
+  "created_at": "2026-12-19T06:18:08",
+  "description": "## [1.17.0](https://github.com/Prisoner-24601/custom-morphe-patches/compare/v1.16.1...v1.17.0) (2026-12-19)\n\n### ✨ New Features\n\n* Keyboard shortcuts avoid the keys of the Morphe 2.7 Keyboard shortcuts patch ([59a0372](https://github.com/Prisoner-24601/custom-morphe-patches/commit/59a0372968299b666f471d4f1ca877ba5b4db070))",
+  "download_url": "https://github.com/Prisoner-24601/custom-morphe-patches/releases/download/v1.17.0/patches-1.17.0.mpp",
   "signature_download_url": "",
-  "version": "1.16.0"
+  "version": "1.17.0"
 }

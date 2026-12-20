@@ -165,6 +165,10 @@ public class ChannelMemoryTest {
         ChannelMemory.LOADED.clear();
         PlayerFixture.write(ChannelMemory.class, "seen", 0f);
         PlayerFixture.write(ChannelMemory.class, "chose", false);
+        PlayerFixture.write(ChannelMemory.class, "danmakuOverridden", false);
+        PlayerFixture.write(ChannelMemory.class, "globalDanmaku", false);
+        PlayerFixture.write(ChannelMemory.class, "appliedDanmaku", false);
+        PlayerFixture.write(ChannelMemory.class, "syncedChannel", null);
         when(fixture.main.post(any(Runnable.class))).thenAnswer(call -> fixture.posted.add(call.getArgument(0)));
     }
 
@@ -627,5 +631,168 @@ public class ChannelMemoryTest {
         assertNull(ChannelMemory.vodId(video));
         ChannelMemory.setVolume(wrapper, 1f);
         bridges = mockStatic(ChannelMemory.class, CALLS_REAL_METHODS);
+    }
+
+    @Test
+    public void perChannelCaptionsDanmakuAndTranslationOverridesPersistAndRestoreGlobalDefaults() {
+        Object prefsBefore = PlayerFixture.read(io.github.sabopura.violatv.core.Settings.class, "preferences");
+        PlayerFixture.write(io.github.sabopura.violatv.core.Settings.class, "preferences",
+                new io.github.sabopura.violatv.core.MemoryPreferences());
+        try {
+            // Backward compatibility with v1.5.3 semicolon and comma entries
+            store.values.put("legacy_semi", "0.70;1.25;1700000");
+            store.values.put("legacy_comma", "0.55,1.50");
+            assertArrayEquals(new float[]{0.70f, 1.25f}, ChannelMemory.kept(store, "legacy_semi"), 0.001f);
+            assertArrayEquals(new int[]{0, 0, 0}, ChannelMemory.overrides(store, "legacy_semi"));
+            assertArrayEquals(new float[]{0.55f, 1.50f}, ChannelMemory.kept(store, "legacy_comma"), 0.001f);
+            assertArrayEquals(new float[]{1f, 0f}, ChannelMemory.kept(null, "none"), 0.001f);
+            assertArrayEquals(new int[]{0, 0, 0}, ChannelMemory.overrides(null, "none"));
+
+            // 1. Live Captions & Translation per-channel overrides on "alpha" vs unset "beta"
+            channel = "alpha";
+            assertEquals(ChannelMemory.UNSET, ChannelMemory.captionsOverride(fixture.context));
+            assertEquals(ChannelMemory.UNSET, ChannelMemory.captionsOverride(null));
+            assertEquals(ChannelMemory.UNSET, ChannelMemory.translationOverride(null));
+            assertFalse(ChannelMemory.rememberCaptions(null, true));
+            assertFalse(ChannelMemory.rememberTranslation(null, true));
+
+            assertTrue(ChannelMemory.rememberCaptions(fixture.context, false));
+            assertTrue(ChannelMemory.rememberTranslation(fixture.context, true));
+            assertEquals(ChannelMemory.OFF, ChannelMemory.captionsOverride(fixture.context));
+            assertEquals(ChannelMemory.ON, ChannelMemory.translationOverride(fixture.context));
+            // Saving volume back to 100% preserves existing toggle overrides instead of deleting the channel entry
+            ChannelMemory.picked(fixture.context, presenter, "alpha", 1f);
+            assertEquals(ChannelMemory.OFF, ChannelMemory.captionsOverride(fixture.context));
+            assertEquals(ChannelMemory.ON, ChannelMemory.translationOverride(fixture.context));
+
+            assertTrue(ChannelMemory.rememberCaptions(fixture.context, true));
+            assertTrue(ChannelMemory.rememberTranslation(fixture.context, false));
+            assertEquals(ChannelMemory.ON, ChannelMemory.captionsOverride(fixture.context));
+            assertEquals(ChannelMemory.OFF, ChannelMemory.translationOverride(fixture.context));
+
+            channel = "beta";
+            assertEquals(ChannelMemory.UNSET, ChannelMemory.captionsOverride(fixture.context));
+            assertEquals(ChannelMemory.UNSET, ChannelMemory.translationOverride(fixture.context));
+
+            // 2. Danmaku per-channel override: global default is ON, viewer toggles Danmaku OFF on "alpha"
+            io.github.sabopura.violatv.core.Settings.set(fixture.context, Features.DANMAKU_CHAT, true);
+            assertTrue(io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
+            channel = "alpha";
+            io.github.sabopura.violatv.danmaku.DanmakuButton.toggle(fixture.context);
+            assertFalse("alpha turns danmaku off", io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
+            assertEquals("1", store.getString(ChannelMemory.META_GLOBAL_DANMAKU, ""));
+
+            // Switching to "beta" (no override) automatically restores global Danmaku ON!
+            channel = "beta";
+            tick();
+            assertTrue("beta gets global danmaku back", io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
+            assertFalse(store.contains(ChannelMemory.META_GLOBAL_DANMAKU));
+
+            // Returning to "alpha" automatically re-applies alpha's Danmaku OFF!
+            channel = "alpha";
+            ChannelMemory.volume(presenter, fixture.context);
+            assertFalse("alpha remembers danmaku off", io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
+
+            // Switching to a clip (channel == null) restores global Danmaku ON
+            channel = "";
+            tick();
+            assertTrue("clip restores global danmaku", io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
+
+            // Turning ChannelMemory OFF or pausing ViolaTV (G6) while on "alpha" restores global Danmaku ON cleanly,
+            // even while Settings.paused() masks DanmakuButton.danmakuOn() to false!
+            channel = "alpha";
+            tick();
+            assertFalse(io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
+            io.github.sabopura.violatv.core.Settings.pause(fixture.context, true);
+            tick();
+            assertTrue("global pause restores persistent DANMAKU_CHAT switch via Settings.switched",
+                    io.github.sabopura.violatv.core.Settings.switched(Features.DANMAKU_CHAT));
+            assertFalse(store.contains(ChannelMemory.META_GLOBAL_DANMAKU));
+            io.github.sabopura.violatv.core.Settings.pause(fixture.context, false);
+
+            // Entering an overridden channel while Guard.failed(DANMAKU_CHAT) is true still saves true persistent switch
+            tick(); // re-applies alpha's OFF override (META="1")
+            assertFalse(io.github.sabopura.violatv.core.Settings.switched(Features.DANMAKU_CHAT));
+            ChannelMemory.left(fixture.context);
+            assertTrue("leaving player restores global Danmaku ON",
+                    io.github.sabopura.violatv.core.Settings.switched(Features.DANMAKU_CHAT));
+
+            Guard.failed(Features.DANMAKU_CHAT, new IllegalStateException("danmaku err"));
+            assertFalse("danmakuOn() is masked false by Guard.failed",
+                    io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
+            tick(); // enters alpha while DANMAKU_CHAT failed -> must still capture switched(true) into META="1"!
+            assertEquals("1", store.getString(ChannelMemory.META_GLOBAL_DANMAKU, ""));
+            java.util.Arrays.fill((boolean[]) PlayerFixture.read(Guard.class, "FAILED"), false);
+
+            // ChannelMemory.left(null) falls back to App.context(), and handles null App.context() + errors cleanly
+            io.github.sabopura.violatv.Fields.write(io.github.sabopura.violatv.core.App.class, "context", fixture.context);
+            ChannelMemory.left(null);
+            assertTrue(io.github.sabopura.violatv.core.Settings.switched(Features.DANMAKU_CHAT));
+            io.github.sabopura.violatv.Fields.write(io.github.sabopura.violatv.core.App.class, "context", null);
+            ChannelMemory.left(null);
+
+            tick(); // re-applies alpha's OFF override
+            assertFalse(io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
+            Switches.set(Features.PLAYBACK_CHANNEL_MEMORY, false);
+            tick();
+            assertTrue("turning ChannelMemory off restores global danmaku",
+                    io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
+            assertNull(ChannelMemory.activeChannel());
+            assertFalse(ChannelMemory.rememberCaptions(fixture.context, false));
+            assertFalse(ChannelMemory.rememberTranslation(fixture.context, false));
+
+            // Cold-restart recovery from persisted META_GLOBAL_DANMAKU + external Settings flip detection
+            Switches.set(Features.PLAYBACK_CHANNEL_MEMORY, true);
+            io.github.sabopura.violatv.core.Settings.set(fixture.context, Features.DANMAKU_CHAT, false);
+            store.values.put(ChannelMemory.META_GLOBAL_DANMAKU, "1");
+            PlayerFixture.write(ChannelMemory.class, "danmakuOverridden", false);
+            channel = "alpha"; // has danmaku = OFF (-1), while cold-start META says global was ON ("1")
+            tick();
+            assertFalse(io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
+            // Viewer flips master Danmaku switch ON in ViolaTV Settings while on "alpha"
+            io.github.sabopura.violatv.core.Settings.set(fixture.context, Features.DANMAKU_CHAT, true);
+            tick();
+            assertTrue(io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
+            assertEquals(ChannelMemory.UNSET, ChannelMemory.overrides(store, "alpha")[1]);
+
+            // Toggling Danmaku ON for "beta" when global is OFF, plus LRU eviction ignoring META_GLOBAL_DANMAKU
+            io.github.sabopura.violatv.core.Settings.set(fixture.context, Features.DANMAKU_CHAT, false);
+            channel = "beta";
+            io.github.sabopura.violatv.danmaku.DanmakuButton.toggle(fixture.context);
+            assertTrue(io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
+            assertEquals("0", store.getString(ChannelMemory.META_GLOBAL_DANMAKU, ""));
+            store.values.clear();
+            store.values.put(ChannelMemory.META_GLOBAL_DANMAKU, "0");
+            for (int i = 0; i < ChannelMemory.MOST; i++) {
+                store.values.put("ch" + i, "0.85;0.00;" + (100 + i) + ";0;0;0");
+            }
+            ChannelMemory.save(store, "nightowl", 0.7f, 0f);
+            assertTrue("meta key is never evicted as a channel", store.contains(ChannelMemory.META_GLOBAL_DANMAKU));
+            assertFalse(store.contains("ch0"));
+
+            // Unapplied DANMAKU_CHAT, null context, and exception handling in onDanmakuToggled
+            ChannelMemory.onDanmakuToggled(null, false, true);
+            fixture.appliedWithout("danmaku.chat");
+            ChannelMemory.onDanmakuToggled(fixture.context, false, true);
+            tick();
+            Switches.set(Features.PLAYBACK_CHANNEL_MEMORY, false);
+            tick();
+            fixture.appliedWithout();
+            Switches.set(Features.PLAYBACK_CHANNEL_MEMORY, true);
+            io.github.sabopura.violatv.Fields.noPlayer();
+            assertNull(ChannelMemory.activeChannel());
+            fixture.onScreen(presenter, view, media, 0L);
+            Context brokenCtx = org.mockito.Mockito.mock(Context.class);
+            when(brokenCtx.getApplicationContext()).thenThrow(new IllegalStateException("broken"));
+            ChannelMemory.onDanmakuToggled(brokenCtx, true, false);
+            assertTrue(Guard.failed(Features.PLAYBACK_CHANNEL_MEMORY));
+            java.util.Arrays.fill((boolean[]) PlayerFixture.read(Guard.class, "FAILED"), false);
+            ChannelMemory.left(brokenCtx);
+            assertTrue(Guard.failed(Features.PLAYBACK_CHANNEL_MEMORY));
+        } finally {
+            io.github.sabopura.violatv.Fields.write(io.github.sabopura.violatv.core.App.class, "context", null);
+            io.github.sabopura.violatv.core.Settings.pause(fixture.context, false);
+            PlayerFixture.write(io.github.sabopura.violatv.core.Settings.class, "preferences", prefsBefore);
+        }
     }
 }

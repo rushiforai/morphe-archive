@@ -6,11 +6,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        # FilmCraft feature request
+        # Craft feature request
 
         Before creating a new feature request, please keep the following in mind:
 
-        - **Do not submit a duplicate feature request**: Search for existing feature requests [here](https://github.com/Idoatelunch/NeoFilm-patches/issues?q=is%3Aissue).
+        - **Do not submit a duplicate feature request**: Search for existing feature requests [here](https://github.com/Idoatelunch/Craft/issues?q=is%3Aissue).
   - type: textarea
     attributes:
       label: Feature description

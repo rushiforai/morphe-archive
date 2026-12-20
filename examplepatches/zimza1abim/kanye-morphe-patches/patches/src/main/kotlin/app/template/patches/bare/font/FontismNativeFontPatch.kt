@@ -277,7 +277,7 @@ val fontismNativeFontPatch = bytecodePatch(
 @Suppress("unused")
 val customFontSettingsPatch = resourcePatch(
     name = "Bare font picker in settings",
-    description = "Adds Settings > Appearance > Custom font. Use a font APK or a TTF, OTF or TTC file.",
+    description = "Adds Settings > Appearance > Look & feel > Custom font. Use a font APK or a TTF, OTF or TTC file.",
     default = false,
 ) {
     compatibleWith(targetCompatibility)
@@ -286,23 +286,25 @@ val customFontSettingsPatch = resourcePatch(
     execute {
         // Patcher 2 decodes resources on request; a directory only lists decoded files.
         decode("res/xml")
-        val appearanceCandidates = get("res/xml").listFiles { file ->
+        // Bare phones hide Chromium Appearance (Korean: 디자인) from the
+        // settings list; Look & feel is the visible Appearance child.
+        val lookAndFeelCandidates = get("res/xml").listFiles { file ->
             if (!file.isFile || file.extension != "xml") return@listFiles false
             val content = file.readText()
-            content.contains("android:key=\"ui_theme\"") &&
-                content.contains("android:key=\"toolbar_shortcut\"") &&
-                content.contains("android:key=\"bookmark_bar\"")
+            content.contains("android:key=\"bare_app_icon\"") &&
+                content.contains("android:key=\"bare_ntp_logo\"") &&
+                content.contains("android:key=\"bare_glass\"")
         }.orEmpty()
-        if (appearanceCandidates.size != 1) {
+        if (lookAndFeelCandidates.size != 1) {
             throw PatchException(
-                "Bare Appearance settings resource fingerprint mismatch: " +
-                    "candidates=${appearanceCandidates.map(File::getName)}",
+                "Bare Look & feel settings resource fingerprint mismatch: " +
+                    "candidates=${lookAndFeelCandidates.map(File::getName)}",
             )
         }
 
-        val appearance = appearanceCandidates.single()
-        val appearancePath = "res/xml/${appearance.name}"
-        document(appearancePath).use { preferences ->
+        val lookAndFeel = lookAndFeelCandidates.single()
+        val lookAndFeelPath = "res/xml/${lookAndFeel.name}"
+        document(lookAndFeelPath).use { preferences ->
             val alreadyAdded = preferences.getElementsByTagName("Preference").let { nodes ->
                 (0 until nodes.length).any { index ->
                     val attributes = nodes.item(index).attributes

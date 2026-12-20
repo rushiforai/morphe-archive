@@ -150,11 +150,13 @@ public final class SBrowserXHooks {
     private static volatile boolean sCommandLineCustomFeaturesApplied = false;
     private static volatile boolean sBlinkForceDarkAtBoot = false;
     private static int sLastMainWindowBgColor = 0;
+    private static WeakReference<android.view.Window> sLastMainWindowRef = new WeakReference<>(null);
 
     public static void onMainActivityResume(Activity activity) {
         if (activity != null) {
             sMainActivityRef = new WeakReference<>(activity);
             SBrowserXStrings.updateUiContext(activity);
+            syncDarkSplashAndWindowBackground(activity);
             applyCompactSystemBarPolish(activity);
         consumePendingHomepageNavigation(activity);
             ensureTerraceAutofillEnabled(activity);
@@ -207,11 +209,42 @@ public final class SBrowserXHooks {
         return false;
     }
 
+    private static void syncDarkSplashAndWindowBackground(Activity activity) {
+        if (activity == null) return;
+        try {
+            boolean night = isBrowserNightMode(activity);
+            if (night) {
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    try {
+                        int themeId = activity.getResources().getIdentifier(
+                                "SplashScreenTheme_Dark", "style", activity.getPackageName());
+                        if (themeId == 0) {
+                            themeId = activity.getResources().getIdentifier(
+                                    "SplashScreenTheme.Dark", "style", activity.getPackageName());
+                        }
+                        if (themeId != 0) {
+                            activity.getSplashScreen().setSplashScreenTheme(themeId);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+                int darkBg = isAmoledBlackEnabled() ? 0xFF000000 : 0xFF17171A;
+                syncMainWindowBackground(activity.getWindow(), darkBg);
+            } else {
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    try {
+                        activity.getSplashScreen().setSplashScreenTheme(0);
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private static void syncMainWindowBackground(android.view.Window window, int color) {
         if (window == null || color == 0) return;
         if (sStartPageBackdropActive) return;
         try {
-            if (sLastMainWindowBgColor != color) {
+            if (sLastMainWindowRef.get() != window || sLastMainWindowBgColor != color) {
+                sLastMainWindowRef = new WeakReference<>(window);
                 sLastMainWindowBgColor = color;
                 window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(color));
             }
@@ -1088,6 +1121,9 @@ public final class SBrowserXHooks {
             if (decor instanceof android.view.ViewGroup && isCompactLayoutActive()) {
                 sweepCompactBarOverlays(decor, ctx, pkg);
             }
+            if (decor instanceof android.view.ViewGroup) {
+                applyMaterialYouToBrowserBars(decor, ctx, pkg);
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -1743,6 +1779,275 @@ public final class SBrowserXHooks {
         return SBrowserXSearchEngineManager.augmentAddSearchEngineList(stock);
     }
 
+    public static void ensureEditSearchEngineBottomPadding(Object fragment) {
+        if (fragment == null) return;
+        try {
+            java.lang.reflect.Field f = fragment.getClass().getDeclaredField("mRecyclerView");
+            f.setAccessible(true);
+            Object rvObj = f.get(fragment);
+            if (!(rvObj instanceof android.view.ViewGroup)) return;
+            android.view.ViewGroup rv = (android.view.ViewGroup) rvObj;
+            android.content.Context ctx = rv.getContext();
+            if (ctx == null) return;
+            float d = ctx.getResources().getDisplayMetrics().density;
+            int navH = 0;
+            try {
+                android.view.WindowInsets wi = rv.getRootWindowInsets();
+                if (wi != null) {
+                    if (android.os.Build.VERSION.SDK_INT >= 30) {
+                        navH = wi.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom;
+                    } else {
+                        navH = wi.getSystemWindowInsetBottom();
+                    }
+                }
+            } catch (Throwable ignored) {}
+            if (navH <= 0) {
+                int resId = ctx.getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+                if (resId > 0) navH = ctx.getResources().getDimensionPixelSize(resId);
+            }
+            if (navH <= 0) navH = Math.round(48 * d);
+            int overflowBelow = 0;
+            try {
+                int[] loc = new int[2];
+                rv.getLocationOnScreen(loc);
+                android.view.View root = rv.getRootView();
+                int winH = (root != null && root.getHeight() > 0)
+                        ? root.getHeight()
+                        : ctx.getResources().getDisplayMetrics().heightPixels;
+                int rvBottom = loc[1] + rv.getHeight();
+                if (rv.getHeight() > 0 && winH > 0) {
+                    overflowBelow = Math.max(0, rvBottom - winH);
+                }
+            } catch (Throwable ignored) {}
+            int minBottom = overflowBelow + navH + Math.round(56 * d);
+            if (rv.getClipToPadding()) {
+                rv.setClipToPadding(false);
+            }
+            if (rv.getPaddingBottom() < minBottom) {
+                rv.setPadding(rv.getPaddingLeft(), rv.getPaddingTop(), rv.getPaddingRight(), minBottom);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static int fixEditSearchEngineBottomPadding(android.view.View rv, int stockBottom) {
+        if (rv == null) return stockBottom;
+        try {
+            if (rv instanceof android.view.ViewGroup && ((android.view.ViewGroup) rv).getClipToPadding()) {
+                ((android.view.ViewGroup) rv).setClipToPadding(false);
+            }
+            android.content.Context ctx = rv.getContext();
+            if (ctx == null) return stockBottom;
+            float d = ctx.getResources().getDisplayMetrics().density;
+            int navH = 0;
+            try {
+                android.view.WindowInsets wi = rv.getRootWindowInsets();
+                if (wi != null) {
+                    if (android.os.Build.VERSION.SDK_INT >= 30) {
+                        navH = wi.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom;
+                    } else {
+                        navH = wi.getSystemWindowInsetBottom();
+                    }
+                }
+            } catch (Throwable ignored) {}
+            if (navH <= 0) {
+                int resId = ctx.getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+                if (resId > 0) navH = ctx.getResources().getDimensionPixelSize(resId);
+            }
+            if (navH <= 0) navH = Math.round(48 * d);
+            int overflowBelow = 0;
+            try {
+                int[] loc = new int[2];
+                rv.getLocationOnScreen(loc);
+                android.view.View root = rv.getRootView();
+                int winH = (root != null && root.getHeight() > 0)
+                        ? root.getHeight()
+                        : ctx.getResources().getDisplayMetrics().heightPixels;
+                int rvBottom = loc[1] + rv.getHeight();
+                if (rv.getHeight() > 0 && winH > 0) {
+                    overflowBelow = Math.max(0, rvBottom - winH);
+                }
+            } catch (Throwable ignored) {}
+            int minBottom = overflowBelow + navH + Math.round(56 * d);
+            return Math.max(stockBottom, minBottom);
+        } catch (Throwable ignored) {
+            return stockBottom;
+        }
+    }
+
+    public static void onSearchEngineScreenResumed(Object fragment) {
+        if (fragment == null) return;
+        try {
+            android.app.Activity act = (android.app.Activity) fragment.getClass().getMethod("getActivity").invoke(fragment);
+            if (act == null || act.isFinishing()) return;
+            Method getScreen = fragment.getClass().getMethod("getPreferenceScreen");
+            Object screen = getScreen.invoke(fragment);
+            if (screen == null) return;
+            Method findPref = fragment.getClass().getMethod("findPreference", CharSequence.class);
+            Object suggestPref = findPref.invoke(fragment, "search_suggestions");
+
+            String lang = SBrowserXStrings.getAppLang(act);
+            boolean ru = "ru".equalsIgnoreCase(lang);
+            boolean uk = "uk".equalsIgnoreCase(lang);
+            String title = ru ? "Пользоват. поисковая система"
+                    : (uk ? "Користув. пошукова система" : "Custom search engine");
+
+            java.util.List<SBrowserXSearchEngineManager.CustomEngine> list = SBrowserXSearchEngineManager.getCustomEngines(act);
+            SBrowserXSearchEngineManager.CustomEngine active = null;
+            if (!list.isEmpty()) {
+                String activeId = SBrowserXPrefs.getActiveCustomSearchEngineId(act);
+                if (activeId != null && !activeId.isEmpty()) {
+                    for (SBrowserXSearchEngineManager.CustomEngine ce : list) {
+                        if (activeId.equals(ce.id)) {
+                            active = ce;
+                            break;
+                        }
+                    }
+                }
+                if (active == null) active = list.get(list.size() - 1);
+            }
+            boolean enabled = SBrowserXPrefs.isCustomSearchEngineEnabled(act) && active != null;
+            String summary = active != null ? active.label
+                    : (ru ? "Не настроено" : (uk ? "Не налаштовано" : "Not configured"));
+
+            Class<?> prefCls = Class.forName("androidx.preference.Preference");
+            Class<?> catCls = Class.forName("androidx.preference.PreferenceCategory");
+            Method addPrefM = screen.getClass().getMethod("addPreference", prefCls);
+
+            Object existingCat1 = findPref.invoke(fragment, "sbrowserx_custom_se_cat");
+            if (existingCat1 == null) {
+                Object cat = catCls.getConstructor(Context.class).newInstance(act);
+                catCls.getMethod("setKey", String.class).invoke(cat, "sbrowserx_custom_se_cat");
+                addPrefM.invoke(screen, cat);
+                existingCat1 = cat;
+            }
+
+            Object existingPref = findPref.invoke(fragment, "sbrowserx_custom_se");
+            if (existingPref == null) {
+                // Native One UI SeslSwitchPreferenceScreen (split divider + toggle + clickable row)
+                Class<?> swCls = Class.forName("androidx.preference.SeslSwitchPreferenceScreen");
+                Object sw = swCls.getConstructor(Context.class).newInstance(act);
+                swCls.getMethod("setKey", String.class).invoke(sw, "sbrowserx_custom_se");
+                swCls.getMethod("setTitle", CharSequence.class).invoke(sw, title);
+                swCls.getMethod("setSummary", CharSequence.class).invoke(sw, summary);
+                swCls.getMethod("setChecked", boolean.class).invoke(sw, enabled);
+                addPrefM.invoke(screen, sw);
+                existingPref = sw;
+            } else {
+                existingPref.getClass().getMethod("setTitle", CharSequence.class).invoke(existingPref, title);
+                existingPref.getClass().getMethod("setSummary", CharSequence.class).invoke(existingPref, summary);
+                existingPref.getClass().getMethod("setChecked", boolean.class).invoke(existingPref, enabled);
+            }
+
+            Object existingCat2 = findPref.invoke(fragment, "sbrowserx_suggest_cat");
+            if (existingCat2 == null) {
+                Object cat2 = catCls.getConstructor(Context.class).newInstance(act);
+                catCls.getMethod("setKey", String.class).invoke(cat2, "sbrowserx_suggest_cat");
+                addPrefM.invoke(screen, cat2);
+                existingCat2 = cat2;
+            }
+
+            // Explicit sequential ordering so ALL search engines stay in one card,
+            // Custom search engine sits in its own card, and Suggestions sit in their own card below.
+            try {
+                Method getCountM = screen.getClass().getMethod("getPreferenceCount");
+                Method getPrefM = screen.getClass().getMethod("getPreference", int.class);
+                Method getKeyM = prefCls.getMethod("getKey");
+                Method setOrderM = prefCls.getMethod("setOrder", int.class);
+                int count = (Integer) getCountM.invoke(screen);
+                java.util.List<Object> enginePrefs = new java.util.ArrayList<>();
+                java.util.List<Object> tailPrefs = new java.util.ArrayList<>();
+                Object recentPref = findPref.invoke(fragment, "save_recent_searches");
+                for (int i = 0; i < count; i++) {
+                    Object p = getPrefM.invoke(screen, i);
+                    if (p == null) continue;
+                    String k = "";
+                    try { Object ko = getKeyM.invoke(p); if (ko != null) k = ko.toString(); } catch (Throwable ignored) {}
+                    if ("sbrowserx_custom_se_cat".equals(k)
+                            || "sbrowserx_custom_se".equals(k)
+                            || "sbrowserx_suggest_cat".equals(k)
+                            || "search_suggestions".equals(k)
+                            || "save_recent_searches".equals(k)) {
+                        continue;
+                    }
+                    if ("empty_category_for_bottom_space".equals(k) || k.startsWith("empty_") || k.startsWith("filler")) {
+                        tailPrefs.add(p);
+                    } else if (p.getClass().getName().contains("PreferenceCategory")) {
+                        CharSequence ct = null;
+                        try { ct = (CharSequence) prefCls.getMethod("getTitle").invoke(p); } catch (Throwable ignored) {}
+                        if (ct != null && ct.length() > 0 && enginePrefs.isEmpty()) {
+                            enginePrefs.add(p);
+                        } else if (ct != null && ct.length() > 0) {
+                            // Keep the main "Search engine" category header at index 0 above Google
+                            enginePrefs.add(0, p);
+                        } else {
+                            tailPrefs.add(p);
+                        }
+                    } else {
+                        enginePrefs.add(p);
+                    }
+                }
+                int ord = 0;
+                for (Object ep : enginePrefs) {
+                    setOrderM.invoke(ep, ord++);
+                }
+                setOrderM.invoke(existingCat1, ord++);
+                setOrderM.invoke(existingPref, ord++);
+                setOrderM.invoke(existingCat2, ord++);
+                if (suggestPref != null) setOrderM.invoke(suggestPref, ord++);
+                if (recentPref != null) setOrderM.invoke(recentPref, ord++);
+                for (Object tp : tailPrefs) {
+                    setOrderM.invoke(tp, ord++);
+                }
+            } catch (Throwable ignored) {}
+
+            final Object prefRef = existingPref;
+            bindNativeClick(prefRef, () -> {
+                try {
+                    android.content.Intent i = new android.content.Intent();
+                    i.setClassName(act.getPackageName(),
+                            "dev.vortexnode.sbrowserx.extension.settings.SBrowserXCustomSearchActivity");
+                    act.startActivity(i);
+                } catch (Throwable ignored) {}
+            });
+
+            Method setChange = null;
+            for (Method m : prefRef.getClass().getMethods()) {
+                if ("setOnPreferenceChangeListener".equals(m.getName()) && m.getParameterTypes().length == 1) {
+                    setChange = m;
+                    break;
+                }
+            }
+            if (setChange != null) {
+                Class<?> iface = setChange.getParameterTypes()[0];
+                Object proxy = Proxy.newProxyInstance(
+                        iface.getClassLoader(),
+                        new Class<?>[] { iface },
+                        (p, method, args) -> {
+                            if (args != null && args.length == 2 && args[1] instanceof Boolean) {
+                                boolean wantOn = (Boolean) args[1];
+                                java.util.List<SBrowserXSearchEngineManager.CustomEngine> cur =
+                                        SBrowserXSearchEngineManager.getCustomEngines(act);
+                                if (wantOn && cur.isEmpty()) {
+                                    android.content.Intent i = new android.content.Intent();
+                                    i.setClassName(act.getPackageName(),
+                                            "dev.vortexnode.sbrowserx.extension.settings.SBrowserXCustomSearchActivity");
+                                    act.startActivity(i);
+                                    return Boolean.FALSE;
+                                }
+                                SBrowserXPrefs.setCustomSearchEngineEnabled(act, wantOn);
+                                SBrowserXSearchEngineManager.syncSearchEnginesJson(act);
+                                SBrowserXRestartManager.markDirtyFromUi();
+                                return Boolean.TRUE;
+                            }
+                            return Boolean.TRUE;
+                        });
+                setChange.invoke(prefRef, proxy);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "onSearchEngineScreenResumed failed", t);
+        }
+    }
+
     public static void onEditSearchEngineMenuCreated(Object fragment, android.view.Menu menu) {
         if (menu == null) return;
         try {
@@ -2318,6 +2623,30 @@ public final class SBrowserXHooks {
                 win.setDimAmount(0f);
                 win.setFormat(android.graphics.PixelFormat.TRANSLUCENT);
             } catch (Throwable ignored) {}
+            try {
+                final View menuDecor = win.getDecorView();
+                final Context menuCtx = dialog.getContext();
+                final int myAcc = getMaterialYouAccentColor(menuCtx);
+                if (menuDecor != null && myAcc != 0) {
+                    tintMoreMenuIconsSafely(menuDecor, menuCtx, myAcc);
+                    menuDecor.post(() -> {
+                        int cur = getMaterialYouAccentColor(menuCtx);
+                        if (cur != 0) tintMoreMenuIconsSafely(menuDecor, menuCtx, cur);
+                    });
+                    if (!Boolean.TRUE.equals(menuDecor.getTag(TAG_MY_MENU_WATCH))) {
+                        menuDecor.setTag(TAG_MY_MENU_WATCH, Boolean.TRUE);
+                        menuDecor.getViewTreeObserver().addOnPreDrawListener(() -> {
+                            int cur = getMaterialYouAccentColor(menuCtx);
+                            if (cur != 0) {
+                                tintMoreMenuIconsSafely(menuDecor, menuCtx, cur);
+                            } else {
+                                revertMoreMenuIconsSafely(menuDecor);
+                            }
+                            return true;
+                        });
+                    }
+                }
+            } catch (Throwable ignored) {}
         } catch (Throwable t) {
             Log.w(TAG, "applyMoreMenuGlassStyle failed", t);
         }
@@ -2511,7 +2840,8 @@ public final class SBrowserXHooks {
             final boolean night,
             final float density) {
         if (extView == null) return;
-        final int iconColor = night ? 0xFFFFFFFF : 0xFF000000;
+        int _myEp = getMaterialYouAccentColor(extView != null ? extView.getContext() : null);
+        final int iconColor = _myEp != 0 ? _myEp : (night ? 0xFFFFFFFF : 0xFF000000);
 
         final Runnable tintTree = () -> {
             try {
@@ -3489,25 +3819,35 @@ public final class SBrowserXHooks {
             int activeColor = night ? 0xFFFFFFFF : 0xFF000000;
             int disabledColor = night ? 0x99FFFFFF : 0x8A000000;
             int targetColor = enabled ? activeColor : disabledColor;
+            int myAccent = getMaterialYouAccentColor(root.getContext());
+            int iconColor = targetColor;
+            if (myAccent != 0) {
+                iconColor = enabled ? myAccent : ((myAccent & 0x00FFFFFF) | 0x80000000);
+            }
             Typeface mediumTf = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-            applyCrispMenuRecursive(root, targetColor, mediumTf);
+            applyCrispMenuRecursive(root, targetColor, iconColor, mediumTf);
         } catch (Throwable ignored) {}
     }
 
-    private static void applyCrispMenuRecursive(View v, int color, Typeface tf) {
+    private static void applyCrispMenuRecursive(View v, int textColor, int iconColor, Typeface tf) {
         if (v instanceof TextView) {
             TextView tv = (TextView) v;
             tv.setTypeface(tf);
-            tv.setTextColor(color);
+            tv.setTextColor(textColor);
         } else if (v instanceof ImageView) {
             ImageView iv = (ImageView) v;
-            if (iv.getDrawable() != null) {
-                iv.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN);
+            if (iv.getDrawable() != null && !isSemanticColoredBarIcon(iv, iv.getContext())) {
+                android.graphics.drawable.Drawable d = iv.getDrawable().mutate();
+                d.setTintList(null);
+                d.setColorFilter(iconColor, android.graphics.PorterDuff.Mode.SRC_IN);
+                iv.setImageTintList(android.content.res.ColorStateList.valueOf(iconColor));
+                iv.setColorFilter(iconColor, android.graphics.PorterDuff.Mode.SRC_IN);
+                iv.invalidate();
             }
         } else if (v instanceof ViewGroup) {
             ViewGroup vg = (ViewGroup) v;
             for (int i = 0; i < vg.getChildCount(); i++) {
-                applyCrispMenuRecursive(vg.getChildAt(i), color, tf);
+                applyCrispMenuRecursive(vg.getChildAt(i), textColor, iconColor, tf);
             }
         }
     }
@@ -3649,8 +3989,7 @@ public final class SBrowserXHooks {
         try {
             Context ctx = SBrowserXPrefs.getAppContext();
             if (ctx == null || !SBrowserXPrefs.isExternalDownloaderEnabled(ctx)) return false;
-            if (isLikelyImageDownload(url, null, null, isMedia)
-                    && !SBrowserXPrefs.isExternalDownloaderImagesEnabled(ctx)) {
+            if (!SBrowserXPrefs.shouldHandOffToExternalDownloader(ctx, -1L, isLikelyImageDownload(url, null, null, isMedia))) {
                 return false;
             }
 
@@ -3842,8 +4181,12 @@ public final class SBrowserXHooks {
             }
             String mime = (String) info.getClass().getMethod("getMimetype").invoke(info);
             String filename = (String) info.getClass().getMethod("getFilename").invoke(info);
-            if (isLikelyImageDownload(url, mime, filename, false)
-                    && !SBrowserXPrefs.isExternalDownloaderImagesEnabled(ctx)) {
+            long fileSizeBytes = -1L;
+            try {
+                Object sz = info.getClass().getMethod("getFilesize").invoke(info);
+                if (sz instanceof Number) fileSizeBytes = ((Number) sz).longValue();
+            } catch (Throwable ignored) {}
+            if (!SBrowserXPrefs.shouldHandOffToExternalDownloader(ctx, fileSizeBytes, isLikelyImageDownload(url, mime, filename, false))) {
                 return false;
             }
 
@@ -3886,9 +4229,19 @@ public final class SBrowserXHooks {
 
     // --- Google Translate Hooks ---
 
+    public static int getBottomBarIconColorOverride(Context ctx) {
+        try {
+            if (ctx == null) return 0;
+            return getMaterialYouAccentColor(ctx);
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
     public static int getExtensionToolbarIconColorOverride(Context ctx, boolean isBottombar, boolean isMoreMenu) {
         try {
             if (ctx == null) return 0;
+            int my = getMaterialYouAccentColor(ctx);
+            if (my != 0) return my;
             if (isBrowserNightMode(ctx)) {
                 return 0xFFE9E9EC;
             }
@@ -3969,16 +4322,14 @@ public final class SBrowserXHooks {
             if (extDl != null) {
                 extDl.getClass().getMethod("setTitle", CharSequence.class)
                         .invoke(extDl, SBrowserXStrings.get(SBrowserXStrings.EXT_DL_TITLE));
-                extDl.getClass().getMethod("setSummary", CharSequence.class)
-                        .invoke(extDl, getExternalDownloaderSummary(ctx));
+                setAccentSummary(extDl, ctx, getExternalDownloaderSummary(ctx));
             }
 
             Object webrtc = findPref.invoke(fragment, "sbrowserx_privacy_webrtc");
             if (webrtc != null) {
                 webrtc.getClass().getMethod("setTitle", CharSequence.class)
                         .invoke(webrtc, SBrowserXStrings.get(SBrowserXStrings.WEBRTC_TITLE));
-                webrtc.getClass().getMethod("setSummary", CharSequence.class)
-                        .invoke(webrtc, SBrowserXStrings.webrtcLabel(SBrowserXPrefs.getWebRtcPolicy(ctx)));
+                setAccentSummary(webrtc, ctx, SBrowserXStrings.webrtcLabel(SBrowserXPrefs.getWebRtcPolicy(ctx)));
             }
 
             Object extPref = findPref.invoke(fragment, "sbrowserx_settings_extensions");
@@ -3987,7 +4338,7 @@ public final class SBrowserXHooks {
                 String extSum = "ru".equals(lang) ? "Управление расширениями и Chrome Web Store"
                         : ("uk".equals(lang) ? "Керування розширеннями та Chrome Web Store"
                         : "Manage extensions & Chrome Web Store");
-                extPref.getClass().getMethod("setSummary", CharSequence.class).invoke(extPref, extSum);
+                setAccentSummary(extPref, ctx, extSum);
             }
 
             Object bmPref = findPref.invoke(fragment, "sbrowserx_settings_bookmarks");
@@ -3998,15 +4349,15 @@ public final class SBrowserXHooks {
                 String bmSum = "ru".equals(lang) ? "Быстрый переход"
                         : ("uk".equals(lang) ? "Швидкий перехід" : "Quick access");
                 bmPref.getClass().getMethod("setTitle", CharSequence.class).invoke(bmPref, bmTitle);
-                bmPref.getClass().getMethod("setSummary", CharSequence.class).invoke(bmPref, oneUiAccentSummary(ctx, bmSum));
+                setAccentSummary(bmPref, ctx, bmSum);
             }
 
             Object hub = findPref.invoke(fragment, "sbrowserx_settings_hub");
             if (hub != null) {
                 String lang = SBrowserXStrings.getAppLang();
-                String summary = "ru".equals(lang) ? "Расширения • Приватность • Интерфейс"
-                        : ("uk".equals(lang) ? "Розширення • Приватність • Інтерфейс"
-                        : "Extensions • Privacy • Interface");
+                String summary = "ru".equals(lang) ? "Логи • Подсветка новинок • Перезапуск"
+                        : ("uk".equals(lang) ? "Логи • Підсвічування новинок • Перезапуск"
+                        : "Logs • New badges • Restart");
                 hub.getClass().getMethod("setTitle", CharSequence.class)
                         .invoke(hub, titleWithTealDot("SBrowserX", SBrowserXPrefs.isAnyHubFeatureNew(ctx)));
                 setAccentSummary(hub, ctx, summary);
@@ -4017,7 +4368,11 @@ public final class SBrowserXHooks {
                 boolean extNew = SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_PACK)
                         || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_INSTALLER);
                 applyTealDotToExistingTitle(extTopPref, extNew);
-                setAccentSummary(extTopPref, ctx, "Chrome Web Store");
+                String langExt = SBrowserXStrings.getAppLang();
+                String extSummary = "ru".equals(langExt) ? "Набор расширений • Установка из файла • Chrome Web Store"
+                        : ("uk".equals(langExt) ? "Набір розширень • Встановлення з файлу • Chrome Web Store"
+                        : "Extension pack • Install from file • Chrome Web Store");
+                setAccentSummary(extTopPref, ctx, extSummary);
             }
 
             // Teal "New" dots clear only when the user actually toggles the setting or after highlight_days expires.
@@ -4029,22 +4384,27 @@ public final class SBrowserXHooks {
                     (SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BOTTOM_BLUR)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_MORE_MENU_BLUR)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_POPUP_BLUR)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_TABS_LONG_PRESS)));
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_TABS_LONG_PRESS)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_MATERIAL_YOU)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BLUR_SLIDERS_163)));
             applyTealDotToKey(findPref, fragment, "privacy",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_WEBRTC)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_FINGERPRINT));
             applyTealDotToKey(findPref, fragment, "sites_and_contents",
-                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER));
-            applyTealDotToKey(findPref, fragment, "useful_features",
-                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_GOOGLE_TRANSLATE)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_FORCE_READER_MODE)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_CLOSE_LAST_TAB_SP)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_PER_SITE_ZOOM)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_EXPERIMENTAL_PIP)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_PILL_TIMEOUT)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_PIP_IGNORE_AUDIO_FOCUS));
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER_163));
+            applyTealDotToKey(findPref, fragment, "useful_features", false);
+            applyTealDotToKey(findPref, fragment, "sbrowserx_settings_bookmarks",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BOOKMARKS_V163));
+            applyTealDotToKey(findPref, fragment, "sbrowserx_material_you_accent",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_MATERIAL_YOU));
+            applyTealDotToKey(findPref, fragment, "sbrowserx_custom_se",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_SEARCH_ENGINE_CHC));
+            applyTealDotToKey(findPref, fragment, "default_search_engine",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_SEARCH_ENGINE_CHC));
             try {
-                boolean spNew = SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY);
+                boolean spNew = SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_ONLINE_WP_GALLERY)
+                        || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_START_PAGE_ICONS_163);
                 Object mainScreen = fragment.getClass().getMethod("getPreferenceScreen").invoke(fragment);
                 Object hpPref = findHomepagePreferenceRecursive(mainScreen);
                 if (hpPref != null) {
@@ -4075,8 +4435,50 @@ public final class SBrowserXHooks {
                 boolean showDot = SBrowserXPrefs.isSupportBadgeVisible(ctx);
                 CharSequence sTitle = titleWithColorDot(SBrowserXStrings.getSupportTitle(), showDot, 0xFF00BFA5);
                 aboutSupport.getClass().getMethod("setTitle", CharSequence.class).invoke(aboutSupport, sTitle);
-                setAccentSummary(aboutSupport, ctx, SBrowserXStrings.getSupportSubtitle());
+                setAccentSummary(aboutSupport, ctx, SBrowserXStrings.getSupportSubtitle() + " \u2615 \u2764\uFE0F");
                 bindSupportDialogClick(aboutSupport, fragment, ctx);
+            }
+            Object aboutScreenPref = findPref.invoke(fragment, "sbrowserx_about_screen");
+            if (aboutScreenPref != null) {
+                String langAb = SBrowserXStrings.getAppLang();
+                String abTitle = "ru".equals(langAb) ? "О SBrowserX"
+                        : ("uk".equals(langAb) ? "Про SBrowserX" : "About SBrowserX");
+                String abSum = "ru".equals(langAb) ? "Версия • Обновления • GitHub • Telegram • Morphe"
+                        : ("uk".equals(langAb) ? "Версія • Оновлення • GitHub • Telegram • Morphe"
+                        : "Version • Updates • GitHub • Telegram • Morphe");
+                aboutScreenPref.getClass().getMethod("setTitle", CharSequence.class).invoke(aboutScreenPref, abTitle);
+                applyTealDotToExistingTitle(aboutScreenPref,
+                        SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_ABOUT_SCREEN)
+                                || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_UPDATE_DIALOG_163));
+                setAccentSummary(aboutScreenPref, ctx, abSum);
+            }
+            Object whatsNewPref = findPref.invoke(fragment, "sbrowserx_about_whats_new");
+            if (whatsNewPref != null) {
+                String langWn = SBrowserXStrings.getAppLang();
+                String wnTitle = "ru".equals(langWn) ? "Что нового в v" + SBrowserXChangelogDialog.CURRENT_VERSION
+                        : ("uk".equals(langWn) ? "Що нового у v" + SBrowserXChangelogDialog.CURRENT_VERSION
+                        : "What's new in v" + SBrowserXChangelogDialog.CURRENT_VERSION);
+                String wnSum = "ru".equals(langWn) ? "Новые функции • Улучшения • Исправления"
+                        : ("uk".equals(langWn) ? "Нові функції • Покращення • Виправлення"
+                        : "New features • Improvements • Fixes");
+                whatsNewPref.getClass().getMethod("setTitle", CharSequence.class).invoke(whatsNewPref, wnTitle);
+                applyTealDotToExistingTitle(whatsNewPref,
+                        SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_WHATS_NEW_MENU));
+                setAccentSummary(whatsNewPref, ctx, wnSum);
+                bindChangelogClick(whatsNewPref, fragment, false);
+            }
+            Object verHistPref = findPref.invoke(fragment, "sbrowserx_about_version_history");
+            if (verHistPref != null) {
+                String langVh = SBrowserXStrings.getAppLang();
+                String vhTitle = "ru".equals(langVh) ? "История версий"
+                        : ("uk".equals(langVh) ? "Історія версій" : "Version history");
+                String vhSum = "ru".equals(langVh) ? "Журнал прошлых обновлений"
+                        : ("uk".equals(langVh) ? "Журнал попередніх оновлень" : "Log of previous updates");
+                verHistPref.getClass().getMethod("setTitle", CharSequence.class).invoke(verHistPref, vhTitle);
+                applyTealDotToExistingTitle(verHistPref,
+                        SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_WHATS_NEW_MENU));
+                setAccentSummary(verHistPref, ctx, vhSum);
+                bindChangelogClick(verHistPref, fragment, true);
             }
             Object testLangPref = findPref.invoke(fragment, "sbrowserx_test_language");
             if (testLangPref != null) {
@@ -4109,11 +4511,36 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isHideSamsungAdBlockersEnabled(ctx),
                     checked -> SBrowserXPrefs.setHideSamsungAdBlockersEnabled(ctx, checked));
 
-            bindNativeSwitch(findPref, fragment, "sbrowserx_external_downloader_images",
-                    SBrowserXStrings.get(SBrowserXStrings.EXT_DL_IMAGES_TITLE),
-                    SBrowserXStrings.get(SBrowserXStrings.EXT_DL_IMAGES_SUMMARY),
-                    SBrowserXPrefs.isExternalDownloaderImagesEnabled(ctx),
-                    checked -> SBrowserXPrefs.setExternalDownloaderImagesEnabled(ctx, checked));
+            Object extDlMinPref = findPref.invoke(fragment, "sbrowserx_external_downloader_min_size");
+            if (extDlMinPref != null) {
+                boolean dlEnabled = SBrowserXPrefs.isExternalDownloaderEnabled(ctx);
+                extDlMinPref.getClass().getMethod("setTitle", CharSequence.class)
+                        .invoke(extDlMinPref, getExternalDownloaderMinSizeTitle());
+                applyTealDotToExistingTitle(extDlMinPref,
+                        SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER_163));
+                if (dlEnabled) {
+                    setAccentSummary(extDlMinPref, ctx, getExternalDownloaderMinSizeSummary(ctx));
+                } else {
+                    extDlMinPref.getClass().getMethod("setSummary", CharSequence.class)
+                            .invoke(extDlMinPref, getExternalDownloaderMinSizeSummary(ctx));
+                }
+                extDlMinPref.getClass().getMethod("setEnabled", boolean.class)
+                        .invoke(extDlMinPref, dlEnabled);
+                bindNativeClick(extDlMinPref, () -> {
+                    Activity hostAct = null;
+                    try {
+                        Object a = fragment.getClass().getMethod("getActivity").invoke(fragment);
+                        if (a instanceof Activity) hostAct = (Activity) a;
+                    } catch (Throwable ignored) {}
+                    if (hostAct != null) {
+                        showExternalDownloaderMinSizeDialog(hostAct, () -> {
+                            try {
+                                setAccentSummary(extDlMinPref, ctx, getExternalDownloaderMinSizeSummary(ctx));
+                            } catch (Throwable ignored) {}
+                        });
+                    }
+                });
+            }
 
             bindNativeSwitch(findPref, fragment, "sbrowserx_dark_amoled",
                     formatExperimentalTitle(SBrowserXStrings.get(SBrowserXStrings.AMOLED_TITLE)),
@@ -4148,16 +4575,72 @@ public final class SBrowserXHooks {
 
             syncDarkBrightnessExclusion(fragment);
 
-            String layoutSum = (SBrowserXPrefs.isBottomBarBlurEnabled(ctx) ? SBrowserXPrefs.getBottomBarTransparency(ctx) + "%" : offLbl)
-                    + " • " + (SBrowserXPrefs.isUrlBarBlurEnabled(ctx) ? SBrowserXPrefs.getUrlBarTransparency(ctx) + "%" : offLbl)
-                    + " • " + (SBrowserXPrefs.isCompactBarBlurEnabled(ctx) ? SBrowserXPrefs.getCompactBarTransparency(ctx) + "%" : offLbl)
-                    + " • " + (SBrowserXPrefs.isMoreMenuBlurEnabled(ctx) ? onLbl : offLbl)
-                    + " • " + (SBrowserXPrefs.isExtensionsPopupBlurEnabled(ctx) ? SBrowserXPrefs.getExtensionsPopupTransparency(ctx) + "%" : offLbl);
-            setNativePref(findPref, fragment, "sbrowserx_layout_transparency",
-                    SBrowserXStrings.get(SBrowserXStrings.LAYOUT_TRANSPARENCY_TITLE),
-                    layoutSum);
-
             boolean isCompact = isCompactLayoutActive();
+            bindInlineBlurRow(findPref, fragment, ctx,
+                    "sbrowserx_blur_bottom_sw", "sbrowserx_blur_bottom_seek",
+                    SBrowserXStrings.get(SBrowserXStrings.BOTTOM_BLUR_TITLE),
+                    !isCompact, SBrowserXStrings.get(SBrowserXStrings.LAYOUT_ONLY_STANDARD),
+                    SBrowserXPrefs.isBottomBarBlurEnabled(ctx),
+                    SBrowserXPrefs.getBottomBarTransparency(ctx), 85,
+                    enabled -> SBrowserXPrefs.setBottomBarBlurEnabled(ctx, enabled),
+                    pct -> SBrowserXPrefs.setBottomBarTransparency(ctx, pct));
+            bindInlineBlurRow(findPref, fragment, ctx,
+                    "sbrowserx_blur_url_sw", "sbrowserx_blur_url_seek",
+                    SBrowserXStrings.get(SBrowserXStrings.URL_BAR_BLUR_TITLE),
+                    !isCompact, SBrowserXStrings.get(SBrowserXStrings.LAYOUT_ONLY_STANDARD),
+                    SBrowserXPrefs.isUrlBarBlurEnabled(ctx),
+                    SBrowserXPrefs.getUrlBarTransparency(ctx), 85,
+                    enabled -> SBrowserXPrefs.setUrlBarBlurEnabled(ctx, enabled),
+                    pct -> SBrowserXPrefs.setUrlBarTransparency(ctx, pct));
+            bindInlineBlurRow(findPref, fragment, ctx,
+                    "sbrowserx_blur_compact_sw", "sbrowserx_blur_compact_seek",
+                    SBrowserXStrings.get(SBrowserXStrings.COMPACT_BAR_BLUR_TITLE),
+                    isCompact, SBrowserXStrings.get(SBrowserXStrings.LAYOUT_ONLY_COMPACT),
+                    SBrowserXPrefs.isCompactBarBlurEnabled(ctx),
+                    SBrowserXPrefs.getCompactBarTransparency(ctx), 85,
+                    enabled -> SBrowserXPrefs.setCompactBarBlurEnabled(ctx, enabled),
+                    pct -> SBrowserXPrefs.setCompactBarTransparency(ctx, pct));
+            bindNativeSwitch(findPref, fragment, "sbrowserx_blur_menu_sw",
+                    SBrowserXStrings.get(SBrowserXStrings.MORE_MENU_BLUR_TITLE),
+                    null,
+                    SBrowserXPrefs.isMoreMenuBlurEnabled(ctx),
+                    checked -> SBrowserXPrefs.setMoreMenuBlurEnabled(ctx, checked));
+            {
+                String _lang = SBrowserXStrings.getAppLang();
+                String _myTitle = SBrowserXStrings.get(SBrowserXStrings.MATERIAL_YOU_TITLE);
+                String _mySum = SBrowserXStrings.get(SBrowserXStrings.MATERIAL_YOU_SUMMARY);
+                bindNativeSwitch(findPref, fragment, "sbrowserx_material_you_accent",
+                        formatExperimentalTitle(_myTitle),
+                        _mySum,
+                        SBrowserXPrefs.isMaterialYouAccentEnabled(ctx),
+                        checked -> {
+                            SBrowserXPrefs.setMaterialYouAccentEnabled(ctx, checked);
+                            invalidateSamsungPaletteCache();
+                            try {
+                                Object _act = fragment.getClass().getMethod("getActivity").invoke(fragment);
+                                if (_act instanceof Activity) {
+                                    syncSettingsMaterialYouNow((Activity) _act);
+                                }
+                            } catch (Throwable ignored) {}
+                        });
+            }
+            bindInlineBlurRow(findPref, fragment, ctx,
+                    "sbrowserx_blur_ext_sw", "sbrowserx_blur_ext_seek",
+                    SBrowserXStrings.get(SBrowserXStrings.EXT_POPUP_BLUR_TITLE),
+                    true, null,
+                    SBrowserXPrefs.isExtensionsPopupBlurEnabled(ctx),
+                    SBrowserXPrefs.getExtensionsPopupTransparency(ctx), 95,
+                    enabled -> SBrowserXPrefs.setExtensionsPopupBlurEnabled(ctx, enabled),
+                    pct -> SBrowserXPrefs.setExtensionsPopupTransparency(ctx, pct));
+            boolean blurSlidersNew = SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BLUR_SLIDERS_163);
+            applyTealDotToKey(findPref, fragment, "sbrowserx_blur_bottom_sw",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BOTTOM_BLUR) || blurSlidersNew);
+            applyTealDotToKey(findPref, fragment, "sbrowserx_blur_url_sw", blurSlidersNew);
+            applyTealDotToKey(findPref, fragment, "sbrowserx_blur_compact_sw", blurSlidersNew);
+            applyTealDotToKey(findPref, fragment, "sbrowserx_blur_menu_sw",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_MORE_MENU_BLUR) || blurSlidersNew);
+            applyTealDotToKey(findPref, fragment, "sbrowserx_blur_ext_sw",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_POPUP_BLUR) || blurSlidersNew);
             Object compactBtnPref = findPref.invoke(fragment, "sbrowserx_layout_compact_button");
             if (compactBtnPref != null) {
                 compactBtnPref.getClass().getMethod("setTitle", CharSequence.class)
@@ -4192,7 +4675,7 @@ public final class SBrowserXHooks {
                     "sbrowserx_settings_hub", "sbrowserx_sync_backup", "sbrowserx_browsing_assist",
                     "sbrowserx_settings_bookmarks", "sbrowserx_settings_extensions", "sbrowserx_privacy_webrtc",
                     "sbrowserx_external_downloader", "sbrowserx_layout_transparency",
-                    "sbrowserx_layout_compact_button", "sbrowserx_useful_translate"
+                    "sbrowserx_layout_compact_button", "sbrowserx_useful_translate", "sbrowserx_about_screen"
             };
             for (String ik : intentKeys) {
                 try {
@@ -4220,13 +4703,15 @@ public final class SBrowserXHooks {
             applyTealDotToKey(findPref, fragment, "sbrowserx_privacy_fingerprint",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_FINGERPRINT));
             applyTealDotToKey(findPref, fragment, "sbrowserx_external_downloader",
-                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER));
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER_163));
             applyTealDotToKey(findPref, fragment, "sbrowserx_dark_amoled",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_AMOLED));
             applyTealDotToKey(findPref, fragment, "sbrowserx_layout_transparency",
                     (SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BOTTOM_BLUR)
                             || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_MORE_MENU_BLUR)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_POPUP_BLUR)));
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_POPUP_BLUR)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BLUR_SLIDERS_163)));
             applyTealDotToKey(findPref, fragment, "sbrowserx_useful_translate",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_GOOGLE_TRANSLATE));
 
@@ -4254,7 +4739,6 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isVaExperimentalPipEnabled(ctx),
                     checked -> {
                         SBrowserXPrefs.setVaExperimentalPipEnabled(ctx, checked);
-                        applyTealDotToKey(findPref, fragment, "sbrowserx_va_experimental_pip", false);
                     });
             applyTealDotToKey(findPref, fragment, "sbrowserx_va_experimental_pip",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_VA_EXPERIMENTAL_PIP));
@@ -4280,7 +4764,7 @@ public final class SBrowserXHooks {
                             curSec + " " + SBrowserXVideoLocales.get(SBrowserXVideoLocales.SEC_UNIT)
                     );
                     try {
-                        stepPref.getClass().getMethod("seslSetSummaryColor", int.class).invoke(stepPref, 0xFF0381FE);
+                        stepPref.getClass().getMethod("seslSetSummaryColor", int.class).invoke(stepPref, getUiAccentColor(ctx));
                     } catch (Throwable ignored) {}
                     Method setClickMethod = null;
                     for (Method m : stepPref.getClass().getMethods()) {
@@ -4335,7 +4819,7 @@ public final class SBrowserXHooks {
                             SBrowserXVideoLocales.getPillTimeoutSummary(curTimeout)
                     );
                     try {
-                        pillTimeoutPref.getClass().getMethod("seslSetSummaryColor", int.class).invoke(pillTimeoutPref, 0xFF0381FE);
+                        pillTimeoutPref.getClass().getMethod("seslSetSummaryColor", int.class).invoke(pillTimeoutPref, getUiAccentColor(ctx));
                     } catch (Throwable ignored) {}
                     Method setClickMethod = null;
                     for (Method m : pillTimeoutPref.getClass().getMethods()) {
@@ -4365,7 +4849,6 @@ public final class SBrowserXHooks {
                                                         pillTimeoutPref,
                                                         SBrowserXVideoLocales.getPillTimeoutSummary(updated)
                                                 );
-                                                applyTealDotToKey(findPref, fragment, "sbrowserx_va_pill_timeout", false);
                                             } catch (Throwable ignored) {}
                                         });
                                         return true;
@@ -4392,7 +4875,6 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isForceReaderModeEnabled(ctx),
                     checked -> {
                         SBrowserXPrefs.setForceReaderModeEnabled(ctx, checked);
-                        applyTealDotToKey(findPref, fragment, "sbrowserx_force_reader_mode", false);
                     });
             applyTealDotToKey(findPref, fragment, "sbrowserx_force_reader_mode",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_FORCE_READER_MODE));
@@ -4403,7 +4885,6 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isCloseLastTabStartPageEnabled(ctx),
                     checked -> {
                         SBrowserXPrefs.setCloseLastTabStartPageEnabled(ctx, checked);
-                        applyTealDotToKey(findPref, fragment, "sbrowserx_close_last_tab_sp", false);
                     });
             applyTealDotToKey(findPref, fragment, "sbrowserx_close_last_tab_sp",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_CLOSE_LAST_TAB_SP));
@@ -4414,23 +4895,21 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isPerSiteZoomEnabled(ctx),
                     checked -> {
                         SBrowserXPrefs.setPerSiteZoomEnabled(ctx, checked);
-                        applyTealDotToKey(findPref, fragment, "sbrowserx_per_site_zoom", false);
                     });
             applyTealDotToKey(findPref, fragment, "sbrowserx_per_site_zoom",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_PER_SITE_ZOOM));
 
             String langShort = SBrowserXStrings.getAppLang();
-            String backupShort = "ru".equals(langShort) ? "Локальный бэкап • Google Диск"
-                    : ("uk".equals(langShort) ? "Локальний бекап • Google Диск" : "Local backup • Google Drive");
-            String assistShort = "ru".equals(langShort) ? "Gemini • Переводчик"
-                    : ("uk".equals(langShort) ? "Gemini • Перекладач" : "Gemini • Translator");
+            String backupShort = "ru".equals(langShort) ? "Локальное копирование • Google Диск"
+                    : ("uk".equals(langShort) ? "Локальне копіювання • Google Диск" : "Local backup • Google Drive");
+            String assistShort = "ru".equals(langShort) ? "ИИ-помощник • Переводчик"
+                    : ("uk".equals(langShort) ? "ШІ-помічник • Перекладач" : "AI assistant • Translator");
 
             Object sbPref = findPref.invoke(fragment, "sbrowserx_sync_backup");
             if (sbPref != null) {
                 sbPref.getClass().getMethod("setTitle", CharSequence.class)
                         .invoke(sbPref, SBrowserXStrings.get(SBrowserXStrings.SYNC_BACKUP_TITLE));
-                sbPref.getClass().getMethod("setSummary", CharSequence.class)
-                        .invoke(sbPref, oneUiAccentSummary(ctx, backupShort));
+                setAccentSummary(sbPref, ctx, backupShort);
             }
             Object baPref = findPref.invoke(fragment, "sbrowserx_browsing_assist");
             if (baPref != null) {
@@ -4458,6 +4937,11 @@ public final class SBrowserXHooks {
             if (hub != null) {
                 applySBrowserXSettingsTitle(fragment);
             }
+
+            try {
+                Object _a = fragment.getClass().getMethod("getActivity").invoke(fragment);
+                if (_a instanceof Activity) attachMaterialYouSettingsTint((Activity) _a);
+            } catch (Throwable ignored2) {}
 
             String[] deadKeys = new String[] {
                     "cloud_sync", "pref_browsing_assist", "pref_drawing_assist",
@@ -4509,15 +4993,258 @@ public final class SBrowserXHooks {
         if (baseTitle == null) return "";
         try {
             String tag = SBrowserXStrings.get("badge_experimental");
-            android.text.SpannableString ss = new android.text.SpannableString(baseTitle + tag);
+            String normalized = tag != null ? tag.replace("•", "●") : "";
+            android.text.SpannableString ss = new android.text.SpannableString(baseTitle + normalized);
             int start = baseTitle.length();
             int end = ss.length();
             ss.setSpan(new android.text.style.ForegroundColorSpan(0xFFF59E0B), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD_ITALIC), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            ss.setSpan(new android.text.style.RelativeSizeSpan(0.80f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            int dotPos = normalized.indexOf("●");
+            if (dotPos >= 0) {
+                int labelStart = start + dotPos + 1;
+                if (labelStart < end) {
+                    ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD_ITALIC), labelStart, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ss.setSpan(new android.text.style.RelativeSizeSpan(0.80f), labelStart, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            } else {
+                ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD_ITALIC), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ss.setSpan(new android.text.style.RelativeSizeSpan(0.80f), start, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
             return ss;
         } catch (Throwable ignored) {
             return baseTitle;
+        }
+    }
+
+    public static String getExternalDownloaderMinSizeTitle() {
+        String lang = SBrowserXStrings.getAppLang();
+        return "ru".equalsIgnoreCase(lang) ? "Минимальный размер для менеджера"
+                : ("uk".equalsIgnoreCase(lang) ? "Мінімальний розмір для менеджера"
+                : "Minimum size for download manager");
+    }
+
+    public static String getExternalDownloaderMinSizeSummary(Context ctx) {
+        String lang = SBrowserXStrings.getAppLang();
+        long minBytes = SBrowserXPrefs.getExternalDownloaderMinSizeBytes(ctx);
+        String sizeStr = SBrowserXPrefs.formatFileSizeThreshold(minBytes, lang);
+        if (minBytes <= 0L) {
+            return sizeStr;
+        }
+        return "ru".equalsIgnoreCase(lang) ? ("От " + sizeStr + " (меньшие качает браузер)")
+                : ("uk".equalsIgnoreCase(lang) ? ("Від " + sizeStr + " (менші качає браузер)")
+                : ("From " + sizeStr + " (smaller stay in browser)"));
+    }
+
+    public static void showExternalDownloaderMinSizeDialog(Activity act, Runnable onChanged) {
+        if (act == null || act.isFinishing() || act.isDestroyed()) return;
+        final String lang = SBrowserXStrings.getAppLang();
+        final boolean ru = "ru".equalsIgnoreCase(lang);
+        final boolean uk = "uk".equalsIgnoreCase(lang);
+
+        final long[] presetBytes = new long[]{
+                0L,
+                500L * 1024L,
+                1024L * 1024L,
+                5L * 1024L * 1024L,
+                10L * 1024L * 1024L,
+                50L * 1024L * 1024L,
+                100L * 1024L * 1024L
+        };
+        final String[] labels = new String[presetBytes.length + 1];
+        long current = SBrowserXPrefs.getExternalDownloaderMinSizeBytes(act);
+        int checked = presetBytes.length;
+        for (int i = 0; i < presetBytes.length; i++) {
+            labels[i] = SBrowserXPrefs.formatFileSizeThreshold(presetBytes[i], lang);
+            if (presetBytes[i] == current) checked = i;
+        }
+        labels[presetBytes.length] = ru ? "Свой размер..." : (uk ? "Власний розмір..." : "Custom size...");
+
+        new android.app.AlertDialog.Builder(act)
+                .setTitle(getExternalDownloaderMinSizeTitle())
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which < presetBytes.length) {
+                        SBrowserXPrefs.setExternalDownloaderMinSizeBytes(act, presetBytes[which]);
+                        if (onChanged != null) onChanged.run();
+                    } else {
+                        showCustomMinSizeInputDialog(act, onChanged);
+                    }
+                })
+                .setNegativeButton(ru ? "Отмена" : (uk ? "Скасувати" : "Cancel"), null)
+                .show();
+    }
+
+    private static void showCustomMinSizeInputDialog(Activity act, Runnable onChanged) {
+        final String lang = SBrowserXStrings.getAppLang();
+        final boolean ru = "ru".equalsIgnoreCase(lang);
+        final boolean uk = "uk".equalsIgnoreCase(lang);
+        final boolean night = isBrowserNightMode(act);
+
+        float density = act.getResources().getDisplayMetrics().density;
+        int padH = Math.round(24 * density);
+        int padTop = Math.round(16 * density);
+        int padBot = Math.round(8 * density);
+        int dp4 = Math.round(4 * density);
+        int dp8 = Math.round(8 * density);
+        int dp12 = Math.round(12 * density);
+        int dp14 = Math.round(14 * density);
+        int dp40 = Math.round(40 * density);
+        int dp48 = Math.round(48 * density);
+
+        int textPrimary = night ? 0xFFF3F4F6 : 0xFF111827;
+        int textSecondary = night ? 0xFF9CA3AF : 0xFF6B7280;
+        int inputBgColor = night ? 0xFF262A31 : 0xFFF3F4F6;
+        int inputStrokeColor = night ? 0xFF3F4652 : 0xFFD1D5DB;
+        int chipOffBgColor = night ? 0xFF262A31 : 0xFFEDEFF3;
+        int chipOffTextColor = night ? 0xFFD1D5DB : 0xFF374151;
+        int chipOnBgColor = 0xFF387AFF;
+        int chipOnTextColor = 0xFFFFFFFF;
+
+        android.widget.LinearLayout box = new android.widget.LinearLayout(act);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(padH, padTop, padH, padBot);
+
+        android.widget.EditText input = new android.widget.EditText(act);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setSingleLine(true);
+        input.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f);
+        input.setTextColor(textPrimary);
+        input.setHintTextColor(textSecondary);
+        input.setHint(ru ? "Например, 2" : (uk ? "Наприклад, 2" : "e.g. 2"));
+        input.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        input.setPadding(dp14, 0, dp14, 0);
+        input.setMinHeight(dp48);
+        android.graphics.drawable.GradientDrawable inputBg = new android.graphics.drawable.GradientDrawable();
+        inputBg.setColor(inputBgColor);
+        inputBg.setCornerRadius(dp12);
+        inputBg.setStroke(Math.max(1, Math.round(density)), inputStrokeColor);
+        input.setBackground(inputBg);
+        android.widget.LinearLayout.LayoutParams inputLp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, dp48);
+        box.addView(input, inputLp);
+
+        String[] units = new String[]{
+                ru || uk ? "КБ" : "KB",
+                ru || uk ? "МБ" : "MB",
+                ru || uk ? "ГБ" : "GB"
+        };
+        final int[] selectedUnit = new int[]{1};
+        long current = SBrowserXPrefs.getExternalDownloaderMinSizeBytes(act);
+        if (current >= 1024L * 1024L * 1024L && current % (1024L * 1024L * 1024L) == 0L) {
+            input.setText(String.valueOf(current / (1024L * 1024L * 1024L)));
+            selectedUnit[0] = 2;
+        } else if (current >= 1024L * 1024L && current % (1024L * 1024L) == 0L) {
+            input.setText(String.valueOf(current / (1024L * 1024L)));
+            selectedUnit[0] = 1;
+        } else if (current >= 1024L) {
+            input.setText(String.valueOf(current / 1024L));
+            selectedUnit[0] = 0;
+        } else {
+            input.setText("1");
+            selectedUnit[0] = 1;
+        }
+        try {
+            input.setSelection(input.getText().length());
+        } catch (Throwable ignored) {
+        }
+
+        android.widget.LinearLayout unitRow = new android.widget.LinearLayout(act);
+        unitRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        android.widget.LinearLayout.LayoutParams unitRowLp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        unitRowLp.topMargin = dp12;
+
+        final android.widget.TextView[] unitButtons = new android.widget.TextView[units.length];
+        final Runnable refreshUnitButtons = () -> {
+            for (int i = 0; i < unitButtons.length; i++) {
+                boolean active = (i == selectedUnit[0]);
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(active ? chipOnBgColor : chipOffBgColor);
+                bg.setCornerRadius(dp12);
+                unitButtons[i].setBackground(bg);
+                unitButtons[i].setTextColor(active ? chipOnTextColor : chipOffTextColor);
+                unitButtons[i].setTypeface(null, active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            }
+        };
+
+        for (int i = 0; i < units.length; i++) {
+            final int idx = i;
+            android.widget.TextView btn = new android.widget.TextView(act);
+            btn.setText(units[i]);
+            btn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
+            btn.setGravity(android.view.Gravity.CENTER);
+            btn.setMinHeight(dp40);
+            btn.setClickable(true);
+            btn.setFocusable(true);
+            btn.setOnClickListener(v -> {
+                selectedUnit[0] = idx;
+                refreshUnitButtons.run();
+            });
+            unitButtons[i] = btn;
+            android.widget.LinearLayout.LayoutParams btnLp = new android.widget.LinearLayout.LayoutParams(
+                    0, dp40, 1f);
+            if (i > 0) btnLp.leftMargin = dp4;
+            if (i < units.length - 1) btnLp.rightMargin = dp4;
+            unitRow.addView(btn, btnLp);
+        }
+        refreshUnitButtons.run();
+        box.addView(unitRow, unitRowLp);
+
+        android.widget.TextView hint = new android.widget.TextView(act);
+        hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f);
+        hint.setTextColor(textSecondary);
+        hint.setPadding(0, dp12, 0, dp4);
+        hint.setText(ru ? "0 = передавать все файлы (включая картинки). Если сервер не сообщил размер, картинки качает браузер."
+                : (uk ? "0 = передавати всі файли (включно з картинками). Якщо розмір невідомий, картинки качає браузер."
+                : "0 = forward all files (including images). If size is unknown, images stay in browser."));
+        box.addView(hint);
+
+        new android.app.AlertDialog.Builder(act)
+                .setTitle(getExternalDownloaderMinSizeTitle())
+                .setView(box)
+                .setPositiveButton(ru ? "Сохранить" : (uk ? "Зберегти" : "Save"), (d, w) -> {
+                    String raw = input.getText() != null ? input.getText().toString().trim() : "";
+                    long num = 0L;
+                    if (!raw.isEmpty()) {
+                        try {
+                            num = Long.parseLong(raw);
+                        } catch (Throwable ignored) {
+                            num = 0L;
+                        }
+                    }
+                    int pos = selectedUnit[0];
+                    long mult = (pos == 0) ? 1024L : (pos == 1 ? 1024L * 1024L : 1024L * 1024L * 1024L);
+                    long bytes = (num <= 0L) ? 0L : (num > (SBrowserXPrefs.MAX_EXTERNAL_DOWNLOADER_MIN_SIZE_BYTES / mult)
+                            ? SBrowserXPrefs.MAX_EXTERNAL_DOWNLOADER_MIN_SIZE_BYTES : num * mult);
+                    SBrowserXPrefs.setExternalDownloaderMinSizeBytes(act, bytes);
+                    if (onChanged != null) onChanged.run();
+                })
+                .setNegativeButton(ru ? "Отмена" : (uk ? "Скасувати" : "Cancel"), null)
+                .show();
+    }
+
+    private static void bindNativeClick(Object pref, Runnable onClick) {
+        try {
+            Method setListener = null;
+            for (Method m : pref.getClass().getMethods()) {
+                if ("setOnPreferenceClickListener".equals(m.getName()) && m.getParameterTypes().length == 1) {
+                    setListener = m;
+                    break;
+                }
+            }
+            if (setListener != null) {
+                Class<?> iface = setListener.getParameterTypes()[0];
+                Object proxy = Proxy.newProxyInstance(
+                        iface.getClassLoader(),
+                        new Class<?>[] { iface },
+                        (p, method, args) -> {
+                            if (onClick != null) onClick.run();
+                            return Boolean.TRUE;
+                        });
+                setListener.invoke(pref, proxy);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "bindNativeClick failed", t);
         }
     }
 
@@ -4667,6 +5394,96 @@ public final class SBrowserXHooks {
                 || trimmed.startsWith("https://127.0.0.1:");
     }
 
+    private static android.graphics.Bitmap extractLiveTabFavicon(Object tab) {
+        if (tab == null) return null;
+        try {
+            Object bmp = tab.getClass().getMethod("getFavicon").invoke(tab);
+            if (bmp instanceof android.graphics.Bitmap) {
+                android.graphics.Bitmap b = (android.graphics.Bitmap) bmp;
+                if (!b.isRecycled() && (b.getWidth() > 16 || b.getHeight() > 16)) return b;
+            }
+        } catch (Throwable ignored) {}
+        try {
+            Object terrace = tab.getClass().getMethod("getTerrace").invoke(tab);
+            if (terrace != null) {
+                Object bmp = terrace.getClass().getMethod("getFavicon").invoke(terrace);
+                if (bmp instanceof android.graphics.Bitmap) {
+                    android.graphics.Bitmap b = (android.graphics.Bitmap) bmp;
+                    if (!b.isRecycled() && (b.getWidth() > 16 || b.getHeight() > 16)) return b;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    /**
+     * Override AddToMenu.canAddToQuickAccess() when SBrowserX Start Page is enabled.
+     * Returns 1 (force true), 0 (force false), or -1 (fall through to stock Quick Access).
+     */
+    /**
+     * Override SBrowserViewModel.canAddQuickAccess(url) result inside AddToMenu.getAddToAvailable()
+     * so any http/https page can be added to the SBrowserX Start Page even when stock Quick Access rejects it.
+     */
+    public static boolean overrideCanAddQuickAccessForUrl(String url, boolean stockResult) {
+        try {
+            Context ctx = SBrowserXPrefs.getAppContext();
+            Activity act = sMainActivityRef.get();
+            if (ctx == null && act != null) ctx = act.getApplicationContext();
+            if (ctx == null || !SBrowserXPrefs.isStartPageEnabled(ctx)) {
+                return stockResult;
+            }
+            if (url == null) return false;
+            String trimmed = url.trim();
+            if (trimmed.isEmpty()
+                    || SBrowserXStartPageServer.isStartPageUrl(trimmed)
+                    || trimmed.startsWith("about:")
+                    || trimmed.startsWith("internet-native://")
+                    || trimmed.startsWith("chrome-native://")) {
+                return false;
+            }
+            if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+                if (!stockResult) {
+                    android.util.Log.i("SBrowserXAddTo", "overrideCanAddQuickAccessForUrl: allow url=" + trimmed);
+                }
+                return true;
+            }
+            return stockResult;
+        } catch (Throwable ignored) {
+            return stockResult;
+        }
+    }
+
+    public static int overrideCanAddToQuickAccess(Object addToMenu) {
+        try {
+            Context ctx = SBrowserXPrefs.getAppContext();
+            Activity act = sMainActivityRef.get();
+            if (ctx == null && act != null) ctx = act.getApplicationContext();
+            if (ctx == null || !SBrowserXPrefs.isStartPageEnabled(ctx)) {
+                return -1;
+            }
+            if (addToMenu == null) return -1;
+            Method getTab = addToMenu.getClass().getDeclaredMethod("getCurrentTab");
+            getTab.setAccessible(true);
+            Object tab = getTab.invoke(addToMenu);
+            if (tab == null) return 0;
+            String url = null;
+            Object u = tab.getClass().getMethod("getUrl").invoke(tab);
+            if (u instanceof String) url = ((String) u).trim();
+            if (url == null || url.isEmpty()
+                    || SBrowserXStartPageServer.isStartPageUrl(url)
+                    || url.startsWith("about:")
+                    || url.startsWith("internet-native://")
+                    || url.startsWith("chrome-native://")) {
+                return 0;
+            }
+            int res = (url.startsWith("http://") || url.startsWith("https://")) ? 1 : 0;
+            android.util.Log.i("SBrowserXAddTo", "overrideCanAddToQuickAccess url=" + url + " -> " + res);
+            return res;
+        } catch (Throwable ignored) {
+            return -1;
+        }
+    }
+
     public static boolean tryAddCurrentPageToStartPage(Object addToMenu) {
         try {
             Context ctx = SBrowserXPrefs.getAppContext();
@@ -4730,6 +5547,17 @@ public final class SBrowserXHooks {
                     break;
                 }
             }
+
+            // Capture live tab favicon bitmap right away (works even behind Akamai/Cloudflare)
+            try {
+                android.graphics.Bitmap tabFav = extractLiveTabFavicon(tab);
+                if (tabFav != null && SBrowserXStartPageServer.saveFaviconBitmapForUrl(ctx, url, tabFav)) {
+                    String host = android.net.Uri.parse(url).getHost();
+                    if (host != null && !host.isEmpty()) {
+                        SBrowserXNativeStartPageView.invalidateFaviconHost(host);
+                    }
+                }
+            } catch (Throwable ignored) {}
 
             if (!exists) {
                 org.json.JSONObject item = new org.json.JSONObject();
@@ -6009,6 +6837,7 @@ public final class SBrowserXHooks {
         if (act == null || act.getWindow() == null) return;
         try {
             android.view.Window w = act.getWindow();
+            attachMaterialYouSettingsTint(act);
             w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
             w.setStatusBarColor(bgColor);
             w.setNavigationBarColor(bgColor);
@@ -6428,11 +7257,1364 @@ public final class SBrowserXHooks {
     /**
      * Styles a short One UI preference summary in the native Samsung One UI accent blue.
      */
+    private static int[] sCachedSamsungPalette = null;
+    public static void invalidateSamsungPaletteCache() {
+        sCachedSamsungPalette = null;
+        sCachedSamsungPaletteTime = 0L;
+    }
+    private static long sCachedSamsungPaletteTime = 0L;
+
+    private static int[] getSamsungWallpaperPalette(Context ctx) {
+        if (ctx == null) return null;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (sCachedSamsungPalette != null && (now - sCachedSamsungPaletteTime) < 1500L) {
+            return sCachedSamsungPalette;
+        }
+        try {
+            android.content.ContentResolver cr = ctx.getContentResolver();
+            int state = android.provider.Settings.System.getInt(cr, "wallpapertheme_state", 0);
+            if (state != 1) {
+                sCachedSamsungPalette = null;
+                sCachedSamsungPaletteTime = now;
+                return null;
+            }
+            String raw = android.provider.Settings.System.getString(cr, "wallpapertheme_color");
+            if (raw == null || raw.isEmpty()) return null;
+            raw = raw.trim();
+            if (raw.startsWith("[")) raw = raw.substring(1);
+            if (raw.endsWith("]")) raw = raw.substring(0, raw.length() - 1);
+            String[] parts = raw.split(",");
+            if (parts.length < 13) return null;
+            int[] pal = new int[13];
+            for (int i = 0; i < 13; i++) {
+                pal[i] = (Integer.parseInt(parts[i].trim()) | 0xFF000000);
+            }
+            sCachedSamsungPalette = pal;
+            sCachedSamsungPaletteTime = now;
+            return pal;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Exact Samsung One UI 8 accent color for text, links, titles, summary values, and icons.
+     * Matches One UI Settings directly via wallpapertheme_color[8] (shade 600) in light mode
+     * and wallpapertheme_color[5] (shade 300) in dark mode.
+     */
+    public static int getMaterialYouAccentColor(Context ctx) {
+        if (ctx == null || android.os.Build.VERSION.SDK_INT < 31) return 0;
+        try {
+            if (!SBrowserXPrefs.isMaterialYouAccentEnabled(ctx)) return 0;
+            boolean night = isBrowserNightMode(ctx);
+            int[] pal = getSamsungWallpaperPalette(ctx);
+            if (pal != null) {
+                return night ? pal[5] : pal[8];
+            }
+            int resId = night
+                    ? android.R.color.system_accent1_300
+                    : android.R.color.system_accent1_600;
+            return (ctx.getColor(resId) | 0xFF000000);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    /**
+     * Exact Samsung One UI 8 control color for active Switch tracks, Slider active progress,
+     * and Slider thumb ring. Matches One UI 8 Settings screenshots directly via
+     * wallpapertheme_color[5] (shade 300).
+     */
+    public static int getMaterialYouControlColor(Context ctx) {
+        if (ctx == null || android.os.Build.VERSION.SDK_INT < 31) return 0;
+        try {
+            if (!SBrowserXPrefs.isMaterialYouAccentEnabled(ctx)) return 0;
+            int[] pal = getSamsungWallpaperPalette(ctx);
+            if (pal != null) {
+                return pal[5];
+            }
+            return (ctx.getColor(android.R.color.system_accent1_300) | 0xFF000000);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    /**
+     * Soft inactive track background color for One UI 8 sliders.
+     */
+    public static int getMaterialYouTrackBgColor(Context ctx, boolean night) {
+        if (ctx == null || android.os.Build.VERSION.SDK_INT < 31) return 0;
+        try {
+            if (!SBrowserXPrefs.isMaterialYouAccentEnabled(ctx)) return 0;
+            int[] pal = getSamsungWallpaperPalette(ctx);
+            if (pal != null) {
+                if (night) {
+                    return (pal[5] & 0x00FFFFFF) | 0x38000000;
+                }
+                return pal[3];
+            }
+            int base = ctx.getColor(android.R.color.system_accent1_100) | 0xFF000000;
+            return night ? ((base & 0x00FFFFFF) | 0x38000000) : base;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    public static int getUiAccentColor(Context ctx) {
+        int my = getMaterialYouAccentColor(ctx);
+        if (my != 0) return my;
+        boolean night = ctx != null && isBrowserNightMode(ctx);
+        return night ? 0xFF3E91FF : 0xFF0381FE;
+    }
+
+    private static final java.util.WeakHashMap<Activity, Boolean> sMySettingsAttached = new java.util.WeakHashMap<>();
+    private static final int TAG_MY_TINT_KEY = 0x53425821;
+    public static final int TAG_ONEUI_SWITCH_KEY = 0x53425822;
+    public static final int TAG_ONEUI_SEEKBAR_KEY = 0x53425824;
+    private static final int TAG_MY_MENU_WATCH = 0x53425825;
+    private static final int TAG_MY_ORIG_COLOR = 0x53425826;
+    private static final int TAG_SB_LAST_PROG = 0x53425827;
+    private static final int TAG_MY_DECOR_ACCENT = 0x53425828;
+    private static final int TAG_SB_LIVE_TOUCH = 0x53425829;
+    private static java.lang.reflect.Method sCachedGetProgressMethod = null;
+    private static int sCachedMyKey = 0;
+    private static android.content.res.ColorStateList sCachedTrackCsl = null;
+    private static android.content.res.ColorStateList sCachedThumbCsl = null;
+    private static android.content.res.ColorStateList sCachedSolidCsl = null;
+
+    private static void ensureMyTintCache(int accent, boolean night) {
+        int key = accent ^ (night ? 0x00010101 : 0);
+        if (sCachedMyKey == key && sCachedTrackCsl != null && sCachedThumbCsl != null && sCachedSolidCsl != null) {
+            return;
+        }
+        int[][] states = new int[][] {
+            new int[] { android.R.attr.state_checked },
+            new int[] {}
+        };
+        int uncheckedTrack = night ? 0xFF5A5A63 : 0xFF8D8D94;
+        sCachedTrackCsl = new android.content.res.ColorStateList(states, new int[] { accent, uncheckedTrack });
+        sCachedThumbCsl = android.content.res.ColorStateList.valueOf(0xFFFFFFFF);
+        sCachedSolidCsl = android.content.res.ColorStateList.valueOf(accent);
+        sCachedMyKey = key;
+    }
+
+    private static boolean isOneUiBlueColor(int color) {
+        int a = (color >>> 24) & 0xFF;
+        if (a < 0x80) return false;
+        int r = (color >>> 16) & 0xFF;
+        int g = (color >>> 8) & 0xFF;
+        int b = color & 0xFF;
+        return (r <= 140) && (b >= 115) && (b - r >= 45) && (b - g >= 18);
+    }
+
+    private static boolean isSemanticColoredBarIcon(View v, Context ctx) {
+        try {
+            int id = v.getId();
+            if (id == View.NO_ID || ctx == null) return false;
+            String name = ctx.getResources().getResourceEntryName(id);
+            if (name == null) return false;
+            String low = name.toLowerCase(java.util.Locale.ROOT);
+            return low.contains("adblock") || low.contains("blocker") || low.contains("ad_block")
+                    || low.contains("shield") || low.contains("protect") || low.contains("security")
+                    || low.contains("privacy") || low.contains("favicon") || low.contains("badge")
+                    || low.contains("logo") || low.contains("dot")
+                    || low.contains("extension_icon") || low.contains("extension_button");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static final int TAG_MY_BAR_WATCH = 0x53425823;
+
+    private static boolean isMoreMenuExtensionOrColoredRow(View v, Context ctx) {
+        if (v == null || ctx == null) return false;
+        try {
+            int id = v.getId();
+            if (id != View.NO_ID) {
+                String name = ctx.getResources().getResourceEntryName(id);
+                if (name != null) {
+                    String low = name.toLowerCase(java.util.Locale.ROOT);
+                    if (low.contains("extension") || low.contains("addon") || low.contains("favicon")
+                            || low.contains("header") || low.contains("share")
+                            || low.contains("adblock") || low.contains("blocker")
+                            || low.contains("shield") || low.contains("protect")
+                            || low.contains("security") || low.contains("privacy")) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static boolean isMonochromeDrawable(android.graphics.drawable.Drawable d) {
+        if (d == null) return false;
+        if (!(d instanceof android.graphics.drawable.BitmapDrawable)) return true;
+        try {
+            android.graphics.Bitmap bmp = ((android.graphics.drawable.BitmapDrawable) d).getBitmap();
+            if (bmp == null || bmp.isRecycled()) return true;
+            int w = bmp.getWidth();
+            int h = bmp.getHeight();
+            if (w <= 0 || h <= 0) return true;
+            int stepX = Math.max(1, w / 6);
+            int stepY = Math.max(1, h / 6);
+            int colored = 0;
+            int opaque = 0;
+            for (int y = 0; y < h; y += stepY) {
+                for (int x = 0; x < w; x += stepX) {
+                    int px = bmp.getPixel(x, y);
+                    int a = (px >>> 24) & 0xFF;
+                    if (a < 80) continue;
+                    opaque++;
+                    int r = (px >>> 16) & 0xFF;
+                    int g = (px >>> 8) & 0xFF;
+                    int b = px & 0xFF;
+                    int maxDiff = Math.max(Math.abs(r - g), Math.max(Math.abs(r - b), Math.abs(g - b)));
+                    if (maxDiff > 28) colored++;
+                }
+            }
+            if (opaque == 0) return true;
+            return colored * 4 < opaque;
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    private static void revertMoreMenuIconsSafely(View node) {
+        if (node == null) return;
+        if (node instanceof android.widget.ImageView) {
+            android.widget.ImageView iv = (android.widget.ImageView) node;
+            if (iv.getTag(TAG_MY_TINT_KEY) != null) {
+                iv.setTag(TAG_MY_TINT_KEY, null);
+                try {
+                    iv.clearColorFilter();
+                    iv.setImageTintList(null);
+                    android.graphics.drawable.Drawable d = iv.getDrawable();
+                    if (d != null) {
+                        d = d.mutate();
+                        d.clearColorFilter();
+                        d.setTintList(null);
+                    }
+                    iv.invalidate();
+                } catch (Throwable ignored) {}
+            }
+            return;
+        }
+        if (node instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                revertMoreMenuIconsSafely(vg.getChildAt(i));
+            }
+        }
+    }
+
+    private static void tintMoreMenuIconsSafely(View node, Context ctx, int accent) {
+        if (node == null || ctx == null || accent == 0) return;
+        if (isMoreMenuExtensionOrColoredRow(node, ctx)) return;
+        if (node instanceof android.widget.ImageView) {
+            android.widget.ImageView iv = (android.widget.ImageView) node;
+            if (!isSemanticColoredBarIcon(iv, ctx) && iv.getDrawable() != null) {
+                if (!isMonochromeDrawable(iv.getDrawable())) return;
+                boolean enabled = iv.isEnabled();
+                if (iv.getParent() instanceof View && !((View) iv.getParent()).isEnabled()) {
+                    enabled = false;
+                }
+                int iconColor = enabled ? accent : ((accent & 0x00FFFFFF) | 0x80000000);
+                Integer key = Integer.valueOf(iconColor);
+                android.content.res.ColorStateList curTl = iv.getImageTintList();
+                boolean mmMismatch = (curTl == null || curTl.getDefaultColor() != iconColor || iv.getColorFilter() == null);
+                if (mmMismatch || !key.equals(iv.getTag(TAG_MY_TINT_KEY))) {
+                    iv.setTag(TAG_MY_TINT_KEY, key);
+                    android.graphics.drawable.Drawable d = iv.getDrawable().mutate();
+                    d.setTintList(null);
+                    d.setColorFilter(iconColor, android.graphics.PorterDuff.Mode.SRC_IN);
+                    iv.setImageTintList(android.content.res.ColorStateList.valueOf(iconColor));
+                    iv.setColorFilter(iconColor, android.graphics.PorterDuff.Mode.SRC_IN);
+                    iv.invalidate();
+                }
+            }
+            return;
+        }
+        if (node instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                tintMoreMenuIconsSafely(vg.getChildAt(i), ctx, accent);
+            }
+        }
+    }
+
+    private static void runBrowserBarTintPass(View decor, Context ctx, String pkg) {
+        if (decor == null || ctx == null || pkg == null) return;
+        int accent = getMaterialYouAccentColor(ctx);
+        try {
+            String[] barNames = new String[] {
+                "bottombar_layout", "bottombar_main_layout", "toolbar_compact",
+                "bottombar_button_container", "bottombar_option_menu_container",
+                "bottombar_settings_container", "bottombar_browsing_assist_container"
+            };
+            int tabBtnId = ctx.getResources().getIdentifier("bottombar_tab_button", "id", pkg);
+            int tabBtnId2 = ctx.getResources().getIdentifier("tab_button", "id", pkg);
+            int tabBtnId3 = ctx.getResources().getIdentifier("tabs_button", "id", pkg);
+            int tabBtnId4 = ctx.getResources().getIdentifier("bottombar_button", "id", pkg);
+            int tabsIconId = ctx.getResources().getIdentifier("tabs_icon", "id", pkg);
+            int optMenuId = ctx.getResources().getIdentifier("bottombar_option_menu", "id", pkg);
+            int settingsId = ctx.getResources().getIdentifier("bottombar_settings", "id", pkg);
+            int assistId = ctx.getResources().getIdentifier("bottombar_browsing_assist", "id", pkg);
+            for (String bn : barNames) {
+                int bid = ctx.getResources().getIdentifier(bn, "id", pkg);
+                if (bid == 0) continue;
+                View bar = decor.findViewById(bid);
+                if (bar == null) continue;
+                Object prevTag = bar.getTag(TAG_MY_DECOR_ACCENT);
+                int prevAccent = (prevTag instanceof Integer) ? ((Integer) prevTag).intValue() : 0;
+                if (accent != 0) {
+                    bar.setTag(TAG_MY_DECOR_ACCENT, Integer.valueOf(accent));
+                    tintBrowserBarIconsRecursive(bar, ctx, accent, tabBtnId, tabBtnId2, tabBtnId3, tabBtnId4, false);
+                    tintBottombarSpecialBackgrounds(bar, accent, tabsIconId, optMenuId, settingsId, assistId);
+                } else if (prevAccent != 0) {
+                    bar.setTag(TAG_MY_DECOR_ACCENT, Integer.valueOf(0));
+                    revertBrowserBarIconsRecursive(bar);
+                    revertBottombarSpecialBackgrounds(bar, tabsIconId, optMenuId, settingsId, assistId);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void tintBottombarSpecialBackgrounds(
+            View root, int accent, int tabsIconId, int optMenuId, int settingsId, int assistId
+    ) {
+        if (root == null || accent == 0) return;
+        int[] ids = new int[] { tabsIconId, optMenuId, settingsId, assistId };
+        for (int id : ids) {
+            if (id == 0) continue;
+            View v = root.findViewById(id);
+            if (v == null) continue;
+            try {
+                int color = v.isEnabled() ? accent : ((accent & 0x00FFFFFF) | 0x80000000);
+                Integer key = Integer.valueOf(color);
+                android.graphics.drawable.Drawable bg = v.getBackground();
+                if (bg != null && !key.equals(v.getTag(TAG_MY_TINT_KEY))) {
+                    v.setTag(TAG_MY_TINT_KEY, key);
+                    bg = bg.mutate();
+                    bg.setTintList(null);
+                    bg.setTint(color);
+                    v.setBackground(bg);
+                }
+                if (v instanceof android.widget.TextView) {
+                    android.widget.TextView tv = (android.widget.TextView) v;
+                    if (tv.getTag(TAG_MY_ORIG_COLOR) == null) {
+                        tv.setTag(TAG_MY_ORIG_COLOR, Integer.valueOf(tv.getCurrentTextColor()));
+                    }
+                    if (tv.getCurrentTextColor() != color) {
+                        tv.setTextColor(color);
+                    }
+                }
+                v.invalidate();
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private static void revertBottombarSpecialBackgrounds(
+            View root, int tabsIconId, int optMenuId, int settingsId, int assistId
+    ) {
+        if (root == null) return;
+        int[] ids = new int[] { tabsIconId, optMenuId, settingsId, assistId };
+        for (int id : ids) {
+            if (id == 0) continue;
+            View v = root.findViewById(id);
+            if (v == null) continue;
+            try {
+                v.setTag(TAG_MY_TINT_KEY, null);
+                android.graphics.drawable.Drawable bg = v.getBackground();
+                if (bg != null) {
+                    bg = bg.mutate();
+                    bg.setTintList(null);
+                    bg.clearColorFilter();
+                    v.setBackground(bg);
+                }
+                if (v instanceof android.widget.TextView) {
+                    Object orig = v.getTag(TAG_MY_ORIG_COLOR);
+                    if (orig instanceof Integer) {
+                        ((android.widget.TextView) v).setTextColor(((Integer) orig).intValue());
+                    }
+                }
+                v.invalidate();
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    public static void attachMaterialYouBrowserBars(final Activity act) {
+        if (act == null || act.getWindow() == null) return;
+        try {
+            View decor = act.getWindow().getDecorView();
+            String pkg = act.getPackageName();
+            if (decor != null && pkg != null) {
+                applyMaterialYouToBrowserBars(decor, act, pkg);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void applyMaterialYouToBrowserBars(final View decor, final Context ctx, final String pkg) {
+        if (decor == null || ctx == null || pkg == null) return;
+        try {
+            runBrowserBarTintPass(decor, ctx, pkg);
+            decor.post(() -> runBrowserBarTintPass(decor, ctx, pkg));
+            if (!Boolean.TRUE.equals(decor.getTag(TAG_MY_BAR_WATCH))) {
+                decor.setTag(TAG_MY_BAR_WATCH, Boolean.TRUE);
+                decor.getViewTreeObserver().addOnPreDrawListener(() -> {
+                    runBrowserBarTintPass(decor, ctx, pkg);
+                    return true;
+                });
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static boolean isTabCounterText(CharSequence cs) {
+        if (cs == null) return false;
+        String s = cs.toString().trim();
+        if (s.isEmpty() || s.length() > 3) return false;
+        if (":D".equals(s) || "∞".equals(s)) return true;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
+    }
+
+    private static void revertBrowserBarIconsRecursive(View node) {
+        if (node == null) return;
+        if (node instanceof android.widget.ImageView) {
+            android.widget.ImageView iv = (android.widget.ImageView) node;
+            if (iv.getTag(TAG_MY_TINT_KEY) != null) {
+                iv.setTag(TAG_MY_TINT_KEY, null);
+                try {
+                    iv.clearColorFilter();
+                    iv.setImageTintList(null);
+                    android.graphics.drawable.Drawable d = iv.getDrawable();
+                    if (d != null) {
+                        d = d.mutate();
+                        d.clearColorFilter();
+                        d.setTintList(null);
+                    }
+                    iv.invalidate();
+                } catch (Throwable ignored) {}
+            }
+        } else if (node instanceof android.widget.TextView) {
+            android.widget.TextView tv = (android.widget.TextView) node;
+            if (tv.getTag(TAG_MY_TINT_KEY) != null) {
+                tv.setTag(TAG_MY_TINT_KEY, null);
+                try {
+                    Object origObj = tv.getTag(TAG_MY_ORIG_COLOR);
+                    if (origObj instanceof Integer) {
+                        tv.setTextColor(((Integer) origObj).intValue());
+                    }
+                    tv.setCompoundDrawableTintList(null);
+                    android.graphics.drawable.Drawable[] cdsRel = tv.getCompoundDrawablesRelative();
+                    if (cdsRel != null) {
+                        for (android.graphics.drawable.Drawable cd : cdsRel) {
+                            if (cd != null) cd.mutate().clearColorFilter();
+                        }
+                    }
+                    android.graphics.drawable.Drawable[] cdsAbs = tv.getCompoundDrawables();
+                    if (cdsAbs != null) {
+                        for (android.graphics.drawable.Drawable cd : cdsAbs) {
+                            if (cd != null) cd.mutate().clearColorFilter();
+                        }
+                    }
+                    tv.invalidate();
+                } catch (Throwable ignored) {}
+            }
+        }
+        if (node instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                revertBrowserBarIconsRecursive(vg.getChildAt(i));
+            }
+        }
+    }
+
+    private static void tintBrowserBarIconsRecursive(
+            View node, Context ctx, int accent,
+            int tabBtnId, int tabBtnId2, int tabBtnId3, int tabBtnId4,
+            boolean insideTabBtn
+    ) {
+        if (node == null) return;
+        int nid = node.getId();
+        if (nid != View.NO_ID && isSemanticColoredBarIcon(node, ctx)) {
+            return;
+        }
+        boolean inTab = insideTabBtn || (nid != View.NO_ID && (
+                nid == tabBtnId || nid == tabBtnId2 || nid == tabBtnId3 || nid == tabBtnId4));
+        if (node instanceof android.widget.ImageView) {
+            android.widget.ImageView iv = (android.widget.ImageView) node;
+            android.graphics.drawable.Drawable dRaw = iv.getDrawable();
+            if (dRaw != null && isMonochromeDrawable(dRaw)) {
+                boolean enabled = iv.isEnabled();
+                int color = enabled ? accent : ((accent & 0x00FFFFFF) | 0x80000000);
+                Integer key = Integer.valueOf(color);
+                android.content.res.ColorStateList curTl = iv.getImageTintList();
+                boolean tintMismatch = (curTl == null || curTl.getDefaultColor() != color);
+                if (tintMismatch || iv.getColorFilter() == null || !key.equals(iv.getTag(TAG_MY_TINT_KEY))) {
+                    iv.setTag(TAG_MY_TINT_KEY, key);
+                    try {
+                        android.graphics.drawable.Drawable d = dRaw.mutate();
+                        d.setTintList(null);
+                        d.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN);
+                        iv.setImageTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
+                        iv.setImageTintList(android.content.res.ColorStateList.valueOf(color));
+                        iv.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN);
+                        iv.invalidate();
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } else if (node instanceof android.widget.TextView) {
+            android.widget.TextView tv = (android.widget.TextView) node;
+            boolean enabled = tv.isEnabled();
+            int color = enabled ? accent : ((accent & 0x00FFFFFF) | 0x80000000);
+            Integer key = Integer.valueOf(color);
+            if (inTab || isTabCounterText(tv.getText())) {
+                if (tv.getTag(TAG_MY_ORIG_COLOR) == null) {
+                    tv.setTag(TAG_MY_ORIG_COLOR, Integer.valueOf(tv.getCurrentTextColor()));
+                }
+                if (tv.getCurrentTextColor() != color || !key.equals(tv.getTag(TAG_MY_TINT_KEY))) {
+                    tv.setTag(TAG_MY_TINT_KEY, key);
+                    try {
+                        tv.setTextColor(color);
+                        tv.invalidate();
+                    } catch (Throwable ignored) {}
+                }
+            }
+            try {
+                android.graphics.drawable.Drawable[] cdsRel = tv.getCompoundDrawablesRelative();
+                boolean hasCd = false;
+                if (cdsRel != null) {
+                    for (android.graphics.drawable.Drawable cd : cdsRel) {
+                        if (cd != null && isMonochromeDrawable(cd)) {
+                            cd.mutate().setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN);
+                            hasCd = true;
+                        }
+                    }
+                }
+                android.graphics.drawable.Drawable[] cdsAbs = tv.getCompoundDrawables();
+                if (cdsAbs != null) {
+                    for (android.graphics.drawable.Drawable cd : cdsAbs) {
+                        if (cd != null && isMonochromeDrawable(cd)) {
+                            cd.mutate().setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN);
+                            hasCd = true;
+                        }
+                    }
+                }
+                if (hasCd) {
+                    tv.setTag(TAG_MY_TINT_KEY, key);
+                    tv.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(color));
+                    tv.invalidate();
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (node instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                tintBrowserBarIconsRecursive(vg.getChildAt(i), ctx, accent, tabBtnId, tabBtnId2, tabBtnId3, tabBtnId4, inTab);
+            }
+        }
+    }
+
+    public static void syncSettingsMaterialYouNow(final Activity act) {
+        if (act == null || act.getWindow() == null || act.isFinishing() || act.isDestroyed()) return;
+        try {
+            final View decor = act.getWindow().getDecorView();
+            if (decor == null) return;
+            final boolean night = isBrowserNightMode(act);
+            final int cur = getMaterialYouAccentColor(act);
+            Integer prev = (decor.getTag(TAG_MY_DECOR_ACCENT) instanceof Integer)
+                    ? (Integer) decor.getTag(TAG_MY_DECOR_ACCENT) : null;
+            int prevVal = prev != null ? prev.intValue() : -1;
+            int curKey = cur ^ (night ? 0x00010101 : 0);
+            if (cur != 0) {
+                decor.setTag(TAG_MY_DECOR_ACCENT, Integer.valueOf(curKey));
+                applyMaterialYouToSettingsTree(decor, cur, night);
+            } else if (prevVal != 0 && prevVal != -1) {
+                decor.setTag(TAG_MY_DECOR_ACCENT, Integer.valueOf(0));
+                revertMaterialYouSettingsTree(decor, night);
+            }
+            // Always enforce exact One UI 8 geometry for ALL sliders & switches AND live percent sync (ON or OFF)
+            enforceOneUi8ControlsAndLiveSliders(decor, cur, night);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void enforceOneUi8ControlsAndLiveSliders(View node, int myAccent, boolean night) {
+        if (node == null) return;
+        String clsName = node.getClass().getName();
+        if (clsName.contains("SeekBar")) {
+            int sbKey = myAccent ^ (night ? 0x00010101 : 0);
+            Object curTag = node.getTag(TAG_ONEUI_SEEKBAR_KEY);
+            if (!(curTag instanceof Integer) || ((Integer) curTag).intValue() != sbKey) {
+                dev.vortexnode.sbrowserx.extension.settings.SBrowserXSettingsActivity
+                        .styleAnyOneUiSeekBarView(node, night);
+            }
+            attachLiveSeekBarTouchSync(node);
+            syncSeekBarLivePercent(node);
+            return;
+        }
+        if (node instanceof android.widget.CompoundButton && (node instanceof android.widget.Switch || clsName.contains("Switch"))) {
+            android.widget.CompoundButton cb = (android.widget.CompoundButton) node;
+            int onCol = (myAccent != 0) ? getMaterialYouControlColor(cb.getContext()) : 0;
+            if (onCol == 0) onCol = night ? 0xFF3E91FF : 0xFF0381FE;
+            int offCol = night ? 0xFF5A5A63 : 0xFF8D8D94;
+            int swStateKey = (onCol ^ (night ? 0x00010101 : 0))
+                    ^ (cb.isChecked() ? 0x00202020 : 0)
+                    ^ (cb.isEnabled() ? 0 : 0x00404040);
+            Object curSwTag = cb.getTag(TAG_ONEUI_SWITCH_KEY);
+            if (!(curSwTag instanceof Integer) || ((Integer) curSwTag).intValue() != swStateKey) {
+                cb.setTag(TAG_ONEUI_SWITCH_KEY, Integer.valueOf(swStateKey));
+                dev.vortexnode.sbrowserx.extension.settings.SBrowserXSettingsActivity
+                        .applyOneUi8SwitchDrawables(cb, onCol, offCol, night);
+            }
+            return;
+        }
+        if (myAccent == 0 && node instanceof android.widget.TextView) {
+            android.widget.TextView tv = (android.widget.TextView) node;
+            int stockBlue = night ? 0xFF3E91FF : 0xFF0381FE;
+            int curColor = tv.getCurrentTextColor();
+            if (curColor != stockBlue && isOneUiBlueColor(curColor)) {
+                tv.setTextColor(stockBlue);
+                tv.setLinkTextColor(stockBlue);
+                tv.invalidate();
+            } else {
+                android.content.res.ColorStateList lc = tv.getLinkTextColors();
+                if (lc != null) {
+                    int lcol = lc.getDefaultColor();
+                    if (lcol != stockBlue && isOneUiBlueColor(lcol)) {
+                        tv.setLinkTextColor(stockBlue);
+                    }
+                }
+            }
+            CharSequence cs = tv.getText();
+            if (cs instanceof android.text.Spanned) {
+                android.text.Spanned sd = (android.text.Spanned) cs;
+                android.text.style.ForegroundColorSpan[] spans = sd.getSpans(
+                        0, sd.length(), android.text.style.ForegroundColorSpan.class);
+                if (spans != null && spans.length > 0) {
+                    boolean needReplace = false;
+                    for (android.text.style.ForegroundColorSpan span : spans) {
+                        int sc = span.getForegroundColor();
+                        if (sc != stockBlue && isOneUiBlueColor(sc)) {
+                            needReplace = true;
+                            break;
+                        }
+                    }
+                    if (needReplace) {
+                        android.text.Spannable sp = (cs instanceof android.text.Spannable)
+                                ? (android.text.Spannable) cs
+                                : new android.text.SpannableString(cs);
+                        for (android.text.style.ForegroundColorSpan span : spans) {
+                            int sc = span.getForegroundColor();
+                            if (sc != stockBlue && isOneUiBlueColor(sc)) {
+                                int st = sp.getSpanStart(span);
+                                int en = sp.getSpanEnd(span);
+                                int fl = sp.getSpanFlags(span);
+                                if (st >= 0 && en > st) {
+                                    sp.removeSpan(span);
+                                    sp.setSpan(new android.text.style.ForegroundColorSpan(stockBlue), st, en, fl);
+                                }
+                            }
+                        }
+                        if (!(cs instanceof android.text.Spannable)) {
+                            tv.setText(sp);
+                        }
+                        tv.invalidate();
+                    }
+                }
+            }
+            return;
+        }
+        if (node instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                enforceOneUi8ControlsAndLiveSliders(vg.getChildAt(i), myAccent, night);
+            }
+        }
+    }
+
+    private static void attachLiveSeekBarTouchSync(final View sb) {
+        if (sb == null || Boolean.TRUE.equals(sb.getTag(TAG_SB_LIVE_TOUCH))) return;
+        sb.setTag(TAG_SB_LIVE_TOUCH, Boolean.TRUE);
+        try {
+            sb.setOnTouchListener((v, ev) -> {
+                if (ev != null) {
+                    int a = ev.getActionMasked();
+                    if (a == android.view.MotionEvent.ACTION_MOVE
+                            || a == android.view.MotionEvent.ACTION_DOWN
+                            || a == android.view.MotionEvent.ACTION_UP) {
+                        syncSeekBarLivePercent(v);
+                        v.postOnAnimation(() -> syncSeekBarLivePercent(v));
+                    }
+                }
+                return false;
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    private static void syncSeekBarLivePercent(View sb) {
+        try {
+            int curProg;
+            if (sb instanceof android.widget.ProgressBar) {
+                curProg = ((android.widget.ProgressBar) sb).getProgress();
+            } else {
+                if (sCachedGetProgressMethod == null) {
+                    sCachedGetProgressMethod = sb.getClass().getMethod("getProgress");
+                }
+                Object res = sCachedGetProgressMethod.invoke(sb);
+                if (!(res instanceof Integer)) return;
+                curProg = ((Integer) res).intValue();
+            }
+            Object lastObj = sb.getTag(TAG_SB_LAST_PROG);
+            if (lastObj instanceof Integer && ((Integer) lastObj).intValue() == curProg) {
+                return;
+            }
+            sb.setTag(TAG_SB_LAST_PROG, Integer.valueOf(curProg));
+            // Find sibling summary TextView whose text ends with '%' in the preference row
+            android.view.ViewParent parent = sb.getParent();
+            for (int depth = 0; depth < 3 && parent instanceof android.view.ViewGroup; depth++) {
+                android.widget.TextView pctTv = findPercentSummaryTextView((android.view.ViewGroup) parent);
+                if (pctTv != null) {
+                    String newTxt = (curProg + 15) + "%";
+                    if (!newTxt.contentEquals(pctTv.getText())) {
+                        pctTv.setText(newTxt);
+                        pctTv.invalidate();
+                    }
+                    return;
+                }
+                parent = parent.getParent();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static android.widget.TextView findPercentSummaryTextView(android.view.ViewGroup vg) {
+        if (vg == null) return null;
+        for (int i = 0; i < vg.getChildCount(); i++) {
+            View ch = vg.getChildAt(i);
+            if (ch instanceof android.widget.TextView) {
+                CharSequence t = ((android.widget.TextView) ch).getText();
+                if (t != null) {
+                    String s = t.toString().trim();
+                    if (s.length() >= 2 && s.length() <= 4 && s.endsWith("%")) {
+                        boolean digits = true;
+                        for (int k = 0; k < s.length() - 1; k++) {
+                            char c = s.charAt(k);
+                            if (c < '0' || c > '9') { digits = false; break; }
+                        }
+                        if (digits) return (android.widget.TextView) ch;
+                    }
+                }
+            } else if (ch instanceof android.view.ViewGroup) {
+                android.widget.TextView found = findPercentSummaryTextView((android.view.ViewGroup) ch);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static void revertMaterialYouSettingsTree(View node, boolean night) {
+        if (node == null) return;
+        int stockBlue = night ? 0xFF3E91FF : 0xFF0381FE;
+        int offColor = night ? 0xFF5A5A63 : 0xFF8D8D94;
+        try {
+            if (node.getClass().getName().contains("SeekBar")) {
+                return;
+            }
+            if (node instanceof android.widget.CompoundButton) {
+                android.widget.CompoundButton cb = (android.widget.CompoundButton) node;
+                Object swTag = node.getTag(TAG_ONEUI_SWITCH_KEY);
+                Object myTag = node.getTag(TAG_MY_TINT_KEY);
+                if (swTag != null || myTag != null) {
+                    node.setTag(TAG_MY_TINT_KEY, null);
+                    node.setTag(TAG_ONEUI_SWITCH_KEY, null);
+                    String clsName = cb.getClass().getName();
+                    if (cb instanceof android.widget.Switch || clsName.contains("Switch")) {
+                        dev.vortexnode.sbrowserx.extension.settings.SBrowserXSettingsActivity
+                                .applyOneUi8SwitchDrawables(cb, stockBlue, offColor, night);
+                    } else {
+                        int col = cb.isChecked() ? stockBlue : offColor;
+                        android.content.res.ColorStateList btnCsl = android.content.res.ColorStateList.valueOf(col);
+                        cb.setButtonTintList(btnCsl);
+                        cb.setButtonTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
+                        try {
+                            android.graphics.drawable.Drawable bd = cb.getButtonDrawable();
+                            if (bd != null) {
+                                bd = bd.mutate();
+                                bd.setTintList(null);
+                                bd.setColorFilter(col, android.graphics.PorterDuff.Mode.SRC_IN);
+                                android.graphics.drawable.Drawable curBd = bd.getCurrent();
+                                if (curBd != null && curBd != bd) {
+                                    curBd = curBd.mutate();
+                                    curBd.setTintList(null);
+                                    curBd.setColorFilter(col, android.graphics.PorterDuff.Mode.SRC_IN);
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                    cb.invalidate();
+                }
+            } else if (node instanceof android.widget.ImageView) {
+                android.widget.ImageView iv = (android.widget.ImageView) node;
+                if (iv.getTag(TAG_MY_TINT_KEY) != null) {
+                    iv.setTag(TAG_MY_TINT_KEY, null);
+                    iv.clearColorFilter();
+                    iv.setImageTintList(null);
+                    android.graphics.drawable.Drawable d = iv.getDrawable();
+                    if (d != null) {
+                        d = d.mutate();
+                        d.clearColorFilter();
+                        d.setTintList(null);
+                    }
+                    iv.invalidate();
+                }
+            } else if (node instanceof android.widget.TextView) {
+                android.widget.TextView tv = (android.widget.TextView) node;
+                Object origObj = tv.getTag(TAG_MY_ORIG_COLOR);
+                boolean hadTag = tv.getTag(TAG_MY_TINT_KEY) != null;
+                if (origObj instanceof Integer) {
+                    int orig = ((Integer) origObj).intValue();
+                    tv.setTag(TAG_MY_TINT_KEY, null);
+                    tv.setTextColor(isOneUiBlueColor(orig) ? stockBlue : orig);
+                    tv.setLinkTextColor(stockBlue);
+                    if (tv.getClass().getName().contains("ActionMenuItemView")) {
+                        tv.setCompoundDrawableTintList(null);
+                        android.graphics.drawable.Drawable[] cdsRel = tv.getCompoundDrawablesRelative();
+                        if (cdsRel != null) {
+                            for (android.graphics.drawable.Drawable cd : cdsRel) {
+                                if (cd != null) cd.mutate().clearColorFilter();
+                            }
+                        }
+                        android.graphics.drawable.Drawable[] cdsAbs = tv.getCompoundDrawables();
+                        if (cdsAbs != null) {
+                            for (android.graphics.drawable.Drawable cd : cdsAbs) {
+                                if (cd != null) cd.mutate().clearColorFilter();
+                            }
+                        }
+                    }
+                    tv.invalidate();
+                } else if (hadTag || isOneUiBlueColor(tv.getCurrentTextColor())) {
+                    tv.setTag(TAG_MY_TINT_KEY, null);
+                    tv.setTextColor(stockBlue);
+                    tv.setLinkTextColor(stockBlue);
+                    tv.invalidate();
+                }
+                CharSequence cs = tv.getText();
+                if (cs instanceof android.text.Spanned) {
+                    android.text.Spanned sd = (android.text.Spanned) cs;
+                    android.text.style.ForegroundColorSpan[] spans = sd.getSpans(
+                            0, sd.length(), android.text.style.ForegroundColorSpan.class);
+                    if (spans != null && spans.length > 0) {
+                        boolean needReplace = false;
+                        for (android.text.style.ForegroundColorSpan span : spans) {
+                            if (isOneUiBlueColor(span.getForegroundColor())) {
+                                needReplace = true;
+                                break;
+                            }
+                        }
+                        if (needReplace) {
+                            android.text.Spannable sp = (cs instanceof android.text.Spannable)
+                                    ? (android.text.Spannable) cs
+                                    : new android.text.SpannableString(cs);
+                            for (android.text.style.ForegroundColorSpan span : spans) {
+                                if (isOneUiBlueColor(span.getForegroundColor())) {
+                                    int st = sp.getSpanStart(span);
+                                    int en = sp.getSpanEnd(span);
+                                    int fl = sp.getSpanFlags(span);
+                                    if (st >= 0 && en > st) {
+                                        sp.removeSpan(span);
+                                        sp.setSpan(new android.text.style.ForegroundColorSpan(stockBlue), st, en, fl);
+                                    }
+                                }
+                            }
+                            if (!(cs instanceof android.text.Spannable)) {
+                                tv.setText(sp);
+                            }
+                            tv.invalidate();
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (node instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                revertMaterialYouSettingsTree(vg.getChildAt(i), night);
+            }
+        }
+    }
+
+    public static void attachMaterialYouSettingsTint(final Activity act) {
+        if (act == null || act.getWindow() == null) return;
+        try {
+            final View decor = act.getWindow().getDecorView();
+            if (decor == null) return;
+            decor.post(() -> syncSettingsMaterialYouNow(act));
+            decor.postDelayed(() -> syncSettingsMaterialYouNow(act), 140L);
+            synchronized (sMySettingsAttached) {
+                if (Boolean.TRUE.equals(sMySettingsAttached.get(act))) return;
+                sMySettingsAttached.put(act, Boolean.TRUE);
+            }
+            decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> syncSettingsMaterialYouNow(act));
+            decor.getViewTreeObserver().addOnScrollChangedListener(() -> syncSettingsMaterialYouNow(act));
+            decor.getViewTreeObserver().addOnPreDrawListener(() -> {
+                syncSettingsMaterialYouNow(act);
+                return true;
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    private static void applyDirectSwitchColors(android.widget.CompoundButton cb, int accent, boolean night) {
+        int offColor = night ? 0xFF5A5A63 : 0xFF8D8D94;
+        String clsName = cb.getClass().getName();
+        if (cb instanceof android.widget.Switch || clsName.contains("Switch")) {
+            dev.vortexnode.sbrowserx.extension.settings.SBrowserXSettingsActivity
+                    .applyOneUi8SwitchDrawables(cb, accent, offColor, night);
+            return;
+        }
+        boolean checked = cb.isChecked();
+        int trackColor = checked ? accent : offColor;
+        boolean handledTrack = false;
+        try {
+            android.graphics.drawable.Drawable track = null;
+            if (cb instanceof android.widget.Switch) {
+                track = ((android.widget.Switch) cb).getTrackDrawable();
+                if (track != null) {
+                    ((android.widget.Switch) cb).setTrackTintList(null);
+                    ((android.widget.Switch) cb).setThumbTintList(null);
+                }
+            } else {
+                Object td = cb.getClass().getMethod("getTrackDrawable").invoke(cb);
+                if (td instanceof android.graphics.drawable.Drawable) {
+                    track = (android.graphics.drawable.Drawable) td;
+                }
+                try {
+                    cb.getClass().getMethod("setTrackTintList", android.content.res.ColorStateList.class)
+                            .invoke(cb, (Object) null);
+                } catch (Throwable ignored) {}
+                try {
+                    cb.getClass().getMethod("setThumbTintList", android.content.res.ColorStateList.class)
+                            .invoke(cb, (Object) null);
+                } catch (Throwable ignored) {}
+            }
+            if (track != null) {
+                track = track.mutate();
+                track.setTintList(null);
+                track.setColorFilter(trackColor, android.graphics.PorterDuff.Mode.SRC_IN);
+                android.graphics.drawable.Drawable curTrack = track.getCurrent();
+                if (curTrack != null && curTrack != track) {
+                    curTrack = curTrack.mutate();
+                    curTrack.setTintList(null);
+                    curTrack.setColorFilter(trackColor, android.graphics.PorterDuff.Mode.SRC_IN);
+                }
+                handledTrack = true;
+            }
+            android.graphics.drawable.Drawable thumb = null;
+            if (cb instanceof android.widget.Switch) {
+                thumb = ((android.widget.Switch) cb).getThumbDrawable();
+            } else {
+                try {
+                    Object th = cb.getClass().getMethod("getThumbDrawable").invoke(cb);
+                    if (th instanceof android.graphics.drawable.Drawable) {
+                        thumb = (android.graphics.drawable.Drawable) th;
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (thumb != null) {
+                thumb = thumb.mutate();
+                thumb.setTintList(null);
+                thumb.setColorFilter(0xFFFFFFFF, android.graphics.PorterDuff.Mode.SRC_IN);
+                android.graphics.drawable.Drawable curThumb = thumb.getCurrent();
+                if (curThumb != null && curThumb != thumb) {
+                    curThumb = curThumb.mutate();
+                    curThumb.setTintList(null);
+                    curThumb.setColorFilter(0xFFFFFFFF, android.graphics.PorterDuff.Mode.SRC_IN);
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (!handledTrack) {
+            android.content.res.ColorStateList btnCsl = android.content.res.ColorStateList.valueOf(trackColor);
+            cb.setButtonTintList(btnCsl);
+            cb.setButtonTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
+            try {
+                android.graphics.drawable.Drawable bd = cb.getButtonDrawable();
+                if (bd != null) {
+                    bd = bd.mutate();
+                    bd.setTintList(null);
+                    bd.setColorFilter(trackColor, android.graphics.PorterDuff.Mode.SRC_IN);
+                    android.graphics.drawable.Drawable curBd = bd.getCurrent();
+                    if (curBd != null && curBd != bd) {
+                        curBd = curBd.mutate();
+                        curBd.setTintList(null);
+                        curBd.setColorFilter(trackColor, android.graphics.PorterDuff.Mode.SRC_IN);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        cb.invalidate();
+    }
+
+    private static boolean isSettingsToolbarView(View v) {
+        if (v == null) return false;
+        String cls = v.getClass().getName();
+        if (cls.contains("Toolbar") || cls.contains("ActionBarContainer") || cls.contains("CollapsingToolbarLayout")) {
+            return true;
+        }
+        try {
+            int id = v.getId();
+            if (id != View.NO_ID) {
+                String entry = v.getResources().getResourceEntryName(id);
+                if (entry != null) {
+                    String low = entry.toLowerCase(java.util.Locale.ROOT);
+                    if (low.equals("toolbar") || low.equals("action_bar") || low.contains("action_bar_title")
+                            || low.contains("sesl_floating_toolbar") || low.contains("collapsing_app_bar")) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static boolean isToolbarNavOrSearchControl(View v) {
+        if (v == null) return false;
+        String cls = v.getClass().getName();
+        if (cls.contains("ActionMenuItemView")) return true;
+        try {
+            CharSequence cd = v.getContentDescription();
+            if (cd != null) {
+                String low = cd.toString().toLowerCase(java.util.Locale.ROOT);
+                if (low.contains("search") || low.contains("поиск")
+                        || low.contains("navigate up") || low.contains("back") || low.contains("назад")
+                        || low.contains("перейти вверх")) {
+                    return true;
+                }
+            }
+            int id = v.getId();
+            if (id != View.NO_ID) {
+                String entry = v.getResources().getResourceEntryName(id);
+                if (entry != null) {
+                    String low = entry.toLowerCase(java.util.Locale.ROOT);
+                    if (low.contains("search") || low.contains("back") || low.contains("up_btn")
+                            || low.contains("navigation") || low.contains("home")
+                            || low.contains("action_search") || low.contains("menu_search")
+                            || low.contains("floating_search") || low.contains("search_button")) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private static void tintSettingsToolbarRecursive(View node, int accent, Integer tintKey) {
+        if (node == null || accent == 0) return;
+        try {
+            if (node instanceof android.widget.ImageView) {
+                android.widget.ImageView iv = (android.widget.ImageView) node;
+                android.graphics.drawable.Drawable d = iv.getDrawable();
+                if (d != null && isMonochromeDrawable(d)) {
+                    android.content.res.ColorStateList tl = iv.getImageTintList();
+                    if (tl == null || tl.getDefaultColor() != accent || !tintKey.equals(iv.getTag(TAG_MY_TINT_KEY))) {
+                        iv.setTag(TAG_MY_TINT_KEY, tintKey);
+                        d = d.mutate();
+                        d.setTintList(null);
+                        d.setColorFilter(accent, android.graphics.PorterDuff.Mode.SRC_IN);
+                        iv.setImageTintList(android.content.res.ColorStateList.valueOf(accent));
+                        iv.setColorFilter(accent, android.graphics.PorterDuff.Mode.SRC_IN);
+                        iv.invalidate();
+                    }
+                }
+            } else if (node instanceof android.widget.TextView) {
+                android.widget.TextView tv = (android.widget.TextView) node;
+                String cls = tv.getClass().getName();
+                if (cls.contains("ActionMenuItemView")) {
+                    tv.setTextColor(accent);
+                    tv.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(accent));
+                    tv.setCompoundDrawableTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
+                    android.graphics.drawable.Drawable[] cdsRel = tv.getCompoundDrawablesRelative();
+                    if (cdsRel != null) {
+                        for (android.graphics.drawable.Drawable cd : cdsRel) {
+                            if (cd != null) {
+                                cd = cd.mutate();
+                                cd.setTintList(null);
+                                cd.setColorFilter(accent, android.graphics.PorterDuff.Mode.SRC_IN);
+                            }
+                        }
+                    }
+                    android.graphics.drawable.Drawable[] cdsAbs = tv.getCompoundDrawables();
+                    if (cdsAbs != null) {
+                        for (android.graphics.drawable.Drawable cd : cdsAbs) {
+                            if (cd != null) {
+                                cd = cd.mutate();
+                                cd.setTintList(null);
+                                cd.setColorFilter(accent, android.graphics.PorterDuff.Mode.SRC_IN);
+                            }
+                        }
+                    }
+                    try {
+                        java.lang.reflect.Field fIcon = null;
+                        Class<?> c = tv.getClass();
+                        while (c != null && fIcon == null) {
+                            try { fIcon = c.getDeclaredField("mIcon"); } catch (NoSuchFieldException ignored) {}
+                            c = c.getSuperclass();
+                        }
+                        if (fIcon != null) {
+                            fIcon.setAccessible(true);
+                            Object ico = fIcon.get(tv);
+                            if (ico instanceof android.graphics.drawable.Drawable) {
+                                android.graphics.drawable.Drawable idr = ((android.graphics.drawable.Drawable) ico).mutate();
+                                idr.setTintList(null);
+                                idr.setColorFilter(accent, android.graphics.PorterDuff.Mode.SRC_IN);
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                    tv.invalidate();
+                } else {
+                    if (tv.getTag(TAG_MY_ORIG_COLOR) == null) {
+                        tv.setTag(TAG_MY_ORIG_COLOR, Integer.valueOf(tv.getCurrentTextColor()));
+                    }
+                    if (tv.getCurrentTextColor() != accent) {
+                        tv.setTag(TAG_MY_TINT_KEY, tintKey);
+                        tv.setTextColor(accent);
+                        tv.invalidate();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (node instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                tintSettingsToolbarRecursive(vg.getChildAt(i), accent, tintKey);
+            }
+        }
+    }
+
+    private static void applyMaterialYouToSettingsTree(View node, int accent, boolean night) {
+        if (node == null || accent == 0) return;
+        ensureMyTintCache(accent, night);
+        final Integer tintKey = Integer.valueOf(sCachedMyKey);
+        try {
+            if (isSettingsToolbarView(node)) {
+                tintSettingsToolbarRecursive(node, accent, tintKey);
+                return;
+            }
+            if (isToolbarNavOrSearchControl(node)) {
+                if (node instanceof android.widget.ImageView
+                        || node.getClass().getName().contains("ActionMenuItemView")) {
+                    tintSettingsToolbarRecursive(node, accent, tintKey);
+                    return;
+                }
+            }
+            if (node.getClass().getName().contains("SeekBar")) {
+                Object customSbTag = node.getTag(TAG_ONEUI_SEEKBAR_KEY);
+                if (!(customSbTag instanceof Integer) || !tintKey.equals(customSbTag)) {
+                    dev.vortexnode.sbrowserx.extension.settings.SBrowserXSettingsActivity
+                            .styleAnyOneUiSeekBarView(node, night);
+                }
+                return;
+            }
+            if (node instanceof android.widget.CompoundButton) {
+                android.widget.CompoundButton cb = (android.widget.CompoundButton) node;
+                // Preserve custom One UI 8 StateListDrawable switches styled by SBrowserXSettingsActivity
+                Object customSwTag = node.getTag(TAG_ONEUI_SWITCH_KEY);
+                if (customSwTag instanceof Integer && node instanceof android.widget.Switch) {
+                    if (!tintKey.equals(customSwTag)) {
+                        dev.vortexnode.sbrowserx.extension.settings.SBrowserXSettingsActivity
+                                .styleOneUiBlueSwitch((android.widget.Switch) node, night);
+                    }
+                } else {
+                    int stateKey = sCachedMyKey ^ (cb.isChecked() ? 0x00202020 : 0) ^ (cb.isEnabled() ? 0 : 0x00404040);
+                    Integer stateKeyObj = Integer.valueOf(stateKey);
+                    Object applied = node.getTag(TAG_MY_TINT_KEY);
+                    if (!stateKeyObj.equals(applied)) {
+                        node.setTag(TAG_MY_TINT_KEY, stateKeyObj);
+                        int ctrlCol = getMaterialYouControlColor(cb.getContext());
+                        applyDirectSwitchColors(cb, ctrlCol != 0 ? ctrlCol : accent, night);
+                    }
+                }
+            } else if (node instanceof android.widget.ProgressBar) {
+                android.widget.ProgressBar pb = (android.widget.ProgressBar) node;
+                if (pb instanceof android.widget.SeekBar) {
+                    Object customSbTag = node.getTag(TAG_ONEUI_SEEKBAR_KEY);
+                    if (!(customSbTag instanceof Integer) || !tintKey.equals(customSbTag)) {
+                        dev.vortexnode.sbrowserx.extension.settings.SBrowserXSettingsActivity
+                                .styleOneUiSeekBar((android.widget.SeekBar) pb, night);
+                    }
+                    return;
+                }
+                Object applied = node.getTag(TAG_MY_TINT_KEY);
+                if (!tintKey.equals(applied)) {
+                    node.setTag(TAG_MY_TINT_KEY, tintKey);
+                    pb.setProgressTintList(sCachedSolidCsl);
+                    pb.setIndeterminateTintList(sCachedSolidCsl);
+                    if (pb instanceof android.widget.AbsSeekBar) {
+                        android.widget.AbsSeekBar sb = (android.widget.AbsSeekBar) pb;
+                        sb.setThumbTintList(sCachedSolidCsl);
+                        android.graphics.drawable.Drawable thumb = sb.getThumb();
+                        if (thumb != null) {
+                            thumb = thumb.mutate();
+                            thumb.setTintList(sCachedSolidCsl);
+                            thumb.setColorFilter(accent, android.graphics.PorterDuff.Mode.SRC_IN);
+                        }
+                    }
+                    android.graphics.drawable.Drawable pd = pb.getProgressDrawable();
+                    if (pd != null) {
+                        pd = pd.mutate();
+                        if (pd instanceof android.graphics.drawable.LayerDrawable) {
+                            android.graphics.drawable.LayerDrawable ld = (android.graphics.drawable.LayerDrawable) pd;
+                            android.graphics.drawable.Drawable prog = ld.findDrawableByLayerId(android.R.id.progress);
+                            if (prog != null) {
+                                prog = prog.mutate();
+                                prog.setTintList(null);
+                                prog.setColorFilter(accent, android.graphics.PorterDuff.Mode.SRC_IN);
+                                if (prog instanceof android.graphics.drawable.DrawableWrapper) {
+                                    android.graphics.drawable.Drawable inner = ((android.graphics.drawable.DrawableWrapper) prog).getDrawable();
+                                    if (inner != null) {
+                                        inner = inner.mutate();
+                                        inner.setTintList(null);
+                                        inner.setColorFilter(accent, android.graphics.PorterDuff.Mode.SRC_IN);
+                                    }
+                                }
+                            }
+                            android.graphics.drawable.Drawable sec = ld.findDrawableByLayerId(android.R.id.secondaryProgress);
+                            if (sec != null) {
+                                sec = sec.mutate();
+                                sec.setTintList(sCachedSolidCsl);
+                            }
+                        }
+                        pb.setProgressDrawable(pd);
+                    }
+                    pb.setProgressTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
+                    pb.refreshDrawableState();
+                    pb.invalidate();
+                }
+            } else if (node instanceof android.widget.ImageView) {
+                android.widget.ImageView iv = (android.widget.ImageView) node;
+                Object applied = node.getTag(TAG_MY_TINT_KEY);
+                if (!tintKey.equals(applied)) {
+                    boolean shouldTint = false;
+                    android.content.res.ColorStateList tl = iv.getImageTintList();
+                    if (tl != null && isOneUiBlueColor(tl.getDefaultColor())) {
+                        shouldTint = true;
+                    } else if (!isSemanticColoredBarIcon(iv, iv.getContext())) {
+                        // Top toolbar / floating search magnifying glass / back / info icons in top 110dp
+                        try {
+                            float d = iv.getResources().getDisplayMetrics().density;
+                            int w = iv.getWidth();
+                            int h = iv.getHeight();
+                            if (w > 0 && h > 0 && w <= Math.round(56f * d) && h <= Math.round(56f * d)) {
+                                int[] loc = new int[2];
+                                iv.getLocationInWindow(loc);
+                                if (loc[1] >= 0 && loc[1] <= Math.round(110f * d) && isMonochromeDrawable(iv.getDrawable())) {
+                                    shouldTint = true;
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                        try {
+                            int id = iv.getId();
+                            if (id != View.NO_ID) {
+                                String entry = iv.getResources().getResourceEntryName(id);
+                                if (entry != null) {
+                                    String low = entry.toLowerCase(java.util.Locale.ROOT);
+                                    if (low.contains("setting") || low.contains("gear")
+                                            || low.contains("quick_access_icon")
+                                            || low.contains("radio_icon")
+                                            || low.contains("icon_widget")
+                                            || low.contains("option")
+                                            || low.contains("widget_frame")) {
+                                        shouldTint = true;
+                                    }
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                    if (shouldTint) {
+                        node.setTag(TAG_MY_TINT_KEY, tintKey);
+                        android.graphics.drawable.Drawable d = iv.getDrawable();
+                        if (d != null) {
+                            d = d.mutate();
+                            d.setTintList(null);
+                            d.setColorFilter(accent, android.graphics.PorterDuff.Mode.SRC_IN);
+                        }
+                        iv.setImageTintList(sCachedSolidCsl);
+                        iv.setColorFilter(accent, android.graphics.PorterDuff.Mode.SRC_IN);
+                        iv.invalidate();
+                    }
+                }
+            } else if (node instanceof android.widget.TextView) {
+                android.widget.TextView tv = (android.widget.TextView) node;
+                boolean changedTv = false;
+                int curColor = tv.getCurrentTextColor();
+                android.content.res.ColorStateList textCsl = tv.getTextColors();
+                if (isOneUiBlueColor(curColor)
+                        || (textCsl != null && isOneUiBlueColor(textCsl.getDefaultColor()))) {
+                    if (tv.getTag(TAG_MY_ORIG_COLOR) == null) {
+                        tv.setTag(TAG_MY_ORIG_COLOR, Integer.valueOf(curColor));
+                    }
+                    tv.setTag(TAG_MY_TINT_KEY, tintKey);
+                    tv.setTextColor(accent);
+                    changedTv = true;
+                }
+                android.content.res.ColorStateList linkColors = tv.getLinkTextColors();
+                if (linkColors != null && isOneUiBlueColor(linkColors.getDefaultColor())) {
+                    tv.setLinkTextColor(accent);
+                    changedTv = true;
+                }
+                CharSequence cs = tv.getText();
+                if (cs instanceof android.text.Spanned) {
+                    android.text.Spanned sd = (android.text.Spanned) cs;
+                    android.text.style.ForegroundColorSpan[] spans = sd.getSpans(
+                            0, sd.length(), android.text.style.ForegroundColorSpan.class);
+                    if (spans != null && spans.length > 0) {
+                        boolean needSpanReplace = false;
+                        for (android.text.style.ForegroundColorSpan span : spans) {
+                            if (isOneUiBlueColor(span.getForegroundColor())) {
+                                needSpanReplace = true;
+                                break;
+                            }
+                        }
+                        if (needSpanReplace) {
+                            android.text.Spannable sp = (cs instanceof android.text.Spannable)
+                                    ? (android.text.Spannable) cs
+                                    : new android.text.SpannableString(cs);
+                            for (android.text.style.ForegroundColorSpan span : spans) {
+                                if (isOneUiBlueColor(span.getForegroundColor())) {
+                                    int st = sp.getSpanStart(span);
+                                    int en = sp.getSpanEnd(span);
+                                    int fl = sp.getSpanFlags(span);
+                                    if (st >= 0 && en > st) {
+                                        sp.removeSpan(span);
+                                        sp.setSpan(new android.text.style.ForegroundColorSpan(accent), st, en, fl);
+                                    }
+                                }
+                            }
+                            if (!(cs instanceof android.text.Spannable)) {
+                                tv.setText(sp);
+                            }
+                            changedTv = true;
+                        }
+                    }
+                }
+                if (changedTv) {
+                    tv.invalidate();
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (node instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                applyMaterialYouToSettingsTree(vg.getChildAt(i), accent, night);
+            }
+        }
+    }
+
     private static CharSequence oneUiAccentSummary(Context ctx, String text) {
         if (text == null) return "";
         try {
-            boolean night = isBrowserNightMode(ctx);
-            int color = night ? 0xFF3E91FF : 0xFF0381FE;
+            int color = getUiAccentColor(ctx);
             android.text.SpannableString sp = new android.text.SpannableString(text);
             sp.setSpan(new android.text.style.ForegroundColorSpan(color), 0, text.length(),
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -6460,6 +8642,129 @@ public final class SBrowserXHooks {
         } catch (Throwable ignored) {
             return base;
         }
+    }
+
+    private static void bindChangelogClick(Object pref, Object fragment, boolean scrollToHistory) {
+        if (pref == null) return;
+        try {
+            Method setClick = null;
+            for (Method m : pref.getClass().getMethods()) {
+                if ("setOnPreferenceClickListener".equals(m.getName()) && m.getParameterTypes().length == 1) {
+                    setClick = m;
+                    break;
+                }
+            }
+            if (setClick != null) {
+                Class<?> iface = setClick.getParameterTypes()[0];
+                Object proxy = Proxy.newProxyInstance(
+                        iface.getClassLoader(),
+                        new Class<?>[] { iface },
+                        (p, m, args) -> {
+                            try {
+                                Object actObj = fragment.getClass().getMethod("getActivity").invoke(fragment);
+                                if (actObj instanceof Activity) {
+                                    if (scrollToHistory) {
+                                        SBrowserXChangelogDialog.showVersionHistory((Activity) actObj);
+                                    } else {
+                                        SBrowserXChangelogDialog.showWhatsNew((Activity) actObj);
+                                    }
+                                }
+                            } catch (Throwable ignored) {}
+                            return Boolean.TRUE;
+                        });
+                setClick.invoke(pref, proxy);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void bindInlineBlurRow(
+            Method findPref, Object fragment, Context ctx,
+            String swKey, String seekKey,
+            String title, boolean applicable, String disabledHint,
+            boolean initialOn, int initialPct, int maxPct,
+            java.util.function.Consumer<Boolean> onToggle,
+            java.util.function.IntConsumer onSlide
+    ) {
+        try {
+            Object swPref = findPref.invoke(fragment, swKey);
+            Object seekPref = findPref.invoke(fragment, seekKey);
+            if (swPref == null) return;
+
+            String sum = applicable ? null : disabledHint;
+            swPref.getClass().getMethod("setTitle", CharSequence.class).invoke(swPref, title);
+            swPref.getClass().getMethod("setSummary", CharSequence.class).invoke(swPref, sum);
+            swPref.getClass().getMethod("setEnabled", boolean.class).invoke(swPref, applicable);
+            swPref.getClass().getMethod("setChecked", boolean.class).invoke(swPref, initialOn);
+
+            if (seekPref != null) {
+                String lang = SBrowserXStrings.getAppLang();
+                String opLbl = "ru".equals(lang) ? "Прозрачность"
+                        : ("uk".equals(lang) ? "Прозорість" : "Opacity");
+                seekPref.getClass().getMethod("setTitle", CharSequence.class).invoke(seekPref, opLbl);
+                setAccentSummary(seekPref, ctx, initialPct + "%");
+                seekPref.getClass().getMethod("setEnabled", boolean.class).invoke(seekPref, applicable);
+                seekPref.getClass().getMethod("setVisible", boolean.class).invoke(seekPref, applicable && initialOn);
+                try {
+                    seekPref.getClass().getMethod("setUpdatesContinuously", boolean.class).invoke(seekPref, true);
+                } catch (Throwable ignored) {}
+                try {
+                    int initVal = Math.max(0, Math.min(maxPct - 15, initialPct - 15));
+                    seekPref.getClass().getMethod("g", int.class, boolean.class).invoke(seekPref, initVal, false);
+                } catch (Throwable ignored) {}
+
+                Method setChangeSeek = null;
+                for (Method m : seekPref.getClass().getMethods()) {
+                    if ("setOnPreferenceChangeListener".equals(m.getName()) && m.getParameterTypes().length == 1) {
+                        setChangeSeek = m;
+                        break;
+                    }
+                }
+                if (setChangeSeek != null) {
+                    Class<?> iface = setChangeSeek.getParameterTypes()[0];
+                    Object proxy = Proxy.newProxyInstance(
+                            iface.getClassLoader(),
+                            new Class<?>[] { iface },
+                            (p, m, args) -> {
+                                if (args != null && args.length >= 2 && args[1] instanceof Integer) {
+                                    int val = (Integer) args[1];
+                                    int pct = Math.max(15, Math.min(maxPct, val + 15));
+                                    onSlide.accept(pct);
+                                    setAccentSummary(seekPref, ctx, pct + "%");
+                                }
+                                return Boolean.TRUE;
+                            });
+                    setChangeSeek.invoke(seekPref, proxy);
+                }
+            }
+
+            Method setChangeSw = null;
+            for (Method m : swPref.getClass().getMethods()) {
+                if ("setOnPreferenceChangeListener".equals(m.getName()) && m.getParameterTypes().length == 1) {
+                    setChangeSw = m;
+                    break;
+                }
+            }
+            if (setChangeSw != null) {
+                Class<?> iface = setChangeSw.getParameterTypes()[0];
+                Object proxy = Proxy.newProxyInstance(
+                        iface.getClassLoader(),
+                        new Class<?>[] { iface },
+                        (p, m, args) -> {
+                            if (args != null && args.length >= 2 && args[1] instanceof Boolean) {
+                                boolean checked = (Boolean) args[1];
+                                onToggle.accept(checked);
+                                if (seekPref != null) {
+                                    try {
+                                        seekPref.getClass().getMethod("setVisible", boolean.class)
+                                                .invoke(seekPref, applicable && checked);
+                                    } catch (Throwable ignored) {}
+                                }
+                            }
+                            return Boolean.TRUE;
+                        });
+                setChangeSw.invoke(swPref, proxy);
+            }
+        } catch (Throwable ignored) {}
     }
 
     private static void bindSupportDialogClick(Object pref, Object fragment, Context ctx) {
@@ -6535,7 +8840,7 @@ public final class SBrowserXHooks {
         return "";
     }
 
-    private static String getCurrentTestLanguageLabel(Context ctx) {
+    public static String getCurrentTestLanguageLabel(Context ctx) {
         String active = getActiveAppLocaleTag(ctx);
         if (active == null || active.isEmpty()) return "System default";
         String low = active.toLowerCase(java.util.Locale.US);
@@ -6577,7 +8882,7 @@ public final class SBrowserXHooks {
         } catch (Throwable ignored) {}
     }
 
-    private static void showTestLanguagePicker(Activity act) {
+    public static void showTestLanguagePicker(Activity act) {
         if (act == null || act.isFinishing() || act.isDestroyed()) return;
         String[] labels = new String[TEST_LANG_OPTIONS.length];
         String active = getActiveAppLocaleTag(act).toLowerCase(java.util.Locale.US);
@@ -6851,6 +9156,12 @@ public final class SBrowserXHooks {
 
     public static void forceHideKeyboardCompat(android.app.Activity activity) {
         if (activity == null) return;
+        // Samsung One UI already hides IME via WindowInsetsControllerCompat.hide(IME).
+        // Double-firing legacy hideSoftInputFromWindow cancels the active animation and lags close.
+        if (android.os.Build.MANUFACTURER != null
+                && android.os.Build.MANUFACTURER.equalsIgnoreCase("samsung")) {
+            return;
+        }
         try {
             android.view.inputmethod.InputMethodManager imm =
                     (android.view.inputmethod.InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -6858,6 +9169,7 @@ public final class SBrowserXHooks {
             android.view.View focused = activity.getCurrentFocus();
             if (focused != null && focused.getWindowToken() != null) {
                 imm.hideSoftInputFromWindow(focused.getWindowToken(), 0);
+                return;
             }
             android.view.Window win = activity.getWindow();
             if (win != null && win.getDecorView() != null && win.getDecorView().getWindowToken() != null) {
@@ -7130,6 +9442,108 @@ public final class SBrowserXHooks {
         }
     }
 
+    /**
+     * Allow a valid SBrowserX-signed WebAPK to handle its own host even when the server
+     * redirects to a different path prefix (e.g. Google multi-account /u/1/app?pli=1).
+     */
+    public static boolean forceCanWebApkHandleUrl(android.content.Context ctx, String webApkPkg, String url) {
+        if (ctx == null || webApkPkg == null || webApkPkg.isEmpty() || url == null || url.isEmpty()) {
+            return false;
+        }
+        try {
+            String hostPkg = ctx.getPackageName();
+            if (!webApkPkg.startsWith(hostPkg + ".webapk")) return false;
+            android.content.pm.PackageInfo pi = ctx.getPackageManager().getPackageInfo(
+                    webApkPkg, android.content.pm.PackageManager.GET_META_DATA | android.content.pm.PackageManager.GET_SIGNATURES);
+            if (pi == null || pi.signatures == null || pi.signatures.length == 0) return false;
+            if (!isSBrowserXWebApkSignature(pi.signatures[0].toByteArray())) return false;
+            if (pi.applicationInfo == null || pi.applicationInfo.metaData == null) return false;
+            String startUrl = pi.applicationInfo.metaData.getString("com.sec.terrace.browser.webapk.shell_apk.startUrl");
+            if (startUrl == null || startUrl.isEmpty()) return false;
+            String startHost = android.net.Uri.parse(startUrl).getHost();
+            String urlHost = android.net.Uri.parse(url).getHost();
+            if (startHost == null || urlHost == null) return false;
+            boolean sameHost = startHost.equalsIgnoreCase(urlHost);
+            if (sameHost) {
+                android.util.Log.i("SBrowserXWebApk", "forceCanWebApkHandleUrl: allow pkg=" + webApkPkg + " url=" + url);
+            }
+            return sameHost;
+        } catch (Throwable t) {
+            android.util.Log.w("SBrowserXWebApk", "forceCanWebApkHandleUrl error: " + t.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Drop-in replacement for TinWebApkValidator.canWebApkHandleUrl(ctx, pkg, url) inside TerraceWebApkValidator.
+     * Allows a valid SBrowserX-signed WebAPK to handle URLs on its own host even after path redirects.
+     */
+    public static boolean canWebApkHandleUrlOrSameHost(android.content.Context ctx, String webApkPkg, String url) {
+        if (forceCanWebApkHandleUrl(ctx, webApkPkg, url)) {
+            return true;
+        }
+        try {
+            Class<?> tinValCls = Class.forName("com.sec.terrace.browser.webapps.TinWebApkValidator");
+            return Boolean.TRUE.equals(
+                    tinValCls.getMethod("canWebApkHandleUrl", android.content.Context.class, String.class, String.class)
+                            .invoke(null, ctx, webApkPkg, url));
+        } catch (Throwable t) {
+            android.util.Log.w("SBrowserXWebApk", "canWebApkHandleUrl fallback error: " + t.getMessage());
+            return false;
+        }
+    }
+
+    public static void logWebappManagerLaunch(Activity activity) {
+        if (activity == null) return;
+        try {
+            android.content.Intent intent = activity.getIntent();
+            if (intent == null) {
+                android.util.Log.i("SBrowserXWebApk", "WebappManager launch: intent=null");
+                return;
+            }
+            Class<?> iuCls = Class.forName("com.sec.terrace.browser.browserservices.intents.TerraceWebappIntentUtils");
+            String pkg = (String) iuCls.getMethod("getWebApkPackageName", android.content.Intent.class).invoke(null, intent);
+            String url = (String) iuCls.getMethod("getUrl", android.content.Intent.class).invoke(null, intent);
+            int bringToFront = intent.getIntExtra("BRING_TAB_TO_FRONT", -1);
+            boolean hasRelaunch = intent.hasExtra("com.sec.terrace.browser.webapk.relaunch");
+            android.util.Log.i("SBrowserXWebApk",
+                    "WebappManager launch: action=" + intent.getAction()
+                    + " hostPkg=" + activity.getPackageName()
+                    + " webApkPkg=" + pkg
+                    + " url=" + url
+                    + " bringToFront=" + bringToFront
+                    + " hasRelaunch=" + hasRelaunch);
+            if (pkg != null && !pkg.isEmpty()) {
+                android.content.Context appCtx = activity.getApplicationContext();
+                Class<?> valCls = Class.forName("com.sec.terrace.browser.webapps.TerraceWebApkValidator");
+                boolean canHandle = Boolean.TRUE.equals(
+                        valCls.getMethod("canWebApkHandleUrl", android.content.Context.class, String.class, String.class)
+                                .invoke(null, appCtx, pkg, url));
+                Class<?> tinValCls = Class.forName("com.sec.terrace.browser.webapps.TinWebApkValidator");
+                boolean isValid = Boolean.TRUE.equals(
+                        tinValCls.getMethod("isValidWebApk", android.content.Context.class, String.class)
+                                .invoke(null, appCtx, pkg));
+                android.content.pm.PackageInfo pi = appCtx.getPackageManager().getPackageInfo(
+                        pkg, android.content.pm.PackageManager.GET_META_DATA | android.content.pm.PackageManager.GET_SIGNATURES);
+                String metaStart = (pi.applicationInfo != null && pi.applicationInfo.metaData != null)
+                        ? pi.applicationInfo.metaData.getString("com.sec.terrace.browser.webapk.shell_apk.startUrl")
+                        : null;
+                boolean sigOk = false;
+                if (pi.signatures != null && pi.signatures.length > 0) {
+                    sigOk = isSBrowserXWebApkSignature(pi.signatures[0].toByteArray());
+                }
+                android.util.Log.i("SBrowserXWebApk",
+                        "WebappManager check: canHandle=" + canHandle
+                        + " isValidWebApk=" + isValid
+                        + " pkgStartsWithHostWebApk=" + pkg.startsWith(appCtx.getPackageName() + ".webapk")
+                        + " metaStartUrl=" + metaStart
+                        + " sigMatch=" + sigOk);
+            }
+        } catch (Throwable t) {
+            android.util.Log.e("SBrowserXWebApk", "logWebappManagerLaunch error", t);
+        }
+    }
+
     public static void applyWebappDarkWindowBackground(Activity activity) {
         if (activity == null) return;
         try {
@@ -7167,6 +9581,43 @@ public final class SBrowserXHooks {
 
     public static int forceAddToMenuWebApk(int pwaType) {
         return 5;
+    }
+
+    private static final Object sToolbarPerfLock = new Object();
+    private static final java.util.WeakHashMap<Object, Long> sLastForceCaptureMs = new java.util.WeakHashMap<>();
+    private static int sLastCtlTabIdentity = 0;
+    private static int sLastCtlState = -1;
+    private static boolean sLastCtlAnimate = false;
+    private static long sLastCtlMs = 0L;
+
+    public static boolean shouldSkipForceCapture(Object helper) {
+        if (helper == null) return false;
+        long now = android.os.SystemClock.uptimeMillis();
+        synchronized (sToolbarPerfLock) {
+            Long prev = sLastForceCaptureMs.get(helper);
+            if (prev != null && (now - prev) >= 0L && (now - prev) < 180L) {
+                return true;
+            }
+            sLastForceCaptureMs.put(helper, now);
+            return false;
+        }
+    }
+
+    public static boolean shouldSkipControlsState(Object tab, int state, boolean animate) {
+        if (tab == null) return false;
+        long now = android.os.SystemClock.uptimeMillis();
+        int id = System.identityHashCode(tab);
+        synchronized (sToolbarPerfLock) {
+            if (id == sLastCtlTabIdentity && state == sLastCtlState && animate == sLastCtlAnimate
+                    && (now - sLastCtlMs) >= 0L && (now - sLastCtlMs) < 48L) {
+                return true;
+            }
+            sLastCtlTabIdentity = id;
+            sLastCtlState = state;
+            sLastCtlAnimate = animate;
+            sLastCtlMs = now;
+            return false;
+        }
     }
 
     public static String coerceToString(Object o) {

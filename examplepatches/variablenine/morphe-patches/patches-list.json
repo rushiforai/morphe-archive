@@ -1,10 +1,64 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "patches": [
     {
+      "name": "Markdown preview",
+      "description": "While you write a comment, draws it the way its markdown will come out: what stands between the signs is shown bold, in italics, struck through, as code, as a heading, a quote, a link, superscript or a spoiler, and the signs themselves are greyed out, as you type. The text you post is not changed by a letter, and nothing is sent anywhere. It is a likeness made on the phone: how a comment looks in the end is decided by Reddit. Not selected by default, because it reaches into the way the app draws text. It can be switched off in the Morphe settings inside Reddit, which are there if an official Morphe patch for Reddit is applied as well.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Profile archive",
-      "description": "Fills the Posts and Comments tabs of a profile from the Arctic Shift archive: what the person keeps off their profile is shown, and so are removed and deleted posts and comments, each marked with what happened to it as far as that can be known. Every profile you look at, except your own, is looked up at arctic-shift.photon-reddit.com, a service not run by Reddit or by the authors of this patch: with every page of those tabs it is sent the profile's name, and it sees your network address. Not selected by default for that reason.",
+      "description": "Fills the Posts and Comments tabs of a profile from the Arctic Shift archive: what the person keeps off their profile is shown, and so are removed and deleted posts and comments, each marked with what happened to it as far as that can be known; a profile that keeps things off it gets a sign behind its name. Every profile you look at, except your own, is looked up at arctic-shift.photon-reddit.com, a service not run by Reddit or by the authors of this patch: with every page of those tabs it is sent the profile's name, and it sees your network address. Not selected by default for that reason. Its parts can be switched off in the Morphe settings inside Reddit, which are there if an official Morphe patch for Reddit is applied as well.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Subreddit archive",
+      "description": "Fills gaps in a community's list of posts from the Arctic Shift archive, where the list is sorted by New: removed and deleted posts stand where they stood, each marked with what happened to it. Only posts of which Reddit itself says that they are gone are added. The sort menu of a community gets an entry \"Removed\" that lists nothing but those. For every page of such a list, the name of the community is sent to arctic-shift.photon-reddit.com, a service not run by Reddit or by the authors of this patch, which also sees your network address. A page waits up to three seconds for its answer. Not selected by default for that reason. Its parts can be switched off in the Morphe settings inside Reddit, which are there if an official Morphe patch for Reddit is applied as well.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -31,7 +85,7 @@
     },
     {
       "name": "Thread archive",
-      "description": "Fills gaps on the page of a post from the Arctic Shift archive: a removed or deleted post that Reddit still shows without its text gets the text back; a removed or deleted comment that others answered gets its text and author back; both are marked with what happened to them; a comment by a deleted account gets the name the archive saw; an edited comment shows the archive's earlier text below it; suspended accounts are marked. For the posts and comments this concerns, their ids are sent to arctic-shift.photon-reddit.com, a service not run by Reddit or by the authors of this patch, which also sees your network address. A post or comments that wait for its answer are shown up to three seconds later. Not selected by default for that reason.",
+      "description": "Fills gaps on the page of a post from the Arctic Shift archive: a removed or deleted post that Reddit still shows without its text gets the text back; a removed or deleted comment gets its text and author back, after a reload also one that nobody answered and that Reddit therefore lists no more; all are marked with what happened to them; a post or comment by a deleted account gets the name the archive saw; an edited post or comment shows the archive's earlier text below it; suspended accounts are marked. The id of every post whose comments you open, and the ids of the posts and comments this concerns, are sent to arctic-shift.photon-reddit.com, a service not run by Reddit or by the authors of this patch, which also sees your network address. A post or comments that wait for its answer are shown up to three seconds later. Not selected by default for that reason. Its parts can be switched off in the Morphe settings inside Reddit, which are there if an official Morphe patch for Reddit is applied as well.",
       "default": false,
       "category": null,
       "compatiblePackages": [

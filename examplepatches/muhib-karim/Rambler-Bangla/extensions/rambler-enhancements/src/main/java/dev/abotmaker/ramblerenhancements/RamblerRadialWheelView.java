@@ -10,124 +10,73 @@ import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * GTA 5-style circular radial selection wheel hosted inside the floating voice overlay.
- * Supports {@link #MODE_ORB_WHEEL} (with optional Quick Actions) and {@link #MODE_LANGUAGES_ONLY},
- * edge-aware center clamping, smooth bloom-in, center hub preview, and tactile clock-tick haptics.
- */
+/** GTA 5-style circular radial selection wheel hosted inside the floating voice overlay. */
 public final class RamblerRadialWheelView extends View {
-    public static final int MODE_ORB_WHEEL = 0;
-    public static final int MODE_LANGUAGES_ONLY = 1;
-
-    public static final int TYPE_LANGUAGE = 0;
-    public static final int TYPE_EXPAND_TOOLBAR = 1;
-    public static final int TYPE_FULL_KEYBOARD = 2;
-    public static final int ACTION_EXPAND_TOOLBAR = TYPE_EXPAND_TOOLBAR;
-    public static final int ACTION_FULL_KEYBOARD = TYPE_FULL_KEYBOARD;
-    public static final int ACTION_UNDO_LAST = 3;
-    public static final int ACTION_SEND_ENTER = 4;
-    public static final int TYPE_OPEN_SETTINGS = 5;
-    public static final int ACTION_OPEN_SETTINGS = TYPE_OPEN_SETTINGS;
-    public static final int TYPE_ADD_LANGUAGES = 6;
-    public static final int ACTION_ADD_LANGUAGES = TYPE_ADD_LANGUAGES;
-
-    public static final float OUTER_RADIUS_DP = 112f;
-    public static final float INNER_HUB_RADIUS_DP = 34f;
-    public static final float HOVER_POP_DP = 6f;
-    public static final float EDGE_MARGIN_DP = 8f;
-    public static final float NORMAL_ARM_DRAG_DP = 10f;
-    public static final float EDGE_ARM_DRAG_DP = 15f;
+    public static final int MODE_ORB_WHEEL = 0, MODE_LANGUAGES_ONLY = 1, MODE_MIC_VOICE_WHEEL = 2;
+    public static final int TYPE_LANGUAGE = 0, TYPE_EXPAND_TOOLBAR = 1, ACTION_EXPAND_TOOLBAR = 1,
+            TYPE_FULL_KEYBOARD = 2, ACTION_FULL_KEYBOARD = 2, ACTION_UNDO_LAST = 3, ACTION_SEND_ENTER = 4,
+            TYPE_OPEN_SETTINGS = 5, ACTION_OPEN_SETTINGS = 5, TYPE_ADD_LANGUAGES = 6, ACTION_ADD_LANGUAGES = 6,
+            TYPE_VOICE_MODE_RAMBLER_PLUS = 7, TYPE_VOICE_MODE_STANDARD = 8, TYPE_VOICE_MODE_OFFLINE = 9,
+            TYPE_TOGGLE_TRANSLATE = 10, TYPE_VOICE_SETTINGS = 11, TYPE_CYCLE_VOICE_MODE = 12;
+    public static final float OUTER_RADIUS_DP = 112f, INNER_HUB_RADIUS_DP = 34f, HOVER_POP_DP = 6f,
+            EDGE_MARGIN_DP = 8f, NORMAL_ARM_DRAG_DP = 10f, EDGE_ARM_DRAG_DP = 15f;
     public static final long BLOOM_DURATION_MS = 160L;
 
     private static final int MAX_WHEEL_LANGUAGES = 10;
+    private static final float[] QA_TOP_SWEEP = {108f, 96f, 92f, 86f, 82f, 78f, 78f, 74f}, QA_BOT_SWEEP = {84f, 72f, 60f, 52f, 46f, 42f, 42f, 38f},
+            STD_TOP_SWEEP = {108f, 108f, 108f, 100f, 96f, 90f, 90f, 84f}, STD_BOT_SWEEP = {84f, 84f, 84f, 72f, 60f, 52f, 52f, 46f};
 
     public static final class Sector {
         public final int type;
-        public final String shortLabel;
-        public final String detailLabel;
+        public final String shortLabel, detailLabel;
         public final RamblerVoiceOrbLanguageBridge.LanguageOption languageOption;
         public final boolean activeLanguage;
-        public final float startDeg;
-        public final float sweepDeg;
-        public final float midDeg;
-
+        public final float startDeg, sweepDeg, midDeg;
         public Sector(int type, String shortLabel, String detailLabel,
-                RamblerVoiceOrbLanguageBridge.LanguageOption languageOption,
-                boolean activeLanguage, float startDeg, float sweepDeg) {
-            this.type = type;
-            this.shortLabel = shortLabel == null ? "" : shortLabel;
-            this.detailLabel = detailLabel == null ? "" : detailLabel;
-            this.languageOption = languageOption;
-            this.activeLanguage = activeLanguage;
-            this.startDeg = normalizeDegrees(startDeg);
-            this.sweepDeg = Math.max(0f, Math.min(360f, sweepDeg));
-            this.midDeg = normalizeDegrees(this.startDeg + this.sweepDeg * 0.5f);
+                RamblerVoiceOrbLanguageBridge.LanguageOption languageOption, boolean activeLanguage, float startDeg, float sweepDeg) {
+            this.type = type; this.shortLabel = shortLabel == null ? "" : shortLabel; this.detailLabel = detailLabel == null ? "" : detailLabel;
+            this.languageOption = languageOption; this.activeLanguage = activeLanguage;
+            this.startDeg = normalizeDegrees(startDeg); this.sweepDeg = Math.max(0f, Math.min(360f, sweepDeg)); this.midDeg = normalizeDegrees(this.startDeg + this.sweepDeg * 0.5f);
         }
     }
 
-    public interface Listener {
-        void onSectorCommitted(Sector sector);
-        void onWheelCancelled();
-    }
+    public interface Listener { void onSectorCommitted(Sector sector); void onWheelCancelled(); }
 
     private final float density;
-    private final Paint scrimPaint = RamblerWaveformPrimitives.newFillPaint();
-    private final Paint shadowPaint = RamblerWaveformPrimitives.newFillPaint();
-    private final Paint wedgeFillPaint = RamblerWaveformPrimitives.newFillPaint();
-    private final Paint wedgeStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint hubFillPaint = RamblerWaveformPrimitives.newFillPaint();
-    private final Paint hubBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint iconFillPaint = RamblerWaveformPrimitives.newFillPaint();
-    private final Paint iconStrokePaint = RamblerWaveformPrimitives.newRoundStrokePaint();
-    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint hubTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint activeDotPaint = RamblerWaveformPrimitives.newFillPaint();
+    private final Paint scrimPaint = RamblerWaveformPrimitives.newFillPaint(), shadowPaint = RamblerWaveformPrimitives.newFillPaint(),
+            wedgeFillPaint = RamblerWaveformPrimitives.newFillPaint(), wedgeStrokePaint = RamblerWaveformPrimitives.newStrokePaint(0f),
+            hubFillPaint = RamblerWaveformPrimitives.newFillPaint(), hubBorderPaint = RamblerWaveformPrimitives.newStrokePaint(0f),
+            iconFillPaint = RamblerWaveformPrimitives.newFillPaint(), iconStrokePaint = RamblerWaveformPrimitives.newRoundStrokePaint(),
+            labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG), hubTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG), activeDotPaint = RamblerWaveformPrimitives.newFillPaint();
     private final Paint.FontMetrics fmScratch = new Paint.FontMetrics();
-
     private final Path wedgePath = new Path(), iconPath = new Path();
-    private final RectF outerArcRect = new RectF(), innerArcRect = new RectF();
-    private final RectF iconRect = new RectF(), safeBounds = new RectF();
+    private final RectF outerArcRect = new RectF(), innerArcRect = new RectF(), iconRect = new RectF(), safeBounds = new RectF();
     private final float[] centerOut = new float[2];
 
     private boolean wheelOpen, wheelCenterShifted, pointerArmed, darkMode = true, reduceMotion;
     private List<Sector> sectors = Collections.emptyList();
     private int hoveredIndex = -1;
-    private float wheelCenterX, wheelCenterY, openPointerX, openPointerY;
-    private float effectiveOuterRadiusPx, effectiveInnerRadiusPx;
+    private float wheelCenterX, wheelCenterY, openPointerX, openPointerY, effectiveOuterRadiusPx, effectiveInnerRadiusPx, lastHubMaxW = -1f;
     private long openUptimeMs;
     private RamblerKeyboardThemeSampler.KeyboardPalette keyboardPalette;
     private Listener listener;
+    private String lastHubRaw = "", lastHubLine1 = "", lastHubLine2 = "";
 
-    public RamblerRadialWheelView(Context context) {
-        super(context);
-        this.density = RamblerWaveformPrimitives.densityOrDefault(context, 2.0f);
-        this.effectiveOuterRadiusPx = dp(OUTER_RADIUS_DP);
-        this.effectiveInnerRadiusPx = dp(INNER_HUB_RADIUS_DP);
-
-        wedgeStrokePaint.setStyle(Paint.Style.STROKE);
-        wedgeStrokePaint.setStrokeWidth(dp(1.4f));
-        hubBorderPaint.setStyle(Paint.Style.STROKE);
-        hubBorderPaint.setStrokeWidth(dp(1.35f));
-
+    public RamblerRadialWheelView(Context ctx) {
+        super(ctx); density = RamblerWaveformPrimitives.densityOrDefault(ctx, 2f);
+        effectiveOuterRadiusPx = dp(OUTER_RADIUS_DP); effectiveInnerRadiusPx = dp(INNER_HUB_RADIUS_DP);
+        wedgeStrokePaint.setStrokeWidth(dp(1.4f)); hubBorderPaint.setStrokeWidth(dp(1.35f));
         Typeface bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD);
-        labelPaint.setTextAlign(Paint.Align.CENTER);
-        labelPaint.setTypeface(bold);
-        labelPaint.setTextSize(dp(12f));
-        hubTextPaint.setTextAlign(Paint.Align.CENTER);
-        hubTextPaint.setTypeface(bold);
-        hubTextPaint.setTextSize(dp(10.5f));
-
-        refreshTheme();
-        setVisibility(View.GONE);
-        setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        labelPaint.setTextAlign(Paint.Align.CENTER); labelPaint.setTypeface(bold); labelPaint.setTextSize(dp(12f));
+        hubTextPaint.setTextAlign(Paint.Align.CENTER); hubTextPaint.setTypeface(bold); hubTextPaint.setTextSize(dp(10.5f));
+        refreshTheme(); setVisibility(View.GONE); setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    public void setListener(Listener listener) { this.listener = listener; }
+    public void setListener(Listener l) { listener = l; }
     public boolean isWheelOpen() { return wheelOpen; }
     public int getHoveredIndex() { return hoveredIndex; }
     public Sector getHoveredSector() { return (hoveredIndex >= 0 && hoveredIndex < sectors.size()) ? sectors.get(hoveredIndex) : null; }
@@ -137,578 +86,336 @@ public final class RamblerRadialWheelView extends View {
     public float getEffectiveOuterRadiusPx() { return effectiveOuterRadiusPx; }
     public float getEffectiveInnerRadiusPx() { return effectiveInnerRadiusPx; }
     public RamblerKeyboardThemeSampler.KeyboardPalette getKeyboardPaletteForTesting() { return keyboardPalette; }
-
     public void refreshTheme() { refreshTheme(null); }
-
-    public void refreshTheme(Boolean forcedDarkMode) {
-        applyKeyboardPalette(RamblerKeyboardThemeSampler.fallbackPalette(getContext(), forcedDarkMode));
+    public void refreshTheme(Boolean d) { applyKeyboardPalette(RamblerKeyboardThemeSampler.fallbackPalette(getContext(), d)); }
+    public void applyKeyboardPalette(RamblerKeyboardThemeSampler.KeyboardPalette p) {
+        Context c = getContext(); RamblerKeyboardThemeSampler.KeyboardPalette res = p != null ? p : RamblerKeyboardThemeSampler.fallbackPalette(c, null);
+        keyboardPalette = res; darkMode = res.dark; reduceMotion = RamblerWaveformPrimitives.isReduceMotion(c); invalidate();
     }
 
-    public void applyKeyboardPalette(RamblerKeyboardThemeSampler.KeyboardPalette palette) {
-        Context ctx = getContext();
-        RamblerKeyboardThemeSampler.KeyboardPalette resolved =
-                palette != null ? palette : RamblerKeyboardThemeSampler.fallbackPalette(ctx, null);
-        keyboardPalette = resolved;
-        darkMode = resolved.dark;
-        reduceMotion = RamblerWaveformPrimitives.isReduceMotion(ctx);
-        invalidate();
+    public boolean open(int m, List<RamblerVoiceOrbLanguageBridge.LanguageOption> l, float ax, float ay, RectF b) { return open(m, l, ax, ay, ax, ay, b, false); }
+    public boolean open(int m, List<RamblerVoiceOrbLanguageBridge.LanguageOption> l, float ax, float ay, float px, float py, RectF b) { return open(m, l, ax, ay, px, py, b, false); }
+    public boolean open(int m, float ax, float ay, float px, float py, List<RamblerVoiceOrbLanguageBridge.LanguageOption> l, String activeId, boolean qa) { return open(m, applyActiveLanguageId(l, activeId), ax, ay, px, py, null, qa); }
+    public boolean open(int mode, List<RamblerVoiceOrbLanguageBridge.LanguageOption> langs, float ax, float ay, float px, float py, RectF bounds, boolean qa) {
+        return openWithSectors(buildSectors(mode, langs, qa), ax, ay, px, py, bounds);
     }
 
-    public boolean open(int mode, List<RamblerVoiceOrbLanguageBridge.LanguageOption> languages,
-            float anchorX, float anchorY, RectF bounds) {
-        return open(mode, languages, anchorX, anchorY, anchorX, anchorY, bounds, false);
+    public boolean openMicVoiceWheel(String activeVoiceMode, boolean translateOn, String translateTargetBadge,
+            float ax, float ay, float px, float py, RectF bounds) {
+        return openWithSectors(buildMicVoiceSectors(activeVoiceMode, translateOn, translateTargetBadge), ax, ay, px, py, bounds);
     }
 
-    public boolean open(int mode, List<RamblerVoiceOrbLanguageBridge.LanguageOption> languages,
-            float anchorX, float anchorY, float initialPointerX, float initialPointerY, RectF bounds) {
-        return open(mode, languages, anchorX, anchorY, initialPointerX, initialPointerY, bounds, false);
+    public boolean openOrbWithVoiceControls(List<RamblerVoiceOrbLanguageBridge.LanguageOption> langs, boolean qa,
+            String activeVoiceMode, boolean translateOn, String translateTargetBadge,
+            float ax, float ay, float px, float py, RectF bounds) {
+        return openWithSectors(buildOrbSectorsWithVoiceControls(langs, qa, activeVoiceMode, translateOn, translateTargetBadge), ax, ay, px, py, bounds);
     }
 
-    public boolean open(int mode, float anchorX, float anchorY, float pointerX, float pointerY,
-            List<RamblerVoiceOrbLanguageBridge.LanguageOption> languages,
-            String activeLanguageId, boolean includeQuickActions) {
-        return open(mode, applyActiveLanguageId(languages, activeLanguageId),
-                anchorX, anchorY, pointerX, pointerY, null, includeQuickActions);
+    private boolean openWithSectors(List<Sector> built, float ax, float ay, float px, float py, RectF bounds) {
+        if (keyboardPalette == null) refreshTheme(); else reduceMotion = RamblerWaveformPrimitives.isReduceMotion(getContext());
+        if (built == null || built.isEmpty()) return false;
+        sectors = built; hoveredIndex = -1;
+        if (bounds != null && bounds.width() > 0f && bounds.height() > 0f) safeBounds.set(bounds);
+        else safeBounds.set(0f, 0f, getWidth() > 0 ? getWidth() : dp(360f), getHeight() > 0 ? getHeight() : dp(640f));
+        float edgePad = dp(EDGE_MARGIN_DP), maxFit = Math.max(dp(68f), Math.min(safeBounds.width(), safeBounds.height()) * 0.5f - edgePad - dp(HOVER_POP_DP));
+        effectiveOuterRadiusPx = Math.min(dp(OUTER_RADIUS_DP), maxFit); effectiveInnerRadiusPx = Math.min(dp(INNER_HUB_RADIUS_DP), effectiveOuterRadiusPx * 0.34f);
+        clampWheelCenter(ax, ay, effectiveOuterRadiusPx + dp(HOVER_POP_DP), edgePad, safeBounds, centerOut);
+        wheelCenterX = centerOut[0]; wheelCenterY = centerOut[1]; openPointerX = px; openPointerY = py;
+        float dx = wheelCenterX - ax, dy = wheelCenterY - ay, eps = dp(6f); wheelCenterShifted = (dx * dx + dy * dy) > (eps * eps);
+        pointerArmed = false; openUptimeMs = SystemClock.uptimeMillis(); wheelOpen = true;
+        setVisibility(View.VISIBLE); invalidate(); if (!reduceMotion) postInvalidateOnAnimation(); return true;
     }
 
-    public boolean open(int mode, List<RamblerVoiceOrbLanguageBridge.LanguageOption> languages,
-            float anchorX, float anchorY, float initialPointerX, float initialPointerY,
-            RectF bounds, boolean includeQuickActions) {
-        if (keyboardPalette == null) {
-            refreshTheme();
-        } else {
-            reduceMotion = RamblerWaveformPrimitives.isReduceMotion(getContext());
-        }
-        List<Sector> built = buildSectors(mode, languages, includeQuickActions);
-        if (built.isEmpty()) {
-            return false;
-        }
-        sectors = built;
-        hoveredIndex = -1;
-
-        if (bounds != null && bounds.width() > 0f && bounds.height() > 0f) {
-            safeBounds.set(bounds);
-        } else {
-            safeBounds.set(0f, 0f, getWidth() > 0 ? getWidth() : dp(360f), getHeight() > 0 ? getHeight() : dp(640f));
-        }
-
-        float edgePad = dp(EDGE_MARGIN_DP);
-        float maxFitRadius = Math.max(dp(68f),
-                Math.min(safeBounds.width(), safeBounds.height()) * 0.5f - edgePad - dp(HOVER_POP_DP));
-        effectiveOuterRadiusPx = Math.min(dp(OUTER_RADIUS_DP), maxFitRadius);
-        effectiveInnerRadiusPx = Math.min(dp(INNER_HUB_RADIUS_DP), effectiveOuterRadiusPx * 0.34f);
-
-        clampWheelCenter(anchorX, anchorY, effectiveOuterRadiusPx + dp(HOVER_POP_DP), edgePad, safeBounds, centerOut);
-        wheelCenterX = centerOut[0];
-        wheelCenterY = centerOut[1];
-        openPointerX = initialPointerX;
-        openPointerY = initialPointerY;
-        float shiftDx = wheelCenterX - anchorX, shiftDy = wheelCenterY - anchorY, shiftEps = dp(6f);
-        wheelCenterShifted = (shiftDx * shiftDx + shiftDy * shiftDy) > (shiftEps * shiftEps);
-        pointerArmed = false;
-        openUptimeMs = SystemClock.uptimeMillis();
-        wheelOpen = true;
-
-        setVisibility(View.VISIBLE);
-        invalidate();
-        if (!reduceMotion) {
-            postInvalidateOnAnimation();
-        }
-        return true;
-    }
-
-    public void updatePointer(float xInOverlay, float yInOverlay) {
-        if (!wheelOpen) {
-            return;
-        }
+    public void updatePointer(float x, float y) {
+        if (!wheelOpen) return;
         if (!pointerArmed) {
-            float adx = xInOverlay - openPointerX, ady = yInOverlay - openPointerY;
-            float threshold = dp(wheelCenterShifted ? EDGE_ARM_DRAG_DP : NORMAL_ARM_DRAG_DP);
-            if (adx * adx + ady * ady < threshold * threshold) {
-                if (hoveredIndex != -1) {
-                    hoveredIndex = -1;
-                    invalidate();
-                }
-                return;
-            }
+            float dx = x - openPointerX, dy = y - openPointerY, th = dp(wheelCenterShifted ? EDGE_ARM_DRAG_DP : NORMAL_ARM_DRAG_DP);
+            if (dx * dx + dy * dy < th * th) { if (hoveredIndex != -1) { hoveredIndex = -1; invalidate(); } return; }
             pointerArmed = true;
         }
-        int next = computeSectorIndex(xInOverlay - wheelCenterX, yInOverlay - wheelCenterY, effectiveInnerRadiusPx, sectors);
-        if (next != hoveredIndex) {
-            hoveredIndex = next;
-            if (next >= 0) {
-                try { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); } catch (Throwable ignored) {}
-            }
-            invalidate();
-        }
+        int next = computeSectorIndex(x - wheelCenterX, y - wheelCenterY, effectiveInnerRadiusPx, sectors);
+        if (next != hoveredIndex) { hoveredIndex = next; if (next >= 0) try { performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); } catch (Throwable ignored) {} invalidate(); }
     }
 
-    public Sector commitAndDismiss() {
-        if (!wheelOpen) {
-            return null;
-        }
-        Sector chosen = getHoveredSector();
-        closeInternal();
-        Listener current = listener;
-        if (current != null) {
-            if (chosen != null) current.onSectorCommitted(chosen); else current.onWheelCancelled();
-        }
-        return chosen;
-    }
+    public Sector commitAndDismiss() { if (!wheelOpen) return null; Sector c = getHoveredSector(); closeInternal(); if (listener != null) { if (c != null) listener.onSectorCommitted(c); else listener.onWheelCancelled(); } return c; }
+    public void cancelAndDismiss() { if (!wheelOpen) return; closeInternal(); if (listener != null) listener.onWheelCancelled(); }
+    private void closeInternal() { wheelOpen = wheelCenterShifted = pointerArmed = false; hoveredIndex = -1; setVisibility(View.GONE); invalidate(); }
 
-    public void cancelAndDismiss() {
-        if (!wheelOpen) {
-            return;
-        }
-        closeInternal();
-        Listener current = listener;
-        if (current != null) {
-            current.onWheelCancelled();
-        }
-    }
-
-    private void closeInternal() {
-        wheelOpen = false;
-        hoveredIndex = -1;
-        wheelCenterShifted = false;
-        pointerArmed = false;
-        setVisibility(View.GONE);
-        invalidate();
-    }
-
-    // ---- Pure-Math Geometry & Sector Layout Helpers (Unit-Testable) ----
-
-    public static float normalizeDegrees(float deg) {
-        float mod = deg % 360f;
-        return mod < 0f ? mod + 360f : mod;
-    }
-
-    public static boolean angleInSector(float angleDeg, float startDeg, float sweepDeg) {
-        if (sweepDeg >= 360f) return true;
-        if (sweepDeg <= 0f) return false;
-        return normalizeDegrees(angleDeg - startDeg) < sweepDeg;
-    }
-
-    public static int computeSectorIndex(float dx, float dy, float deadzoneRadiusPx, List<Sector> sectors) {
-        if (sectors == null || sectors.isEmpty()) return -1;
-        float minDist = Math.max(0f, deadzoneRadiusPx);
-        if (dx * dx + dy * dy < minDist * minDist) return -1;
-        float angleDeg = normalizeDegrees((float) Math.toDegrees(Math.atan2(dy, dx)));
-        for (int i = 0; i < sectors.size(); i++) {
-            Sector sector = sectors.get(i);
-            if (sector != null && angleInSector(angleDeg, sector.startDeg, sector.sweepDeg)) {
-                return i;
-            }
-        }
+    public static float normalizeDegrees(float d) { float m = d % 360f; return m < 0f ? m + 360f : m; }
+    public static boolean angleInSector(float a, float start, float sweep) { return sweep >= 360f || (sweep > 0f && normalizeDegrees(a - start) < sweep); }
+    public static int computeSectorIndex(float dx, float dy, float deadR, List<Sector> sectors) {
+        if (sectors == null || sectors.isEmpty() || dx * dx + dy * dy < Math.max(0f, deadR) * Math.max(0f, deadR)) return -1;
+        float deg = normalizeDegrees((float) Math.toDegrees(Math.atan2(dy, dx)));
+        for (int i = 0; i < sectors.size(); i++) { Sector s = sectors.get(i); if (s != null && angleInSector(deg, s.startDeg, s.sweepDeg)) return i; }
         return -1;
     }
-
-    public static void clampWheelCenter(
-            float anchorX, float anchorY, float outerRadiusPx, float edgeMarginPx, RectF safeBounds, float[] outCenter) {
-        if (outCenter == null || outCenter.length < 2) return;
-        if (safeBounds == null) {
-            outCenter[0] = anchorX;
-            outCenter[1] = anchorY;
-            return;
-        }
-        float pad = Math.max(0f, outerRadiusPx) + Math.max(0f, edgeMarginPx);
-        float minX = safeBounds.left + pad, maxX = safeBounds.right - pad;
-        float minY = safeBounds.top + pad, maxY = safeBounds.bottom - pad;
-        outCenter[0] = minX <= maxX ? RamblerWaveformPrimitives.clamp(anchorX, minX, maxX) : safeBounds.centerX();
-        outCenter[1] = minY <= maxY ? RamblerWaveformPrimitives.clamp(anchorY, minY, maxY) : safeBounds.centerY();
+    public static void clampWheelCenter(float ax, float ay, float outerR, float margin, RectF safe, float[] out) {
+        if (out == null || out.length < 2) return; if (safe == null) { out[0] = ax; out[1] = ay; return; }
+        float pad = Math.max(0f, outerR) + Math.max(0f, margin), minX = safe.left + pad, maxX = safe.right - pad, minY = safe.top + pad, maxY = safe.bottom - pad;
+        out[0] = minX <= maxX ? RamblerWaveformPrimitives.clamp(ax, minX, maxX) : safe.centerX();
+        out[1] = minY <= maxY ? RamblerWaveformPrimitives.clamp(ay, minY, maxY) : safe.centerY();
     }
 
-    private static List<RamblerVoiceOrbLanguageBridge.LanguageOption> applyActiveLanguageId(
-            List<RamblerVoiceOrbLanguageBridge.LanguageOption> languages, String activeLanguageId) {
-        if (languages == null || languages.isEmpty() || activeLanguageId == null || activeLanguageId.trim().isEmpty()) {
-            return languages;
-        }
-        String target = activeLanguageId.trim();
-        boolean matched = false;
-        for (RamblerVoiceOrbLanguageBridge.LanguageOption opt : languages) {
-            if (opt != null && matchesLanguageId(opt, target)) { matched = true; break; }
-        }
-        if (!matched) return languages;
-        List<RamblerVoiceOrbLanguageBridge.LanguageOption> updated = new ArrayList<>(languages.size());
-        for (RamblerVoiceOrbLanguageBridge.LanguageOption opt : languages) {
-            if (opt != null) updated.add(opt.withActive(matchesLanguageId(opt, target)));
-        }
-        return updated;
+    private static List<RamblerVoiceOrbLanguageBridge.LanguageOption> applyActiveLanguageId(List<RamblerVoiceOrbLanguageBridge.LanguageOption> langs, String id) {
+        if (langs == null || langs.isEmpty() || id == null || id.trim().isEmpty()) return langs;
+        String t = id.trim(); boolean m = false;
+        for (RamblerVoiceOrbLanguageBridge.LanguageOption o : langs) if (o != null && matchesLanguageId(o, t)) { m = true; break; }
+        if (!m) return langs;
+        List<RamblerVoiceOrbLanguageBridge.LanguageOption> upd = new ArrayList<>(langs.size());
+        for (RamblerVoiceOrbLanguageBridge.LanguageOption o : langs) if (o != null) upd.add(o.withActive(matchesLanguageId(o, t)));
+        return upd;
     }
+    private static boolean matchesLanguageId(RamblerVoiceOrbLanguageBridge.LanguageOption o, String t) { return t.equalsIgnoreCase(o.badge) || t.equalsIgnoreCase(o.languageTag) || t.equalsIgnoreCase(o.layoutId) || t.equalsIgnoreCase(o.displayName); }
 
-    private static boolean matchesLanguageId(RamblerVoiceOrbLanguageBridge.LanguageOption opt, String target) {
-        return target.equalsIgnoreCase(opt.badge) || target.equalsIgnoreCase(opt.languageTag)
-                || target.equalsIgnoreCase(opt.layoutId) || target.equalsIgnoreCase(opt.displayName);
-    }
-
-    public static List<Sector> buildSectors(int mode, List<RamblerVoiceOrbLanguageBridge.LanguageOption> rawLanguages) {
-        return buildSectors(mode, rawLanguages, false);
-    }
-
-    public static List<Sector> buildSectors(
-            int mode, List<RamblerVoiceOrbLanguageBridge.LanguageOption> rawLanguages, boolean includeQuickActions) {
+    public static List<Sector> buildSectors(int mode, List<RamblerVoiceOrbLanguageBridge.LanguageOption> raw) { return buildSectors(mode, raw, false); }
+    public static List<Sector> buildSectors(int mode, List<RamblerVoiceOrbLanguageBridge.LanguageOption> raw, boolean qa) {
         List<RamblerVoiceOrbLanguageBridge.LanguageOption> langs = new ArrayList<>();
-        if (rawLanguages != null) {
-            for (RamblerVoiceOrbLanguageBridge.LanguageOption opt : rawLanguages) {
-                if (opt != null && langs.size() < MAX_WHEEL_LANGUAGES) langs.add(opt);
-            }
-        }
-
-        if (mode == MODE_LANGUAGES_ONLY) {
-            int n = langs.size(), total = n + 1;
-            List<Sector> result = new ArrayList<>(total);
-            float sweep = 360f / total, addStart = normalizeDegrees(90f - sweep * 0.5f);
-            result.add(new Sector(TYPE_ADD_LANGUAGES, "+ Langs", "Add Languages", null, false, addStart, sweep));
-            float langCursor = normalizeDegrees(addStart + sweep);
-            for (int i = 0; i < n; i++) {
-                RamblerVoiceOrbLanguageBridge.LanguageOption opt = langs.get(i);
-                result.add(new Sector(TYPE_LANGUAGE, opt.badge, opt.displayName, opt, opt.active,
-                        langCursor + i * sweep, (i == n - 1) ? (360f - sweep - i * sweep) : sweep));
-            }
-            return Collections.unmodifiableList(result);
-        }
-
+        if (raw != null) for (RamblerVoiceOrbLanguageBridge.LanguageOption o : raw) if (o != null && langs.size() < MAX_WHEEL_LANGUAGES) langs.add(o);
         int n = langs.size();
-        if (!includeQuickActions && n <= 1) {
-            List<Sector> result = new ArrayList<>(n + 3);
-            result.add(new Sector(TYPE_EXPAND_TOOLBAR, "Toolbar", "Expand Toolbar", null, false, 180f, 90f));
+        if (mode == MODE_LANGUAGES_ONLY) {
+            List<Sector> res = new ArrayList<>(n + 1); float sw = 360f / (n + 1), st = normalizeDegrees(90f - sw * 0.5f), cur = normalizeDegrees(st + sw);
+            res.add(new Sector(TYPE_ADD_LANGUAGES, "+ Langs", "Add Languages", null, false, st, sw));
+            for (int i = 0; i < n; i++) { RamblerVoiceOrbLanguageBridge.LanguageOption o = langs.get(i); res.add(new Sector(TYPE_LANGUAGE, o.badge, o.displayName, o, o.active, cur + i * sw, (i == n - 1) ? (360f - sw - i * sw) : sw)); }
+            return Collections.unmodifiableList(res);
+        }
+        if (!qa && n <= 1) {
+            List<Sector> res = new ArrayList<>(n + 3);
+            res.add(new Sector(TYPE_EXPAND_TOOLBAR, "Toolbar", "Expand Toolbar", null, false, 180f, 90f));
+            res.add(new Sector(TYPE_OPEN_SETTINGS, "Settings", "Orb Settings", null, false, 270f, n == 0 ? 90f : 70f));
+            if (n == 1) { RamblerVoiceOrbLanguageBridge.LanguageOption o = langs.get(0); res.add(new Sector(TYPE_LANGUAGE, o.badge, o.displayName, o, o.active, 340f, 70f)); }
+            res.add(new Sector(TYPE_FULL_KEYBOARD, "Keyboard", "Full Keyboard", null, false, n == 0 ? 0f : 50f, n == 0 ? 180f : 130f));
+            return Collections.unmodifiableList(res);
+        }
+        int ti = Math.min(n, QA_TOP_SWEEP.length - 1), qai = qa ? 1 : 0, right = (n + 1) / 2, left = n - right;
+        float topSw = (qa ? QA_TOP_SWEEP : STD_TOP_SWEEP)[ti], botSw = (qa ? QA_BOT_SWEEP : STD_BOT_SWEEP)[ti], ht = topSw * 0.5f, hb = botSw * 0.5f, arc = 180f - ht - hb;
+        List<Sector> res = new ArrayList<>(n + (qa ? 5 : 3));
+        res.add(new Sector(TYPE_EXPAND_TOOLBAR, "Toolbar", "Expand Toolbar", null, false, 270f - ht, ht));
+        res.add(new Sector(TYPE_OPEN_SETTINGS, "Settings", "Orb Settings", null, false, 270f, ht));
+        addSideSectors(res, langs, 0, right, normalizeDegrees(270f + ht), arc / (right + qai), arc, qa, false);
+        res.add(new Sector(TYPE_FULL_KEYBOARD, "Keyboard", "Full Keyboard", null, false, 90f - hb, botSw));
+        addSideSectors(res, langs, right, left, normalizeDegrees(90f + hb), arc / (left + qai), arc, qa, true);
+        return Collections.unmodifiableList(res);
+    }
+
+    public static List<Sector> buildMicVoiceSectors(String activeVoiceMode, boolean translateOn, String translateTargetBadge) {
+        String norm = normalizeVoiceModeKey(activeVoiceMode);
+        boolean isOff = RamblerEnhancementsSettings.VOICE_MODE_OFFLINE.equals(norm),
+                isStd = RamblerEnhancementsSettings.VOICE_MODE_STANDARD.equals(norm),
+                isRp = !isOff && !isStd;
+        String safeBadge = (translateTargetBadge == null || translateTargetBadge.trim().isEmpty()) ? "EN" : translateTargetBadge.trim();
+        List<Sector> res = new ArrayList<>(5);
+        res.add(new Sector(TYPE_VOICE_MODE_RAMBLER_PLUS, "Rambler+", "Rambler+ Voice", null, isRp, 180f, 60f));
+        res.add(new Sector(TYPE_VOICE_MODE_STANDARD, "Standard", "Standard Voice", null, isStd, 240f, 60f));
+        res.add(new Sector(TYPE_VOICE_MODE_OFFLINE, "Offline", "Offline (Beta)", null, isOff, 300f, 60f));
+        res.add(new Sector(TYPE_TOGGLE_TRANSLATE, translateOn ? (safeBadge.contains("\u21C4") ? safeBadge : ("\u21C4 " + safeBadge)) : "Translate",
+                translateOn ? ("Translate ON (" + (safeBadge.contains("\u21C4") ? safeBadge : ("\u21C4 " + safeBadge)) + ")") : "Translate OFF", null, translateOn, 0f, 90f));
+        res.add(new Sector(TYPE_VOICE_SETTINGS, "Settings", "Voice Settings", null, false, 90f, 90f));
+        return Collections.unmodifiableList(res);
+    }
+
+    public static List<Sector> buildOrbSectorsWithVoiceControls(List<RamblerVoiceOrbLanguageBridge.LanguageOption> raw,
+            boolean qa, String activeVoiceMode, boolean translateOn, String translateTargetBadge) {
+        List<RamblerVoiceOrbLanguageBridge.LanguageOption> langs = new ArrayList<>();
+        if (raw != null) for (RamblerVoiceOrbLanguageBridge.LanguageOption o : raw) if (o != null && langs.size() < MAX_WHEEL_LANGUAGES) langs.add(o);
+        int n = langs.size(), ti = Math.min(n, QA_TOP_SWEEP.length - 1), qai = qa ? 1 : 0, right = (n + 1) / 2, left = n - right;
+        float topSw = (qa ? QA_TOP_SWEEP : STD_TOP_SWEEP)[ti], botSw = (qa ? QA_BOT_SWEEP : STD_BOT_SWEEP)[ti], ht = topSw * 0.5f, hb = botSw * 0.5f, arc = 180f - ht - hb;
+        String norm = normalizeVoiceModeKey(activeVoiceMode);
+        String modeShort = RamblerEnhancementsSettings.VOICE_MODE_OFFLINE.equals(norm) ? "Offline"
+                : (RamblerEnhancementsSettings.VOICE_MODE_STANDARD.equals(norm) ? "Std" : "Rambler+");
+        String modeDetail = RamblerEnhancementsSettings.VOICE_MODE_OFFLINE.equals(norm) ? "Mode: Offline"
+                : (RamblerEnhancementsSettings.VOICE_MODE_STANDARD.equals(norm) ? "Mode: Standard" : "Mode: Rambler+");
+        String safeBadge = (translateTargetBadge == null || translateTargetBadge.trim().isEmpty()) ? "EN" : translateTargetBadge.trim();
+        String trShort = translateOn ? (safeBadge.contains("\u21C4") ? safeBadge : ("\u21C4 " + safeBadge)) : "Translate";
+        String trDetail = translateOn ? ("Translate ON (" + (safeBadge.contains("\u21C4") ? safeBadge : ("\u21C4 " + safeBadge)) + ")") : "Translate OFF";
+        if (!qa && n <= 2) {
+            List<Sector> res = new ArrayList<>(n + 5);
+            res.add(new Sector(TYPE_EXPAND_TOOLBAR, "Toolbar", "Expand Toolbar", null, false, 218f, 52f));
+            res.add(new Sector(TYPE_OPEN_SETTINGS, "Settings", "Orb Settings", null, false, 270f, 52f));
             if (n == 0) {
-                result.add(new Sector(TYPE_OPEN_SETTINGS, "Settings", "Orb Settings", null, false, 270f, 90f));
-                result.add(new Sector(TYPE_FULL_KEYBOARD, "Keyboard", "Full Keyboard", null, false, 0f, 180f));
+                res.add(new Sector(TYPE_TOGGLE_TRANSLATE, trShort, trDetail, null, translateOn, 322f, 70f));
+                res.add(new Sector(TYPE_FULL_KEYBOARD, "Keyboard", "Full Keyboard", null, false, 32f, 116f));
+                res.add(new Sector(TYPE_CYCLE_VOICE_MODE, modeShort, modeDetail, null, false, 148f, 70f));
+            } else if (n == 1) {
+                RamblerVoiceOrbLanguageBridge.LanguageOption o0 = langs.get(0);
+                res.add(new Sector(TYPE_LANGUAGE, o0.badge, o0.displayName, o0, o0.active, 322f, 42f));
+                res.add(new Sector(TYPE_TOGGLE_TRANSLATE, trShort, trDetail, null, translateOn, 4f, 28f));
+                res.add(new Sector(TYPE_FULL_KEYBOARD, "Keyboard", "Full Keyboard", null, false, 32f, 116f));
+                res.add(new Sector(TYPE_CYCLE_VOICE_MODE, modeShort, modeDetail, null, false, 148f, 70f));
             } else {
-                RamblerVoiceOrbLanguageBridge.LanguageOption only = langs.get(0);
-                result.add(new Sector(TYPE_OPEN_SETTINGS, "Settings", "Orb Settings", null, false, 270f, 70f));
-                result.add(new Sector(TYPE_LANGUAGE, only.badge, only.displayName, only, only.active, 340f, 70f));
-                result.add(new Sector(TYPE_FULL_KEYBOARD, "Keyboard", "Full Keyboard", null, false, 50f, 130f));
+                RamblerVoiceOrbLanguageBridge.LanguageOption o0 = langs.get(0), o1 = langs.get(1);
+                res.add(new Sector(TYPE_LANGUAGE, o0.badge, o0.displayName, o0, o0.active, 322f, 42f));
+                res.add(new Sector(TYPE_TOGGLE_TRANSLATE, trShort, trDetail, null, translateOn, 4f, 30f));
+                res.add(new Sector(TYPE_FULL_KEYBOARD, "Keyboard", "Full Keyboard", null, false, 34f, 112f));
+                res.add(new Sector(TYPE_CYCLE_VOICE_MODE, modeShort, modeDetail, null, false, 146f, 30f));
+                res.add(new Sector(TYPE_LANGUAGE, o1.badge, o1.displayName, o1, o1.active, 176f, 42f));
             }
-            return Collections.unmodifiableList(result);
+            return Collections.unmodifiableList(res);
         }
-
-        int rightLangCount = (n + 1) / 2, leftLangCount = n - rightLangCount;
-        int rightSlots = rightLangCount + (includeQuickActions ? 1 : 0);
-        int leftSlots = leftLangCount + (includeQuickActions ? 1 : 0);
-        int maxSide = Math.max(rightSlots, leftSlots);
-
-        float topTotalSweep, bottomSweep;
-        if (includeQuickActions) {
-            if (n == 0) { topTotalSweep = 108f; bottomSweep = 84f; }
-            else if (n == 1) { topTotalSweep = 96f; bottomSweep = 72f; }
-            else if (n == 2) { topTotalSweep = 92f; bottomSweep = 60f; }
-            else if (n == 3) { topTotalSweep = 86f; bottomSweep = 52f; }
-            else if (n == 4) { topTotalSweep = 82f; bottomSweep = 46f; }
-            else if (maxSide == 4) { topTotalSweep = 78f; bottomSweep = 42f; }
-            else { topTotalSweep = 74f; bottomSweep = 38f; }
-        } else {
-            if (maxSide == 1) { topTotalSweep = 108f; bottomSweep = 84f; }
-            else if (n == 3) { topTotalSweep = 100f; bottomSweep = 72f; }
-            else if (maxSide == 2) { topTotalSweep = 96f; bottomSweep = 60f; }
-            else if (maxSide == 3) { topTotalSweep = 90f; bottomSweep = 52f; }
-            else { topTotalSweep = 84f; bottomSweep = 46f; }
+        List<Sector> res = new ArrayList<>(n + (qa ? 7 : 5));
+        res.add(new Sector(TYPE_EXPAND_TOOLBAR, "Toolbar", "Expand Toolbar", null, false, 270f - ht, ht));
+        res.add(new Sector(TYPE_OPEN_SETTINGS, "Settings", "Orb Settings", null, false, 270f, ht));
+        float rStart = normalizeDegrees(270f + ht), rStep = arc / (right + 1 + qai);
+        for (int i = 0; i < right; i++) {
+            RamblerVoiceOrbLanguageBridge.LanguageOption o = langs.get(i);
+            res.add(new Sector(TYPE_LANGUAGE, o.badge, o.displayName, o, o.active, rStart + i * rStep, rStep));
         }
-
-        float halfTop = topTotalSweep * 0.5f, halfBottom = bottomSweep * 0.5f;
-        float sideArcSweep = 180f - halfTop - halfBottom;
-        List<Sector> result = new ArrayList<>(n + (includeQuickActions ? 5 : 3));
-
-        result.add(new Sector(TYPE_EXPAND_TOOLBAR, "Toolbar", "Expand Toolbar", null, false, 270f - halfTop, halfTop));
-        result.add(new Sector(TYPE_OPEN_SETTINGS, "Settings", "Orb Settings", null, false, 270f, halfTop));
-
-        float rightStart = normalizeDegrees(270f + halfTop), rightStep = sideArcSweep / rightSlots;
-        for (int i = 0; i < rightLangCount; i++) {
-            RamblerVoiceOrbLanguageBridge.LanguageOption opt = langs.get(i);
-            float sweep = (!includeQuickActions && i == rightLangCount - 1) ? (sideArcSweep - i * rightStep) : rightStep;
-            result.add(new Sector(TYPE_LANGUAGE, opt.badge, opt.displayName, opt, opt.active, rightStart + i * rightStep, sweep));
+        res.add(new Sector(TYPE_TOGGLE_TRANSLATE, trShort, trDetail, null, translateOn, rStart + right * rStep, qa ? rStep : (arc - right * rStep)));
+        if (qa) res.add(new Sector(ACTION_SEND_ENTER, "Enter", "Enter / Submit", null, false, rStart + (right + 1) * rStep, arc - (right + 1) * rStep));
+        res.add(new Sector(TYPE_FULL_KEYBOARD, "Keyboard", "Full Keyboard", null, false, 90f - hb, botSw));
+        float lStart = normalizeDegrees(90f + hb), lStep = arc / (left + 1 + qai);
+        int lOff = 0;
+        if (qa) res.add(new Sector(ACTION_UNDO_LAST, "Undo", "Undo Last", null, false, lStart + (lOff++) * lStep, lStep));
+        res.add(new Sector(TYPE_CYCLE_VOICE_MODE, modeShort, modeDetail, null, false, lStart + (lOff++) * lStep, left == 0 ? (arc - (lOff - 1) * lStep) : lStep));
+        for (int i = 0; i < left; i++) {
+            RamblerVoiceOrbLanguageBridge.LanguageOption o = langs.get(right + i);
+            int sl = i + lOff;
+            res.add(new Sector(TYPE_LANGUAGE, o.badge, o.displayName, o, o.active, lStart + sl * lStep, i == left - 1 ? (arc - sl * lStep) : lStep));
         }
-        if (includeQuickActions) {
-            result.add(new Sector(ACTION_SEND_ENTER, "Enter", "Enter / Submit", null, false,
-                    rightStart + rightLangCount * rightStep, sideArcSweep - rightLangCount * rightStep));
-        }
-
-        result.add(new Sector(TYPE_FULL_KEYBOARD, "Keyboard", "Full Keyboard", null, false, 90f - halfBottom, bottomSweep));
-
-        float leftStart = normalizeDegrees(90f + halfBottom), leftStep = sideArcSweep / leftSlots;
-        int leftOffset = 0;
-        if (includeQuickActions) {
-            result.add(new Sector(ACTION_UNDO_LAST, "Undo", "Undo Last", null, false,
-                    leftStart, leftLangCount == 0 ? sideArcSweep : leftStep));
-            leftOffset = 1;
-        }
-        for (int i = 0; i < leftLangCount; i++) {
-            RamblerVoiceOrbLanguageBridge.LanguageOption opt = langs.get(rightLangCount + i);
-            int slotIndex = i + leftOffset;
-            float sweep = (i == leftLangCount - 1) ? (sideArcSweep - slotIndex * leftStep) : leftStep;
-            result.add(new Sector(TYPE_LANGUAGE, opt.badge, opt.displayName, opt, opt.active, leftStart + slotIndex * leftStep, sweep));
-        }
-        return Collections.unmodifiableList(result);
+        return Collections.unmodifiableList(res);
     }
 
-    // ---- Rendering ----
-
-    @Override
-    protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas);
-        if (!wheelOpen || sectors.isEmpty()) {
-            return;
-        }
-        RamblerKeyboardThemeSampler.KeyboardPalette palette = resolveActivePalette();
-        float bloom = computeBloomProgress();
-        float scale = reduceMotion ? 1f : easeOutBack(bloom);
-        float alphaFactor = RamblerWaveformPrimitives.clamp(bloom * 1.25f, 0f, 1f);
-
-        scrimPaint.setColor(Color.argb(Math.round((palette.dark ? 88 : 52) * alphaFactor), 0, 0, 0));
-        canvas.drawRect(0f, 0f, getWidth(), getHeight(), scrimPaint);
-
-        canvas.save();
-        canvas.translate(wheelCenterX, wheelCenterY);
-        canvas.scale(scale, scale);
-
-        float outerR = effectiveOuterRadiusPx, innerR = effectiveInnerRadiusPx, hoverPop = dp(HOVER_POP_DP);
-        shadowPaint.setColor(Color.argb(Math.round((palette.dark ? 105 : 48) * alphaFactor), 0, 0, 0));
-        canvas.drawCircle(0f, dp(3f), outerR + dp(5f), shadowPaint);
-
-        int baseRingBg = RamblerWaveformPrimitives.applyAlpha(
-                RamblerWaveformPrimitives.blendColor(palette.surface, palette.dark ? Color.BLACK : Color.WHITE, 0.14f), 0.92f);
-        wedgeFillPaint.setColor(RamblerWaveformPrimitives.applyAlpha(baseRingBg, alphaFactor));
-        drawAnnulusWedge(canvas, 0f, 360f, innerR, outerR, wedgeFillPaint);
-
-        int idleWedgeBg = RamblerWaveformPrimitives.applyAlpha(palette.amoled ? palette.surfaceElevated : palette.surface, 0.95f);
-        int expandIdleBg = RamblerWaveformPrimitives.blendColor(idleWedgeBg, palette.accent, palette.dark ? 0.18f : 0.12f);
-        int quickActionIdleBg = RamblerWaveformPrimitives.applyAlpha(palette.surfaceElevated, 0.96f);
-
-        for (int pass = 0; pass < 2; pass++) {
-            boolean drawHoveredPass = pass == 1;
-            for (int i = 0; i < sectors.size(); i++) {
-                boolean isHovered = i == hoveredIndex;
-                if (isHovered != drawHoveredPass) continue;
-                Sector s = sectors.get(i);
-                float wedgeOuterR = isHovered ? outerR + hoverPop : outerR;
-                int fill = isHovered ? palette.accent
-                        : (s.type == TYPE_EXPAND_TOOLBAR || s.type == TYPE_ADD_LANGUAGES) ? expandIdleBg
-                        : (s.type == TYPE_OPEN_SETTINGS || s.type == ACTION_UNDO_LAST || s.type == ACTION_SEND_ENTER)
-                                ? quickActionIdleBg : idleWedgeBg;
-                wedgeFillPaint.setColor(RamblerWaveformPrimitives.applyAlpha(fill, alphaFactor));
-                drawAnnulusWedge(canvas, s.startDeg, s.sweepDeg, innerR + dp(1.5f), wedgeOuterR, wedgeFillPaint);
-
-                wedgeStrokePaint.setColor(RamblerWaveformPrimitives.applyAlpha(
-                        isHovered ? (palette.dark ? 0xCCFFFFFF : 0x99FFFFFF) : palette.border, alphaFactor));
-                wedgeStrokePaint.setStrokeWidth(isHovered ? dp(2f) : dp(1.25f));
-                drawAnnulusWedge(canvas, s.startDeg, s.sweepDeg, innerR + dp(1.5f), wedgeOuterR, wedgeStrokePaint);
-
-                drawSectorContent(canvas, s, innerR, wedgeOuterR, isHovered,
-                        isHovered ? palette.onAccent : palette.foreground, palette, alphaFactor);
-            }
-        }
-
-        int hubBg = RamblerWaveformPrimitives.applyAlpha(palette.amoled ? 0xFF06070A
-                : RamblerWaveformPrimitives.blendColor(palette.surface, palette.dark ? Color.BLACK : Color.WHITE, 0.12f), 0.97f);
-        hubFillPaint.setColor(RamblerWaveformPrimitives.applyAlpha(hubBg, alphaFactor));
-        canvas.drawCircle(0f, 0f, innerR, hubFillPaint);
-        hubBorderPaint.setColor(RamblerWaveformPrimitives.applyAlpha(hoveredIndex >= 0 ? palette.accent : palette.border, alphaFactor));
-        canvas.drawCircle(0f, 0f, innerR, hubBorderPaint);
-
-        drawCenterHubLabel(canvas, innerR, palette, alphaFactor);
-        canvas.restore();
-        if (!reduceMotion && bloom < 1f) {
-            postInvalidateOnAnimation();
-        }
+    private static String normalizeVoiceModeKey(String raw) {
+        if (raw == null) return RamblerEnhancementsSettings.VOICE_MODE_RAMBLER_PLUS;
+        String t = raw.trim().toLowerCase(java.util.Locale.US);
+        if ("offline".equals(t) || "hex".equals(t)) return RamblerEnhancementsSettings.VOICE_MODE_OFFLINE;
+        if ("standard".equals(t) || "traditional".equals(t) || "basic".equals(t)) return RamblerEnhancementsSettings.VOICE_MODE_STANDARD;
+        return RamblerEnhancementsSettings.VOICE_MODE_RAMBLER_PLUS;
     }
 
-    private RamblerKeyboardThemeSampler.KeyboardPalette resolveActivePalette() {
-        if (keyboardPalette == null) {
-            keyboardPalette = RamblerKeyboardThemeSampler.fallbackPalette(getContext(), darkMode);
+    private static void addSideSectors(List<Sector> out, List<RamblerVoiceOrbLanguageBridge.LanguageOption> langs, int off, int count, float st, float step, float arc, boolean qa, boolean undoFirst) {
+        int qOff = (qa && undoFirst) ? 1 : 0;
+        if (qa && undoFirst) out.add(new Sector(ACTION_UNDO_LAST, "Undo", "Undo Last", null, false, st, count == 0 ? arc : step));
+        for (int i = 0; i < count; i++) {
+            RamblerVoiceOrbLanguageBridge.LanguageOption o = langs.get(off + i); int sl = i + qOff;
+            out.add(new Sector(TYPE_LANGUAGE, o.badge, o.displayName, o, o.active, st + sl * step, (i == count - 1 && (!qa || undoFirst)) ? (arc - sl * step) : step));
         }
-        return keyboardPalette;
+        if (qa && !undoFirst) out.add(new Sector(ACTION_SEND_ENTER, "Enter", "Enter / Submit", null, false, st + count * step, arc - count * step));
     }
 
-    private void drawAnnulusWedge(Canvas canvas, float startDeg, float sweepDeg, float innerR, float outerR, Paint paint) {
+    @Override protected void onDraw(Canvas c) {
+        super.onDraw(c); if (!wheelOpen || sectors.isEmpty()) return;
+        RamblerKeyboardThemeSampler.KeyboardPalette p = keyboardPalette != null ? keyboardPalette : (keyboardPalette = RamblerKeyboardThemeSampler.fallbackPalette(getContext(), darkMode));
+        float bloom = reduceMotion ? 1f : RamblerWaveformPrimitives.clamp((SystemClock.uptimeMillis() - openUptimeMs) / (float) BLOOM_DURATION_MS, 0.05f, 1f);
+        float inv = bloom - 1f, scale = reduceMotion ? 1f : (1f + 2.15f * inv * inv * inv + 1.15f * inv * inv), af = RamblerWaveformPrimitives.clamp(bloom * 1.25f, 0f, 1f);
+        scrimPaint.setColor(Color.argb(Math.round((p.dark ? 88 : 52) * af), 0, 0, 0)); c.drawRect(0f, 0f, getWidth(), getHeight(), scrimPaint);
+        c.save(); c.translate(wheelCenterX, wheelCenterY); c.scale(scale, scale);
+        float outR = effectiveOuterRadiusPx, inR = effectiveInnerRadiusPx, pop = dp(HOVER_POP_DP);
+        shadowPaint.setColor(Color.argb(Math.round((p.dark ? 105 : 48) * af), 0, 0, 0)); c.drawCircle(0f, dp(3f), outR + dp(5f), shadowPaint);
+        int baseBg = RamblerWaveformPrimitives.applyAlpha(RamblerWaveformPrimitives.blendColor(p.surface, p.dark ? Color.BLACK : Color.WHITE, 0.14f), 0.92f);
+        wedgeFillPaint.setColor(RamblerWaveformPrimitives.applyAlpha(baseBg, af)); drawAnnulusWedge(c, 0f, 360f, inR, outR, wedgeFillPaint);
+        int idleBg = RamblerWaveformPrimitives.applyAlpha(p.amoled ? p.surfaceElevated : p.surface, 0.95f), expBg = RamblerWaveformPrimitives.blendColor(idleBg, p.accent, p.dark ? 0.18f : 0.12f), qaBg = RamblerWaveformPrimitives.applyAlpha(p.surfaceElevated, 0.96f);
+        for (int pass = 0; pass < 2; pass++) for (int i = 0; i < sectors.size(); i++) {
+            boolean hov = i == hoveredIndex; if (hov != (pass == 1)) continue;
+            Sector s = sectors.get(i); float wOutR = hov ? outR + pop : outR;
+            int fill = hov ? p.accent : (isActiveVoiceOrTranslate(s) ? RamblerWaveformPrimitives.blendColor(idleBg, p.accent, p.dark ? 0.28f : 0.18f)
+                    : ((s.type == TYPE_EXPAND_TOOLBAR || s.type == TYPE_ADD_LANGUAGES) ? expBg : ((s.type == TYPE_OPEN_SETTINGS || s.type == TYPE_VOICE_SETTINGS || s.type == ACTION_UNDO_LAST || s.type == ACTION_SEND_ENTER) ? qaBg : idleBg)));
+            wedgeFillPaint.setColor(RamblerWaveformPrimitives.applyAlpha(fill, af)); drawAnnulusWedge(c, s.startDeg, s.sweepDeg, inR + dp(1.5f), wOutR, wedgeFillPaint);
+            wedgeStrokePaint.setColor(RamblerWaveformPrimitives.applyAlpha(hov ? (p.dark ? 0xCCFFFFFF : 0x99FFFFFF) : p.border, af)); wedgeStrokePaint.setStrokeWidth(hov ? dp(2f) : dp(1.25f));
+            drawAnnulusWedge(c, s.startDeg, s.sweepDeg, inR + dp(1.5f), wOutR, wedgeStrokePaint);
+            drawSectorContent(c, s, inR, wOutR, hov, hov ? p.onAccent : p.foreground, p, af);
+        }
+        int hubBg = RamblerWaveformPrimitives.applyAlpha(p.amoled ? 0xFF06070A : RamblerWaveformPrimitives.blendColor(p.surface, p.dark ? Color.BLACK : Color.WHITE, 0.12f), 0.97f);
+        hubFillPaint.setColor(RamblerWaveformPrimitives.applyAlpha(hubBg, af)); c.drawCircle(0f, 0f, inR, hubFillPaint);
+        hubBorderPaint.setColor(RamblerWaveformPrimitives.applyAlpha(hoveredIndex >= 0 ? p.accent : p.border, af)); c.drawCircle(0f, 0f, inR, hubBorderPaint);
+        drawCenterHubLabel(c, inR, p, af); c.restore(); if (!reduceMotion && bloom < 1f) postInvalidateOnAnimation();
+    }
+
+    private void drawAnnulusWedge(Canvas c, float start, float sweep, float inR, float outR, Paint paint) {
         wedgePath.reset();
-        if (sweepDeg >= 359.9f) {
-            wedgePath.addCircle(0f, 0f, outerR, Path.Direction.CW);
-            wedgePath.addCircle(0f, 0f, innerR, Path.Direction.CCW);
-            wedgePath.setFillType(Path.FillType.EVEN_ODD);
-        } else {
-            outerArcRect.set(-outerR, -outerR, outerR, outerR);
-            innerArcRect.set(-innerR, -innerR, innerR, innerR);
-            wedgePath.arcTo(outerArcRect, startDeg, sweepDeg, true);
-            wedgePath.arcTo(innerArcRect, startDeg + sweepDeg, -sweepDeg, false);
-            wedgePath.close();
-        }
-        canvas.drawPath(wedgePath, paint);
+        if (sweep >= 359.9f) { wedgePath.addCircle(0f, 0f, outR, Path.Direction.CW); wedgePath.addCircle(0f, 0f, inR, Path.Direction.CCW); wedgePath.setFillType(Path.FillType.EVEN_ODD); }
+        else { outerArcRect.set(-outR, -outR, outR, outR); innerArcRect.set(-inR, -inR, inR, inR); wedgePath.arcTo(outerArcRect, start, sweep, true); wedgePath.arcTo(innerArcRect, start + sweep, -sweep, false); wedgePath.close(); }
+        c.drawPath(wedgePath, paint);
     }
 
-    private void drawSectorContent(
-            Canvas canvas, Sector sector, float innerR, float outerR, boolean hovered,
-            int fgColor, RamblerKeyboardThemeSampler.KeyboardPalette palette, float alphaFactor) {
-        float midRadius = (innerR + outerR) * 0.52f;
-        double rad = Math.toRadians(sector.midDeg);
-        float cx = (float) (Math.cos(rad) * midRadius), cy = (float) (Math.sin(rad) * midRadius);
-        int fg = RamblerWaveformPrimitives.applyAlpha(fgColor, alphaFactor);
-
-        if (sector.type != TYPE_LANGUAGE) {
-            float iconSize = dp(sector.sweepDeg < 46f ? 8.2f : 9.5f);
-            float iy = cy - dp(6.0f);
-            switch (sector.type) {
-                case TYPE_EXPAND_TOOLBAR: drawExpandToolbarIcon(canvas, cx, iy, iconSize, fg); break;
-                case TYPE_OPEN_SETTINGS:
-                    RamblerWaveformPrimitives.drawSettingsGearIcon(canvas, cx, iy, iconSize, dp(1.65f), fg, iconStrokePaint);
-                    break;
-                case TYPE_ADD_LANGUAGES: drawAddLanguagesIcon(canvas, cx, iy, iconSize, fg); break;
-                case TYPE_FULL_KEYBOARD:
-                    RamblerWaveformPrimitives.drawKeyboardIcon(canvas, cx, iy, iconSize * 1.12f, iconSize * 0.78f,
-                            dp(2.4f), dp(1.05f), dp(1.55f), fg, iconFillPaint, iconStrokePaint, iconRect);
-                    break;
-                case ACTION_UNDO_LAST: drawUndoIcon(canvas, cx, iy, iconSize, fg); break;
-                case ACTION_SEND_ENTER:
-                    RamblerWaveformPrimitives.drawEnterOrSearchIcon(canvas, cx, iy, iconSize, dp(1.75f), false, fg, iconStrokePaint, iconPath);
-                    break;
-                default: break;
+    private void drawSectorContent(Canvas c, Sector s, float inR, float outR, boolean hov, int fgColor, RamblerKeyboardThemeSampler.KeyboardPalette p, float af) {
+        float midR = (inR + outR) * 0.52f; double rad = Math.toRadians(s.midDeg); float cx = (float) (Math.cos(rad) * midR), cy = (float) (Math.sin(rad) * midR);
+        int fg = RamblerWaveformPrimitives.applyAlpha(fgColor, af);
+        if (s.type != TYPE_LANGUAGE) {
+            float sz = dp(s.sweepDeg < 46f ? 8.2f : 9.5f), iy = cy - dp(6f);
+            iconStrokePaint.setColor(fg); iconStrokePaint.setStrokeWidth(dp(1.75f)); iconFillPaint.setColor(fg);
+            switch (s.type) {
+                case TYPE_EXPAND_TOOLBAR -> { iconStrokePaint.setStrokeWidth(dp(1.7f)); float w = sz * 1.15f, h = sz * 0.68f, dR = dp(1.5f); iconRect.set(cx - w, iy - h, cx + w, iy + h); c.drawRoundRect(iconRect, h, h, iconStrokePaint); c.drawCircle(cx - w * 0.45f, iy, dR, iconFillPaint); c.drawCircle(cx, iy, dR * 1.2f, iconFillPaint); c.drawCircle(cx + w * 0.45f, iy, dR, iconFillPaint); }
+                case TYPE_OPEN_SETTINGS, TYPE_VOICE_SETTINGS -> RamblerWaveformPrimitives.drawSettingsGearIcon(c, cx, iy, sz, dp(1.65f), fg, iconStrokePaint);
+                case TYPE_ADD_LANGUAGES -> { float arm = sz * 0.42f; c.drawCircle(cx, iy, sz * 0.80f, iconStrokePaint); c.drawLine(cx - arm, iy, cx + arm, iy, iconStrokePaint); c.drawLine(cx, iy - arm, cx, iy + arm, iconStrokePaint); }
+                case TYPE_FULL_KEYBOARD -> RamblerWaveformPrimitives.drawKeyboardIcon(c, cx, iy, sz * 1.12f, sz * 0.78f, dp(2.4f), dp(1.05f), dp(1.55f), fg, iconFillPaint, iconStrokePaint, iconRect);
+                case ACTION_UNDO_LAST -> drawUndoIcon(c, cx, iy, sz);
+                case ACTION_SEND_ENTER -> RamblerWaveformPrimitives.drawEnterOrSearchIcon(c, cx, iy, sz, dp(1.75f), false, fg, iconStrokePaint, iconPath);
+                case TYPE_VOICE_MODE_RAMBLER_PLUS, TYPE_VOICE_MODE_STANDARD, TYPE_VOICE_MODE_OFFLINE, TYPE_CYCLE_VOICE_MODE ->
+                        RamblerWaveformPrimitives.drawMicWithBadge(c, cx, iy, sz * 0.92f, dp(1.45f), fg, iconFillPaint, iconStrokePaint, iconRect, iconPath,
+                                s.type != TYPE_VOICE_MODE_OFFLINE && !(s.type == TYPE_CYCLE_VOICE_MODE && "Offline".equals(s.shortLabel)));
+                case TYPE_TOGGLE_TRANSLATE -> drawSwapArrowsIcon(c, cx, iy, sz * 0.95f);
+                default -> {}
             }
-            labelPaint.setColor(fg);
-            labelPaint.setTextSize(dp(sector.sweepDeg < 46f ? 9.4f : 10.5f));
-            canvas.drawText(sector.shortLabel, cx, cy + dp(12.0f), labelPaint);
+            labelPaint.setColor(fg); labelPaint.setTextSize(dp(s.sweepDeg < 46f ? 9.4f : 10.5f)); c.drawText(s.shortLabel, cx, cy + dp(12f), labelPaint);
+            if (isActiveVoiceOrTranslate(s)) {
+                activeDotPaint.setColor(RamblerWaveformPrimitives.applyAlpha(hov ? p.onAccent : p.accent, af));
+                c.drawCircle(cx, cy + dp(18.5f), dp(2.5f), activeDotPaint);
+            }
             return;
         }
-
-        String badge = sector.shortLabel != null ? sector.shortLabel : "";
+        String badge = s.shortLabel != null ? s.shortLabel : "";
         if (RamblerFloatingVoiceToolbarView.isMixedBadge(badge)) {
-            boolean showSubtitle = sector.sweepDeg >= 42f;
-            labelPaint.setColor(fg);
-            labelPaint.setTextSize(dp(showSubtitle ? 12.6f : 11.2f));
-            labelPaint.getFontMetrics(fmScratch);
-            float mainY = showSubtitle ? (cy - dp(4.5f)) : (cy - (sector.activeLanguage ? dp(3.5f) : 0f));
-            canvas.drawText("MIX", cx, mainY - (fmScratch.ascent + fmScratch.descent) * 0.5f, labelPaint);
-            if (showSubtitle) {
-                String subtitle = badge.contains("\u2192") ? badge : "abc\u2192\u09ac\u09be\u0982";
-                labelPaint.setColor(RamblerWaveformPrimitives.applyAlpha(fgColor, alphaFactor * 0.78f));
-                labelPaint.setTextSize(dp(8.4f));
-                labelPaint.getFontMetrics(fmScratch);
-                canvas.drawText(subtitle, cx, cy + dp(6.2f) - (fmScratch.ascent + fmScratch.descent) * 0.5f, labelPaint);
-            }
-            if (sector.activeLanguage) {
-                activeDotPaint.setColor(RamblerWaveformPrimitives.applyAlpha(hovered ? palette.onAccent : 0xFFF59E0B, alphaFactor));
-                canvas.drawCircle(cx, cy + dp(showSubtitle ? 14.0f : 9.5f), dp(2.8f), activeDotPaint);
-            }
+            boolean sub = s.sweepDeg >= 42f; labelPaint.setColor(fg); labelPaint.setTextSize(dp(sub ? 12.6f : 11.2f)); labelPaint.getFontMetrics(fmScratch);
+            c.drawText("MIX", cx, (sub ? (cy - dp(4.5f)) : (cy - (s.activeLanguage ? dp(3.5f) : 0f))) - (fmScratch.ascent + fmScratch.descent) * 0.5f, labelPaint);
+            if (sub) { labelPaint.setColor(RamblerWaveformPrimitives.applyAlpha(fgColor, af * 0.78f)); labelPaint.setTextSize(dp(8.4f)); labelPaint.getFontMetrics(fmScratch); c.drawText(badge.contains("\u2192") ? badge : "abc\u2192\u09ac\u09be\u0982", cx, cy + dp(6.2f) - (fmScratch.ascent + fmScratch.descent) * 0.5f, labelPaint); }
+            if (s.activeLanguage) { activeDotPaint.setColor(RamblerWaveformPrimitives.applyAlpha(hov ? p.onAccent : 0xFFF59E0B, af)); c.drawCircle(cx, cy + dp(sub ? 14f : 9.5f), dp(2.8f), activeDotPaint); }
             return;
         }
-
-        float textSizeDp = (badge.length() >= 6 ? 10.5f : (badge.length() >= 4 ? 11.8f : 13.5f))
-                - (sector.sweepDeg < 42f ? 1.4f : 0f);
-        labelPaint.setColor(fg);
-        labelPaint.setTextSize(computeClampedBadgeTextSizePx(
-                labelPaint, badge, dp(textSizeDp), dp(7.5f), midRadius, sector.sweepDeg, dp(8.0f)));
-        labelPaint.getFontMetrics(fmScratch);
-        canvas.drawText(badge, cx,
-                cy - (fmScratch.ascent + fmScratch.descent) * 0.5f - (sector.activeLanguage ? dp(3.5f) : 0f), labelPaint);
-        if (sector.activeLanguage) {
-            int dotColor = hovered ? palette.onAccent
-                    : (RamblerFloatingVoiceToolbarView.isPureBanglaBadge(badge) ? 0xFF10B981 : palette.accent);
-            activeDotPaint.setColor(RamblerWaveformPrimitives.applyAlpha(dotColor, alphaFactor));
-            canvas.drawCircle(cx, cy + dp(10.5f), dp(3.1f), activeDotPaint);
-        }
+        float tsDp = (badge.length() >= 6 ? 10.5f : (badge.length() >= 4 ? 11.8f : 13.5f)) - (s.sweepDeg < 42f ? 1.4f : 0f);
+        labelPaint.setColor(fg); labelPaint.setTextSize(computeClampedBadgeTextSizePx(labelPaint, badge, dp(tsDp), dp(7.5f), midR, s.sweepDeg, dp(8f)));
+        labelPaint.getFontMetrics(fmScratch); c.drawText(badge, cx, cy - (fmScratch.ascent + fmScratch.descent) * 0.5f - (s.activeLanguage ? dp(3.5f) : 0f), labelPaint);
+        if (s.activeLanguage) { activeDotPaint.setColor(RamblerWaveformPrimitives.applyAlpha(hov ? p.onAccent : (RamblerFloatingVoiceToolbarView.isPureBanglaBadge(badge) ? 0xFF10B981 : p.accent), af)); c.drawCircle(cx, cy + dp(10.5f), dp(3.1f), activeDotPaint); }
     }
 
-    static float computeClampedBadgeTextSizePx(
-            Paint paint, String badge, float desiredSizePx, float minSizePx,
-            float midRadiusPx, float sweepDeg, float horizontalPaddingPx) {
-        if (paint == null || badge == null || badge.isEmpty() || desiredSizePx <= 0f) {
-            return Math.max(0f, desiredSizePx);
-        }
-        paint.setTextSize(desiredSizePx);
-        float measuredWidth = paint.measureText(badge);
-        if (measuredWidth <= 0f || midRadiusPx <= 0f) {
-            return desiredSizePx;
-        }
-        double clampedSweep = Math.min(160.0, Math.max(1.0, (double) sweepDeg));
-        float chordWidth = 2.0f * midRadiusPx * (float) Math.sin(Math.toRadians(clampedSweep * 0.5));
-        float maxTextWidth = Math.max(minSizePx, chordWidth - Math.max(0f, horizontalPaddingPx));
-        return measuredWidth <= maxTextWidth ? desiredSizePx : Math.max(minSizePx, desiredSizePx * (maxTextWidth / measuredWidth));
+    static float computeClampedBadgeTextSizePx(Paint p, String badge, float desPx, float minPx, float midR, float sweepDeg, float padPx) {
+        if (p == null || badge == null || badge.isEmpty() || desPx <= 0f) return Math.max(0f, desPx);
+        p.setTextSize(desPx); float mw = p.measureText(badge); if (mw <= 0f || midR <= 0f) return desPx;
+        float maxW = Math.max(minPx, 2f * midR * (float) Math.sin(Math.toRadians(Math.min(160.0, Math.max(1.0, sweepDeg)) * 0.5)) - Math.max(0f, padPx));
+        return mw <= maxW ? desPx : Math.max(minPx, desPx * (maxW / mw));
     }
 
-    private void drawExpandToolbarIcon(Canvas canvas, float cx, float cy, float halfSize, int color) {
-        iconStrokePaint.setColor(color);
-        iconStrokePaint.setStrokeWidth(dp(1.7f));
-        iconFillPaint.setColor(color);
-        float w = halfSize * 1.15f, h = halfSize * 0.68f, dotR = dp(1.5f);
-        iconRect.set(cx - w, cy - h, cx + w, cy + h);
-        canvas.drawRoundRect(iconRect, h, h, iconStrokePaint);
-        canvas.drawCircle(cx - w * 0.45f, cy, dotR, iconFillPaint);
-        canvas.drawCircle(cx, cy, dotR * 1.2f, iconFillPaint);
-        canvas.drawCircle(cx + w * 0.45f, cy, dotR, iconFillPaint);
+    private static boolean isActiveVoiceOrTranslate(Sector s) {
+        return s.activeLanguage && (s.type == TYPE_VOICE_MODE_RAMBLER_PLUS || s.type == TYPE_VOICE_MODE_STANDARD
+                || s.type == TYPE_VOICE_MODE_OFFLINE || s.type == TYPE_TOGGLE_TRANSLATE);
     }
 
-    private void drawUndoIcon(Canvas canvas, float cx, float cy, float halfSize, int color) {
-        iconStrokePaint.setColor(color);
-        iconStrokePaint.setStrokeWidth(dp(1.75f));
-        float topY = cy - halfSize * 0.34f, botY = cy + halfSize * 0.54f, leftX = cx - halfSize * 0.72f;
-        float arcR = (botY - topY) * 0.5f, arcCx = cx + halfSize * 0.28f;
+    private void drawSwapArrowsIcon(Canvas c, float cx, float cy, float sz) {
+        float w = sz * 0.85f, dy = sz * 0.34f, hd = sz * 0.30f;
         iconPath.reset();
-        iconPath.moveTo(leftX, topY);
-        iconPath.lineTo(arcCx, topY);
-        iconRect.set(arcCx - arcR, topY, arcCx + arcR, botY);
-        iconPath.arcTo(iconRect, -90f, 180f, false);
-        iconPath.lineTo(cx - halfSize * 0.36f, botY);
-        canvas.drawPath(iconPath, iconStrokePaint);
-        float head = halfSize * 0.34f;
-        iconPath.reset();
-        iconPath.moveTo(leftX + head, topY - head);
-        iconPath.lineTo(leftX, topY);
-        iconPath.lineTo(leftX + head, topY + head);
-        canvas.drawPath(iconPath, iconStrokePaint);
+        iconPath.moveTo(cx - w, cy - dy); iconPath.lineTo(cx + w, cy - dy);
+        iconPath.moveTo(cx + w - hd, cy - dy - hd); iconPath.lineTo(cx + w, cy - dy); iconPath.lineTo(cx + w - hd, cy - dy + hd);
+        iconPath.moveTo(cx + w, cy + dy); iconPath.lineTo(cx - w, cy + dy);
+        iconPath.moveTo(cx - w + hd, cy + dy - hd); iconPath.lineTo(cx - w, cy + dy); iconPath.lineTo(cx - w + hd, cy + dy + hd);
+        c.drawPath(iconPath, iconStrokePaint);
     }
 
-    private void drawAddLanguagesIcon(Canvas canvas, float cx, float cy, float halfSize, int color) {
-        iconStrokePaint.setColor(color);
-        iconStrokePaint.setStrokeWidth(dp(1.75f));
-        canvas.drawCircle(cx, cy, halfSize * 0.80f, iconStrokePaint);
-        float arm = halfSize * 0.42f;
-        canvas.drawLine(cx - arm, cy, cx + arm, cy, iconStrokePaint);
-        canvas.drawLine(cx, cy - arm, cx, cy + arm, iconStrokePaint);
+    private void drawUndoIcon(Canvas c, float cx, float cy, float sz) {
+        float ty = cy - sz * 0.34f, by = cy + sz * 0.54f, lx = cx - sz * 0.72f, ar = (by - ty) * 0.5f, acx = cx + sz * 0.28f, hd = sz * 0.34f;
+        iconPath.reset(); iconPath.moveTo(lx, ty); iconPath.lineTo(acx, ty); iconRect.set(acx - ar, ty, acx + ar, by);
+        iconPath.arcTo(iconRect, -90f, 180f, false); iconPath.lineTo(cx - sz * 0.36f, by); c.drawPath(iconPath, iconStrokePaint);
+        iconPath.reset(); iconPath.moveTo(lx + hd, ty - hd); iconPath.lineTo(lx, ty); iconPath.lineTo(lx + hd, ty + hd); c.drawPath(iconPath, iconStrokePaint);
     }
 
-    private void drawCenterHubLabel(
-            Canvas canvas, float innerR, RamblerKeyboardThemeSampler.KeyboardPalette palette, float alphaFactor) {
-        Sector hovered = getHoveredSector();
-        String text = hovered != null ? hovered.detailLabel : "Drag to pick";
-        hubTextPaint.setColor(RamblerWaveformPrimitives.applyAlpha(hovered != null ? palette.foreground : palette.foregroundMuted, alphaFactor));
-        hubTextPaint.setTextSize(dp(hovered != null ? 10.2f : 9.4f));
-        hubTextPaint.getFontMetrics(fmScratch);
-        float midBaseline = -(fmScratch.ascent + fmScratch.descent) * 0.5f;
-
-        float maxWidth = innerR * 1.66f;
-        if (hubTextPaint.measureText(text) <= maxWidth) {
-            canvas.drawText(text, 0f, midBaseline, hubTextPaint);
-            return;
+    private void drawCenterHubLabel(Canvas c, float inR, RamblerKeyboardThemeSampler.KeyboardPalette p, float af) {
+        Sector hov = getHoveredSector(); String txt = hov != null ? hov.detailLabel : "Drag to pick";
+        hubTextPaint.setColor(RamblerWaveformPrimitives.applyAlpha(hov != null ? p.foreground : p.foregroundMuted, af));
+        hubTextPaint.setTextSize(dp(hov != null ? 10.2f : 9.4f)); hubTextPaint.getFontMetrics(fmScratch);
+        float mid = -(fmScratch.ascent + fmScratch.descent) * 0.5f, maxW = inR * 1.66f;
+        if (hubTextPaint.measureText(txt) <= maxW) { c.drawText(txt, 0f, mid, hubTextPaint); return; }
+        if (!txt.equals(lastHubRaw) || Math.abs(maxW - lastHubMaxW) > 0.5f) {
+            int sp = txt.indexOf(' '), cut = (sp > 0 && sp < txt.length() - 1) ? sp : Math.max(1, txt.length() / 2);
+            lastHubLine1 = ellipsizeToWidth(txt.substring(0, cut).trim(), hubTextPaint, maxW);
+            lastHubLine2 = ellipsizeToWidth(txt.substring(sp == cut ? cut + 1 : cut).trim(), hubTextPaint, maxW);
+            lastHubRaw = txt; lastHubMaxW = maxW;
         }
-        int spaceIdx = text.indexOf(' ');
-        int cut = (spaceIdx > 0 && spaceIdx < text.length() - 1) ? spaceIdx : Math.max(1, text.length() / 2);
-        String line1 = ellipsizeToWidth(text.substring(0, cut).trim(), hubTextPaint, maxWidth);
-        String line2 = ellipsizeToWidth(text.substring(spaceIdx == cut ? cut + 1 : cut).trim(), hubTextPaint, maxWidth);
-        float lineH = (fmScratch.descent - fmScratch.ascent) * 0.92f;
-        canvas.drawText(line1, 0f, midBaseline - lineH * 0.48f, hubTextPaint);
-        canvas.drawText(line2, 0f, midBaseline + lineH * 0.52f, hubTextPaint);
+        float lh = (fmScratch.descent - fmScratch.ascent) * 0.92f;
+        c.drawText(lastHubLine1, 0f, mid - lh * 0.48f, hubTextPaint); c.drawText(lastHubLine2, 0f, mid + lh * 0.52f, hubTextPaint);
     }
 
-    private static String ellipsizeToWidth(String text, Paint paint, float maxWidth) {
-        if (text == null || text.isEmpty() || paint.measureText(text) <= maxWidth) {
-            return text == null ? "" : text;
-        }
-        int end = text.length() - 1;
-        while (end > 1 && paint.measureText(text.substring(0, end) + "\u2026") > maxWidth) {
-            end--;
-        }
-        return text.substring(0, Math.max(1, end)) + "\u2026";
+    private static String ellipsizeToWidth(String t, Paint p, float maxW) {
+        if (t == null || t.isEmpty() || p.measureText(t) <= maxW) return t == null ? "" : t;
+        int e = t.length() - 1; while (e > 1 && p.measureText(t.substring(0, e) + "\u2026") > maxW) e--;
+        return t.substring(0, Math.max(1, e)) + "\u2026";
     }
-
-    private float computeBloomProgress() {
-        if (reduceMotion) return 1f;
-        long elapsed = SystemClock.uptimeMillis() - openUptimeMs;
-        return elapsed <= 0L ? 0.05f : (elapsed >= BLOOM_DURATION_MS ? 1f : RamblerWaveformPrimitives.clamp(elapsed / (float) BLOOM_DURATION_MS, 0.05f, 1f));
-    }
-
-    private static float easeOutBack(float t) {
-        float inv = RamblerWaveformPrimitives.clamp(t, 0f, 1f) - 1f;
-        return 1f + 2.15f * inv * inv * inv + 1.15f * inv * inv;
-    }
-
-    private float dp(float value) { return value * density; }
+    private float dp(float v) { return v * density; }
 }

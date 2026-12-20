@@ -2,6 +2,7 @@ package app.bin0culars.extension.reddit;
 
 import android.content.Context;
 import android.view.View;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -18,6 +19,8 @@ final class QuickButtonsOverflow {
     static final String CHOICE_SAVE = "save";
     static final String CHOICE_FOLLOW = "follow";
     static final String CHOICE_HIDE = "hide";
+    private static final String CHOICE_VIEWED = "viewed";
+    private static final int POST_HIDDEN_LOCAL_ONLY_MASK = 464;
 
     private static final String EVENT_SAVE_POST =
             "com.reddit.postdetail.refactor.events.PostUnitEvents$SavePost";
@@ -44,13 +47,29 @@ final class QuickButtonsOverflow {
         "label_hide_post",
         "action_hide",
     };
+    private static final String[] REPORT_LABELS = {
+        "label_report_post",
+        "action_report",
+    };
+    private static final String[] SHOW_FEWER_LABELS = {
+        "recommended_context_post_show_fewer",
+    };
 
     private static final Map<String, Object> EVENT_CACHE = new ConcurrentHashMap<>();
     private static final Map<String, Boolean> FOLLOW_OVERRIDES = new ConcurrentHashMap<>();
 
     private static volatile Field fOverflowThis0;
+    private static volatile Field fContinuationLink;
     private static volatile boolean detailInitDone;
     private static volatile boolean detailInitOk;
+    private static volatile boolean viewedInitDone;
+    private static volatile boolean viewedInitOk;
+    private static Class<?> function0Class;
+    private static Class<?> overflowEventClass;
+    private static Constructor<?> postHiddenCtor;
+    private static volatile Field fOverflowEventLinkId;
+    private static volatile Field fOverflowEventUniqueId;
+    private static volatile Field fOverflowEventPromoted;
     private static Class<?> function1Class;
     private static Method function1Invoke;
     private static Class<?> detailViewModelClass;
@@ -98,6 +117,13 @@ final class QuickButtonsOverflow {
             return false;
         }
         try {
+            Object handler = getOverflowHandler(continuation);
+            if (handler == null) {
+                return false;
+            }
+            if (CHOICE_VIEWED.equals(action)) {
+                return dispatchViewedHide(handler);
+            }
             String[] resNames = targetResourceNames(action);
             if (resNames == null) {
                 return false;
@@ -112,16 +138,6 @@ final class QuickButtonsOverflow {
             if (targetLabels.isEmpty()) {
                 return false;
             }
-            Field this0Field = fOverflowThis0;
-            if (this0Field == null) {
-                this0Field = continuation.getClass().getDeclaredField("this$0");
-                this0Field.setAccessible(true);
-                fOverflowThis0 = this0Field;
-            }
-            Object handler = this0Field.get(continuation);
-            if (handler == null) {
-                return false;
-            }
             Integer actionId = findMenuActionId(handler, targetLabels);
             if (actionId == null) {
                 return false;
@@ -133,6 +149,16 @@ final class QuickButtonsOverflow {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    private static Object getOverflowHandler(Object continuation) throws Exception {
+        Field this0Field = fOverflowThis0;
+        if (this0Field == null) {
+            this0Field = continuation.getClass().getDeclaredField("this$0");
+            this0Field.setAccessible(true);
+            fOverflowThis0 = this0Field;
+        }
+        return this0Field.get(continuation);
     }
 
     static boolean onPostDetailAction(Object onClick, String action) {
@@ -181,7 +207,137 @@ final class QuickButtonsOverflow {
         if (CHOICE_HIDE.equals(action)) {
             return HIDE_LABELS;
         }
+        if ("report".equals(action)) {
+            return REPORT_LABELS;
+        }
+        if ("show_fewer".equals(action)) {
+            return SHOW_FEWER_LABELS;
+        }
         return null;
+    }
+
+    static String feedLinkId(Object continuation) {
+        if (continuation == null || !ensureDetailInit()) {
+            return null;
+        }
+        try {
+            Field linkField = fContinuationLink;
+            if (linkField == null) {
+                linkField = continuation.getClass().getDeclaredField("$link");
+                linkField.setAccessible(true);
+                fContinuationLink = linkField;
+            }
+            Object link = linkField.get(continuation);
+            return link != null ? getLinkId(link) : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static boolean dispatchViewedHide(Object handler) throws Exception {
+        if (!ensureViewedInit()) {
+            return false;
+        }
+        for (Object option : collectMenuOptions(handler)) {
+            if (tryDispatchFromOption(option)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean tryDispatchFromOption(Object option) throws Exception {
+        for (Class<?> cls = option.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+            for (Field f : cls.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) {
+                    continue;
+                }
+                f.setAccessible(true);
+                Object fn0 = f.get(option);
+                if (fn0 == null || !function0Class.isInstance(fn0)) {
+                    continue;
+                }
+                if (tryDispatchFromHolder(fn0)) {
+                    return true;
+                }
+                for (Class<?> fc = fn0.getClass(); fc != null && fc != Object.class; fc = fc.getSuperclass()) {
+                    for (Field hf : fc.getDeclaredFields()) {
+                        if (Modifier.isStatic(hf.getModifiers()) || hf.getType().isPrimitive()) {
+                            continue;
+                        }
+                        hf.setAccessible(true);
+                        Object holder = hf.get(fn0);
+                        if (holder != null && tryDispatchFromHolder(holder)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean tryDispatchFromHolder(Object holder) throws Exception {
+        Field fEvent = findFieldByType(holder, overflowEventClass);
+        Field fSink = findFieldByType(holder, function1Class);
+        if (fEvent == null || fSink == null) {
+            return false;
+        }
+        Object overflowEvent = fEvent.get(holder);
+        Object sink = fSink.get(holder);
+        if (overflowEvent == null || sink == null) {
+            return false;
+        }
+        String linkId = (String) fOverflowEventLinkId.get(overflowEvent);
+        String uniqueId = (String) fOverflowEventUniqueId.get(overflowEvent);
+        boolean promoted = fOverflowEventPromoted.getBoolean(overflowEvent);
+        SwipePostsPatch.markRemoveLocally(linkId);
+        Object postHidden = postHiddenCtor.newInstance(
+                linkId,
+                uniqueId,
+                promoted,
+                Boolean.FALSE,
+                null,
+                null,
+                null,
+                null,
+                Integer.valueOf(POST_HIDDEN_LOCAL_ONLY_MASK));
+        function1Invoke.invoke(sink, postHidden);
+        return true;
+    }
+
+    private static Field findFieldByType(Object obj, Class<?> type) {
+        for (Class<?> cls = obj.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+            for (Field f : cls.getDeclaredFields()) {
+                if (!Modifier.isStatic(f.getModifiers()) && type.isAssignableFrom(f.getType())) {
+                    f.setAccessible(true);
+                    return f;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static List<Object> collectMenuOptions(Object handler) throws IllegalAccessException {
+        List<Object> options = new ArrayList<>();
+        for (Class<?> cls = handler.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+            for (Field f : cls.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) {
+                    continue;
+                }
+                f.setAccessible(true);
+                Object val = f.get(handler);
+                if (!(val instanceof LinkedHashMap)) {
+                    continue;
+                }
+                for (Map.Entry<?, ?> entry : ((LinkedHashMap<?, ?>) val).entrySet()) {
+                    if (entry.getKey() instanceof Integer && entry.getValue() != null) {
+                        options.add(entry.getValue());
+                    }
+                }
+            }
+        }
+        return options;
     }
 
     private static Integer findMenuActionId(Object handler, List<String> targetLabels)
@@ -231,6 +387,69 @@ final class QuickButtonsOverflow {
             }
         }
         return false;
+    }
+
+    private static synchronized boolean ensureViewedInit() {
+        if (viewedInitDone) {
+            return viewedInitOk;
+        }
+        viewedInitDone = true;
+        if (!ensureDetailInit()) {
+            return false;
+        }
+        try {
+            Class<?> fn0Cls = Class.forName("kotlin.jvm.functions.Function0");
+            Class<?> eventCls = Class.forName("com.reddit.feeds.ui.events.OnOverflowMenuOpened");
+            Class<?> hiddenCls = Class.forName("com.reddit.feeds.ui.events.PostHidden");
+
+            Constructor<?> ctor = null;
+            for (Constructor<?> c : hiddenCls.getDeclaredConstructors()) {
+                Class<?>[] params = c.getParameterTypes();
+                if (params.length == 9 && params[8] == int.class) {
+                    ctor = c;
+                    break;
+                }
+            }
+            if (ctor == null) {
+                return false;
+            }
+            ctor.setAccessible(true);
+
+            Field linkIdField = null;
+            Field uniqueIdField = null;
+            Field promotedField = null;
+            for (Field f : eventCls.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers())) {
+                    continue;
+                }
+                if (f.getType() == String.class) {
+                    if (linkIdField == null) {
+                        linkIdField = f;
+                    } else if (uniqueIdField == null) {
+                        uniqueIdField = f;
+                    }
+                } else if (f.getType() == boolean.class && promotedField == null) {
+                    promotedField = f;
+                }
+            }
+            if (linkIdField == null || uniqueIdField == null || promotedField == null) {
+                return false;
+            }
+            linkIdField.setAccessible(true);
+            uniqueIdField.setAccessible(true);
+            promotedField.setAccessible(true);
+
+            function0Class = fn0Cls;
+            overflowEventClass = eventCls;
+            postHiddenCtor = ctor;
+            fOverflowEventLinkId = linkIdField;
+            fOverflowEventUniqueId = uniqueIdField;
+            fOverflowEventPromoted = promotedField;
+            viewedInitOk = true;
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private static synchronized boolean ensureDetailInit() {

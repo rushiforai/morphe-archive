@@ -19,6 +19,7 @@ final class SettingsIcon {
 
     private static ImageView view(Context context, String drawable) {
         ImageView icon = new ImageView(context);
+        if (Diagnostics.RECORDING && "icon_tools".equals(drawable)) Diagnostics.delegated(icon, "settings.entryIcon");
         icon.setImageResource(ChatSearchUi.icon(context, drawable));
         icon.setColorFilter(ChatSearchUi.color(context, "rdt_ds_color_tone1"));
         icon.setImportantForAccessibility(ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO);

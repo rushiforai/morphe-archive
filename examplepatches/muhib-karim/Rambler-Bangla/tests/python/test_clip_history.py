@@ -17,10 +17,10 @@ class ClipHistoryTests(unittest.TestCase):
                        ('ClipHistoryStore.java', 'ClipHistoryPolicy.java', 'ClipHistoryGboardPrivacy.java')]
             sources.extend(sorted((ROOT / 'tests/java/clipboard-fixture').glob('*.java')))
             sources.append(ROOT / 'tests/java' / PKG / 'ClipHistoryStoreTest.java')
-            compiled = subprocess.run(['javac', '-J-Xmx256m', '--release', '8', '-d', tmp,
+            compiled = subprocess.run(['javac', '-J-Xmx256m', '-J-XX:TieredStopAtLevel=1', '-source', '8', '-target', '8', '-Xlint:-options', '-d', tmp,
                                        *map(str, sources)], capture_output=True, text=True)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
-            ran = subprocess.run(['java', '-Xmx256m', '-cp', tmp,
+            ran = subprocess.run(['java', '-Xmx256m', '-XX:TieredStopAtLevel=1', '-cp', tmp,
                                   'com.akshaykadam.pixelboard.extension.rambler.ClipHistoryStoreTest'],
                                  capture_output=True, text=True)
             self.assertEqual(ran.returncode, 0, ran.stderr)

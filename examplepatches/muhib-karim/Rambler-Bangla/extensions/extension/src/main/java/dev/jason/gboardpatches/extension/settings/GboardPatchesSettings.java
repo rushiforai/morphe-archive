@@ -4,163 +4,64 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.UserManager;
-
 import java.util.function.Function;
+import dev.jason.gboardpatches.extension.keypresshaptics.GboardKeypressHapticsSettings;
 
 public final class GboardPatchesSettings {
-    public static final String PREF_FILE = "gboard_patches_settings";
-    public static final String PREF_KEY_SETTINGS_UI_LANGUAGE =
-            "pref_settings_ui_language";
-    public static final String DEFAULT_SETTINGS_UI_LANGUAGE =
-            GboardSettingsLocaleManager.LANGUAGE_SYSTEM;
-
-    /** Opens the settings store. The default is this app's own private preferences. */
-    public interface Storage {
-        SharedPreferences preferences(Context context);
-    }
-
+    public static final String PREF_FILE = "gboard_patches_settings", PREF_KEY_SETTINGS_UI_LANGUAGE = "pref_settings_ui_language";
+    public static final String DEFAULT_SETTINGS_UI_LANGUAGE = GboardSettingsLocaleManager.LANGUAGE_SYSTEM;
+    public interface Storage { SharedPreferences preferences(Context context); }
     private static volatile Storage storage = GboardPatchesSettings::appPreferences;
     private static volatile boolean userUnlockedLatch = false;
+    private GboardPatchesSettings() { }
 
-    private GboardPatchesSettings() {
+    public static void setStorage(Storage rep) { storage = rep != null ? rep : GboardPatchesSettings::appPreferences; }
+    public static SharedPreferences preferences(Context ctx) {
+        SharedPreferences p = storage.preferences(ctx);
+        if (p == null) throw new IllegalStateException("Gboard patch settings are unavailable.");
+        return p;
     }
-
-    /** Replaces where settings are read from and written to; {@code null} restores the default. */
-    public static void setStorage(Storage replacement) {
-        storage = replacement != null ? replacement : GboardPatchesSettings::appPreferences;
+    private static SharedPreferences appPreferences(Context ctx) {
+        Context app = ctx == null ? null : ctx.getApplicationContext(), lookup = app != null ? app : ctx;
+        if (lookup == null) throw new IllegalStateException("Context required for Gboard patch settings.");
+        return lookup.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
     }
-
-    /** Strict legacy/settings-UI access. Runtime features should use readRuntimeSetting(). */
-    public static SharedPreferences preferences(Context context) {
-        SharedPreferences preferences = storage.preferences(context);
-        if (preferences == null) {
-            throw new IllegalStateException("Gboard patch settings are unavailable.");
-        }
-        return preferences;
+    public static Boolean readKeypressHapticsEnabled(Context c) {
+        try { SharedPreferences p = preferencesOrNull(c); return p == null ? null : GboardKeypressHapticsSettings.readEnabled(p); }
+        catch (Throwable ignored) { return null; }
     }
-
-    private static SharedPreferences appPreferences(Context context) {
-        Context applicationContext = context == null ? null : context.getApplicationContext();
-        Context lookupContext = applicationContext != null ? applicationContext : context;
-        if (lookupContext == null) {
-            throw new IllegalStateException("Context required for Gboard patch settings.");
-        }
-        return lookupContext.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+    public static boolean writeKeypressHapticsEnabled(Context c, boolean en) {
+        try { SharedPreferences p = preferencesOrNull(c); return p != null && p.edit().putBoolean(GboardKeypressHapticsSettings.PREF_KEY_ENABLED, en).commit(); }
+        catch (Throwable ignored) { return false; }
     }
-
-    public static Boolean readKeypressHapticsEnabled(Context context) {
+    public static void ensureDefaults(Context c) { if (c != null) ensureDefaults(preferencesOrNull(c)); }
+    public static SharedPreferences preferencesOrNull(Context c) {
+        if (!isUserUnlocked(c)) return null;
+        try { return preferences(c); } catch (Throwable ignored) { return null; }
+    }
+    public static SharedPreferences credentialOnlyPreferencesOrNull(Context c, String prefFile) {
+        if (c == null || prefFile == null || prefFile.isEmpty()) return null;
+        Context app = c.getApplicationContext();
+        Context base = app != null && !isDeviceProtectedStorage(app) ? app : (!isDeviceProtectedStorage(c) ? c : null);
+        if (base == null || !isUserUnlocked(base)) return null;
+        try { return base.getSharedPreferences(prefFile, Context.MODE_PRIVATE); } catch (Throwable ignored) { return null; }
+    }
+    private static boolean isDeviceProtectedStorage(Context c) { return c != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && c.isDeviceProtectedStorage(); }
+    public static boolean isUserUnlocked(Context c) {
+        if (c == null) return false;
+        if (userUnlockedLatch || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return true;
         try {
-            SharedPreferences preferences = preferencesOrNull(context);
-            return preferences == null ? null : dev.jason.gboardpatches.extension.keypresshaptics
-                    .GboardKeypressHapticsSettings.readEnabled(preferences);
-        } catch (Throwable unavailable) { return null; }
-    }
-
-    public static boolean writeKeypressHapticsEnabled(Context context, boolean enabled) {
-        try {
-            SharedPreferences preferences = preferencesOrNull(context);
-            return preferences != null && preferences.edit().putBoolean(
-                    dev.jason.gboardpatches.extension.keypresshaptics.GboardKeypressHapticsSettings
-                            .PREF_KEY_ENABLED, enabled).commit();
-        } catch (Throwable unavailable) { return false; }
-    }
-
-    public static void ensureDefaults(Context context) {
-        if (context == null) {
-            return;
-        }
-        ensureDefaults(preferencesOrNull(context));
-    }
-
-    /** Runtime storage lookup: unavailable CE storage must preserve stock behavior. */
-    public static SharedPreferences preferencesOrNull(Context context) {
-        if (!isUserUnlocked(context)) return null;
-        try {
-            return preferences(context);
-        } catch (Throwable unavailable) {
-            return null;
-        }
-    }
-
-    /**
-     * Opens a named credential-encrypted (CE) {@link SharedPreferences} file only, never falling
-     * back to device-protected (DE) storage while the device is locked in Direct Boot.
-     */
-    public static SharedPreferences credentialOnlyPreferencesOrNull(
-            Context context, String prefFile) {
-        if (context == null || prefFile == null || prefFile.isEmpty()) {
-            return null;
-        }
-        Context app = context.getApplicationContext();
-        Context base;
-        if (app != null && !isDeviceProtectedStorage(app)) {
-            base = app;
-        } else if (!isDeviceProtectedStorage(context)) {
-            base = context;
-        } else {
-            return null;
-        }
-        if (!isUserUnlocked(base)) {
-            return null;
-        }
-        try {
-            return base.getSharedPreferences(prefFile, Context.MODE_PRIVATE);
-        } catch (IllegalStateException directBootLocked) {
-            return null;
-        } catch (Throwable unavailable) {
-            return null;
-        }
-    }
-
-    private static boolean isDeviceProtectedStorage(Context context) {
-        if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
-            return false;
-        }
-        return context.isDeviceProtectedStorage();
-    }
-
-    public static boolean isUserUnlocked(Context context) {
-        if (context == null) return false;
-        if (userUnlockedLatch) return true;
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return true;
-        try {
-            UserManager userManager = null;
-            Object service = context.getSystemService(Context.USER_SERVICE);
-            if (service instanceof UserManager manager) userManager = manager;
-            if (userManager == null) userManager = context.getSystemService(UserManager.class);
-            boolean unlocked = userManager == null || userManager.isUserUnlocked();
-            if (unlocked && Build.FINGERPRINT != null && !"robolectric".equals(Build.FINGERPRINT)) {
-                userUnlockedLatch = true;
-            }
+            UserManager um = c.getSystemService(Context.USER_SERVICE) instanceof UserManager m ? m : c.getSystemService(UserManager.class);
+            boolean unlocked = um == null || um.isUserUnlocked();
+            if (unlocked && Build.FINGERPRINT != null && !"robolectric".equals(Build.FINGERPRINT)) userUnlockedLatch = true;
             return unlocked;
-        } catch (Throwable unavailable) {
-            return false;
-        }
+        } catch (Throwable ignored) { return false; }
     }
-
-    /** Use this for new runtime settings; neither lookup nor value reads escape the guard. */
-    public static <T> T readRuntimeSetting(Context context,
-            Function<SharedPreferences, T> reader, T fallback) {
-        try {
-            SharedPreferences preferences = preferencesOrNull(context);
-            if (preferences == null) return fallback;
-            T value = reader.apply(preferences);
-            return value != null ? value : fallback;
-        } catch (RuntimeException unavailable) {
-            return fallback;
-        }
+    public static <T> T readRuntimeSetting(Context c, Function<SharedPreferences, T> reader, T fallback) {
+        try { SharedPreferences p = preferencesOrNull(c); if (p == null) return fallback; T v = reader.apply(p); return v != null ? v : fallback; }
+        catch (RuntimeException ignored) { return fallback; }
     }
-
-    public static void ensureDefaults(SharedPreferences preferences) {
-        if (preferences == null) {
-            return;
-        }
-        if (!preferences.contains(PREF_KEY_SETTINGS_UI_LANGUAGE)) {
-            preferences.edit()
-                    .putString(
-                            PREF_KEY_SETTINGS_UI_LANGUAGE,
-                            DEFAULT_SETTINGS_UI_LANGUAGE)
-                    .apply();
-        }
+    public static void ensureDefaults(SharedPreferences p) {
+        if (p != null && !p.contains(PREF_KEY_SETTINGS_UI_LANGUAGE)) p.edit().putString(PREF_KEY_SETTINGS_UI_LANGUAGE, DEFAULT_SETTINGS_UI_LANGUAGE).apply();
     }
 }

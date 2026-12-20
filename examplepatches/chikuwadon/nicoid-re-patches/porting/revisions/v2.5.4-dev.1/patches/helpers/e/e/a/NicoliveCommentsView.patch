@@ -1,0 +1,17 @@
+--- NicoliveCommentsView.smali
++++ NicoliveCommentsView.smali
+@@ -422,6 +422,14 @@
+     .line 14
+     invoke-super/range {p0 .. p1}, Landroid/view/View;->onDraw(Landroid/graphics/Canvas;)V
+ 
++    iget-object v1, v0, Le/e/a/NicoliveCommentsView;->items:Ljava/util/ArrayList;
++
++    invoke-virtual {v1}, Ljava/util/ArrayList;->isEmpty()Z
++
++    move-result v1
++
++    if-nez v1, :cond_c
++
+     iget-boolean v1, v0, Le/e/a/NicoliveCommentsView;->enabled:Z
+ 
+     if-eqz v1, :cond_c

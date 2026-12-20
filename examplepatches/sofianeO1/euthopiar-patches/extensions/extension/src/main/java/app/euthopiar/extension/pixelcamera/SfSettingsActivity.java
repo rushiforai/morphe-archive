@@ -139,6 +139,7 @@ public class SfSettingsActivity extends Activity {
         section(list, "Snapdragon (sperimentale)");
         toggle(list, "Sviluppo sul chip d'immagine (ISP)", "Il RAW fuso da HDR+ viene sviluppato dallo Spectra ISP con la taratura OnePlus (solo 1x a piena risoluzione). Usa i permessi di root: concedili alla Pixel Camera la prima volta. Attiva da sola la sessione come OnePlus.", SfSettings.ISP_ENABLED, false);
         toggle(list, "Tieni il DNG", "Non cancella il RAW fuso salvato per l'ISP.", SfSettings.ISP_KEEP_DNG, false);
+        slider(list, "ISP fino a ISO (0 = sempre)", SfSettings.ISP_MAX_ISO, SfIsp.DEFAULT_MAX_ISO, 0, 20000, "");
         toggle(list, "Sessione come OnePlus", "Apre la fotocamera nella modalità del driver usata dall'app OnePlus (0x8001, modalità foto). Riapri la fotocamera dopo il cambio. Se non si apre più, spegnilo.", SfSettings.SNAPDRAGON_MODE, false);
         slider(list, "Modalità driver (avanzato, 0 = app)", SfSettings.SESSION_OP_MODE, 0, 0, 65535, "");
 

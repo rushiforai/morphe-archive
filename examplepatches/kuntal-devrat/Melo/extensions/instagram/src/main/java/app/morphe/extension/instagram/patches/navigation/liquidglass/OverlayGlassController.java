@@ -94,9 +94,9 @@ final class OverlayGlassController {
         // DM thread composer & live chat content
         final int composerTextArea, composerContainer, composerBottomContainer, composerDivider,
                 threadFragmentContainer, threadBgContainer, threadListContainer, composeThreadList, directShareButton;
-        // Story viewer & Reels ambient
+        // Story viewer & Reels
         final int reelViewerRoot, reelViewerMediaContainer, storyComposer, storyComposerContainer,
-                rootClipsLayout, videoContainer, clipsVideoContainer, toolbarBackground, selfToolbarContainer, reelToolbarContainer,
+                rootClipsLayout, toolbarBackground, selfToolbarContainer, reelToolbarContainer,
                 selfToolbarButtonRow;
         final int[] storyButtons;
         // Feed badges
@@ -161,8 +161,6 @@ final class OverlayGlassController {
             storyComposer = id(res, pkg, "reel_viewer_message_composer");
             storyComposerContainer = id(res, pkg, "reel_viewer_message_composer_container");
             rootClipsLayout = id(res, pkg, "root_clips_layout");
-            videoContainer = id(res, pkg, "video_container");
-            clipsVideoContainer = id(res, pkg, "clips_video_container");
             toolbarBackground = id(res, pkg, "toolbar_background");
             selfToolbarContainer = id(res, pkg, "self_reel_item_toolbar_container");
             reelToolbarContainer = id(res, pkg, "reel_item_toolbar_container");
@@ -241,9 +239,6 @@ final class OverlayGlassController {
         private static final float DM_MIRROR_DP = 160f;
         private static final float DM_HEADER_CLEARANCE_DP = 4f;
 
-        private WeakReference<View> activeClipsRoot;
-        private WeakReference<View> activeClipsMedia;
-
         Watcher(Activity activity, View decor) {
             this.activityRef = new WeakReference<>(activity);
             this.decorRef = new WeakReference<>(decor);
@@ -272,9 +267,8 @@ final class OverlayGlassController {
                 boolean dmThread = LiquidGlassNavBar.glassDmThread();
                 boolean storyBar = LiquidGlassNavBar.glassStoryBar();
                 boolean feedPills = LiquidGlassNavBar.glassFeedPills();
-                boolean ambientLight = LiquidGlassNavBar.glassAmbientLight();
 
-                boolean any = extraHeaders || searchPills || dmThread || storyBar || feedPills || ambientLight;
+                boolean any = extraHeaders || searchPills || dmThread || storyBar || feedPills;
                 if (!any) {
                     if (wasAnyEnabled) {
                         restoreTree(decor);
@@ -288,10 +282,10 @@ final class OverlayGlassController {
                 long now = SystemClock.uptimeMillis();
                 if ((scanPending && now - lastScanAt >= MIN_EAGER_SCAN_MS)
                         || now - lastScanAt >= SCAN_INTERVAL_MS
-                        || needsImmediateStoryRescan(storyBar, ambientLight)) {
+                        || needsImmediateStoryRescan(storyBar)) {
                     scanPending = false;
                     lastScanAt = now;
-                    scanTree(decor, extraHeaders, searchPills, dmThread, storyBar, feedPills, ambientLight, dark, 0);
+                    scanTree(decor, extraHeaders, searchPills, dmThread, storyBar, feedPills, dark, 0);
                 }
                 if (storyBar) {
                     updateStoryBackdrop();
@@ -301,9 +295,6 @@ final class OverlayGlassController {
                     updateComposeTopClearance();
                 } else {
                     clearComposeShift();
-                }
-                if (ambientLight) {
-                    updateAmbientGlows(storyBar);
                 }
             } catch (Throwable t) {
                 View d = decorRef.get();
@@ -315,14 +306,14 @@ final class OverlayGlassController {
             return true;
         }
 
-        private boolean needsImmediateStoryRescan(boolean storyBar, boolean ambientLight) {
-            if (!storyBar && !ambientLight) return false;
+        private boolean needsImmediateStoryRescan(boolean storyBar) {
+            if (!storyBar) return false;
             View root = activeStoryRoot != null ? activeStoryRoot.get() : null;
             if (root == null) return false;
             if (!root.isAttachedToWindow() || !isCenteredOnScreen(root)) return true;
             View pill = activeStoryPill != null ? activeStoryPill.get() : null;
             View media = activeStoryMedia != null ? activeStoryMedia.get() : null;
-            if (storyBar && (pill == null || !pill.isAttachedToWindow() || !(pill.getBackground() instanceof FrostedPillDrawable))) {
+            if (pill == null || !pill.isAttachedToWindow() || !(pill.getBackground() instanceof FrostedPillDrawable)) {
                 return true;
             }
             return media == null || !media.isAttachedToWindow() || !isCenteredOnScreen(media);
@@ -335,7 +326,6 @@ final class OverlayGlassController {
                 boolean dmThread,
                 boolean storyBar,
                 boolean feedPills,
-                boolean ambientLight,
                 boolean dark,
                 int depth) {
             if (v == null || v.getVisibility() != View.VISIBLE || v.getWidth() <= 0 || v.getHeight() <= 0) {
@@ -436,31 +426,17 @@ final class OverlayGlassController {
                 }
             }
 
-            // 4. Story Viewer Reply Bar, Toolbar & Ambient Mode
+            // 4. Story Viewer Reply Bar & Toolbar
             if (viewId == ids.reelViewerRoot && viewId != 0) {
                 if (isCenteredOnScreen(v)) {
-                    if (storyBar || ambientLight) {
-                        styleStoryViewer(v, storyBar, ambientLight);
+                    if (storyBar) {
+                        styleStoryViewer(v);
                     } else {
                         restoreGroup(v);
                         clearStoryRefs();
                     }
                 }
                 return;
-            }
-
-            // 4b. Reels Root Ambient Mode (non-layout-modifying top/bottom video glow)
-            if (viewId == ids.rootClipsLayout && viewId != 0 && isCenteredOnScreen(v)) {
-                View media = ids.clipsVideoContainer != 0 ? v.findViewById(ids.clipsVideoContainer) : null;
-                if (media == null && ids.videoContainer != 0) media = v.findViewById(ids.videoContainer);
-                if (ambientLight && media != null && media.getVisibility() == View.VISIBLE
-                        && media.getWidth() > 0 && media.getHeight() > 0) {
-                    activeClipsRoot = new WeakReference<>(v);
-                    activeClipsMedia = new WeakReference<>(media);
-                    attachAmbientForeground(media, 0.85f);
-                } else if (!ambientLight && media != null) {
-                    restoreAmbient(media);
-                }
             }
 
             // 5. Feed / Explore Overlay Pills (Carousel 1/5 & SlideInAndOutIconView mute/tag)
@@ -486,7 +462,7 @@ final class OverlayGlassController {
             if (depth >= 24 || !(v instanceof ViewGroup)) return;
             ViewGroup g = (ViewGroup) v;
             for (int i = 0, n = g.getChildCount(); i < n; i++) {
-                scanTree(g.getChildAt(i), extraHeaders, searchPills, dmThread, storyBar, feedPills, ambientLight, dark, depth + 1);
+                scanTree(g.getChildAt(i), extraHeaders, searchPills, dmThread, storyBar, feedPills, dark, depth + 1);
             }
         }
 
@@ -614,45 +590,25 @@ final class OverlayGlassController {
             }
         }
 
-        private void styleStoryViewer(View root, boolean storyBar, boolean ambientLight) {
+        private void styleStoryViewer(View root) {
             View prevRoot = activeStoryRoot != null ? activeStoryRoot.get() : null;
             if (prevRoot != root) {
                 clearStoryRefs();
                 activeStoryRoot = new WeakReference<>(root);
             }
-            if (!storyBar) {
-                activeStoryPill = null;
-                storyPillDrawable = null;
-            }
-            scanStoryTree(root, storyBar, ambientLight, 0);
-            if (ambientLight) {
-                attachAmbientBackground(root, 0.9f);
-            } else {
-                restoreAmbient(root);
-            }
+            scanStoryTree(root, 0);
         }
 
-        private void scanStoryTree(View v, boolean storyBar, boolean ambientLight, int depth) {
+        private void scanStoryTree(View v, int depth) {
             if (v == null || v.getVisibility() != View.VISIBLE || v.getWidth() <= 0 || v.getHeight() <= 0) {
                 return;
             }
             if (!isOnScreen(v) || v.getAlpha() <= 0.01f) return;
             int id = v.getId();
             if (id != 0 && id == ids.reelViewerMediaContainer) {
-                View prevMedia = activeStoryMedia != null ? activeStoryMedia.get() : null;
                 activeStoryMedia = new WeakReference<>(v);
                 storyHasSurface = hasSurfaceView(v, 0);
                 storyHasTexture = !storyHasSurface && hasTextureView(v, 0);
-                if (ambientLight) {
-                    boolean changed = prevMedia != v;
-                    attachAmbientForeground(v, 0.88f);
-                    if (changed) {
-                        Drawable fg = v.getForeground();
-                        if (fg instanceof AmbientGlowDrawable) ((AmbientGlowDrawable) fg).resetSamples();
-                    }
-                } else {
-                    restoreAmbient(v);
-                }
             } else if (id != 0 && (id == ids.storyComposer || id == ids.storyComposerContainer)) {
                 View target = v;
                 if (id == ids.storyComposer && v.getBackground() == null
@@ -661,41 +617,33 @@ final class OverlayGlassController {
                         && ((View) v.getParent()).getBackground() != null) {
                     target = (View) v.getParent();
                 }
-                if (storyBar) {
-                    // Style composer itself unless an inner child composer owns the visible box.
-                    if (!(id == ids.storyComposerContainer && ids.storyComposer != 0
-                            && v.findViewById(ids.storyComposer) != null
-                            && v.findViewById(ids.storyComposer).getBackground() != null)) {
-                        FrostedPillDrawable pill = applyPill(target, true, true, false, -1f);
-                        if (pill != null) {
-                            activeStoryPill = new WeakReference<>(target);
-                            storyPillDrawable = pill;
-                        }
+                // Style composer itself unless an inner child composer owns the visible box.
+                if (!(id == ids.storyComposerContainer && ids.storyComposer != 0
+                        && v.findViewById(ids.storyComposer) != null
+                        && v.findViewById(ids.storyComposer).getBackground() != null)) {
+                    FrostedPillDrawable pill = applyPill(target, true, true, false, -1f);
+                    if (pill != null) {
+                        activeStoryPill = new WeakReference<>(target);
+                        storyPillDrawable = pill;
                     }
-                } else {
-                    restorePill(target);
                 }
             } else if (id != 0 && (id == ids.toolbarBackground || id == ids.selfToolbarContainer
                     || id == ids.reelToolbarContainer)) {
-                if (storyBar || ambientLight) {
-                    clearNeutralSurface(v);
-                } else {
-                    restoreClearedBg(v);
-                }
+                clearNeutralSurface(v);
             } else if (id != 0 && id == ids.selfToolbarButtonRow && v instanceof ViewGroup) {
                 ViewGroup row = (ViewGroup) v;
                 for (int i = 0, n = row.getChildCount(); i < n; i++) {
-                    styleStoryButtonView(row.getChildAt(i), storyBar);
+                    styleStoryButtonView(row.getChildAt(i), true);
                 }
                 return;
             } else if (id != 0 && isStoryButtonId(id)) {
-                styleStoryButtonView(v, storyBar);
+                styleStoryButtonView(v, true);
                 return;
             }
             if (depth >= 16 || !(v instanceof ViewGroup)) return;
             ViewGroup g = (ViewGroup) v;
             for (int i = 0, n = g.getChildCount(); i < n; i++) {
-                scanStoryTree(g.getChildAt(i), storyBar, ambientLight, depth + 1);
+                scanStoryTree(g.getChildAt(i), depth + 1);
             }
         }
 
@@ -1020,32 +968,6 @@ final class OverlayGlassController {
             dmAtTop = false;
         }
 
-        private void updateAmbientGlows(boolean storyBar) {
-            View storyRoot = activeStoryRoot != null ? activeStoryRoot.get() : null;
-            View storyMedia = activeStoryMedia != null ? activeStoryMedia.get() : null;
-            if (storyRoot != null && storyMedia != null && storyRoot.isAttachedToWindow() && storyMedia.isAttachedToWindow()) {
-                boolean storyDirty = storyMedia.isDirty();
-                Drawable fg = storyMedia.getForeground();
-                if (fg instanceof AmbientGlowDrawable && ((AmbientGlowDrawable) fg).maybeRefresh(storyMedia, storyMedia, storyDirty)) {
-                    storyMedia.invalidate();
-                }
-                Drawable bg = storyRoot.getBackground();
-                if (bg instanceof AmbientGlowDrawable && ((AmbientGlowDrawable) bg).maybeRefresh(storyRoot, storyMedia, storyDirty)) {
-                    storyRoot.invalidate();
-                }
-            }
-            View clipsRoot = activeClipsRoot != null ? activeClipsRoot.get() : null;
-            View clipsMedia = activeClipsMedia != null ? activeClipsMedia.get() : null;
-            if (clipsRoot != null && clipsMedia != null && clipsRoot.isAttachedToWindow() && clipsMedia.isAttachedToWindow()
-                    && isCenteredOnScreen(clipsRoot)) {
-                Drawable fg = clipsMedia.getForeground();
-                if (fg instanceof AmbientGlowDrawable
-                        && ((AmbientGlowDrawable) fg).maybeRefresh(clipsMedia, clipsMedia, clipsMedia.isDirty())) {
-                    clipsMedia.invalidate();
-                }
-            }
-        }
-
         private FrostedPillDrawable applyPillIfNeutral(View v, boolean dark, boolean mediaSurface, float cornerDp) {
             Drawable bg = v.getBackground();
             if (bg instanceof FrostedPillDrawable) {
@@ -1094,42 +1016,6 @@ final class OverlayGlassController {
             FrostedPillDrawable.setBackgroundKeepingPadding(v, orig);
         }
 
-        private void attachAmbientBackground(View v, float alphaScale) {
-            Drawable bg = v.getBackground();
-            if (bg instanceof AmbientGlowDrawable) {
-                ((AmbientGlowDrawable) bg).setEnabled(true);
-                ((AmbientGlowDrawable) bg).setEdgeAlphaScale(alphaScale);
-                return;
-            }
-            AmbientGlowDrawable glow = new AmbientGlowDrawable(density, bg);
-            glow.setEdgeAlphaScale(alphaScale);
-            FrostedPillDrawable.setBackgroundKeepingPadding(v, glow);
-        }
-
-        private void attachAmbientForeground(View v, float alphaScale) {
-            Drawable fg = v.getForeground();
-            if (fg instanceof AmbientGlowDrawable) {
-                ((AmbientGlowDrawable) fg).setEnabled(true);
-                ((AmbientGlowDrawable) fg).setEdgeAlphaScale(alphaScale);
-                return;
-            }
-            AmbientGlowDrawable glow = new AmbientGlowDrawable(density, fg);
-            glow.setEdgeAlphaScale(alphaScale);
-            v.setForeground(glow);
-        }
-
-        private static void restoreAmbient(View v) {
-            if (v == null) return;
-            Drawable bg = v.getBackground();
-            if (bg instanceof AmbientGlowDrawable) {
-                FrostedPillDrawable.setBackgroundKeepingPadding(v, ((AmbientGlowDrawable) bg).original());
-            }
-            Drawable fg = v.getForeground();
-            if (fg instanceof AmbientGlowDrawable) {
-                v.setForeground(((AmbientGlowDrawable) fg).original());
-            }
-        }
-
         private static void hideDivider(View divider) {
             if (divider != null && divider.getAlpha() != 0f) divider.setAlpha(0f);
         }
@@ -1145,7 +1031,6 @@ final class OverlayGlassController {
             if (root == null) return;
             restoreClearedBg(root);
             restorePill(root);
-            restoreAmbient(root);
             if (!(root instanceof ViewGroup)) return;
             ViewGroup g = (ViewGroup) root;
             for (int i = 0, n = g.getChildCount(); i < n; i++) {
@@ -1174,8 +1059,6 @@ final class OverlayGlassController {
             lastDmSource = null;
             dmSourceHasSurface = false;
             dmSourceHasTexture = false;
-            activeClipsRoot = null;
-            activeClipsMedia = null;
         }
 
         private boolean isCenteredOnScreen(View v) {

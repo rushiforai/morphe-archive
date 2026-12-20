@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.layout.hidepost
 
-import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.POSTS
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.FEED_FILTERS
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.FEED
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
@@ -23,7 +24,7 @@ val alwaysShowHidePatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
-        category(PatchCategory.POSTS)
+        category(PatchCategory.FEED)
         dependsOn(binocularsModsSettingsPatch)
         extendWith("extensions/extension.mpe")
 
@@ -31,11 +32,12 @@ val alwaysShowHidePatch =
             addBinocularsModsSetting(
                 BinocularsModsSetting(
                     key = "always_show_hide",
-                    section = POSTS,
+                    section = FEED,
                     title = "Always show Hide",
                     summary = "Keeps Hide in a post's ⋮ menu on Home. Reddit sometimes replaces it with \"Show fewer posts like this\" and \"Why was I recommended this?\"; those stay too.",
                     aiHint = "Keep the dismiss post action visible in the three-dot menu",
                     default = false,
+                    group = FEED_FILTERS,
                 ),
             )
 

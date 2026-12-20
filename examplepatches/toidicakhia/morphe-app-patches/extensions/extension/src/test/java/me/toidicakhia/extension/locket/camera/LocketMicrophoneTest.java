@@ -23,6 +23,11 @@ package me.toidicakhia.extension.locket.camera;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Field;
+
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
+
 import org.junit.jupiter.api.Test;
 
 class LocketMicrophoneTest {
@@ -43,5 +48,31 @@ class LocketMicrophoneTest {
     void microphoneOnRequiresGrantedPermission() {
         assertTrue(LocketMicrophone.resolveAudioEnabled(true, true, true));
         assertFalse(LocketMicrophone.resolveAudioEnabled(true, true, false));
+    }
+
+    @Test
+    void audioEnabledFailsClosedWhenContextIsNull() throws Exception {
+        Field appContextField = LocketPreferences.class.getDeclaredField("appContext");
+        appContextField.setAccessible(true);
+        Field prefsField = LocketPreferences.class.getDeclaredField("cachedPreferences");
+        prefsField.setAccessible(true);
+
+        Object prevContext = appContextField.get(null);
+        boolean prevApplied = LocketSettings.isApplied("recordVideo");
+        Object prevPrefs = prefsField.get(null);
+        try {
+            appContextField.set(null, null);
+            prefsField.set(null, null);
+            LocketSettings.markApplied("recordVideo");
+            assertFalse(LocketMicrophone.audioEnabled());
+        } finally {
+            appContextField.set(null, prevContext);
+            if (prevApplied) {
+                LocketSettings.markApplied("recordVideo");
+            } else {
+                LocketSettings.unmarkApplied("recordVideo");
+            }
+            prefsField.set(null, prevPrefs);
+        }
     }
 }

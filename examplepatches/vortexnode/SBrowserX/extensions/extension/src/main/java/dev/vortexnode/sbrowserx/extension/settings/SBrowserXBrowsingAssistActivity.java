@@ -101,15 +101,16 @@ public final class SBrowserXBrowsingAssistActivity extends Activity {
         root.addView(sec);
 
         LinearLayout featCard = card(cardColor);
+        int summaryAccent = SBrowserXHooks.getUiAccentColor(this);
         summaryStatusView = addRow(featCard,
                 SBrowserXStrings.get(SBrowserXStrings.ASSIST_SUMMARY_TITLE),
                 getSummaryStatus(),
-                textPrimary, textSecondary, v -> showGeminiKeyDialog(night));
+                textPrimary, summaryAccent, v -> showGeminiKeyDialog(night));
         featCard.addView(divider(night));
         translateStatusView = addRow(featCard,
                 SBrowserXStrings.get(SBrowserXStrings.ASSIST_TRANSLATE_TITLE),
                 getTranslateStatus(),
-                textPrimary, textSecondary,
+                textPrimary, summaryAccent,
                 v -> startActivity(new Intent(this, SBrowserXTranslateSettingsActivity.class)));
         root.addView(featCard);
 

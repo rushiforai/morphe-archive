@@ -64,7 +64,8 @@ public class WrittenTest {
         for (String line : Written.KINDS) {
             String[] parts = line.split(" \\| ", -1);
             assertEquals(line, 4, parts.length);
-            assertTrue(line, parts[0].equals(Written.PROFILE) || parts[0].equals(Written.THREAD));
+            assertTrue(line, parts[0].equals(Written.PROFILE) || parts[0].equals(Written.THREAD)
+                    || parts[0].equals(Written.COMMUNITY));
             if (parts[0].equals(Written.PROFILE)) out.add(new String[]{parts[1], parts[2], parts[3]});
         }
         return out.toArray(new String[0][]);

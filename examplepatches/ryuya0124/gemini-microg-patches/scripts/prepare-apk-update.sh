@@ -45,7 +45,7 @@ apk_metadata() {
   target_sdk="$(sed -n "s/^targetSdkVersion:'\([0-9]*\)'.*/\1/p" "$scratch/info")"
   native_code="$(sed -n "s/^native-code: //p" "$scratch/info" | tr -d "'")"
   [[ "$package" =~ ^com\.google\.android\.(googlequicksearchbox|apps\.bard)$ ]] || fail "Unsupported APK package: $package"
-  [[ "$version" =~ ^[0-9][0-9A-Za-z.]*$ && -n "$code" && -n "$min_sdk" ]] || fail 'Cannot read APK version or minimum SDK'
+  [[ "$version" =~ ^[0-9][0-9A-Za-z.]*(-release)?$ && -n "$code" && -n "$min_sdk" ]] || fail 'Cannot read APK version or minimum SDK'
   if grep -Eq "^package: .* split='" "$scratch/info"; then fail 'Pass the base APK'; fi
   "$build_tools/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > "$scratch/info"
   requires_split=false

@@ -77,7 +77,7 @@ public final class LogicalCamera {
             if (active instanceof String) {
                 CameraManager manager = cameraManager();
                 if (manager != null && manager.getCameraCharacteristics(id).getPhysicalCameraIds().contains(active)) {
-                    lastActive = (String) active;
+                    setLastActive((String) active);
                     return (String) active;
                 }
             }
@@ -98,12 +98,21 @@ public final class LogicalCamera {
     private static volatile String lastActive;
     private static final String ZTAG = "EuthopiarZoom";
 
+    private static volatile long lastActiveAt;
+
     static String lastActive() {
         return lastActive;
     }
 
+    /** L'obiettivo fisico attivo, solo se visto in un risultato negli ultimi maxAgeMs (non quello di uno scatto vecchio). */
+    static String freshActive(long maxAgeMs) {
+        String id = lastActive;
+        return id != null && android.os.SystemClock.elapsedRealtime() - lastActiveAt <= maxAgeMs ? id : null;
+    }
+
     static void setLastActive(String id) {
         lastActive = id;
+        lastActiveAt = android.os.SystemClock.elapsedRealtime();
     }
 
     public static void rememberResult(Object result) {

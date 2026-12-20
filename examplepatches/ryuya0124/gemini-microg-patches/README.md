@@ -16,6 +16,7 @@ Morphe登録用JSON / Morphe source JSON · [GitLab](https://gitlab.com/ryuya012
 - **公式アプリと併用**。標準のパッチ選択でGoogleとGeminiのクローンが作成され、端末標準のGoogleアプリと並べてインストールできます。
 - **Geminiの単体APKに対応**。対応版のGeminiは分割APKをそろえずにインストールできます。
 - **振動を個別に切り替え**。Geminiの設定に「Geminiの振動」と「Googleアプリの振動」があります。チャットの送信や回答時の振動と、Google検索やLensの振動を別々にオン／オフにできます。
+- **アプリアイコンの変更**。Morphe Manager で A・B・C・E から選べます。初期値は元のアイコンです。Gemini の「Gemini launcher icon」と Google の「Google and Gemini icons」内の「Gemini in Recents」を同じデザインにすると、ホーム画面と履歴がそろいます。Google の「G」は別に選べます。
 - **Google（Morphe）のアイコンを非表示**。初期設定はオフです。Geminiの設定で切り替えると、アプリ一覧からGoogle（Morphe）だけを隠せます。初回インストール後はGemini（Morphe）を一度開いてください。
 - **Google ドライブからファイルを選択**。Geminiの「＋」から「ドライブ」→「microG で開く」を選びます。ドライブ全体の読み取り専用権限を使い、選択画面ではファイル情報だけを取得します。編集権限は求めません。
 - **Chat / Taskの切り替えを表示**。MorpheでGoogle APKに「Show Chat / Task switch」を追加すると、Taskを利用できるアカウントで切り替えを表示できます。
@@ -25,7 +26,7 @@ Morphe登録用JSON / Morphe source JSON · [GitLab](https://gitlab.com/ryuya012
 ### インストール
 
 1. **Morphe Manager 2.7.1以降**を用意します。Android端末でこのページの **Add to Morphe Manager** をタップし、安定版のパッチソースを追加します。
-2. Google **17.82.19.ve.arm64** の単体APKと Gemini **1.0.1029085851** の元APKを用意し、両方を **標準のパッチ選択** で処理します。Android 12では、GoogleはAndroid 11以降向け、GeminiはAndroid 9以降向けのバリアントを選びます。[対応APKとバリアント](docs/setup-en.md#input-versions-and-variants)
+2. Google **17.85.19.ve.arm64** の単体APKと Gemini **1.0.411.1041356000.0-release**（444、Android 12L以降）の元APKを用意し、両方を **標準のパッチ選択** で処理します。Android 12（API 31）では、GoogleはAndroid 11以降向け、Geminiは **1.0.1029085851**（361）のAndroid 9以降向けを選びます。[対応APKとバリアント](docs/setup-en.md#input-versions-and-variants)
 3. 端末標準のGoogleアプリを残した状態で、使用するプロファイルにmicroG、パッチ済みGoogle、パッチ済みGeminiをインストールします。セキュアフォルダで使う場合は、3つともフォルダ内にインストールします。microGにアカウントを追加してからGemini (Morphe)を開き、案内に沿ってアカウントへのアクセスを許可します。
 
 Google と Gemini は同じ MPP でパッチしてください。Gemini のアイコンから起動したときに Google 側のパッチが古い、または不明と表示されたら、同じ MPP で Google の元 APK を再パッチして上書きしてください。v0.3.22 以前の Google 側のパッチは「不明」と表示されます。
@@ -46,6 +47,7 @@ Gemini’s work-profile restrictions limit use of the official app inside Samsun
 - **Install alongside the official apps.** The default selection creates separate Google and Gemini clones that can coexist with the system Google app.
 - **Use a single Gemini APK.** Supported Gemini versions can be installed without their resource splits.
 - **Control vibration separately.** In Gemini settings, use separate switches for Gemini vibration during chats and for Google app vibration in Search and Lens.
+- **Custom app icons.** Choose A, B, C or E in Morphe Manager, or keep the original icons by default. Match “Gemini launcher icon” on Gemini with “Gemini in Recents” under “Google and Gemini icons” on Google. You can choose a separate design for the Google G.
 - **Hide the Google (Morphe) icon.** Open Gemini (Morphe) once after installing. The icon is shown by default. You can hide it and restore it in Gemini settings.
 - **Choose files from Google Drive.** In Gemini, select **+ → Drive → Browse with microG**. The picker requests read-only access to all Drive files and retrieves only file details. It does not request permission to edit files.
 - **Show the Chat / Task switch.** Enable “Show Chat / Task switch” when patching the Google APK in Morphe. Task availability depends on your account.
@@ -55,7 +57,7 @@ Gemini’s work-profile restrictions limit use of the official app inside Samsun
 ### Installation
 
 1. Use **Morphe Manager 2.7.1 or newer**. Tap **Add to Morphe Manager** at the top of this page on your Android device to add the stable patch source.
-2. Get the original APKs for the standalone Google **17.82.19.ve.arm64** APK and Gemini **1.0.1029085851**. Patch both using the **default patch selection**. On Android 12, choose the Google variant for Android 11+ and the Gemini variant for Android 9+. [Supported APK variants](docs/setup-en.md#input-versions-and-variants)
+2. Patch the standalone Google **17.85.19.ve.arm64** APK and Gemini **1.0.411.1041356000.0-release** (444, Android 12L or later) using the **default patch selection**. On Android 12 (API 31), choose the Google variant for Android 11+ and the Gemini **1.0.1029085851** (361) variant for Android 9+. [Supported APK variants](docs/setup-en.md#input-versions-and-variants)
 3. Keep the system Google app installed. Install microG and both patched apps in the profile you want to use. For Secure Folder, install all three inside the folder. Add your account to microG, open Gemini (Morphe), and follow the prompts to grant account access.
 
 Patch Google and Gemini with the same MPP. If launching Gemini from its icon shows an old or unknown Google patch version, repatch the original Google APK with the same MPP and install it over the patched Google app. Google apps patched with v0.3.22 or earlier show an unknown version.

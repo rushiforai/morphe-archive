@@ -16,10 +16,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import app.morphe.extension.facebook.media.AudioDelay;
 import app.morphe.extension.facebook.media.PostMenuSpeed;
 import app.morphe.extension.facebook.media.SkipSilence;
 import app.morphe.extension.facebook.misc.MenuOrder;
 import app.morphe.extension.facebook.misc.PostMenuItems;
+import app.morphe.extension.facebook.misc.WindowsAbove;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.L10n;
@@ -75,6 +77,29 @@ public final class VideoMenuItem {
     /** The most videos one tap saves, as a tap saves at most {@link PhotoMenuItem#MAX_PHOTOS} photos. */
     static final int MAX_VIDEOS = 50;
 
+    /** Audio delay has its own call so this row works even without Download any video patched. */
+    public static void addAudioDelay(Menu menu, View anchor, Object item, int icon, String attachmentsGetter,
+                                     String mediaGetter, String attachedStoryGetter, String subattachmentsGetter) {
+        try {
+            if (menu == null || anchor == null || AudioDelay.forReel(null) == null) return;
+            for (Object media : videoMedia(item, attachmentsGetter, mediaGetter, attachedStoryGetter,
+                    subattachmentsGetter, MAX_VIDEOS)) {
+                String id = cachedString(media, ID);
+                if (id == null || id.isEmpty()) continue;
+                AudioDelay delay = AudioDelay.forReel(id);
+                if (delay == null) continue;
+                MenuItem row = menu.add(delay.title());
+                if (row != null) row.setOnMenuItemClickListener(tapped -> {
+                    delay.open(WindowsAbove.activityOf(anchor.getContext()));
+                    return true;
+                });
+                return;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.AUDIO_DELAY, "post menu", failure);
+        }
+    }
+
     /**
      * Adds the item to [menu] when the post Facebook filled it for holds a video.
      *
@@ -94,7 +119,8 @@ public final class VideoMenuItem {
             boolean saving = download || handOff;
             boolean silence = SkipSilence.offersRow();
             boolean speed = PostMenuSpeed.offersRow();
-            if (!saving && !silence && !speed) return;
+            boolean lens = PhotoSearch.lensEnabled();
+            if (!saving && !silence && !speed && !lens) return;
             if (menu == null) return;
             if (saving) HookStatus.invoked(FamilyNames.VIDEO_DOWNLOAD);
 
@@ -105,6 +131,11 @@ public final class VideoMenuItem {
             Video video = videos.get(0);
             boolean several = videos.size() > 1;
             Context context = anchor == null ? null : anchor.getContext();
+            if (lens) {
+                for (Video candidate : videos) {
+                    if (candidate.eligible && PhotoSearch.addVideo(menu, context, candidate.id)) break;
+                }
+            }
             if (download) {
                 String title = SendLink.sending() ? L10n.t("Send to app")
                     : several ? L10n.t("Save all videos") : L10n.t("Download to phone");
@@ -346,8 +377,14 @@ public final class VideoMenuItem {
         final String sd;
         final boolean typed;
         final PostDetails details;
+        final boolean eligible;
 
         Video(String id, String hd, String sd, boolean typed, PostDetails details) {
+            this(id, hd, sd, typed, details, false);
+        }
+
+        private Video(String id, String hd, String sd, boolean typed, PostDetails details, boolean eligible) {
+            this.eligible = eligible;
             this.id = id;
             this.hd = hd;
             this.sd = sd;
@@ -363,7 +400,8 @@ public final class VideoMenuItem {
         static Video of(Object media, Object story) {
             String id = cachedString(media, ID);
             return new Video(id, cachedString(media, HD_PLAYABLE_URL), cachedString(media, PLAYABLE_URL),
-                VIDEO_TYPE.equals(typeName(media)), PostDetails.read(id, media, story));
+                VIDEO_TYPE.equals(typeName(media)), PostDetails.read(id, media, story),
+                PhotoSearch.lensEnabled() && !PhotoSearch.restricted(story) && !PhotoSearch.restricted(media));
         }
 
         /**

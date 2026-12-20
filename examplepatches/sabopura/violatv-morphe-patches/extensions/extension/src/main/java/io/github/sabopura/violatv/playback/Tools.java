@@ -20,13 +20,15 @@ public final class Tools {
     public static final String RELOAD = "reload";
     public static final String SLEEP = "sleep_timer";
     public static final String QUALITY = "quality";
+    public static final String AUDIO_ONLY = "audio_only";
+    public static final String CAPTIONS = "captions";
     public static final String SPEED = "speed";
     public static final String DANMAKU = "danmaku";
     public static final String MUTE = "mute";
     public static final String LOCK = "lock";
     public static final String CHAPTERS = "chapters";
     /** Every tool, in the order the sheet lists them. */
-    public static final String[] ALL = {QUALITY, RELOAD, SLEEP, DANMAKU, SPEED, MUTE, LOCK, CHAPTERS};
+    public static final String[] ALL = {QUALITY, AUDIO_ONLY, CAPTIONS, RELOAD, SLEEP, DANMAKU, SPEED, MUTE, LOCK, CHAPTERS};
     /** Twitch's player settings (the gear), where its quality rows are. */
     static final String GEAR = "settings_button";
 
@@ -55,6 +57,10 @@ public final class Tools {
                     return PlayerEvents.applied(Features.PLAYBACK_RELOAD) && !Guard.failed(Features.PLAYBACK_RELOAD) && Reload.shown();
                 case SLEEP:
                     return PlayerEvents.applied(Features.PLAYBACK_SLEEP_TIMER) && !Guard.failed(Features.PLAYBACK_SLEEP_TIMER);
+                case AUDIO_ONLY:
+                    return PlayerEvents.applied(Features.PLAYBACK_AUDIO_ONLY) && AudioOnly.manualAllowed() && AudioOnly.menuShown();
+                case CAPTIONS:
+                    return PlayerEvents.applied(Features.PLAYBACK_LIVE_CAPTIONS) && LiveCaptions.on();
                 case SPEED:
                     return PlayerEvents.applied(Features.PLAYBACK_SPEED) && Speed.on();
                 case CHAPTERS:
@@ -64,7 +70,7 @@ public final class Tools {
                 case LOCK:
                     return PlayerEvents.applied(Features.PLAYBACK_MUTE_LOCK) && TouchLock.on();
                 case DANMAKU:
-                    return PlayerEvents.applied(Features.DANMAKU_CHAT) && !Guard.failed(Features.DANMAKU_CHAT);
+                    return PlayerEvents.applied(Features.DANMAKU_CHAT) && !Settings.paused() && !Guard.failed(Features.DANMAKU_CHAT);
                 case QUALITY:
                     return gear() != null;
                 default:
@@ -85,6 +91,10 @@ public final class Tools {
                 return Notice.text("Sleep", "スリープ");
             case QUALITY:
                 return Notice.text("Quality", "画質");
+            case AUDIO_ONLY:
+                return Notice.text("Audio", "音声のみ");
+            case CAPTIONS:
+                return Notice.text("Captions", "字幕");
             case SPEED:
                 return Notice.text("Speed", "速度");
             case DANMAKU:
@@ -110,6 +120,8 @@ public final class Tools {
                     return after(Sleep.label());
                 case SPEED:
                     return after(Speed.label());
+                case AUDIO_ONLY:
+                case CAPTIONS:
                 case DANMAKU:
                 case MUTE:
                     return active(tool) ? Notice.text("On", "オン") : Notice.text("Off", "オフ");
@@ -131,6 +143,8 @@ public final class Tools {
     /** Whether the tool is switched on now (danmaku flying, the player muted): its icon is drawn heavier then. */
     public static boolean active(String tool) {
         try {
+            if (AUDIO_ONLY.equals(tool)) return AudioOnly.active();
+            if (CAPTIONS.equals(tool)) return LiveCaptions.captionsActive();
             if (DANMAKU.equals(tool)) return DanmakuButton.danmakuOn();
             if (MUTE.equals(tool)) return Boolean.TRUE.equals(TouchLock.muted());
         } catch (Throwable error) {
@@ -141,7 +155,7 @@ public final class Tools {
 
     /** Whether a tap leaves the sheet open (a switch that flips in place) rather than closing it first. */
     public static boolean flips(String tool) {
-        return DANMAKU.equals(tool) || MUTE.equals(tool);
+        return AUDIO_ONLY.equals(tool) || DANMAKU.equals(tool) || MUTE.equals(tool);
     }
 
     /** Runs [tool] as the player's settings or button runs it. A tool that fails turns its own feature off alone. */
@@ -156,6 +170,12 @@ public final class Tools {
                     // The timer stops the player only while its switch is on: setting one from here turns it on.
                     if (!Settings.switched(Features.PLAYBACK_SLEEP_TIMER)) Settings.set(from.getContext(), Features.PLAYBACK_SLEEP_TIMER, true);
                     Sleep.choose();
+                    break;
+                case AUDIO_ONLY:
+                    AudioOnly.manualToggle();
+                    break;
+                case CAPTIONS:
+                    CaptionHistorySheet.show();
                     break;
                 case SPEED:
                     Speed.choose();
@@ -191,6 +211,10 @@ public final class Tools {
                 return Features.PLAYBACK_RELOAD;
             case SLEEP:
                 return Features.PLAYBACK_SLEEP_TIMER;
+            case AUDIO_ONLY:
+                return Features.PLAYBACK_AUDIO_ONLY;
+            case CAPTIONS:
+                return Features.PLAYBACK_LIVE_CAPTIONS;
             case SPEED:
                 return Features.PLAYBACK_SPEED;
             case CHAPTERS:

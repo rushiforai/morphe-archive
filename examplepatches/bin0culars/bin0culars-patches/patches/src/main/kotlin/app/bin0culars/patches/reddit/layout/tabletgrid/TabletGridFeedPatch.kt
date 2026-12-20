@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.layout.tabletgrid
 
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsChoice
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.FEED_LAYOUT
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.FEED
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
@@ -29,6 +30,9 @@ private fun fillBridge(name: String, smali: String) {
     Fingerprint(definingClass = EXTENSION_CLASS, name = name).method.addInstructions(0, smali)
 }
 
+private fun paramRegisterWidth(type: String): Int =
+    if (type == "J" || type == "D") 2 else 1
+
 @Suppress("unused")
 val tabletGridFeedPatch =
     patch(
@@ -53,6 +57,7 @@ val tabletGridFeedPatch =
                     "Shows Home, Popular and community feeds as a 2–3 column grid on tablets and other wide screens. Phones are unchanged.",
                     aiHint = "Arrange posts in multi-column masonry cards on wide displays instead of one strip",
                     default = true,
+                    group = FEED_LAYOUT,
                 ),
             )
             addBinocularsModsSetting(
@@ -69,6 +74,7 @@ val tabletGridFeedPatch =
                         BinocularsModsChoice("three", "3 columns"),
                     ),
                     defaultChoice = "auto",
+                    group = FEED_LAYOUT,
                 ),
             )
 
@@ -272,22 +278,44 @@ val tabletGridFeedPatch =
             val parentRegister = rangeStart + 3
             val composerRegister = rangeStart + 5
             val maskRegister = rangeStart + rangeInstruction.registerCount - 1
-            val thisRegister =
-                gridInstructions
-                    .take(callIndex)
-                    .findLast { instruction ->
-                        instruction.opcode == Opcode.IGET_OBJECT &&
-                            (instruction as? TwoRegisterInstruction)?.registerA == rangeStart
-                    }?.let { (it as TwoRegisterInstruction).registerB }
-                    ?: throw PatchException("Could not find iget-object for v$rangeStart before feed scroll connection call")
 
+            val sinkCtor =
+                gridClass.methods.firstOrNull { ctor ->
+                    ctor.name == "<init>" &&
+                        ctor.parameterTypes.any { it.toString() == STAGGERED_GRID_STATE_TYPE }
+                } ?: throw PatchException("Could not find grid constructor in ${gridClass.type}")
+            val sinkCtorParams = sinkCtor.parameterTypes.map { it.toString() }
+            val sinkParamIndex = sinkCtorParams.indexOfFirst { it == masonryParams[1] }
+            if (sinkParamIndex == -1) {
+                throw PatchException("Could not find sink parameter of type ${masonryParams[1]} in ${gridClass.type}.<init>")
+            }
+            val sinkCtorImpl =
+                sinkCtor.implementation
+                    ?: throw PatchException("Grid constructor in ${gridClass.type} has no implementation")
+            val totalParamRegs = 1 + sinkCtorParams.sumOf { paramRegisterWidth(it) }
+            val p0Reg = sinkCtorImpl.registerCount - totalParamRegs
+            val sinkParamReg = p0Reg + 1 + sinkCtorParams.take(sinkParamIndex).sumOf { paramRegisterWidth(it) }
             val sinkField =
-                gridClass.fields.firstOrNull { it.type == masonryParams[1] }
-                    ?: throw PatchException("Could not find sink field of type ${masonryParams[1]} in ${gridClass.type}")
+                sinkCtorImpl.instructions.firstNotNullOfOrNull { instruction ->
+                    if (instruction.opcode != Opcode.IPUT_OBJECT) {
+                        return@firstNotNullOfOrNull null
+                    }
+                    val twoReg = instruction as? TwoRegisterInstruction ?: return@firstNotNullOfOrNull null
+                    val fieldRef = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                        ?: return@firstNotNullOfOrNull null
+                    if (twoReg.registerA == sinkParamReg &&
+                        twoReg.registerB == p0Reg &&
+                        fieldRef.definingClass == gridClass.type
+                    ) {
+                        fieldRef
+                    } else {
+                        null
+                    }
+                } ?: throw PatchException("Could not find iput-object for sink parameter p${sinkParamIndex + 1} in ${gridClass.type}.<init>")
 
-            if (parentRegister > 15 || composerRegister > 15 || thisRegister > 15) {
+            if (parentRegister > 15 || composerRegister > 15) {
                 throw PatchException(
-                    "Register out of range for gridParentConnection: parent=$parentRegister, composer=$composerRegister, this=$thisRegister",
+                    "Register out of range for gridParentConnection: parent=$parentRegister, composer=$composerRegister",
                 )
             }
 
@@ -295,7 +323,8 @@ val tabletGridFeedPatch =
             gridMethod.addInstructions(
                 callIndex,
                 """
-                    iget-object v$parentRegister, v$thisRegister, $sinkFieldRef
+                    move-object/from16 v$parentRegister, p0
+                    iget-object v$parentRegister, v$parentRegister, $sinkFieldRef
                     invoke-static {v$parentRegister, v$composerRegister}, $EXTENSION_CLASS->gridParentConnection(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$parentRegister
                     check-cast v$parentRegister, $parentType

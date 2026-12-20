@@ -1,3 +1,19 @@
+## [1.22.4](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.3...v1.22.4) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* address follow-up review findings ([75182ec](https://github.com/hyzor/hyzor-morphe-patches/commit/75182ecf8c695de406d694e577d1635b329dfa06))
+* harden update tools ([331de4c](https://github.com/hyzor/hyzor-morphe-patches/commit/331de4c6402c31ed04bd0022847e2c9b3be908e0))
+* rank prerelease qualifiers and document download default ([14441ba](https://github.com/hyzor/hyzor-morphe-patches/commit/14441ba4df153220dd74a05462d35b33ad52de1a))
+
+## [1.22.4-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.3...v1.22.4-dev.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* address follow-up review findings ([75182ec](https://github.com/hyzor/hyzor-morphe-patches/commit/75182ecf8c695de406d694e577d1635b329dfa06))
+* harden update tools ([331de4c](https://github.com/hyzor/hyzor-morphe-patches/commit/331de4c6402c31ed04bd0022847e2c9b3be908e0))
+* rank prerelease qualifiers and document download default ([14441ba](https://github.com/hyzor/hyzor-morphe-patches/commit/14441ba4df153220dd74a05462d35b33ad52de1a))
+
 ## [1.22.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.2...v1.22.3) (2026-12-12)
 
 ### 🐛 Bug Fixes

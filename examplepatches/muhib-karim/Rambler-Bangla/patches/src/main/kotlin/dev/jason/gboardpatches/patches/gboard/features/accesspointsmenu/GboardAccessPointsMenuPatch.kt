@@ -2,26 +2,16 @@ package dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
+import app.morphe.patcher.util.proxy.mutableTypes.*
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.*
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import dev.jason.gboardpatches.patches.gboard.shared.GboardFieldTarget
-import dev.jason.gboardpatches.patches.gboard.shared.GboardMethodTarget
-import dev.jason.gboardpatches.patches.gboard.shared.addHelperMethodIfMissing
-import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
-import dev.jason.gboardpatches.patches.gboard.shared.isFieldReference
-import dev.jason.gboardpatches.patches.gboard.shared.isMethodReference
-import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
-import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
-import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
-import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
+import dev.jason.gboardpatches.patches.gboard.shared.*
+import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.*
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 private const val KEYBOARD = "Lcom/google/android/libraries/inputmethod/keyboard/impl/Keyboard;"
@@ -35,11 +25,8 @@ private const val PRIVATE_FINAL = 0x12
 private const val LEGACY_BAR_THEME = 0x7f150009
 private const val MODERN_BAR_THEME = 0x7f150008
 
-internal val gboardAccessPointsMenu1853Patch = bytecodePatch(
-    description = "還原1853工具選單樣式、下次開啟快取、全鍵盤與拖曳圖示。",
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(gboardPatchesExtensionCarrierPatch)
+internal val gboardAccessPointsMenu1853Patch = bytecodePatch(description = "還原1853工具選單樣式、下次開啟快取、全鍵盤與拖曳圖示。") {
+    compatibleWith(COMPATIBILITY_GBOARD); dependsOn(gboardPatchesExtensionCarrierPatch)
     execute {
         val bind = GboardMethodTarget("Lmwv;", "k", listOf("Lmsx;"), "V").resolve(this)
         val open = GboardMethodTarget("Lmwv;", "F", emptyList(), "V").resolve(this)
@@ -49,199 +36,112 @@ internal val gboardAccessPointsMenu1853Patch = bytecodePatch(
         val drag = GboardMethodTarget("Lmxb;", "y", listOf("Ljava/lang/String;", "Z"), "V").resolve(this)
         val inflate = GboardMethodTarget(POPUP, "onFinishInflate", emptyList(), "V").resolve(this)
         val publicFinal = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
-        check(
-            bind.accessFlags == publicFinal &&
-                open.accessFlags == publicFinal &&
-                updateList.accessFlags == publicFinal &&
-                barInit.accessFlags == publicFinal &&
-                drag.accessFlags == publicFinal,
-        )
-        check(native.accessFlags == PRIVATE_FINAL)
-        check(inflate.accessFlags == (AccessFlags.PROTECTED.value or AccessFlags.FINAL.value))
-
+        check(listOf(bind, open, updateList, barInit, drag).all { it.accessFlags == publicFinal } &&
+            native.accessFlags == PRIVATE_FINAL && inflate.accessFlags == (AccessFlags.PROTECTED.value or AccessFlags.FINAL.value))
         requireMenuPanelCleanup(mutableClass("Lmte;"), mutableClass("Lmtc;"))
         listOf(
-            GboardMethodTarget("Lpms;", "f", listOf("I"), "V"),
-            GboardMethodTarget(ICON, "<init>", listOf("Landroid/content/Context;"), "V"),
-            GboardMethodTarget(VIEW_DEF, "<init>", listOf("I", "Lqcl;", "Z", "I", "Z", "Z", "Lqck;",
-                "Lcom/google/android/libraries/inputmethod/metadata/KeyMappingDef;", MOTION), "V"),
-            GboardMethodTarget(BAR, "q", listOf("Z"), "V"),
-            GboardMethodTarget(BAR, "k", listOf("I"), "Lmtr;"),
-            GboardMethodTarget(BAR, "l", emptyList(), "V"),
-            GboardMethodTarget(BAR, "m", listOf("Ljava/util/List;"), "V"),
-            GboardMethodTarget("Lmyh;", "h", listOf("Z"), "Z"),
-            GboardMethodTarget("Lmyh;", "j", listOf("Z"), "V"),
-            GboardMethodTarget("Lmzb;", "a", emptyList(), "V"),
-            GboardMethodTarget("Lmwv;", "o", listOf("Z"), "V"),
+            GboardMethodTarget("Lpms;", "f", listOf("I"), "V"), GboardMethodTarget(ICON, "<init>", listOf("Landroid/content/Context;"), "V"),
+            GboardMethodTarget(VIEW_DEF, "<init>", listOf("I", "Lqcl;", "Z", "I", "Z", "Z", "Lqck;", "Lcom/google/android/libraries/inputmethod/metadata/KeyMappingDef;", MOTION), "V"),
+            GboardMethodTarget(BAR, "q", listOf("Z"), "V"), GboardMethodTarget(BAR, "k", listOf("I"), "Lmtr;"),
+            GboardMethodTarget(BAR, "l", emptyList(), "V"), GboardMethodTarget(BAR, "m", listOf("Ljava/util/List;"), "V"),
+            GboardMethodTarget("Lmyh;", "h", listOf("Z"), "Z"), GboardMethodTarget("Lmyh;", "j", listOf("Z"), "V"),
+            GboardMethodTarget("Lmzb;", "a", emptyList(), "V"), GboardMethodTarget("Lmwv;", "o", listOf("Z"), "V"),
             GboardMethodTarget("Lmxb;", "L", listOf("Z"), "V"),
         ).forEach { it.resolve(this) }
+        listOf("ae" to listOf("Z") to "Z", "T" to emptyList<String>() to "V", "Z" to emptyList<String>() to "V")
+            .forEach { (np, r) -> check(GboardMethodTarget(BAR, np.first, np.second, r).resolve(this).accessFlags == PRIVATE_FINAL) }
         listOf(
-            GboardMethodTarget(BAR, "ae", listOf("Z"), "Z"),
-            GboardMethodTarget(BAR, "T", emptyList(), "V"),
-            GboardMethodTarget(BAR, "Z", emptyList(), "V"),
-        ).forEach { target ->
-            check(target.resolve(this).accessFlags == PRIVATE_FINAL)
-        }
-        listOf(
-            GboardFieldTarget("Lmwv;", "e", "Lpms;"),
-            GboardFieldTarget("Lmwv;", "j", "Lmtb;"),
-            GboardFieldTarget("Lmwv;", "p", "Z"), GboardFieldTarget("Lmwv;", "r", "Z"),
-            GboardFieldTarget("Lmwv;", "s", "Z"), GboardFieldTarget("Lmwv;", "z", "Z"),
-            GboardFieldTarget("Lmsm;", "a", "Lmsx;"),
-            GboardFieldTarget("Lmwv;", "k", "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyboardView;"),
-            GboardFieldTarget("Lmwv;", "l", "Lmte;"), GboardFieldTarget("Lpms;", "k", "I"),
-            GboardFieldTarget("Lmvp;", "d", "Z"), GboardFieldTarget("Lqcl;", "b", "Lqcl;"),
-            GboardFieldTarget(POPUP, "a", "F"), GboardFieldTarget(POPUP, "d", VIEW),
-            GboardFieldTarget(POPUP, "e", "Lmvu;"),
-            GboardFieldTarget(BAR, "F", "Z"),
-            GboardFieldTarget(BAR, "o", "Lmzb;"),
-            GboardFieldTarget(BAR, "c", "Lmzq;"),
-            GboardFieldTarget(BAR, "n", "Landroid/view/ContextThemeWrapper;"),
-            GboardFieldTarget(BAR, "d", "I"),
-            GboardFieldTarget(BAR, "s", "I"),
-            GboardFieldTarget("Lmzb;", "b", "Z"),
-            GboardFieldTarget("Lmzb;", "c", "Z"),
-        ).forEach { it.resolve(this) }
-        val types = listOf("I", "Lqcl;", "Z", "I", "Z", "Z", "Lqck;",
-            "Lcom/google/android/libraries/inputmethod/metadata/KeyMappingDef;", MOTION)
-        types.forEachIndexed { i, type ->
-            val field = GboardFieldTarget(VIEW_DEF, ('a' + i).toString(), type).resolve(this)
-            check(field.accessFlags == (AccessFlags.PUBLIC.value or AccessFlags.FINAL.value))
+            Triple("Lmwv;", "e", "Lpms;"), Triple("Lmwv;", "j", "Lmtb;"), Triple("Lmwv;", "p", "Z"), Triple("Lmwv;", "r", "Z"),
+            Triple("Lmwv;", "s", "Z"), Triple("Lmwv;", "z", "Z"), Triple("Lmsm;", "a", "Lmsx;"),
+            Triple("Lmwv;", "k", "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyboardView;"),
+            Triple("Lmwv;", "l", "Lmte;"), Triple("Lpms;", "k", "I"), Triple("Lmvp;", "d", "Z"), Triple("Lqcl;", "b", "Lqcl;"),
+            Triple(POPUP, "a", "F"), Triple(POPUP, "d", VIEW), Triple(POPUP, "e", "Lmvu;"),
+            Triple(BAR, "F", "Z"), Triple(BAR, "o", "Lmzb;"), Triple(BAR, "c", "Lmzq;"), Triple(BAR, "n", "Landroid/view/ContextThemeWrapper;"),
+            Triple(BAR, "d", "I"), Triple(BAR, "s", "I"), Triple("Lmzb;", "b", "Z"), Triple("Lmzb;", "c", "Z"),
+        ).forEach { (c, n, t) -> GboardFieldTarget(c, n, t).resolve(this) }
+        listOf("I", "Lqcl;", "Z", "I", "Z", "Z", "Lqck;", "Lcom/google/android/libraries/inputmethod/metadata/KeyMappingDef;", MOTION).forEachIndexed { i, t ->
+            check(GboardFieldTarget(VIEW_DEF, ('a' + i).toString(), t).resolve(this).accessFlags == publicFinal)
         }
         requireMenu1853Shape(bind, open, native, drag, inflate)
         requireMenu1853BarShape(barInit, updateList)
-
-        mutableClass(BAR).addHelperMethodIfMissing("morpheSyncMenuStyle", listOf("Z", "Z"), "V",
-            publicFinal, 7, barSyncMenuStyleBody())
-        mutableClass("Lmwv;").addHelperMethodIfMissing("morpheSyncBarStyle", emptyList(), "V",
-            PRIVATE_FINAL, 5, controllerSyncBarStyleBody())
-        mutableClass("Lmwv;").addHelperMethodIfMissing("morpheRefreshMenuBody", emptyList(), "V",
-            PRIVATE_FINAL, 5, menuRefreshBody())
-        mutableClass("Lpms;").addHelperMethodIfMissing("morpheMenuBodyId", emptyList(), "I",
-            publicFinal, 2, """
-                iget v0, p0, Lpms;->k:I
-                return v0
-            """)
-        mutableClass(KEYBOARD).addHelperMethodIfMissing("morpheMenuViewDef", listOf(VIEW_DEF), VIEW_DEF,
-            PRIVATE_FINAL, 12, menuViewDefBody())
-        barInit.applyMenu1853BarInit()
-        bind.applyMenu1853Bind()
+        mutableClass(BAR).addHelperMethodIfMissing("morpheSyncMenuStyle", listOf("Z", "Z"), "V", publicFinal, 7, barSyncMenuStyleBody())
+        mutableClass("Lmwv;").apply {
+            addHelperMethodIfMissing("morpheSyncBarStyle", emptyList(), "V", PRIVATE_FINAL, 5, controllerSyncBarStyleBody())
+            addHelperMethodIfMissing("morpheRefreshMenuBody", emptyList(), "V", PRIVATE_FINAL, 5, menuRefreshBody())
+        }
+        mutableClass("Lpms;").addHelperMethodIfMissing("morpheMenuBodyId", emptyList(), "I", publicFinal, 2, "iget v0, p0, Lpms;->k:I\nreturn v0")
+        mutableClass(KEYBOARD).addHelperMethodIfMissing("morpheMenuViewDef", listOf(VIEW_DEF), VIEW_DEF, PRIVATE_FINAL, 12, menuViewDefBody())
+        barInit.applyMenu1853BarInit(); bind.applyMenu1853Bind()
         updateList.addInstructions(0, "invoke-direct {p0}, Lmwv;->morpheSyncBarStyle()V")
         open.addInstructions(0, "invoke-direct {p0}, Lmwv;->morpheRefreshMenuBody()V")
-        native.addInstructions(0, """
-            invoke-direct {p0, p1}, $KEYBOARD->morpheMenuViewDef($VIEW_DEF)$VIEW_DEF
-            move-result-object p1
-        """)
+        native.addInstructions(0, "invoke-direct {p0, p1}, $KEYBOARD->morpheMenuViewDef($VIEW_DEF)$VIEW_DEF\nmove-result-object p1")
         drag.applyMenu1853Drag()
-
         val popup = mutableClass(POPUP)
-        val stockInflate = ImmutableMethod(inflate.definingClass, "morpheStockMenuInflate", inflate.parameters,
-            inflate.returnType, PRIVATE_FINAL, inflate.annotations, inflate.hiddenApiRestrictions,
-            inflate.implementation).toMutable()
+        val stockInflate = ImmutableMethod(inflate.definingClass, "morpheStockMenuInflate", inflate.parameters, inflate.returnType, PRIVATE_FINAL, inflate.annotations, inflate.hiddenApiRestrictions, inflate.implementation).toMutable()
         check(popup.methods.remove(inflate) && popup.methods.add(stockInflate))
-        popup.addHelperMethodIfMissing("onFinishInflate", emptyList(), "V",
-            AccessFlags.PROTECTED.value or AccessFlags.FINAL.value, 5, menuInflateBody())
+        popup.addHelperMethodIfMissing("onFinishInflate", emptyList(), "V", AccessFlags.PROTECTED.value or AccessFlags.FINAL.value, 5, menuInflateBody())
     }
 }
 
 internal fun requireMenuPanelCleanup(panelInterface: MutableClass, declaringInterface: MutableClass): MutableMethod {
-    val interfaceFlags = AccessFlags.PUBLIC.value or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value
-    check(panelInterface.type == "Lmte;" && panelInterface.accessFlags == interfaceFlags) {
-        "Expected exact1853 public abstract menu panel interface mte"
-    }
+    val ifFlags = AccessFlags.PUBLIC.value or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value
+    check(panelInterface.type == "Lmte;" && panelInterface.accessFlags == ifFlags) { "Expected exact1853 public abstract menu panel interface mte" }
     check("Lmtc;" in panelInterface.interfaces) { "mte must inherit the exact mtc cleanup contract" }
-    check(declaringInterface.type == "Lmtc;" && declaringInterface.accessFlags == interfaceFlags) {
-        "Expected exact1853 public abstract cleanup declaring interface mtc"
+    check(declaringInterface.type == "Lmtc;" && declaringInterface.accessFlags == ifFlags) { "Expected exact1853 public abstract cleanup declaring interface mtc" }
+    return GboardMethodTarget("Lmtc;", "l", emptyList(), "V").resolve(declaringInterface).also {
+        check(it.accessFlags == (AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value)) { "mtc.l must remain public abstract instance ()V" }
     }
-    val cleanup = GboardMethodTarget("Lmtc;", "l", emptyList(), "V").resolve(declaringInterface)
-    check(cleanup.accessFlags == (AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value)) {
-        "mtc.l must remain public abstract instance ()V"
-    }
-    return cleanup
 }
 
-internal fun requireMenu1853Shape(bind: MutableMethod, open: MutableMethod, native: MutableMethod,
-    drag: MutableMethod, inflate: MutableMethod) {
-    check(bind.implementation!!.registerCount == 2)
-    check(open.implementation!!.registerCount == 12)
-    check(native.implementation!!.registerCount == 10)
-    check(drag.implementation!!.registerCount == 19)
-    check(inflate.implementation!!.registerCount == 3)
-    check(bind.implementation!!.instructions.count { it.isMethodReference("Lpms;->f(I)V") } == 1)
-    check(bind.implementation!!.instructions.count { (it as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f0b070d } == 1)
-    check(open.implementation!!.instructions.any { it.isFieldReference("Lmwv;->p:Z") })
-    check(open.implementation!!.instructions.any { it.isFieldReference("Lmwv;->r:Z") })
-    check(drag.implementation!!.instructions.count { it.isFieldReference("Lmvp;->d:Z") } == 1)
-    check(drag.implementation!!.instructions.count { it.isFieldReference("$POPUP->a:F") } == 1)
-    check(inflate.implementation!!.instructions.count { it.isMethodReference("Lmvu;-><init>($VIEW)V") } == 1)
-    listOf(bind, open, native, drag, inflate).forEach { method ->
-        check(method.implementation!!.instructions.none {
-            it.isMethodReference(RuntimeAbiCatalog.abi(RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_SELECT_BODY).reference) ||
-                it.isMethodReference("Lmwv;->morpheRefreshMenuBody()V")
-        }) { "Refusing partially/repeatedly transformed1853 menu group" }
+internal fun requireMenu1853Shape(bind: MutableMethod, open: MutableMethod, native: MutableMethod, drag: MutableMethod, inflate: MutableMethod) {
+    val (bIns, oIns, dIns, iIns) = listOf(bind, open, drag, inflate).map { it.implementation!!.instructions }
+    check(bind.implementation!!.registerCount == 2 && open.implementation!!.registerCount == 12 && native.implementation!!.registerCount == 10 &&
+        drag.implementation!!.registerCount == 19 && inflate.implementation!!.registerCount == 3)
+    check(bIns.count { it.isMethodReference("Lpms;->f(I)V") } == 1 && bIns.count { (it as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f0b070d } == 1)
+    check(oIns.any { it.isFieldReference("Lmwv;->p:Z") } && oIns.any { it.isFieldReference("Lmwv;->r:Z") })
+    check(dIns.count { it.isFieldReference("Lmvp;->d:Z") } == 1 && dIns.count { it.isFieldReference("$POPUP->a:F") } == 1)
+    check(iIns.count { it.isMethodReference("Lmvu;-><init>($VIEW)V") } == 1)
+    val selectBody = RuntimeAbiCatalog.abi(RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_SELECT_BODY).reference
+    listOf(bind, open, native, drag, inflate).forEach { m ->
+        check(m.implementation!!.instructions.none { it.isMethodReference(selectBody) || it.isMethodReference("Lmwv;->morpheRefreshMenuBody()V") }) {
+            "Refusing partially/repeatedly transformed1853 menu group"
+        }
     }
 }
 
 internal fun requireMenu1853BarShape(barInit: MutableMethod, updateList: MutableMethod) {
-    check(barInit.implementation!!.registerCount == 5)
-    check(updateList.implementation!!.registerCount == 7)
-    check(barInit.implementation!!.instructions.any { it.isFieldReference("$BAR->F:Z") })
-    check(barInit.implementation!!.instructions.count {
-        (it as? NarrowLiteralInstruction)?.narrowLiteral == LEGACY_BAR_THEME
-    } == 1)
-    check(barInit.implementation!!.instructions.count {
-        (it as? NarrowLiteralInstruction)?.narrowLiteral == MODERN_BAR_THEME
-    } == 1)
-    check(updateList.implementation!!.instructions.any { it.isFieldReference("Lmwv;->j:Lmtb;") })
-    listOf(barInit, updateList).forEach { method ->
-        check(method.implementation!!.instructions.none {
-            it.isMethodReference(RuntimeAbiCatalog.abi(RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_WANTS_LEGACY).reference) ||
-                it.isMethodReference("Lmwv;->morpheSyncBarStyle()V")
-        }) { "Refusing partially/repeatedly transformed1853 menu bar group" }
+    val barInsns = barInit.implementation!!.instructions
+    check(barInit.implementation!!.registerCount == 5 && updateList.implementation!!.registerCount == 7 && barInsns.any { it.isFieldReference("$BAR->F:Z") } &&
+        barInsns.count { (it as? NarrowLiteralInstruction)?.narrowLiteral == LEGACY_BAR_THEME } == 1 &&
+        barInsns.count { (it as? NarrowLiteralInstruction)?.narrowLiteral == MODERN_BAR_THEME } == 1 &&
+        updateList.implementation!!.instructions.any { it.isFieldReference("Lmwv;->j:Lmtb;") })
+    val wantsLegacy = RuntimeAbiCatalog.abi(RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_WANTS_LEGACY).reference
+    listOf(barInit, updateList).forEach { m ->
+        check(m.implementation!!.instructions.none { it.isMethodReference(wantsLegacy) || it.isMethodReference("Lmwv;->morpheSyncBarStyle()V") }) {
+            "Refusing partially/repeatedly transformed1853 menu bar group"
+        }
     }
 }
 
-internal fun MutableMethod.applyMenu1853BarInit() {
-    val firstInstruction = implementation!!.instructions.first()
-    addInstructionsWithLabels(
-        0,
-        """
-            ${RuntimeCallEmitter.invoke(RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_WANTS_LEGACY, "")}
-            move-result v0
-            if-eqz v0, :morphe_modern_bar
-            return-void
-        """.trimIndent(),
-        ExternalLabel("morphe_modern_bar", firstInstruction),
-    )
-}
+internal fun MutableMethod.applyMenu1853BarInit() = addInstructionsWithLabels(
+    0, "${RuntimeCallEmitter.invoke(RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_WANTS_LEGACY, "")}\nmove-result v0\nif-eqz v0, :morphe_modern_bar\nreturn-void",
+    ExternalLabel("morphe_modern_bar", implementation!!.instructions.first()),
+)
 
 internal fun MutableMethod.applyMenu1853Bind() {
-    val index = implementation!!.instructions.indexOfFirst {
-        (it as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f0b070d
-    }
-    check(index >= 0)
-    val register = (implementation!!.instructions[index] as OneRegisterInstruction).registerA
-    addInstructions(index + 1, """
-        ${RuntimeCallEmitter.invoke(RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_SELECT_BODY, "v$register")}
-        move-result v$register
-    """)
+    val insns = implementation!!.instructions
+    val idx = insns.indexOfFirst { (it as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f0b070d }.also { check(it >= 0) }
+    val reg = (insns[idx] as OneRegisterInstruction).registerA
+    addInstructions(idx + 1, "${RuntimeCallEmitter.invoke(RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_SELECT_BODY, "v$reg")}\nmove-result v$reg")
 }
 
 internal fun MutableMethod.applyMenu1853Drag() {
     val scale = implementation!!.instructions.indexOfFirst { it.isFieldReference("$POPUP->a:F") }
-    val scaleRead = implementation!!.instructions[scale] as TwoRegisterInstruction
-    check(scaleRead.registerA == 15 && scaleRead.registerB == 1)
-    addInstructions(scale + 1, """
-        ${RuntimeCallEmitter.invoke(RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_DRAG_SCALE, "v1, v15")}
-        move-result v15
-    """)
+    (implementation!!.instructions[scale] as TwoRegisterInstruction).also { check(it.registerA == 15 && it.registerB == 1) }
+    addInstructions(scale + 1, "${RuntimeCallEmitter.invoke(RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_DRAG_SCALE, "v1, v15")}\nmove-result v15")
     val mode = implementation!!.instructions.indexOfFirst { it.isFieldReference("Lmvp;->d:Z") }
-    val modeRead = implementation!!.instructions[mode] as TwoRegisterInstruction
-    check(modeRead.registerA == 10 && modeRead.registerB == 0)
-    addInstructions(mode + 1, """
-        ${RuntimeCallEmitter.invoke(RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_DRAG_MODE, "v1, v10")}
-        move-result v10
-    """)
+    (implementation!!.instructions[mode] as TwoRegisterInstruction).also { check(it.registerA == 10 && it.registerB == 0) }
+    addInstructions(mode + 1, "${RuntimeCallEmitter.invoke(RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_DRAG_MODE, "v1, v10")}\nmove-result v10")
 }
 
 internal fun barSyncMenuStyleBody(): String = """

@@ -86,14 +86,17 @@ private fun ClassDef.implementsTokenProviderInterface(all: Map<String, ClassDef>
  * (`deviceIntegrityStatusProvider` -> `appCheckTestResultProvider` -> pigeon
  * `FirebaseAppCheckHostApi.getToken`). On a patched (re-signed) install Play Integrity can never
  * return a verdict, so every token fetch fails and the app reports "Device integrity can't be
- * verified". Applies to MacroFactor diet 5.8.13 and MacroFactor Workouts 1.5.0; the Workouts
- * 1.5.0 shapes (`nv4`/`ge`/`o62`/`hb1`) are documented in
+ * verified". Covers MacroFactor diet 5.8.13 and 5.8.15, and MacroFactor Workouts 1.5.0 and
+ * 1.5.1; the Workouts 1.5.0 shapes (`nv4`/`ge`/`o62`/`hb1`) are documented in
  * `analysis/macrofactor-workouts/notes/targets-1.5.0.md` Target 4.
  *
  * The provider is a plain Java class in the dex (the Dart side is AOT and out of reach), so this
  * stubs its token task to succeed immediately with a throwaway token. That clears the client-side
  * integrity state; the server still validates the token it is sent, so AI features keep
  * failing there -- this patch only strips the client-side check.
+ *
+ * On-device A/B finding: Workouts Unlock Premium works without this stub (premium + Smart
+ * Generation), so for Workouts this stub is an optional client-side diagnostic only, default off.
  *
  * Everything is found by shape, not name (R8 renames every class each build):
  * - the provider is the only IntegrityManagerFactory user that implements the AppCheckProvider

@@ -17,15 +17,18 @@ plugins {
 val candidate = providers.gradleProperty("neoFilmCandidate").orNull == "true"
 val bundleVariant = if (candidate) "candidate" else "stable"
 val expectedBundleName =
-    if (candidate) "FilmCraft Custom Patches (NeoFilm 1.6.5/1.6.6/1.7.1 Testing)" else "FilmCraft Custom Patches"
+    if (candidate) "Craft — Creative Patches (NeoFilm Testing)" else "Craft — Creative Patches"
 
 if (candidate) {
     layout.buildDirectory.set(layout.projectDirectory.dir("build-candidate"))
     base.archivesName.set("patches-candidate")
 }
 
+val spotifyPatchesDir = rootProject.layout.projectDirectory.dir("spotify/patches/src/main")
+
 kotlin.sourceSets.named("main") {
     kotlin.srcDir(if (candidate) "src/candidate/kotlin" else "src/supported/kotlin")
+    kotlin.srcDir(spotifyPatchesDir.dir("kotlin"))
 }
 
 group = "dev.filmcraft.patches"
@@ -33,8 +36,8 @@ group = "dev.filmcraft.patches"
 patches {
     about {
         name = expectedBundleName
-        description = "Unofficial customization patches for NeoFilm — Vintage Film Camera (compatible with Morphe). Not affiliated with ZERO dev or Morphe."
-        source = "https://github.com/Idoatelunch/NeoFilm-patches"
+        description = "Craft — Creative Android patches for NeoFilm (FilmCraft) and Spotify (SongCraft, powered by Mornye). New NeoFilm patch update coming soon! Not affiliated with ZERO dev, Spotify, or Morphe."
+        source = "https://github.com/Idoatelunch/Craft"
         author = "Independent Contributor"
         contact = "na"
         website = "na"
@@ -45,13 +48,40 @@ patches {
 // Separate configuration so gson is available at runtime for the
 // generatePatchesList task but never bundled into the APK.
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
+val nativeBridgeAssembler = configurations.create("nativeBridgeAssembler")
 
 dependencies {
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
+    nativeBridgeAssembler("com.github.MorpheApp.smali:smali:${libs.versions.smali.get()}")
 
     // Android API level 26 is the minimum API the patches are compiled for (see buildAndroid).
     signature(libs.android.api.signature) { artifact { type = "signature" } }
+}
+
+val bridgeDexOutput = layout.buildDirectory.dir("generated/mornye-bridge")
+val spotifySmaliDir = spotifyPatchesDir.dir("smali")
+val assembleMornyeBridge = tasks.register<JavaExec>("assembleMornyeBridge") {
+    classpath = nativeBridgeAssembler
+    mainClass.set("com.android.tools.smali.smali.Main")
+    inputs.dir(spotifySmaliDir)
+    outputs.dir(bridgeDexOutput)
+    doFirst {
+        bridgeDexOutput.get().dir("extensions").asFile.mkdirs()
+    }
+    args(
+        "assemble",
+        spotifySmaliDir.asFile.absolutePath,
+        "--api",
+        "24",
+        "--output",
+        bridgeDexOutput.get().file("extensions/mornye_bridge.dex").asFile.absolutePath,
+    )
+}
+
+sourceSets.main {
+    resources.srcDir(assembleMornyeBridge)
+    resources.srcDir(spotifyPatchesDir.dir("resources"))
 }
 
 animalsniffer {
@@ -70,7 +100,7 @@ afterEvaluate {
 tasks {
     val libsDir = layout.buildDirectory.dir("libs")
     val deliveryDirProvider = rootProject.layout.projectDirectory.dir("delivery/${project.version}")
-    val preservedBundleProvider = deliveryDirProvider.file("filmcraft-${project.version}-$bundleVariant.mpp")
+    val preservedBundleProvider = deliveryDirProvider.file("craft-${project.version}-$bundleVariant.mpp")
     val catalogOutputFile =
         if (candidate) layout.buildDirectory.file("patches-list-candidate.json").get().asFile
         else rootProject.file("patches-list.json")
@@ -107,6 +137,17 @@ tasks {
                 }
                 if (jarFile.getEntry("extensions/neofilm.mpe") == null) {
                     throw GradleException("${bundleFile.name} is missing extensions/neofilm.mpe.")
+                }
+                if (jarFile.getEntry("extensions/spotify.mpe") == null) {
+                    throw GradleException("${bundleFile.name} is missing extensions/spotify.mpe.")
+                }
+                if (jarFile.getEntry("extensions/mornye_bridge.dex") == null) {
+                    throw GradleException("${bundleFile.name} is missing extensions/mornye_bridge.dex.")
+                }
+                if (jarFile.getEntry("native/arm64-v8a/libfilmcraft_mornye.so") == null) {
+                    throw GradleException(
+                        "${bundleFile.name} is missing native/arm64-v8a/libfilmcraft_mornye.so. Run spotify/scripts/build-native.sh first."
+                    )
                 }
                 val invalidEntry = jarFile.entries().asSequence().firstOrNull { entry ->
                     entry.name.endsWith(".java") || entry.name.endsWith(".kt") || entry.name.endsWith("package-summary.html")

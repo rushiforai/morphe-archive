@@ -10,7 +10,7 @@ patches {
         author = "Arvind Ji"
         contact = "na"
         website = REPO
-        license = "Free for everyone"
+        license = "GPL-3.0 with Section 7 Additional Terms (see LICENSE and NOTICE)"
     }
 }
 

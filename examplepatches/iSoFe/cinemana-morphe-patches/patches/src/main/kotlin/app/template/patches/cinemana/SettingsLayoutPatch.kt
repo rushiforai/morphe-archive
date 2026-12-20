@@ -3,12 +3,16 @@ package app.template.patches.cinemana
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.COMPATIBILITY_CINEMANA
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -29,6 +33,8 @@ private object SubscriptionItem75 : Fingerprint(
     parameters = listOf("Lcom/shabakaty/downloader/gl0;", "Landroid/view/View;"),
 )
 private object SeekDialog75 : Fingerprint(definingClass = "Lcom/shabakaty/downloader/jb;", name = "Z", parameters = emptyList())
+private object PlayerSeekList91 : Fingerprint(definingClass = "Lcom/shabakaty/downloader/ld3;", name = "invoke", parameters = emptyList())
+private object PlayerSeekRow91 : Fingerprint(definingClass = "Lcom/shabakaty/downloader/ed3;", name = "e", parameters = listOf("Ljava/util/ArrayList;", "I"))
 private object HistoryDialog75 : Fingerprint(definingClass = "Lcom/shabakaty/downloader/jb;", name = "j", parameters = emptyList())
 private object SubtitleChoice75 : Fingerprint(definingClass = "Lcom/shabakaty/downloader/vg4;", name = "j2", parameters = listOf("Lcom/shabakaty/downloader/vg4;", "Ljava/lang/Object;", "Ljava/util/List;", "Lcom/shabakaty/downloader/hn1;", "Lcom/shabakaty/downloader/tm1;"))
 private object SubtitleReset75 : Fingerprint(definingClass = "Lcom/shabakaty/downloader/vg4;", name = "B", parameters = emptyList())
@@ -105,6 +111,85 @@ val settingsLayoutPatch = patch(
         seek90.addInstructions(a90 + 2, """
             invoke-static { v0, v1 }, Lapp/template/extension/SeekChoices90;->forNative(Ljava/util/List;I)Ljava/util/List;
             move-result-object v0
+        """.trimIndent())
+
+        // The player uses a second independent native list (ld3.invoke), shared
+        // by both the redesigned menu and the untouched fallback bottom sheet.
+        // Replace precisely its eight constant/call pairs with a bounded iterator.
+        val player91 = PlayerSeekList91.method
+        val playerCode91 = player91.implementation!!.instructions.toList()
+        val defaults91 = listOf(5, 10, 15, 20, 25, 30, 45, 60)
+        if (player91.implementation!!.registerCount != 4 || playerCode91.size != 25 ||
+            playerCode91.take(5).map { it.opcode } != listOf(Opcode.IGET_OBJECT, Opcode.CHECK_CAST,
+                Opcode.INVOKE_STATIC, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT) ||
+            playerCode91.drop(21).map { it.opcode } != listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT,
+                Opcode.INVOKE_VIRTUAL, Opcode.RETURN_OBJECT))
+            throw PatchException("Player seek list changed")
+        for ((index, seconds) in defaults91.withIndex()) {
+            val constant = playerCode91[5 + index * 2]
+            val call = playerCode91[6 + index * 2]
+            val ref = (call as? ReferenceInstruction)?.reference as? MethodReference
+            val args = call as? FiveRegisterInstruction
+            if (constant.opcode != (if (index == 0) Opcode.CONST_4 else Opcode.CONST_16) ||
+                (constant as? OneRegisterInstruction)?.registerA != 2 ||
+                (constant as? NarrowLiteralInstruction)?.narrowLiteral != seconds ||
+                call.opcode != Opcode.INVOKE_VIRTUAL || ref == null ||
+                ref.definingClass != "Lcom/shabakaty/downloader/ed3;" || ref.name != "e" ||
+                ref.returnType != "V" || ref.parameterTypes.map { it.toString() } != listOf("Ljava/util/ArrayList;", "I") ||
+                args == null || args.registerCount != 3 || args.registerC != 0 || args.registerD != 1 || args.registerE != 2)
+                throw PatchException("Player seek list values/registers changed")
+        }
+        // v3 (p0) is dead after the receiver read; v0=ed3, v1=ArrayList.
+        // Keep original builder, native quantity labels and native click callback.
+        for (index in 5..20) player91.replaceInstruction(index, "nop")
+        player91.addInstructions(5, """
+            iget-object v3, v0, Lcom/shabakaty/downloader/ed3;->c:Lcom/shabakaty/downloader/q10;
+            const/4 v2, 0x0
+            if-eqz v3, :seek91_context
+            invoke-virtual { v3 }, Lcom/shabakaty/downloader/q10;->n()I
+            move-result v2
+            :seek91_context
+            iget-object v3, v0, Lcom/shabakaty/downloader/ed3;->b:Landroid/content/Context;
+            invoke-static { v3, v2 }, Lapp/template/extension/SeekChoices90;->forPlayer(Landroid/content/Context;I)Ljava/util/Iterator;
+            move-result-object v3
+            :seek91_loop
+            invoke-interface { v3 }, Ljava/util/Iterator;->hasNext()Z
+            move-result v2
+            if-eqz v2, :seek91_done
+            invoke-interface { v3 }, Ljava/util/Iterator;->next()Ljava/lang/Object;
+            move-result-object v2
+            check-cast v2, Ljava/lang/Integer;
+            invoke-virtual { v2 }, Ljava/lang/Integer;->intValue()I
+            move-result v2
+            invoke-virtual { v0, v1, v2 }, Lcom/shabakaty/downloader/ed3;->e(Ljava/util/ArrayList;I)V
+            goto :seek91_loop
+            :seek91_done
+            nop
+        """.trimIndent())
+
+        // Stock seek rows always write false to pl4.e. Mark only the current
+        // interval selected, using the same q10 getter as actual playback.
+        val row91 = PlayerSeekRow91.method
+        val rowCode91 = row91.implementation!!.instructions.toList()
+        val flag91 = rowCode91.getOrNull(24)
+        val field91 = (flag91 as? ReferenceInstruction)?.reference as? FieldReference
+        val flagRegisters91 = flag91 as? TwoRegisterInstruction
+        if (row91.implementation!!.registerCount != 11 || rowCode91.size != 30 ||
+            flag91?.opcode != Opcode.IPUT_BOOLEAN || field91 == null ||
+            field91.definingClass != "Lcom/shabakaty/downloader/pl4;" || field91.name != "e" || field91.type != "Z" ||
+            flagRegisters91 == null || flagRegisters91.registerA != 3 || flagRegisters91.registerB != 7 ||
+            rowCode91[25].opcode != Opcode.NEW_INSTANCE)
+            throw PatchException("Player seek row changed")
+        row91.addInstructions(24, """
+            const/4 v3, 0x0
+            iget-object v0, v8, Lcom/shabakaty/downloader/ed3;->c:Lcom/shabakaty/downloader/q10;
+            if-eqz v0, :seek91_mark_done
+            invoke-virtual { v0 }, Lcom/shabakaty/downloader/q10;->n()I
+            move-result v0
+            if-ne v0, v10, :seek91_mark_done
+            const/4 v3, 0x1
+            :seek91_mark_done
+            nop
         """.trimIndent())
 
         // Only settings-owned native dialogs. Their builder returns an unused Dialog.

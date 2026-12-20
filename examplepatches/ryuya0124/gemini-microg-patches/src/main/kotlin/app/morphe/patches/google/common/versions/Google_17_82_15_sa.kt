@@ -32,6 +32,10 @@ val google178215Sa = google178215Ve.copy(
             integers = mapOf("45835592" to 2),
             values = mapOf(
                 "45753285" to "Lxtr;->mm()Z",
+                "45711848" to "Lxtr;->mb()Z",
+                "45716822" to "Lxsv;->je()Z",
+                "45752743" to "Licfw;->c()Z",
+                "45755069" to "Lxtr;->mh()Z",
                 "45755070" to "Lxtr;->mg()Z",
                 "45755071" to "Lxtr;->mj()Z",
                 "45756089" to "Lxtr;->lx()Z",
@@ -45,6 +49,7 @@ val google178215Sa = google178215Ve.copy(
                 "45808993" to "Lxww;->l()Lcbsp;",
                 "45819415" to "Lxtr;->lB()Z",
                 "45828457" to "Licfq;->af(Lxrh;)Z",
+                "45827031" to "Lxtq;->dx()Z",
                 "45832874" to "Lxtq;->dQ()Z",
                 "45835592" to "Lxsu;->p()Ljava/lang/Object;",
                 "45843081" to "Licfq;->aP(Lxrh;)Z",
@@ -82,7 +87,11 @@ val google178215Sa = google178215Ve.copy(
                 "olderGoalsDispatch" to "Lawlw;->dc(Lawlw;Ljava/lang/String;Lidkt;Lj\$/time/Duration;Ljava/lang/Integer;Ljava/lang/String;Lhdua;Lhcjs;Lkotlin/jvm/functions/Function1;Lifmt;I)Ljava/lang/Object;"
             )
         ),
-        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget("Lbbns;", "c", "d", "Lbbnt;"),
+        HookId.GEMINI_ACCOUNT_AVATAR to avatarTarget(
+            "Lbbns;", "c", "d", "Lbbnt;",
+            "Lfdeh;->j(Lfdeb;Ljava/lang/String;I)Lhjsr;",
+            "Lfdeh;->d:Lfdfa;", "Lfdeh;->b:Lfddm;"
+        ),
         HookId.GEMINI_PRIMARY_LOCALE to primaryLocaleTarget("Laqio;", "d", "(Ljava/util/Locale;Lifmt;)Ljava/lang/Object;", "e", "f"),
         HookId.GEMINI_TASK_SWITCH to taskSwitchTarget("Licey;->bv()Z", 4),
         HookId.CONVERSATION_UPDATE_WARNING to previous.getValue(HookId.CONVERSATION_UPDATE_WARNING).copy(

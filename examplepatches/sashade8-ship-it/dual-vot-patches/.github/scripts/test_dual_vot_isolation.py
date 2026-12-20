@@ -108,7 +108,7 @@ class DualVoTIsolationTests(unittest.TestCase):
         )
         order = (requests / "DirectStreamClients.java").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r"ClientType\.([A-Z0-9_]+)", order),
-                         ["TV_SIMPLY", "TV_DASH", "VISIONOS_1_03"])
+                         ["TV_SIMPLY", "TV_DASH", "VISIONOS_1_02"])
         streaming = (requests / "StreamingDataRequest.java").read_text(encoding="utf-8")
         request = streaming.split("public static StreamingDataRequest fetchDirectStreamRequest(", 1)[1]
         request = request.split("\n    }", 1)[0]

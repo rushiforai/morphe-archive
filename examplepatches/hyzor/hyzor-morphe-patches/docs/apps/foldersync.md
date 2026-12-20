@@ -178,8 +178,8 @@ The dashboard is the landing screen and needs no account: the About sheet, the A
 and a local folder pair are all reachable from it.
 
 FILL: the onboarding pages and the UMP dialog's exact buttons were not recorded by title; the
-next clean install should list them (and confirm the dialog is still absent on the patched
-build).
+next clean install on 4.17.0 should list them (and confirm the dialog is still absent on the
+patched build).
 
 ## Verification
 

@@ -57,6 +57,7 @@ public enum Patch {
     REPLACE_GOOGLE_SERVICES_VIA_MICROG("replace-google-services-via-microg", "backup."),
     RICH_TEXT_FORMATTING("rich-text-formatting", "chat.richtext.", "chat.ChatOptions#isRichTextEnabled"),
     SAVE_MEDIA("save-media", "media."),
+    SEND_LONG_TEXT_AS_FILE("send-long-text-as-file", "chat.LongTextFile"),
     SEND_PHOTOS_IN_ORIGINAL_QUALITY("send-photos-in-original-quality"),
     UNLIMITED_QUICK_MESSAGES("unlimited-quick-messages", "quickmessage."),
     VIEW_ONLINE_STATUS_PRIVATELY("view-online-status-privately", "chat.OnlineStatus"),
@@ -64,11 +65,13 @@ public enum Patch {
     SHARE_SHEET_PINNED_CHATS("share-sheet-pinned-chats", "share."),
     LOCK_CHATS("lock-chats", "lock."),
     EXPORT_CHAT_HISTORY("export-chat-history", "export."),
+    CONFIRM_BEFORE_CALLING("confirm-before-calling", "call.CallConfirm"),
     CONVERSATION_LABELS("conversation-labels", "labels.", "navigation.LabelGlassBar"),
     CUSTOM_GALLERY_PICKER("custom-gallery-picker", "media.CustomGalleryPicker", "media.GalleryPickerDialog", "media.GallerySelection"),
     DELETE_ALL_MEDIA("delete-all-media", "deleteall."),
     IMPROVE_CAMERA_CAPTURE_QUALITY("improve-camera-capture-quality", "camera."),
     OPEN_DOCUMENTS_IN_APP("open-documents-in-app", "document."),
+    GROUP_NOTIFICATIONS_BY_CONVERSATION("group-notifications-by-conversation", "chat.GroupNotifications"),
     CONVERSATION_NOTES("conversation-notes", "notes.");
 
     static final String EXTENSION_PACKAGE = "app.template.extension.zalo.";

@@ -407,7 +407,7 @@ With %1$s on, Facebook will open on %2$s.	Mit %1$s an startet Facebook dann mit 
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	Gefolgt-Feed auf der Startseite
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	Start zeigt die neuesten Beiträge von Freunden, Gruppen und Seiten, denen du folgst, wie Alle im Feeds-Tab oder der Filter, den du unten wählst. Die Filter im Feeds-Tab bleiben unverändert.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	Start zeigt die neuesten Beiträge von Freunden, Gruppen und Seiten, denen du folgst, wie Alle im Feeds-Tab oder der Filter, den du unten wählst. Die Filter im Feeds-Tab bleiben unverändert. Facebook zeigt die Reels-Reihe in diesem Feed manchmal nicht an.
 Jump to a section	Zu einem Abschnitt springen
 Go straight to one group of settings. Back returns to where you were.	Direkt zu einer Gruppe von Einstellungen. Zurück bringt dich dorthin, wo du warst.
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept
@@ -1277,6 +1277,8 @@ Tap Resume, then restart Facebook.	Tippe auf Fortsetzen und starte Facebook dann
 Turn off haptics	Haptik ausschalten
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	Stoppt die kleinen Vibrationen, die Facebook beim Tippen oder Wischen macht. Tastatur und Telefon vibrieren weiterhin.
 Turn off screen transitions	Bildschirmübergänge ausschalten
+Black background for photos	Schwarzer Hintergrund für Fotos
+Show plain black around full-screen photos instead of a blurred copy of the photo.	Zeigt um Fotos im Vollbild einen schwarzen Hintergrund statt einer unscharfen Kopie des Fotos.
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	Tabs, das Menü, Fotos und Seiten, die sich über Facebook öffnen, erscheinen sofort, ohne einzugleiten oder heranzuzoomen. Das Wischen zwischen Tabs funktioniert weiterhin.
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	Bild im Bild
@@ -1388,6 +1390,8 @@ With Save any photo on, a post with photos gets Save photo in its three-dot menu
 Search photo	Foto suchen
 Search photo with	Foto suchen mit
 Search photo in post menus	Foto suchen im Beitragsmenü
+Copy text with Google Lens	Text mit Google Lens kopieren
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	Wähle im Dreipunktmenü eine App, die Text aus einem Foto oder dem aktuellen Videobild liest. Deaktiviere zuerst „Screenshots zulassen“.
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	Wenn „Jedes Foto speichern“ an ist, bekommt ein Beitrag mit einem Foto im Drei-Punkte-Menü „Foto suchen“. Das Foto geht an die App, die du auswählst, etwa Google Lens, um herauszufinden, was darauf ist, oder seinen Text zu kopieren.
 No app on this phone can search with a photo	Keine App auf diesem Handy kann mit einem Foto suchen
 Couldn't get this photo. Try again in a moment.	Foto nicht geladen. Versuch es gleich noch mal.
@@ -2117,6 +2121,8 @@ Replay feed videos in place	Feed-Videos an Ort und Stelle wiederholen
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	„Nochmal ansehen“ am Ende eines Feed-Videos spielt es direkt dort erneut ab, statt es in Reels zu öffnen.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	Gespeicherte Videos im Videoplayer öffnen
+Sort saved collections A to Z	Gespeicherte Sammlungen von A bis Z sortieren
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	Beim Speichern eines Beitrags oder Reels werden deine Sammlungen alphabetisch angezeigt. Facebook kann oben weiterhin eine Sammlung vorschlagen.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	Ein Video, das du unter „Gespeichert“ antippst, läuft im Videoplayer statt in Reels, wo beim nächsten Wischen ein vorgeschlagenes Reel kommt.
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels
@@ -2837,6 +2843,9 @@ Like "%1$s". A change shows from the next reel.	Etwa „%1$s“. Eine Änderung 
 Reel post dates will show how long ago they were posted.	Bei Reels wird angezeigt, wie lange die Veröffentlichung her ist.
 Reel post dates will show the day they were posted.	Bei Reels wird der Tag der Veröffentlichung angezeigt.
 Hide pictures on the Blocked list	Bilder in der Blockierliste ausblenden
+Count blocked accounts	Blockierte Konten zählen
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	Zählt die Personen beim Laden der Blockierliste. Scrolle für die Gesamtzahl bis nach unten.
+Blocked accounts	Blockierte Konten
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Blockierte Personen erscheinen auf der Seite Blockieren in den Facebook-Einstellungen ohne Profilbild. Öffne die Seite neu, wenn sie schon offen ist.
 Hide Up next on videos	Als Nächstes bei Videos ausblenden
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Nimmt die Leiste ALS NÄCHSTES mit dem nächsten Video unten von einem Video weg, das du aus dem Feed öffnest, samt dem leeren Platz dafür, sodass die Fortschrittsleiste unten bleibt. Eine Änderung gilt ab dem nächsten Video, das du öffnest.
@@ -2961,6 +2970,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	Die abgerundete Tab-Leiste behält %1$s Prozent ihrer Höhe.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	Tab-Leiste aus Glas
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	Über die Tab-Leiste wischen
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	Wische mit einem Finger seitlich über die Tab-Leiste, um zwischen Tabs zu wechseln. Jeder Tab öffnet sich, sobald dein Finger ihn erreicht, und der Tab darunter bleibt offen, wenn du loslässt. Ein Tippen funktioniert wie bisher.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	Mit Abgerundete Tab-Leiste an bekommt die Leiste einen hellen Glasrand und einen weichen Schatten, und die Hervorhebung hinter deinem Tab gleitet zum Tab, den du antippst.
 # context: title of a row under About that picks how long a dot marks settings an update added
@@ -3513,6 +3526,8 @@ About your account	Über dein Konto
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook erlaubt keine veränderten Versionen seiner App. Bisher haben wir keine Berichte gesehen, dass Facebook-Konten wegen dieser Patches gesperrt wurden. Schalter mit einem roten ! ändern, was die App an Meta meldet, daher kann Meta sehen, wenn sie an sind. Lass sie aus, wenn du das lieber für dich behältst.
 # context: button that closes the notice under the settings header for good
 Got it	Verstanden
+Show About your account	„Über dein Konto“ anzeigen
+Puts the card about what Meta can see back at the top of this page.	Holt die Karte darüber, was Meta sehen kann, wieder oben auf diese Seite.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta kann das sehen.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
@@ -3807,5 +3822,27 @@ Saving the %1$d photos Facebook sent with the post.	Speichere die %1$d Fotos, di
 Saving %1$d photos...	%1$d Fotos werden gespeichert …
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	Gespeicherte Fotos: %1$d.
+Photos saved: %1$d of %2$d.	Gespeicherte Fotos: %1$d von %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Bild: %1$s, %2$s, dann %3$s
+Story priorities	Priorität von Storys
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Wähle Personen oder Seiten aus der Story-Leiste. Beim nächsten Laden stehen niedrigere Zahlen weiter vorn.
+Open Home to load some stories, then come back here.	Öffne die Startseite, um Storys zu laden, und komm dann hierher zurück.
+No priority	Keine Priorität
+If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Wenn dir jemand eine fertige APK geschickt hat, patche Facebook vor der Anmeldung selbst mit Morphe Manager.
+Fewest views	Mindestzahl an Aufrufen
+Fewest comments	Mindestzahl an Kommentaren
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Blende im Reels-Tab Reels unter diesem Wert aus. Gib eine Zahl von 1 bis %1$s ein oder lass das Feld leer, um den Filter auszuschalten. Reels ohne Angabe bleiben sichtbar.
+Minimum view count of %1$s.	Mindestens %1$s Aufrufe.
+Minimum comment count of %1$s.	Mindestens %1$s Kommentare.
+Reel buttons in a row	Reels-Buttons in einer Reihe
+Reel buttons in the accent color	Reels-Buttons in der Akzentfarbe
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Verschiebt die seitlichen Buttons in eine Reihe über der Beschreibung. Bei Platzmangel bleiben sie an der Seite.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Zeigt Buttons und Zähler bei Reels in deiner Akzentfarbe an, in der Reihe und an der Seite.
+Review sent requests	Gesendete Anfragen prüfen
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	Wähle unter „Gesendete Anfragen“ die Freundschaftsanfragen aus, die du zurückziehen möchtest. Facebook erhält alle 3 Sekunden eine Stornierung, höchstens 50 pro Tag.
+Cancel selected	Auswahl zurückziehen
+Daily cancellation limit reached.	Tageslimit für zurückgezogene Anfragen erreicht.
+The list changed. Review sent requests again.	Die Liste hat sich geändert. Prüfe die gesendeten Anfragen erneut.
+Keep story order	Reihenfolge der Storys beibehalten
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Neue Storys kommen ans Ende, bis du die Startseite zum Aktualisieren nach unten ziehst oder Facebook neu startest. Deine Story-Prioritäten gelten weiterhin.

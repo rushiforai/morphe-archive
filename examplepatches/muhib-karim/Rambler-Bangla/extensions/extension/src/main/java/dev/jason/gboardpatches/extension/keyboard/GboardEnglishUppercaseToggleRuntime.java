@@ -2,183 +2,77 @@ package dev.jason.gboardpatches.extension.keyboard;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-
-import java.lang.ref.Reference;
-import java.lang.ref.ReferenceQueue;
-import java.lang.ref.WeakReference;
-import java.util.HashMap;
-import java.util.Map;
+import java.lang.ref.*;
+import java.util.*;
+import dev.jason.gboardpatches.extension.core.GboardReflect;
+import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeRuntime;
 
 public final class GboardEnglishUppercaseToggleRuntime {
-    private static final MetadataIdentityState METADATA_IDENTITY_STATE =
-            new MetadataIdentityState();
+    private static final MetadataIdentityState METADATA_IDENTITY_STATE = new MetadataIdentityState();
     private static volatile Context applicationContext;
-
-    private GboardEnglishUppercaseToggleRuntime() {
-    }
+    private GboardEnglishUppercaseToggleRuntime() { }
 
     public static boolean isEnabled() {
         try {
-            Context context = resolveContext();
-            if (context == null) {
-                return GboardEnglishUppercaseToggleSettings.DEFAULT_ENABLED;
-            }
-            SharedPreferences preferences =
-                    GboardEnglishUppercaseToggleSettings.preferences(context);
-            GboardEnglishUppercaseToggleSettings.ensureDefaults(preferences);
-            return GboardEnglishUppercaseToggleSettings.readEnabled(preferences);
-        } catch (Throwable ignored) {
-            return GboardEnglishUppercaseToggleSettings.DEFAULT_ENABLED;
-        }
+            Context c = resolveContext(); if (c == null) return GboardEnglishUppercaseToggleSettings.DEFAULT_ENABLED;
+            SharedPreferences prefs = GboardEnglishUppercaseToggleSettings.preferences(c);
+            GboardEnglishUppercaseToggleSettings.ensureDefaults(prefs);
+            return GboardEnglishUppercaseToggleSettings.readEnabled(prefs);
+        } catch (Throwable ignored) { return GboardEnglishUppercaseToggleSettings.DEFAULT_ENABLED; }
     }
 
-    public static boolean isPatchedMetadata(Object metadata) {
-        return METADATA_IDENTITY_STATE.isPatched(metadata);
-    }
-
-    public static void markPatchedMetadata(Object metadata) {
-        METADATA_IDENTITY_STATE.markPatched(metadata);
-    }
-
-    public static Object getCachedPatchedMetadata(Object originalMetadata) {
-        return METADATA_IDENTITY_STATE.getCached(originalMetadata);
-    }
-
-    public static Object cachePatchedMetadata(Object originalMetadata, Object patchedMetadata) {
-        return METADATA_IDENTITY_STATE.cachePatched(originalMetadata, patchedMetadata);
-    }
+    public static boolean isPatchedMetadata(Object metadata) { return METADATA_IDENTITY_STATE.isPatched(metadata); }
+    public static void markPatchedMetadata(Object metadata) { METADATA_IDENTITY_STATE.markPatched(metadata); }
+    public static Object getCachedPatchedMetadata(Object orig) { return METADATA_IDENTITY_STATE.getCached(orig); }
+    public static Object cachePatchedMetadata(Object orig, Object patched) { return METADATA_IDENTITY_STATE.cachePatched(orig, patched); }
 
     private static Context resolveContext() {
-        Context cached = applicationContext;
-        if (cached != null) {
-            return cached;
-        }
-        Context reflected = reflectedApplicationContext(
-                "android.app.ActivityThread",
-                "currentApplication");
-        if (reflected != null) {
-            applicationContext = reflected;
-            return reflected;
-        }
-        reflected = reflectedApplicationContext(
-                "android.app.AppGlobals",
-                "getInitialApplication");
-        if (reflected != null) {
-            applicationContext = reflected;
-            return reflected;
-        }
-        return null;
+        Context cached = applicationContext; if (cached != null) return cached;
+        Context reflected = reflectedApplicationContext("android.app.ActivityThread", "currentApplication");
+        if (reflected == null) reflected = reflectedApplicationContext("android.app.AppGlobals", "getInitialApplication");
+        if (reflected != null) applicationContext = reflected;
+        return reflected;
     }
 
-    private static Context reflectedApplicationContext(String className, String methodName) {
-        try {
-            Class<?> owner = Class.forName(className);
-            Object application = owner.getMethod(methodName).invoke(null);
-            if (!(application instanceof Context context)) {
-                return null;
-            }
-            Context resolvedContext = context.getApplicationContext();
-            return resolvedContext != null ? resolvedContext : context;
-        } catch (Throwable ignored) {
-            return null;
-        }
+    private static Context reflectedApplicationContext(String cls, String method) {
+        Object app = GboardReflect.invoke(GboardReflect.classOrNull(cls), null, method);
+        if (!(app instanceof Context c)) return null;
+        Context r = c.getApplicationContext(); return r != null ? r : c;
     }
 
     private static final class MetadataIdentityState {
-        private final WeakIdentityMap<Boolean> patchedMetadataMarkers =
-                new WeakIdentityMap<Boolean>();
-        private final WeakIdentityMap<Object> patchedMetadataByOriginal =
-                new WeakIdentityMap<Object>();
-
-        synchronized boolean isPatched(Object metadata) {
-            return metadata != null
-                    && Boolean.TRUE.equals(patchedMetadataMarkers.get(metadata));
-        }
-
-        synchronized void markPatched(Object metadata) {
-            if (metadata != null) {
-                patchedMetadataMarkers.put(metadata, Boolean.TRUE);
-            }
-        }
-
-        synchronized Object getCached(Object originalMetadata) {
-            return originalMetadata == null
-                    ? null : patchedMetadataByOriginal.get(originalMetadata);
-        }
-
-        synchronized Object cachePatched(Object originalMetadata, Object patchedMetadata) {
-            if (originalMetadata == null || patchedMetadata == null) {
-                return patchedMetadata;
-            }
-            Object cached = patchedMetadataByOriginal.get(originalMetadata);
-            Object canonical = cached != null ? cached : patchedMetadata;
-            if (cached == null) {
-                patchedMetadataByOriginal.put(originalMetadata, patchedMetadata);
-            }
+        private final WeakIdentityMap<Boolean> patchedMetadataMarkers = new WeakIdentityMap<>();
+        private final WeakIdentityMap<Object> patchedMetadataByOriginal = new WeakIdentityMap<>();
+        synchronized boolean isPatched(Object m) { return m != null && Boolean.TRUE.equals(patchedMetadataMarkers.get(m)); }
+        synchronized void markPatched(Object m) { if (m != null) patchedMetadataMarkers.put(m, Boolean.TRUE); }
+        synchronized Object getCached(Object orig) { return orig == null ? null : patchedMetadataByOriginal.get(orig); }
+        synchronized Object cachePatched(Object orig, Object patched) {
+            if (orig == null || patched == null) return patched;
+            Object cached = patchedMetadataByOriginal.get(orig), canonical = cached != null ? cached : patched;
+            if (cached == null) patchedMetadataByOriginal.put(orig, patched);
             patchedMetadataMarkers.put(canonical, Boolean.TRUE);
-            dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeRuntime
-                    .inheritPatchedMetadataForPatchInterop(originalMetadata, canonical);
+            GboardTopRowSwipeRuntime.inheritPatchedMetadataForPatchInterop(orig, canonical);
             return canonical;
         }
     }
 
     private static final class WeakIdentityMap<V> {
-        private final ReferenceQueue<Object> referenceQueue = new ReferenceQueue<Object>();
-        private final Map<IdentityWeakReference, V> entries =
-                new HashMap<IdentityWeakReference, V>();
-
-        V get(Object key) {
-            if (key == null) {
-                return null;
-            }
-            purgeQueuedKeys();
-            return entries.get(new IdentityWeakReference(key));
-        }
-
-        void put(Object key, V value) {
-            if (key == null) {
-                return;
-            }
-            purgeQueuedKeys();
-            entries.put(new IdentityWeakReference(key, referenceQueue), value);
-        }
-
-        private void purgeQueuedKeys() {
-            Reference<?> queued;
-            while ((queued = referenceQueue.poll()) != null) {
-                entries.remove(queued);
-            }
-        }
+        private final ReferenceQueue<Object> referenceQueue = new ReferenceQueue<>();
+        private final Map<IdentityWeakReference, V> entries = new HashMap<>();
+        V get(Object key) { if (key == null) return null; purgeQueuedKeys(); return entries.get(new IdentityWeakReference(key)); }
+        void put(Object key, V value) { if (key == null) return; purgeQueuedKeys(); entries.put(new IdentityWeakReference(key, referenceQueue), value); }
+        private void purgeQueuedKeys() { Reference<?> q; while ((q = referenceQueue.poll()) != null) entries.remove(q); }
     }
 
     private static final class IdentityWeakReference extends WeakReference<Object> {
         private final int identityHashCode;
-
-        IdentityWeakReference(Object referent) {
-            super(referent);
-            identityHashCode = System.identityHashCode(referent);
-        }
-
-        IdentityWeakReference(Object referent, ReferenceQueue<Object> referenceQueue) {
-            super(referent, referenceQueue);
-            identityHashCode = System.identityHashCode(referent);
-        }
-
-        @Override
-        public int hashCode() {
-            return identityHashCode;
-        }
-
-        @Override
-        public boolean equals(Object other) {
-            if (this == other) {
-                return true;
-            }
-            if (!(other instanceof IdentityWeakReference reference)) {
-                return false;
-            }
-            Object referent = get();
-            return referent != null && referent == reference.get();
+        IdentityWeakReference(Object ref) { super(ref); identityHashCode = System.identityHashCode(ref); }
+        IdentityWeakReference(Object ref, ReferenceQueue<Object> q) { super(ref, q); identityHashCode = System.identityHashCode(ref); }
+        @Override public int hashCode() { return identityHashCode; }
+        @Override public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof IdentityWeakReference ref)) return false;
+            Object r = get(); return r != null && r == ref.get();
         }
     }
 }

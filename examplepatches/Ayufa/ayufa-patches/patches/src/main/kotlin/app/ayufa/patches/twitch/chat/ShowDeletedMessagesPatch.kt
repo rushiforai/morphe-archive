@@ -55,9 +55,10 @@ internal object IrcEventParserFingerprint : Fingerprint(
 @Suppress("unused")
 val showDeletedMessagesPatch = bytecodePatch(
     name = "Show deleted messages",
-    description = "Keeps moderated chat messages struck through instead of hiding them, and optionally ignores whole-chat CLEARCHAT clears.",
+    description = "Keeps moderated chat messages struck through instead of hiding them.",
     default = true,
 ) {
+    category("Twitch")
     compatibleWith(COMPATIBILITY_TWITCH)
     dependsOn(twitchSettingsPatch)
 
@@ -143,8 +144,21 @@ val showDeletedMessagesPatch = bytecodePatch(
                 ExternalLabel("ayufa_off", next),
             )
         }
+    }
+}
 
-        // 3. Ignore whole-chat CLEARCHAT events
+@Suppress("unused")
+val ignoreChatClearsPatch = bytecodePatch(
+    name = "Ignore chat clears",
+    description = "Ignores whole-chat CLEARCHAT clear events so the visible chat history is kept instead of being wiped.",
+    default = true,
+) {
+    category("Twitch")
+    compatibleWith(COMPATIBILITY_TWITCH)
+    dependsOn(twitchSettingsPatch)
+
+    execute {
+        // Ignore whole-chat CLEARCHAT events
         run {
             val method = IrcEventParserFingerprint.method
             val instructions = method.implementation!!.instructions.toList()

@@ -17,6 +17,7 @@ public final class RamblerDynamicConfig {
             FEATURE_UNLIMITED_UNDO = false, FEATURE_UNLIMITED_TRANSLATE = false,
             FEATURE_SPELL_CHECKER_CHIPS = false, FEATURE_ACCESSIBILITY_MENU_FIX = false,
             FEATURE_PER_APP_AUTOCORRECT = false, FEATURE_BANGLA_AKKHOR_LAYOUT = false;
+    public static boolean OFFLINE_VOICE_DEV_BUILD = false;
 
     // Flag class (oki in Gboard 18.5.4)
     public static String FLAG_NAME_FIELD = "a", FLAG_RECOMPUTE_METHOD = "x", FLAG_NOTIFY_METHOD = "t";

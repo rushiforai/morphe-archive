@@ -3,7 +3,7 @@ import java.security.MessageDigest
 
 plugins { base }
 
-version = "1.2.7"
+version = "1.2.9"
 
 val desktopVersion = "2.6.3"
 val patcherVersion = "2.8.2"
@@ -86,7 +86,7 @@ val bundle = tasks.register<Jar>("bundle") {
     from("licenses/online") { into("licenses/online") }
     manifest.attributes(mapOf(
         "Name" to "Oto Music Patches", "Version" to project.version,
-        "Description" to "Coda prioritaria, Scrobbling Last.fm, Brani mancanti negli album, Copertine per Collegamento al telefono, Barra di navigazione fluttuante, Personalizzazione tema Glow, Gesti per la coda, Fonti dei brani e Canvas, Ricerca e streaming online e Fonti dei testi", "License" to "GPL-3.0",
+        "Description" to "Coda prioritaria, Scrobbling Last.fm, Brani mancanti negli album, Copertine per Collegamento al telefono, Barra di navigazione fluttuante, Personalizzazione tema Glow, Gesti per la coda, Fonti dei brani e Canvas, Ricerca e streaming online, Fonti dei testi, Notifica di riproduzione in pausa e Icona app personalizzata", "License" to "GPL-3.0",
         "Patcher-Version" to patcherVersion,
     ))
 }
@@ -131,7 +131,7 @@ val androidExtractor = tasks.register<Jar>("androidExtractor") {
     }
 }
 
-val extensionNames = listOf("catalog", "settings", "queue", "lastfm", "album", "artwork", "navigation", "glow", "swipe", "sources", "online", "lyrics")
+val extensionNames = listOf("catalog", "settings", "queue", "lastfm", "album", "artwork", "navigation", "glow", "swipe", "sources", "online", "lyrics", "playback")
 val catalogUsers = setOf("album", "sources", "online", "lyrics", "queue")
 val settingsUsers = setOf("sources", "lastfm")
 val catalogClasses = layout.buildDirectory.dir("classes/catalog")

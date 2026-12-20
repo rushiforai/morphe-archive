@@ -8,15 +8,9 @@ package dev.abotmaker.ramblerenhancements;
 
 import android.content.Context;
 
-/**
- * Thin Java wrapper around {@code librambler_shobdo_ort.so}'s pure-C11 ONNX Runtime JNI shim.
- * Powers streaming Shobdo Ear ASR, Shobdo Sense INT8 repair, and Milestone 3 ONNX NMT models.
- */
+/** Thin Java wrapper around {@code librambler_shobdo_ort.so}'s ONNX Runtime JNI shim. */
 public final class RamblerOrtBridge {
-    public static final int TYPE_FLOAT = 1;
-    public static final int TYPE_INT32 = 6;
-    public static final int TYPE_INT64 = 7;
-    public static final int TYPE_BOOL = 9;
+    public static final int TYPE_FLOAT = 1, TYPE_INT32 = 6, TYPE_INT64 = 7, TYPE_BOOL = 9;
 
     public static final class RunResult {
         public final Object[] outputs;
@@ -29,13 +23,8 @@ public final class RamblerOrtBridge {
             this.shapes = shapes;
         }
 
-        public float[] floatOutput(int index) {
-            return (float[]) outputs[index];
-        }
-
-        public long[] longOutput(int index) {
-            return (long[]) outputs[index];
-        }
+        public float[] floatOutput(int index) { return (float[]) outputs[index]; }
+        public long[] longOutput(int index) { return (long[]) outputs[index]; }
     }
 
     private RamblerOrtBridge() {}
@@ -51,10 +40,7 @@ public final class RamblerOrtBridge {
     }
 
     public static String getOrtVersion(Context context) {
-        if (!RamblerOfflineNativeLoader.ensureLoaded(context)) {
-            return "";
-        }
-        return nativeGetOrtVersion();
+        return RamblerOfflineNativeLoader.ensureLoaded(context) ? nativeGetOrtVersion() : "";
     }
 
     public static long createSession(Context context, String modelPath, int intraOpThreads) {
@@ -71,15 +57,9 @@ public final class RamblerOrtBridge {
     }
 
     public static RunResult run(
-            long sessionPtr,
-            String[] inNames,
-            int[] inTypes,
-            Object[] inBuffers,
-            long[][] inShapes,
-            String[] outNames) {
-        if (sessionPtr == 0L) {
-            throw new IllegalStateException("ORT session handle is 0.");
-        }
+            long sessionPtr, String[] inNames, int[] inTypes, Object[] inBuffers,
+            long[][] inShapes, String[] outNames) {
+        if (sessionPtr == 0L) throw new IllegalStateException("ORT session handle is 0.");
         int outCount = outNames == null ? 0 : outNames.length;
         int[] outTypes = new int[outCount];
         long[][] outShapes = new long[outCount][];
@@ -93,12 +73,6 @@ public final class RamblerOrtBridge {
     private static native long nativeCreateSession(String modelPath, int intraOpThreads);
     private static native void nativeReleaseSession(long ptr);
     private static native Object[] nativeRun(
-            long ptr,
-            String[] inNames,
-            int[] inTypes,
-            Object[] inBuffers,
-            long[][] inShapes,
-            String[] outNames,
-            int[] outTypesOut,
-            long[][] outShapesOut);
+            long ptr, String[] inNames, int[] inTypes, Object[] inBuffers, long[][] inShapes,
+            String[] outNames, int[] outTypesOut, long[][] outShapesOut);
 }

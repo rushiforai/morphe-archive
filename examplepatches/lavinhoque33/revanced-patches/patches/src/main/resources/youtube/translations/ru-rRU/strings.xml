@@ -1722,8 +1722,6 @@
 • Цвета могут отображаться неправильно, если дисплей не поддерживает HDR
 • Воспроизведение может не работать, если декодер не поддерживает HDR
 • HDR по-прежнему зависит от клиента подмены видеопотоков. Клиент подмены видеопотоков предполагает использование подделки потоков"</string>
-    <string name="revanced_force_system_font_summary">Отображает в приложении системный шрифт устройства вместо YouTube Sans</string>
-    <string name="revanced_force_system_font_title">Системный шрифт</string>
     <string name="revanced_fullscreen_ads_closed_toast">Полноэкранная реклама закрыта</string>
     <string name="revanced_gemini_cancelled">Резюмирование отменено</string>
     <string name="revanced_gemini_chat_input_hint">Спросить об этом видео</string>

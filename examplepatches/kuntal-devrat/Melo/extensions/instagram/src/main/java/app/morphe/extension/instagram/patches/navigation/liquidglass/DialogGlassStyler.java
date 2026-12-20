@@ -235,6 +235,74 @@ public final class DialogGlassStyler {
         });
     }
 
+    /**
+     * Attaches live blurred backdrop pixels from {@code body} to a floating {@link FrostedPillDrawable}
+     * inside Settings (e.g. bottom/top search pills and circular back button).
+     */
+    @SuppressLint("NewApi")
+    public static void attachSettingsPillBlur(FrameLayout page, View body, View pillView) {
+        if (page == null || body == null || pillView == null || !LiquidGlassNavBar.effectsActive()) return;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || LiquidGlassNavBar.solid()) return;
+        if (!(pillView.getBackground() instanceof FrostedPillDrawable)) return;
+
+        float density = pillView.getResources().getDisplayMetrics().density;
+        int blurPx = Math.max(1, Math.round(14f * density));
+        int pad = blurPx;
+        FrostedPillDrawable pill = (FrostedPillDrawable) pillView.getBackground();
+        final RenderNode[] blurNodeRef = new RenderNode[1];
+        final RenderEffect blurEffect = RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP);
+        final int[] pillLoc = new int[2];
+        final int[] bodyLoc = new int[2];
+        final int[] lastState = new int[]{-1, -1, Integer.MIN_VALUE, Integer.MIN_VALUE};
+
+        ViewTreeObserver observer = page.getViewTreeObserver();
+        observer.addOnPreDrawListener(() -> {
+            if (!pillView.isAttachedToWindow() || !body.isAttachedToWindow()) return true;
+            if (pillView.getVisibility() != View.VISIBLE || pillView.getAlpha() <= 0.01f) return true;
+            int w = pillView.getWidth();
+            int h = pillView.getHeight();
+            if (w <= 0 || h <= 0 || body.getWidth() <= 0 || body.getHeight() <= 0) return true;
+            if (!(pillView.getBackground() instanceof FrostedPillDrawable)) return true;
+
+            pillView.getLocationInWindow(pillLoc);
+            body.getLocationInWindow(bodyLoc);
+            int relX = pillLoc[0] - bodyLoc[0];
+            int relY = pillLoc[1] - bodyLoc[1];
+
+            RenderNode node = blurNodeRef[0];
+            boolean changed = node == null || !node.hasDisplayList()
+                    || lastState[0] != w || lastState[1] != h
+                    || lastState[2] != relX || lastState[3] != relY
+                    || body.isDirty();
+            if (!changed) return true;
+
+            if (node == null) {
+                node = new RenderNode("PikoSettingsPillBlur");
+                node.setClipToBounds(true);
+                node.setRenderEffect(blurEffect);
+                blurNodeRef[0] = node;
+            }
+            int nw = w + 2 * pad;
+            int nh = h + 2 * pad;
+            node.setPosition(0, 0, nw, nh);
+            RecordingCanvas rc = node.beginRecording(nw, nh);
+            try {
+                rc.drawColor(InstagramPreferenceStyle.backgroundColor());
+                rc.translate(pad - relX, pad - relY);
+                body.draw(rc);
+            } finally {
+                node.endRecording();
+            }
+            lastState[0] = w;
+            lastState[1] = h;
+            lastState[2] = relX;
+            lastState[3] = relY;
+            pill.setBackdropNode(node, true, pad, pad, 1f);
+            pillView.invalidate();
+            return true;
+        });
+    }
+
     private static final class SettingsHeaderBlurDrawable extends Drawable {
         private final View body;
         private final View toolbar;

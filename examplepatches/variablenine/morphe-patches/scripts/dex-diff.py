@@ -23,6 +23,14 @@ together with the name of its method that says whether mature content is shown. 
 class has another name in every version of Reddit, so it is found by who calls the
 extension. Says as well whether another patch has changed the method that is asked,
 which is expected of a patch that switches mature content off.
+
+    dex-diff.py --preview <dexdump> <patched apk> [label]
+
+Checks the places where the Markdown preview changes the app's own code: one constructor
+hands the text it is about to store to the extension and stores what comes back, and the
+app's code for writing a comment tells the extension which text is its own. The classes
+of the first have another name in every version of Reddit, so all of it is found by who
+calls the extension.
 """
 import difflib
 import os
@@ -169,9 +177,57 @@ def keeper():
     return 0 if ok else 1
 
 
+PREVIEW = "Lapp/variablenine/archive/editor/Preview;."
+
+
+def preview():
+    dexdump, apk = sys.argv[2:4]
+    label = sys.argv[4] if len(sys.argv) > 4 else "app"
+    styled, told = [], []
+    for path in dex_files(apk):
+        for owner, name, kind, code in methods(dexdump, path):
+            if owner.startswith("Lapp/variablenine/"):
+                continue
+            for i, line in enumerate(code):
+                if not line.startswith("invoke-static") or PREVIEW not in line:
+                    continue
+                readable = owner[1:-1].replace("/", ".")
+                if PREVIEW + "styled:" in line:
+                    stored = (i + 2 < len(code) and code[i + 1].startswith("move-result-object")
+                              and code[i + 2].startswith("iput-object"))
+                    styled.append((readable, name, stored))
+                else:
+                    told.append((owner, readable, name, "value" if PREVIEW + "value:" in line else "state"))
+    ok = True
+    if len(styled) != 1:
+        print(f"PROBLEM: {label}: {len(styled)} places in the patched app hand a text to the Markdown preview "
+              f"before it is laid out. There is to be exactly one. {styled}")
+        ok = False
+    for readable, name, stored in styled:
+        if name != "<init>" or not stored:
+            print(f"PROBLEM: {label}: the call to the Markdown preview in {readable}.{name} is not as the patch wrote it")
+            ok = False
+        else:
+            print(f"{label}: {readable} hands the text it is about to lay out to the Markdown preview")
+    if not told:
+        print(f"PROBLEM: {label}: nothing in the patched app tells the Markdown preview which text is being "
+              f"written. It draws nothing differently.")
+        ok = False
+    for owner, readable, name, what in told:
+        if not owner.startswith("Lcom/reddit/reply/"):
+            print(f"PROBLEM: {label}: {readable}.{name} tells the Markdown preview its text and is not part of "
+                  f"the app's code for writing a comment")
+            ok = False
+        else:
+            print(f"{label}: {readable}.{name} tells the Markdown preview its text (as a {what})")
+    return 0 if ok else 1
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--calls":
         return calls()
+    if len(sys.argv) > 1 and sys.argv[1] == "--preview":
+        return preview()
     if len(sys.argv) > 1 and sys.argv[1] == "--keeper":
         return keeper()
     dexdump, ours_path, apk = sys.argv[1:4]

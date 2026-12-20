@@ -33,7 +33,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -557,6 +559,84 @@ public final class LocketDraftStore {
     }
 
     /**
+     * Removes drafts older than {@code maxAgeMs} (based on {@link DraftRecord#createdAtMs}),
+     * deletes their media files, persists {@code drafts.json} if any were removed, and returns
+     * the number of deleted drafts.
+     */
+    public static int pruneOlderThan(Context context, long maxAgeMs) {
+        if (context == null || maxAgeMs <= 0L) {
+            return 0;
+        }
+        initDirIfUnset(context);
+        return pruneOlderThan(System.currentTimeMillis(), maxAgeMs);
+    }
+
+    /** Package-private clock-injectable overload for deterministic unit tests. */
+    static int pruneOlderThan(long nowMs, long maxAgeMs) {
+        if (maxAgeMs <= 0L) {
+            return 0;
+        }
+        long cutoffMs = maxAgeMs >= nowMs ? 0L : nowMs - maxAgeMs;
+        synchronized (IO_LOCK) {
+            File dir = draftsDir;
+            if (dir == null) {
+                return 0;
+            }
+            ensureLoadedIoLocked();
+            List<DraftRecord> previous;
+            List<DraftRecord> removed = new ArrayList<>();
+            List<File> filesToDelete = new ArrayList<>();
+            String indexSnapshot;
+            boolean empty;
+            long gen;
+            synchronized (LOCK) {
+                if (!dir.equals(draftsDir) || DRAFTS.isEmpty()) {
+                    return 0;
+                }
+                List<DraftRecord> kept = new ArrayList<>(DRAFTS.size());
+                for (DraftRecord rec : DRAFTS) {
+                    if (rec.createdAtMs < cutoffMs) {
+                        removed.add(rec);
+                        if (isSafeFileName(rec.imageFileName)) {
+                            filesToDelete.add(new File(dir, rec.imageFileName));
+                        }
+                        if (rec.isVideo() && isSafeFileName(rec.videoFileName)) {
+                            filesToDelete.add(new File(dir, rec.videoFileName));
+                        }
+                    } else {
+                        kept.add(rec);
+                    }
+                }
+                if (removed.isEmpty()) {
+                    return 0;
+                }
+                previous = new ArrayList<>(DRAFTS);
+                DRAFTS.clear();
+                DRAFTS.addAll(kept);
+                cachedDraftCount = DRAFTS.size();
+                gen = PERSIST_GEN.incrementAndGet();
+                empty = DRAFTS.isEmpty();
+                indexSnapshot = empty ? null : serializeIndexLocked();
+            }
+            if (!writeIndexIoLocked(dir, gen, indexSnapshot, empty)) {
+                synchronized (LOCK) {
+                    if (dir.equals(draftsDir)) {
+                        DRAFTS.clear();
+                        DRAFTS.addAll(previous);
+                        cachedDraftCount = DRAFTS.size();
+                    }
+                }
+                return 0;
+            }
+            for (File file : filesToDelete) {
+                deleteFileQuietly(file);
+            }
+            logInfo("Pruned " + removed.size() + " expired draft(s)");
+            return removed.size();
+        }
+    }
+
+    /**
      * Validates that a persisted file name cannot traverse outside {@code draftsDir}.
      */
     public static boolean isSafeFileName(String fileName) {
@@ -662,9 +742,12 @@ public final class LocketDraftStore {
         }
         File indexFile = new File(dir, INDEX_FILE_NAME);
         List<DraftRecord> parsed = new ArrayList<>();
+        boolean indexReadOk = true;
         if (indexFile.isFile()) {
             String text = readUtf8Bounded(indexFile, MAX_INDEX_FILE_BYTES);
-            if (text != null && !text.trim().isEmpty()) {
+            if (text == null) {
+                indexReadOk = false;
+            } else if (!text.trim().isEmpty()) {
                 try {
                     JSONArray arr = new JSONArray(text.trim());
                     for (int i = 0; i < arr.length() && parsed.size() < MAX_DRAFTS; i++) {
@@ -717,6 +800,7 @@ public final class LocketDraftStore {
                 } catch (JSONException ex) {
                     logWarn("Corrupt drafts.json; resetting index: " + ex.getMessage());
                     parsed.clear();
+                    indexReadOk = false;
                 }
             }
         }
@@ -728,6 +812,49 @@ public final class LocketDraftStore {
             DRAFTS.addAll(parsed);
             cachedDraftCount = DRAFTS.size();
             loaded = true;
+        }
+        if (indexReadOk) {
+            sweepOrphanFilesIoLocked(dir, parsed);
+        }
+    }
+
+    private static void sweepOrphanFilesIoLocked(File dir, List<DraftRecord> referencedRecords) {
+        if (dir == null || !dir.isDirectory()) {
+            return;
+        }
+        File[] children = dir.listFiles();
+        if (children == null || children.length == 0) {
+            return;
+        }
+        Set<String> referenced = new HashSet<>();
+        referenced.add(INDEX_FILE_NAME);
+        for (DraftRecord rec : referencedRecords) {
+            if (isSafeFileName(rec.imageFileName)) {
+                referenced.add(rec.imageFileName);
+            }
+            if (rec.isVideo() && isSafeFileName(rec.videoFileName)) {
+                referenced.add(rec.videoFileName);
+            }
+        }
+        int swept = 0;
+        for (File child : children) {
+            if (child == null || !child.isFile()) {
+                continue;
+            }
+            String name = child.getName();
+            if (referenced.contains(name)) {
+                continue;
+            }
+            if (name.endsWith(".jpg") || name.endsWith(".mp4") || name.endsWith(".tmp")) {
+                if (child.delete()) {
+                    swept++;
+                } else {
+                    logWarn("Failed sweeping orphan draft file: " + name);
+                }
+            }
+        }
+        if (swept > 0) {
+            logInfo("Swept " + swept + " orphaned draft file(s)");
         }
     }
 

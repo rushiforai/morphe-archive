@@ -9,264 +9,113 @@ import android.service.quicksettings.TileService;
 import android.util.Log;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 public final class WebClipboardTileController {
     private static final String TAG = "GboardWebClipboard";
 
-    private WebClipboardTileController() {
-    }
+    private WebClipboardTileController() {}
 
-    public static boolean isEnabled(SharedPreferences preferences) {
-        return WebClipboardPreferences.isEnabled(preferences);
-    }
+    public static boolean isEnabled(SharedPreferences p) { return WebClipboardPreferences.isEnabled(p); }
+    public static void setEnabled(SharedPreferences p, boolean v) { WebClipboardPreferences.setEnabled(p, v); }
+    public static boolean isRuntimeActive(SharedPreferences p) { return WebClipboardPreferences.isRuntimeActive(p); }
+    public static void setRuntimeActive(SharedPreferences p, boolean v) { WebClipboardPreferences.setRuntimeActive(p, v); }
+    public static boolean isPairingRequired(SharedPreferences p) { return WebClipboardPreferences.isPairingRequired(p); }
+    public static String getPairingCode(SharedPreferences p) { return WebClipboardPreferences.getPairingCode(p); }
 
-    public static void setEnabled(SharedPreferences preferences, boolean enabled) {
-        WebClipboardPreferences.setEnabled(preferences, enabled);
-    }
+    public static boolean toggle(SharedPreferences prefs) { boolean n = !isEnabled(prefs); setEnabled(prefs, n); return n; }
 
-    public static boolean isRuntimeActive(SharedPreferences preferences) {
-        return WebClipboardPreferences.isRuntimeActive(preferences);
-    }
-
-    public static void setRuntimeActive(SharedPreferences preferences, boolean runtimeActive) {
-        WebClipboardPreferences.setRuntimeActive(preferences, runtimeActive);
-    }
-
-    public static boolean isPairingRequired(SharedPreferences preferences) {
-        return WebClipboardPreferences.isPairingRequired(preferences);
-    }
-
-    public static String getPairingCode(SharedPreferences preferences) {
-        return WebClipboardPreferences.getPairingCode(preferences);
-    }
-
-    public static boolean toggle(SharedPreferences preferences) {
-        boolean nextEnabled = !isEnabled(preferences);
-        setEnabled(preferences, nextEnabled);
-        return nextEnabled;
-    }
-
-    public static boolean applyEnabled(Context context, boolean enabled) {
-        if (context == null) {
-            return enabled;
-        }
-        if (enabled && !WebClipboardLocalNetworkPermission.isGranted(context)) return false;
-        try {
-            Context appContext = context.getApplicationContext() != null
-                    ? context.getApplicationContext()
-                    : context;
-            SharedPreferences preferences = WebClipboardPreferences.preferences(appContext);
-            setEnabled(preferences, enabled);
-            setRuntimeActive(preferences, false);
-            if (enabled) {
-                ClipboardSyncService.startOrUpdate(appContext);
-            } else {
-                ClipboardSyncService.requestStop(appContext);
-            }
-            requestTileRefresh(appContext);
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to apply Web Clipboard enabled state", throwable);
-        }
+    public static boolean applyEnabled(Context ctx, boolean enabled) {
+        if (ctx == null) return enabled;
+        if (enabled && !WebClipboardLocalNetworkPermission.isGranted(ctx)) return false;
+        withApp(ctx, "apply enabled state", (app, prefs) -> {
+            setEnabled(prefs, enabled); setRuntimeActive(prefs, false);
+            if (enabled) ClipboardSyncService.startOrUpdate(app); else ClipboardSyncService.requestStop(app);
+            requestTileRefresh(app);
+        });
         return enabled;
     }
 
-    public static boolean toggle(Context context) {
-        if (context == null) {
-            return false;
-        }
-        SharedPreferences preferences = WebClipboardPreferences.preferences(context);
-        return applyEnabled(context, !isEnabled(preferences));
-    }
+    public static boolean toggle(Context ctx) { return ctx != null && applyEnabled(ctx, !isEnabled(WebClipboardPreferences.preferences(ctx))); }
+    public static void applyPort(Context ctx, int port) { syncUpdate(ctx, "apply port", false, p -> WebClipboardPreferences.setPort(p, port)); }
+    public static void applyPairingCode(Context ctx, String code) { syncUpdate(ctx, "apply pairing code", false, p -> WebClipboardPreferences.setPairingCode(p, code)); }
 
-    public static void applyPort(Context context, int port) {
-        if (context == null) {
-            return;
-        }
-        try {
-            Context appContext = context.getApplicationContext() != null
-                    ? context.getApplicationContext()
-                    : context;
-            SharedPreferences preferences = WebClipboardPreferences.preferences(appContext);
-            WebClipboardPreferences.setPort(preferences, port);
-            if (isEnabled(preferences)) {
-                ClipboardSyncService.startOrUpdate(appContext);
+    public static void applyPairingRequired(Context ctx, boolean req) {
+        syncUpdate(ctx, "apply pairing-required state", true, p -> {
+            WebClipboardPreferences.setPairingRequired(p, req);
+            if (req && WebClipboardPreferences.DEFAULT_PAIRING_CODE.equals(WebClipboardPreferences.getPairingCode(p))) {
+                WebClipboardPreferences.regeneratePairingCode(p);
             }
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to apply Web Clipboard port", throwable);
-        }
+        });
     }
 
-    public static void applyPairingRequired(Context context, boolean required) {
-        if (context == null) {
-            return;
-        }
-        try {
-            Context appContext = context.getApplicationContext() != null
-                    ? context.getApplicationContext()
-                    : context;
-            SharedPreferences preferences = WebClipboardPreferences.preferences(appContext);
-            WebClipboardPreferences.setPairingRequired(preferences, required);
-            if (required && WebClipboardPreferences.DEFAULT_PAIRING_CODE.equals(
-                    WebClipboardPreferences.getPairingCode(preferences))) {
-                WebClipboardPreferences.regeneratePairingCode(preferences);
-            }
-            if (isEnabled(preferences)) {
-                ClipboardSyncService.startOrUpdate(appContext);
-            }
-            requestTileRefresh(appContext);
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to apply Web Clipboard pairing-required state", throwable);
-        }
+    public static String regeneratePairingCode(Context ctx) {
+        String[] res = {WebClipboardPreferences.DEFAULT_PAIRING_CODE};
+        syncUpdate(ctx, "regenerate pairing code", false, p -> res[0] = WebClipboardPreferences.regeneratePairingCode(p));
+        return res[0];
     }
 
-    public static void applyPairingCode(Context context, String code) {
-        if (context == null) {
-            return;
-        }
-        try {
-            Context appContext = context.getApplicationContext() != null
-                    ? context.getApplicationContext()
-                    : context;
-            SharedPreferences preferences = WebClipboardPreferences.preferences(appContext);
-            WebClipboardPreferences.setPairingCode(preferences, code);
-            if (isEnabled(preferences)) {
-                ClipboardSyncService.startOrUpdate(appContext);
-            }
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to apply Web Clipboard pairing code", throwable);
-        }
-    }
-
-    public static String regeneratePairingCode(Context context) {
-        if (context == null) {
-            return WebClipboardPreferences.DEFAULT_PAIRING_CODE;
-        }
-        try {
-            Context appContext = context.getApplicationContext() != null
-                    ? context.getApplicationContext()
-                    : context;
-            SharedPreferences preferences = WebClipboardPreferences.preferences(appContext);
-            String code = WebClipboardPreferences.regeneratePairingCode(preferences);
-            if (isEnabled(preferences)) {
-                ClipboardSyncService.startOrUpdate(appContext);
-            }
-            return code;
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to regenerate Web Clipboard pairing code", throwable);
-            return WebClipboardPreferences.DEFAULT_PAIRING_CODE;
-        }
-    }
-
-    public static boolean isTileActive(SharedPreferences preferences, boolean serviceRunning) {
-        return isEnabled(preferences) && isRuntimeActive(preferences);
-    }
-
-    public static boolean shouldRestoreService(SharedPreferences preferences,
-            boolean serviceRunning) {
-        return isEnabled(preferences) && !serviceRunning;
-    }
-
-    public static boolean shouldStopService(SharedPreferences preferences) {
-        return !isEnabled(preferences);
-    }
+    public static boolean isTileActive(SharedPreferences p, boolean running) { return isEnabled(p) && isRuntimeActive(p); }
+    public static boolean shouldRestoreService(SharedPreferences p, boolean running) { return isEnabled(p) && !running; }
+    public static boolean shouldStopService(SharedPreferences p) { return !isEnabled(p); }
 
     static String buildStatusSubtitle(List<String> urls) {
         if (urls != null) {
-            for (String url : urls) {
-                if (url != null && url.startsWith("http://")) {
-                    return url;
-                }
-            }
-            for (String url : urls) {
-                if (url != null && !url.isBlank()) {
-                    return url;
-                }
-            }
+            for (String u : urls) if (u != null && u.startsWith("http://")) return u;
+            for (String u : urls) if (u != null && !u.trim().isEmpty()) return u;
         }
         return "http://<phone LAN IP>:" + WebClipboardPreferences.DEFAULT_PORT + "/";
     }
 
     static String buildStateDescription(boolean enabled, List<String> urls) {
-        return "Web Clipboard " + (enabled ? "enabled at " : "disabled. Endpoint ")
-                + buildStatusSubtitle(urls);
+        return "Web Clipboard " + (enabled ? "enabled at " : "disabled. Endpoint ") + buildStatusSubtitle(urls);
     }
 
-    public static boolean isServiceRunning(Context context) {
-        if (context == null) {
-            return false;
-        }
-        Context appContext = context.getApplicationContext() != null
-                ? context.getApplicationContext()
-                : context;
-        ActivityManager activityManager = appContext.getSystemService(ActivityManager.class);
-        if (activityManager == null) {
-            return false;
-        }
+    public static boolean isServiceRunning(Context ctx) {
+        Context app = ctx == null ? null : (ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx);
+        ActivityManager am = app == null ? null : app.getSystemService(ActivityManager.class);
+        if (am == null) return false;
         try {
-            List<ActivityManager.RunningServiceInfo> runningServices =
-                    activityManager.getRunningServices(Integer.MAX_VALUE);
-            if (runningServices == null) {
-                return false;
+            List<ActivityManager.RunningServiceInfo> list = am.getRunningServices(Integer.MAX_VALUE);
+            String cls = ClipboardSyncService.class.getName();
+            if (list != null) for (ActivityManager.RunningServiceInfo info : list) {
+                if (info != null && info.service != null && cls.equals(info.service.getClassName())) return true;
             }
-            String serviceClassName = ClipboardSyncService.class.getName();
-            for (ActivityManager.RunningServiceInfo info : runningServices) {
-                if (info != null && info.service != null
-                        && serviceClassName.equals(info.service.getClassName())) {
-                    return true;
-                }
-            }
-        } catch (Throwable ignored) {
-            return false;
-        }
+        } catch (Throwable ignored) {}
         return false;
     }
 
-    public static void markRuntimeActive(Context context, boolean runtimeActive) {
-        if (context == null) {
-            return;
-        }
-        try {
-            Context appContext = context.getApplicationContext() != null
-                    ? context.getApplicationContext()
-                    : context;
-            SharedPreferences preferences = WebClipboardPreferences.preferences(appContext);
-            setRuntimeActive(preferences, runtimeActive);
-            requestTileRefresh(appContext);
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to mark Web Clipboard runtime active state", throwable);
+    public static void markRuntimeActive(Context ctx, boolean active) {
+        withApp(ctx, "mark runtime active state", (app, prefs) -> { setRuntimeActive(prefs, active); requestTileRefresh(app); });
+    }
+
+    public static void reconcileAfterPackageReplace(Context ctx) {
+        withApp(ctx, "reconcile after replace", (app, prefs) -> {
+            setRuntimeActive(prefs, false); if (isEnabled(prefs)) ClipboardSyncService.startOrUpdate(app); requestTileRefresh(app);
+        });
+    }
+
+    public static void requestTileRefresh(Context ctx) {
+        if (ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try { TileService.requestListeningState(ctx, new ComponentName(ctx, WebClipboardTileService.class)); }
+            catch (Throwable t) { Log.w(TAG, "Failed to request Web Clipboard tile refresh", t); }
         }
     }
 
-    public static void reconcileAfterPackageReplace(Context context) {
-        if (context == null) {
-            return;
-        }
-        try {
-            Context appContext = context.getApplicationContext() != null
-                    ? context.getApplicationContext()
-                    : context;
-            SharedPreferences preferences = WebClipboardPreferences.preferences(appContext);
-            setRuntimeActive(preferences, false);
-            if (isEnabled(preferences)) {
-                ClipboardSyncService.startOrUpdate(appContext);
-            }
-            requestTileRefresh(appContext);
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to reconcile Web Clipboard after package replace", throwable);
-        }
+    private interface AppAction { void run(Context app, SharedPreferences prefs); }
+
+    private static void withApp(Context ctx, String op, AppAction action) {
+        if (ctx == null) return;
+        Context app = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+        try { action.run(app, WebClipboardPreferences.preferences(app)); }
+        catch (Throwable t) { Log.w(TAG, "Failed to " + op, t); }
     }
 
-    public static void requestTileRefresh(Context context) {
-        if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
-            return;
-        }
-        try {
-            TileService.requestListeningState(
-                    context,
-                    new ComponentName(context, WebClipboardTileService.class));
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to request Web Clipboard tile refresh", throwable);
-        }
+    private static void syncUpdate(Context ctx, String op, boolean refreshTile, Consumer<SharedPreferences> mut) {
+        withApp(ctx, op, (app, prefs) -> {
+            mut.accept(prefs);
+            if (isEnabled(prefs)) ClipboardSyncService.startOrUpdate(app);
+            if (refreshTile) requestTileRefresh(app);
+        });
     }
 }
-

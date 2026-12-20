@@ -35,7 +35,7 @@ class ShotsTest {
         putStringArray("order", ids); putStringArray("hidden", emptyArray())
         putString("colour", "cosmos_black"); putBoolean("sunroof", false); putBoolean("litres", true); putString("trim", "Dynamic")
         putStringArray("part_ids", ids)
-        putStringArray("part_names", arrayOf("Battery and fuel", "Combined range", "Tyre pressure", "Fuel use", "Distance", "Doors and windows"))
+        putStringArray("part_names", arrayOf("Battery and fuel", "Gear and range", "Tyre pressure", "Fuel use", "Distance", "Doors and windows"))
         putStringArray("part_notes", arrayOf("The level and range of each", "Electric and fuel range together",
             "On a drawing of the car, which also shows open doors", "Measured, and the car's own average", "Total, electric and hybrid", "Which ones are open"))
         putStringArray("colour_ids", arrayOf("cosmos_black", "arctic_white", "harbour_grey", "quartz_blue"))
@@ -48,7 +48,7 @@ class ShotsTest {
             putString("pressure_unit", unit); putInt("battery", 78); putInt("range_electric", 42); putInt("fuel", 56); putInt("range_fuel", 640)
             putIntArray("tyres", intArrayOf(240, 238, 241, 237)); putIntArray("tyre_temps", intArrayOf(34, 34, 31, 31))
             putIntArray("lights", intArrayOf(1, 1, 0, 0, 0)); putIntArray("doors", doors); putIntArray("windows", intArrayOf(0, -1, -1, -1))
-            putDouble("fuel_use", 3.9); putString("fuel_use_state", "ok"); putInt("fuel_use_km", 210); putDouble("fuel_use_margin", 0.3)
+            putString("gear", "D"); putDouble("fuel_use", 3.9); putString("fuel_use_state", "ok"); putInt("fuel_use_km", 210); putDouble("fuel_use_margin", 0.3)
             putDouble("fuel_use_car", 3.6); putDouble("fuel_use_car_50", 4.5)
             putInt("distance", 12345); putInt("distance_electric", 8000); putInt("distance_hybrid", 4345)
         })

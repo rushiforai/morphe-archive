@@ -1,17 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Copyright 2026 Morphe; GPLv3, see NOTICE. Modified by lavin33, 2026-12-04. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="@android:color/white"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="1.25"
-        android:pathData="M16,21v-2c0,-2.21 -1.79,-4 -4,-4H6c-2.21,0 -4,1.79 -4,4v2
-            M9,3a4,4 0,1 0,0 8a4,4 0,1 0,0 -8Z M22,21v-2c0,-1.86 -1.27,-3.42 -3,-3.87
-            M16,3.13a4,4 0,0 1,0 7.75" />
-</vector>
+<!-- Shakes like the Ghost mode icon turned off, when the channel button switches back to it. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="24dp"
+            android:height="24dp"
+            android:viewportWidth="24"
+            android:viewportHeight="24">
+            <group
+                android:name="channels_group"
+                android:pivotX="12"
+                android:pivotY="12">
+                <path
+                    android:fillColor="@android:color/transparent"
+                    android:strokeColor="@android:color/white"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:strokeWidth="1.25"
+                    android:pathData="M16,21v-2c0,-2.21 -1.79,-4 -4,-4H6c-2.21,0 -4,1.79 -4,4v2
+                        M9,3a4,4 0,1 0,0 8a4,4 0,1 0,0 -8Z M22,21v-2c0,-1.86 -1.27,-3.42 -3,-3.87
+                        M16,3.13a4,4 0,0 1,0 7.75" />
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="channels_group">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator
+                    android:propertyName="rotation"
+                    android:duration="260"
+                    android:valueFrom="0"
+                    android:valueTo="0"
+                    android:interpolator="@android:interpolator/fast_out_slow_in">
+                    <propertyValuesHolder android:propertyName="rotation">
+                        <keyframe android:fraction="0.0" android:value="0" />
+                        <keyframe android:fraction="0.3" android:value="-8" />
+                        <keyframe android:fraction="0.65" android:value="6" />
+                        <keyframe android:fraction="1.0" android:value="0" />
+                    </propertyValuesHolder>
+                </objectAnimator>
+                <objectAnimator
+                    android:propertyName="translateY"
+                    android:duration="260"
+                    android:valueFrom="0"
+                    android:valueTo="0">
+                    <propertyValuesHolder android:propertyName="translateY">
+                        <keyframe android:fraction="0.0" android:value="0" />
+                        <keyframe android:fraction="0.4" android:value="1.4" />
+                        <keyframe android:fraction="1.0" android:value="0" />
+                    </propertyValuesHolder>
+                </objectAnimator>
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

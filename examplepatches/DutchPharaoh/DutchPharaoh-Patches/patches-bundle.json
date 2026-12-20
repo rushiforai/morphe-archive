@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T09:19:54",
-  "description": "## [2.1.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.0.6...v2.1.0) (2026-12-17)\n\n### ✨ New Features\n\n* Gearslip 0.5.4-alpha ([d8cc929](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/d8cc929cfbb32578dba6c998abdb55d36a24af54))",
-  "download_url": "https://github.com/DutchPharaoh/DutchPharaoh-Patches/releases/download/v2.1.0/patches-2.1.0.mpp",
+  "created_at": "2026-12-19T12:08:37",
+  "description": "## [2.2.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.1.0...v2.2.0) (2026-12-19)\n\n### ✨ New Features\n\n* **gearslip:** Quiet chats, without a popup on the car screen ([6824c08](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/6824c0807e8d2723ef7d66f8402cd05c8c7a3b07))",
+  "download_url": "https://github.com/DutchPharaoh/DutchPharaoh-Patches/releases/download/v2.2.0/patches-2.2.0.mpp",
   "signature_download_url": "",
-  "version": "2.1.0"
+  "version": "2.2.0"
 }

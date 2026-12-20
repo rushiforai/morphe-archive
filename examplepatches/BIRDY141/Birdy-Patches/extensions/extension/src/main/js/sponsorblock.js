@@ -412,6 +412,10 @@
         var inPlayer = mountOverlay(prompt);
 
         activePromptSegment = s;
+        if (s) {
+            s.promptShownAt = Date.now();
+            s.promptTimedOut = false;
+        }
         prompt.dir = window.farotvI18n.direction();
 
         updatePromptView();
@@ -858,6 +862,18 @@
         updateButtonCheckmarks(pane, activeCat.key);
     }
 
+    function getPromptTimeoutSec() {
+        try {
+            var raw = localStorage.getItem("yt.leanback.default::YOUTV_SPONSORBLOCK_PROMPT_TIMEOUT");
+            if (!raw) return 0;
+            var p = youtv.rawParse ? youtv.rawParse(raw) : JSON.parse(raw);
+            var val = typeof p === "string" ? p : (p && typeof p.data === "string" ? p.data : "always");
+            var n = parseInt(val, 10);
+            return (n === 5 || n === 7 || n === 10 || n === 15) ? n : 0;
+        } catch (e) {}
+        return 0;
+    }
+
     // ---- main playback tick -------------------------------------------------------------------
     setInterval(function () {
         if (typeof document !== "undefined" && document.hidden) return;
@@ -881,17 +897,22 @@
             return;
         }
         var t = video.currentTime;
+        var promptTimeoutSec = getPromptTimeoutSec();
 
-        // Dismiss prompt if playback moves outside the active segment range
+        // Dismiss prompt if playback moves outside the active segment range or exceeds auto-hide timeout
         if (activePromptSegment && (t < activePromptSegment.start || t >= activePromptSegment.end)) {
+            hidePrompt();
+        } else if (activePromptSegment && isPromptShowing() && promptTimeoutSec > 0 && activePromptSegment.promptShownAt && (Date.now() - activePromptSegment.promptShownAt) >= promptTimeoutSec * 1000) {
+            activePromptSegment.promptTimedOut = true;
             hidePrompt();
         }
 
         for (var i = 0; i < segments.length; i++) {
             var s = segments[i];
             var mode = getCategoryMode(s.category);
-            if (mode === "prompt" && s.skipped && (t < s.start - 0.5 || t >= s.end)) {
+            if (mode === "prompt" && (s.skipped || s.promptTimedOut) && (t < s.start - 0.5 || t >= s.end)) {
                 s.skipped = false;
+                s.promptTimedOut = false;
             }
             if (t >= s.start && t < s.end - 0.5) {
                 if (mode === "off") continue;
@@ -907,7 +928,7 @@
                 }
 
                 if (mode === "prompt") {
-                    if (s.skipped) continue;
+                    if (s.skipped || s.promptTimedOut) continue;
                     if (activePromptSegment !== s || !isPromptShowing()) {
                         showPrompt(s);
                         if (!s.prompted) {

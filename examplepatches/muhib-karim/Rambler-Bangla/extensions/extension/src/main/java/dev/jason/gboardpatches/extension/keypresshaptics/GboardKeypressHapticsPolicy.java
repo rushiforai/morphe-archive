@@ -2,7 +2,6 @@ package dev.jason.gboardpatches.extension.keypresshaptics;
 
 public final class GboardKeypressHapticsPolicy {
     public static final String FLAG_NAME = "vibration_effect_min_sdk";
-
     private GboardKeypressHapticsPolicy() {}
 
     public static boolean isTarget(String name, Object value) {

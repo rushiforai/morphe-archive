@@ -224,6 +224,12 @@ val binocularsModsSettingsPatch =
                         setAttribute("name", "bin0culars_section_${section.id}_summary")
                         text = section.summary
                     }
+                    section.parent?.let { parent ->
+                        strings.root.appendChild("string") {
+                            setAttribute("name", "bin0culars_section_${section.id}_parent")
+                            text = parent.id
+                        }
+                    }
                 }
 
                 val usedGroups = registeredSettings.mapNotNull { it.group }.distinct()
@@ -280,7 +286,7 @@ val binocularsModsSettingsPatch =
                     else -> setting.choices.joinToString(",") { it.value }
                 }
                 val restartFlag = if (setting.restartRequired) "1" else "0"
-                "${setting.key}|${setting.section.id}|${setting.parentKey ?: ""}|$type|$defaultValue|$choices|${setting.group?.id ?: ""}|${setting.textChoice?.value ?: ""}|$restartFlag"
+                "${setting.key}|${setting.section.id}|${setting.parentKey ?: ""}|$type|$defaultValue|$choices|${setting.group?.id ?: ""}|${setting.textChoice?.value ?: ""}|$restartFlag|${setting.blockedByKey ?: ""}"
             }
 
             val escaped = encoded

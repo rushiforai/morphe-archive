@@ -43,16 +43,20 @@ object PageHost {
 
     /**
      * Opens the patched pages, building the first one with [buildRoot], or does nothing when the
-     * pages are already on screen.
+     * pages are already on screen. [onClosed] runs once the window is gone, so whatever the page
+     * covered can come back.
+     *
+     * Returns whether this call put a window on screen: a caller that had to take something of its
+     * own off the screen has to know if it will be told when to put it back.
      */
-    fun open(source: View?, buildRoot: (Activity) -> View?) {
-        val activity = findActivity(source?.context) ?: return
-        if (activity.isFinishing || activity.isDestroyed) return
+    fun open(source: View?, onClosed: () -> Unit = {}, buildRoot: (Activity) -> View?): Boolean {
+        val activity = findActivity(source?.context) ?: return false
+        if (activity.isFinishing || activity.isDestroyed) return false
         val existing = host
         // The pages belong to one activity's window: a host left over from another one (or from a
         // window that is already gone but still reports itself as showing) has to be let go, or the
         // entry in the drawer would never open again for the rest of the process's life.
-        if (existing != null && existing.isShowing && existing.activity === activity) return
+        if (existing != null && existing.isShowing && existing.activity === activity) return false
         if (existing != null) {
             runCatching { existing.dialog.dismiss() }
             host = null
@@ -63,16 +67,19 @@ object PageHost {
         } catch (t: Throwable) {
             Toast.makeText(activity, "${Strings.pageTitle}: ${t.message}", Toast.LENGTH_SHORT).show()
             null
-        } ?: return
+        } ?: return false
 
         try {
             val dialog = Dialog(activity, theme(activity))
-            val session = Host(activity, dialog)
+            val session = Host(activity, dialog, onClosed)
             session.addRoot(root)
             dialog.setContentView(session.root)
             dialog.setCancelable(false)
             dialog.setOnKeyListener { _, keyCode, event -> session.onKey(keyCode, event) }
-            dialog.setOnDismissListener { if (host === session) host = null }
+            dialog.setOnDismissListener {
+                if (host === session) host = null
+                session.onClosed()
+            }
 
             // Everything that shapes the window before its first frame is set before it is shown:
             // a dim or a window animation that was cleared afterwards would already have been drawn
@@ -95,9 +102,12 @@ object PageHost {
             host = session
             dialog.show()
             session.animateRootIn()
+            return true
         } catch (t: Throwable) {
+            // Nothing is on screen, so no dismissal will ever report the close.
             host = null
             Toast.makeText(activity, "${Strings.pageTitle}: ${t.message}", Toast.LENGTH_SHORT).show()
+            return false
         }
     }
 
@@ -145,7 +155,11 @@ object PageHost {
         return current as? Activity
     }
 
-    private class Host(val activity: Activity, val dialog: Dialog) {
+    private class Host(
+        val activity: Activity,
+        val dialog: Dialog,
+        val onClosed: () -> Unit
+    ) {
 
         /** The window's content: the page stack, with popups added over it. */
         val root = FrameLayout(activity)
@@ -216,6 +230,7 @@ object PageHost {
             removeOverlayNow()
             if (!dialog.isShowing) {
                 if (host === this) host = null
+                onClosed()
                 return
             }
             root.animate()

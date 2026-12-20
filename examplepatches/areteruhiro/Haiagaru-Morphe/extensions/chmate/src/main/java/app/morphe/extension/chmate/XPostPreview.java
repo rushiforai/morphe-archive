@@ -133,6 +133,18 @@ public final class XPostPreview {
     private static Data cached(Entry entry, long now) {
         return entry == null || now>=entry.expires&&now>=entry.staleUntil ? null : entry.data;
     }
+    private static int failures(String id) {
+        synchronized (CACHE) {
+            Entry entry = CACHE.get(id);
+            return entry == null ? 0 : entry.failures;
+        }
+    }
+    private static boolean pending(String id) {
+        synchronized (CACHE) {
+            Entry entry = CACHE.get(id);
+            return entry != null && entry.pending;
+        }
+    }
     private static String[] ids(CharSequence source) {
         String text = source.toString();
         String[] ids = IDS.get(text);
@@ -382,7 +394,15 @@ public final class XPostPreview {
                 if(!expanded) { if(card)XPostPreviewCard.add(result,start+2,view); continue; }
                 result.append("\n");
                 if(data==null) {
-                    result.append("読み込み中／取得できない場合は元のURLを開いてください");
+                    int failed = failures(id);
+                    int statusStart = result.length();
+                    if (failed == 0 || pending(id)) {
+                        result.append("読み込み中／取得できない場合は元のURLを開いてください");
+                    } else {
+                        result.append("取得できませんでした（タップして再試行）");
+                        result.setSpan(new XPostPreviewTouch.RetryLink(id), statusStart, result.length(),
+                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
                     if(card)XPostPreviewCard.add(result,start+2,view);
                     continue;
                 }
@@ -489,6 +509,18 @@ public final class XPostPreview {
         }
     }
 
+    static void retry(TextView view, String id) {
+        if (view == null || id == null) return;
+        synchronized (CACHE) {
+            Entry entry = CACHE.get(id);
+            if (entry != null && !entry.pending) {
+                entry.failures = 0;
+                entry.retry = 0;
+            }
+        }
+        apply(view, true);
+    }
+
     private static void resolve(String id, Entry entry) {
         synchronized (CACHE) { if (CACHE.get(id) != entry) return; }
         Data data = null;
@@ -516,7 +548,9 @@ public final class XPostPreview {
             entry.views.clear();
             if (data == null && entry.failures <= 2) entry.views.addAll(views);
         }
-        refresh(views);
+        // A failed request still has null data, so the existing marker would
+        // otherwise keep the loading text until the row is rebound.
+        refresh(views, data == null);
         if (data == null && entry.failures <= 2) scheduleRetry(id, entry, 10_100);
     }
 

@@ -6,74 +6,172 @@ import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
- * Manages custom friend nicknames, last-locket-sent timestamps,
- * and custom friend widget filtering.
+ * Manages custom friend nicknames and last-locket-sent timestamps.
  */
 @SuppressWarnings("unused")
 public final class LocketFriendExtras {
+
+    private static final String TAG = "LocketFriendExtras";
+    private static final Object NICKNAMES_LOCK = new Object();
+    private static final Object LAST_SEND_LOCK = new Object();
+    private static volatile NicknamesCache nicknamesCache =
+            new NicknamesCache("", Collections.emptyMap());
+
+    private static final class NicknamesCache {
+        final String rawJson;
+        final Map<String, String> map;
+
+        NicknamesCache(String rawJson, Map<String, String> map) {
+            this.rawJson = rawJson;
+            this.map = map;
+        }
+    }
+
     private LocketFriendExtras() {
+    }
+
+    private static Map<String, String> getNicknamesMap() {
+        String raw = LocketSettings.getFriendNicknamesJson();
+        if (raw == null) {
+            raw = "";
+        }
+        NicknamesCache cached = nicknamesCache;
+        if (cached != null && raw.equals(cached.rawJson)) {
+            return cached.map;
+        }
+        Map<String, String> parsed = parseNicknames(raw);
+        nicknamesCache = new NicknamesCache(raw, parsed);
+        return parsed;
+    }
+
+    private static Map<String, String> parseNicknames(String raw) {
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty() || "{}".equals(trimmed)) {
+            return Collections.emptyMap();
+        }
+        try {
+            JSONObject obj = new JSONObject(trimmed);
+            Map<String, String> map = new HashMap<>();
+            Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                String nick = obj.optString(key, "").trim();
+                if (!nick.isEmpty()) {
+                    map.put(key, nick);
+                }
+            }
+            return map.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(map);
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Failed to parse friend nicknames JSON", error);
+            return Collections.emptyMap();
+        }
     }
 
     public static String resolveDisplayName(String friendKey, String originalName) {
         if (!LocketSettings.isFriendNicknameActive()) {
             return originalName;
         }
-        try {
-            JSONObject map = new JSONObject(LocketSettings.getFriendNicknamesJson());
-            if (friendKey != null && map.has(friendKey)) {
-                String nick = map.optString(friendKey, "").trim();
-                if (!nick.isEmpty()) return nick;
+        Map<String, String> map = getNicknamesMap();
+        if (map.isEmpty()) {
+            return originalName;
+        }
+        if (friendKey != null) {
+            String nick = map.get(friendKey);
+            if (nick != null && !nick.isEmpty()) {
+                return nick;
             }
-            if (originalName != null && map.has(originalName)) {
-                String nick = map.optString(originalName, "").trim();
-                if (!nick.isEmpty()) return nick;
+        }
+        if (originalName != null) {
+            String nick = map.get(originalName);
+            if (nick != null && !nick.isEmpty()) {
+                return nick;
             }
-        } catch (Throwable ignored) {
         }
         return originalName;
     }
 
     public static void setNickname(Context context, String friendKey, String nickname) {
-        if (friendKey == null || friendKey.trim().isEmpty()) return;
-        try {
-            JSONObject map = new JSONObject(LocketSettings.getFriendNicknamesJson());
-            if (nickname == null || nickname.trim().isEmpty()) {
-                map.remove(friendKey.trim());
-            } else {
-                map.put(friendKey.trim(), nickname.trim());
+        if (friendKey == null || friendKey.trim().isEmpty()) {
+            return;
+        }
+        String trimmedKey = friendKey.trim();
+        synchronized (NICKNAMES_LOCK) {
+            try {
+                String raw = LocketSettings.getFriendNicknamesJson();
+                JSONObject map;
+                if (raw == null || raw.trim().isEmpty()) {
+                    map = new JSONObject();
+                } else {
+                    try {
+                        map = new JSONObject(raw);
+                    } catch (Throwable parseError) {
+                        LocketLogger.w(TAG, "Failed to parse friend nicknames JSON", parseError);
+                        map = new JSONObject();
+                    }
+                }
+                if (nickname == null || nickname.trim().isEmpty()) {
+                    map.remove(trimmedKey);
+                } else {
+                    map.put(trimmedKey, nickname.trim());
+                }
+                String serialized = map.toString();
+                LocketSettings.setFriendNicknamesJson(context, serialized);
+                nicknamesCache = new NicknamesCache(serialized, parseNicknames(serialized));
+            } catch (Throwable error) {
+                LocketLogger.w(TAG, "Failed to update friend nickname", error);
             }
-            LocketSettings.setFriendNicknamesJson(context, map.toString());
-        } catch (Throwable ignored) {
         }
     }
 
     public static void recordFriendMoment(Context context, String friendKey, String friendName, long timestampMs) {
-        if (friendKey == null || friendKey.trim().isEmpty() || timestampMs <= 0L) return;
-        try {
-            JSONObject map = new JSONObject(LocketSettings.getFriendLastSendJson());
-            JSONObject prev = map.optJSONObject(friendKey);
-            if (prev != null && prev.optLong("ts", 0L) >= timestampMs) {
-                return;
+        if (friendKey == null || friendKey.trim().isEmpty() || timestampMs <= 0L) {
+            return;
+        }
+        synchronized (LAST_SEND_LOCK) {
+            try {
+                String raw = LocketSettings.getFriendLastSendJson();
+                JSONObject map;
+                if (raw == null || raw.trim().isEmpty()) {
+                    map = new JSONObject();
+                } else {
+                    try {
+                        map = new JSONObject(raw);
+                    } catch (Throwable parseError) {
+                        LocketLogger.w(TAG, "Failed to parse friend last-send JSON", parseError);
+                        map = new JSONObject();
+                    }
+                }
+                JSONObject prev = map.optJSONObject(friendKey);
+                if (prev != null && prev.optLong("ts", 0L) >= timestampMs) {
+                    return;
+                }
+                JSONObject entry = new JSONObject()
+                        .put("name", friendName == null ? friendKey : friendName)
+                        .put("ts", timestampMs);
+                map.put(friendKey, entry);
+                LocketSettings.setFriendLastSendJson(context, map.toString());
+            } catch (Throwable error) {
+                LocketLogger.w(TAG, "Failed to record friend moment timestamp", error);
             }
-            JSONObject entry = new JSONObject()
-                    .put("name", friendName == null ? friendKey : friendName)
-                    .put("ts", timestampMs);
-            map.put(friendKey, entry);
-            LocketSettings.setFriendLastSendJson(context, map.toString());
-        } catch (Throwable ignored) {
         }
     }
 
     public static String formatLastSend(long timestampMs) {
-        if (timestampMs <= 0L) return "Unknown";
+        if (timestampMs <= 0L) {
+            return "Unknown";
+        }
         long now = System.currentTimeMillis();
         long diffSec = Math.max(0L, (now - timestampMs) / 1000L);
         String ago;
@@ -93,7 +191,11 @@ public final class LocketFriendExtras {
     public static List<String> getFormattedLastSends() {
         List<String> lines = new ArrayList<>();
         try {
-            JSONObject map = new JSONObject(LocketSettings.getFriendLastSendJson());
+            String raw = LocketSettings.getFriendLastSendJson();
+            if (raw == null || raw.trim().isEmpty()) {
+                return lines;
+            }
+            JSONObject map = new JSONObject(raw);
             Iterator<String> keys = map.keys();
             while (keys.hasNext()) {
                 String k = keys.next();
@@ -104,27 +206,9 @@ public final class LocketFriendExtras {
                     lines.add(name + ": " + formatLastSend(ts));
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Failed to parse friend last-send JSON", error);
         }
         return lines;
-    }
-
-    public static boolean matchesWidgetFriendFilter(String uid, String username, String name) {
-        if (!LocketSettings.isCustomFriendWidgetActive()) {
-            return true;
-        }
-        String filter = LocketSettings.getWidgetFriendFilter();
-        if (filter == null || filter.trim().isEmpty()) {
-            return true;
-        }
-        String[] targets = filter.split(",");
-        for (String raw : targets) {
-            String t = raw.trim().toLowerCase(Locale.ROOT);
-            if (t.isEmpty()) continue;
-            if (uid != null && uid.toLowerCase(Locale.ROOT).equals(t)) return true;
-            if (username != null && username.toLowerCase(Locale.ROOT).contains(t)) return true;
-            if (name != null && name.toLowerCase(Locale.ROOT).contains(t)) return true;
-        }
-        return false;
     }
 }

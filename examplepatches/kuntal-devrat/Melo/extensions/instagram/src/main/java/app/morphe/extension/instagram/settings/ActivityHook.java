@@ -70,7 +70,8 @@ public class ActivityHook {
                 return;
             }
             if (context instanceof Activity && !((Activity) context).isFinishing() && !((Activity) context).isDestroyed()) {
-                ((Activity) context).startActivity(intent);
+                Activity host = (Activity) context;
+                host.startActivity(intent);
                 return;
             }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

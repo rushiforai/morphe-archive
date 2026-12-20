@@ -1,0 +1,195 @@
+package io.github.slyakotdev.patches.tunein.pro
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceXml
+import io.github.slyakotdev.patches.tunein.shared.Constants.COMPATIBILITY_TUNEIN
+
+private val DISABLED_TELEMETRY_PROVIDERS = setOf(
+    "com.google.android.gms.ads.MobileAdsInitProvider",
+    "com.applovin.sdk.AppLovinInitProvider",
+    "com.mobilefuse.sdk.MobileFuseSdkInitProvider",
+    "com.facebook.ads.AudienceNetworkContentProvider",
+    "com.ironsource.lifecycle.IronsourceLifecycleProvider",
+    "com.ironsource.lifecycle.LevelPlayActivityLifecycleProvider",
+    "com.bugsnag.android.internal.BugsnagContentProvider",
+)
+
+private val MANIFEST_OPT_OUT_METADATA = linkedMapOf(
+    "firebase_analytics_collection_deactivated" to "true",
+    "firebase_analytics_collection_enabled" to "false",
+    "firebase_crashlytics_collection_enabled" to "false",
+    "google_analytics_adid_collection_enabled" to "false",
+    "google_analytics_ssaid_collection_enabled" to "false",
+    "google_analytics_default_allow_ad_personalization_signals" to "false",
+    "google_analytics_default_allow_ad_user_data" to "false",
+    "com.facebook.sdk.AdvertiserIDCollectionEnabled" to "false",
+)
+
+@Suppress("unused")
+val blockTelemetryPatch = patch(
+    name = "Block telemetry & tracking",
+    description = "Disables TuneIn's event, metric, listening-time, stream-status, and " +
+        "attribution reporting; disables third-party analytics, crash, attribution, and " +
+        "ad SDKs (Comscore, Bugsnag, Crashlytics, Firebase Analytics, Braze, Branch.io, " +
+        "Lotame, AdSwizz, Amazon APS, AppLovin MAX, Google Mobile Ads, Facebook Ad ID); " +
+        "and strips Advertising ID and ad-targeting parameters while keeping location " +
+        "(latlon) intact for Local Radio.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_TUNEIN)
+
+    execute {
+        fun Fingerprint.returnVoid() = method.addInstructions(0, "return-void")
+
+        fun Fingerprint.returnBoolean(value: Boolean) = method.addInstructions(
+            0,
+            """
+                const/4 t0, ${if (value) "0x1" else "0x0"}
+                return t0
+            """,
+        )
+
+        fun Fingerprint.returnEmptyString() = method.addInstructions(
+            0,
+            """
+                const-string t0, ""
+                return-object t0
+            """,
+        )
+
+        fun Fingerprint.returnUnit() = method.addInstructions(
+            0,
+            """
+                sget-object t0, LWl/K;->INSTANCE:LWl/K;
+                return-object t0
+            """,
+        )
+
+        // ── 1. TuneIn's own reporting ────────────────────────────────────────────
+        // Unified Event Bus (event.platform.tunein.com)
+        TuneInReportingEnabledFingerprint.returnBoolean(false)
+        TuneInReportingStorageFailureFingerprint.returnBoolean(false)
+        UnifiedEventReporterReportFingerprint.returnVoid()
+        SendEventsUseCaseSendEventFingerprint.returnUnit()
+        SendEventsUseCaseSendSavedFingerprint.returnUnit()
+
+        // Local metrics consolidation
+        MetricsReportingEnabledFingerprint.returnBoolean(false)
+        BufferedMetricCollectFingerprint.returnVoid()
+        MetricConsolidationFlushFingerprint.returnVoid()
+
+        // Legacy events, listening time, stream buffer/status & attribution (Report.ashx / reports.radiotime.com)
+        LegacyEventReportFingerprint.returnVoid()
+        TuneInApiListeningReportFingerprint.returnVoid()
+        WorkManagerListeningReportFingerprint.returnVoid()
+        StreamBufferReportFingerprint.returnVoid()
+        StreamStatusReportFingerprint.returnVoid()
+        DurableAttributionEnqueueFingerprint.returnVoid()
+
+        // ── 2. Third-party analytics, crash, attribution & ad-SDK telemetry ─────
+        // Comscore
+        ComScoreAllowedFingerprint.returnBoolean(false)
+        ComScoreInitFingerprint.returnVoid()
+
+        // CrashReporter (Bugsnag + Crashlytics) — leaving the engine set empty prevents
+        // both SDKs from starting without breaking CrashReporter.logException callers.
+        CrashReporterInitFingerprint.returnVoid()
+
+        // Braze — invoke official persistent opt-out and no-op identification/event paths.
+        BrazeInitSdkFingerprint.method.addInstructions(
+            0,
+            """
+                iget-object t0, p0, Ldp/k;->a:Landroid/content/Context;
+                invoke-static {t0}, Lcom/braze/Braze;->disableSdk(Landroid/content/Context;)V
+                return-void
+            """,
+        )
+        BrazeIdentifyAnonymousFingerprint.returnVoid()
+        BrazeIdentifyUserFingerprint.returnVoid()
+        BrazeLoginFingerprint.returnVoid()
+        BrazeLogCustomEventFingerprint.returnVoid()
+        BrazeInitLocationAttributesFingerprint.returnVoid()
+        BrazeSetLocationAttributesFingerprint.returnVoid()
+        BrazeTriggerLoggerFingerprint.returnVoid()
+        BrazeConsentWorkerDoWorkFingerprint.method.addInstructions(
+            0,
+            """
+                new-instance t0, Landroidx/work/c${'$'}a${'$'}c;
+                invoke-direct {t0}, Landroidx/work/c${'$'}a${'$'}c;-><init>()V
+                return-object t0
+            """,
+        )
+
+        // Branch.io
+        BranchLoaderDoActionFingerprint.returnVoid()
+        BranchTrackEventFingerprint.returnVoid()
+        BranchTrackListeningFingerprint.returnVoid()
+
+        // Lotame (ad.crwdcntrl.net)
+        LotameSendRequestFingerprint.returnVoid()
+        LotameMakeRequestsFingerprint.returnVoid()
+        LotameDataCollectionFingerprint.returnVoid()
+
+        // AdSwizz SDK — still invoke onInitialized callback so callers never stall.
+        AdswizzInitFingerprint.method.addInstructions(
+            0,
+            """
+                if-eqz p1, :skip_callback
+                invoke-interface {p1}, Lnm/a;->invoke()Ljava/lang/Object;
+                :skip_callback
+                return-void
+            """,
+        )
+        AdswizzRequestAdsFingerprint.returnVoid()
+
+        // Ad-mediation SDKs (Amazon APS, AppLovin MAX, Google Mobile Ads)
+        AmazonSdkInitFingerprint.returnVoid()
+        MaxSdkStartFingerprint.returnUnit()
+        MaxSdkUpdateFingerprint.returnVoid()
+        GamSdkStartFingerprint.returnUnit()
+        GamSdkUpdateFingerprint.returnVoid()
+
+        // ── 3. Advertising IDs & ad-targeting params (latlon kept for Local Radio) ──
+        AdsSettingsGetAdIdFingerprint.returnEmptyString()
+        AdsSettingsLimitAdTrackingFingerprint.returnBoolean(true)
+        AdsSettingsGetNonceFingerprint.returnEmptyString()
+        AdsSettingsGetPpidFingerprint.returnEmptyString()
+        AdsSettingsGetTargetingIdlFingerprint.returnEmptyString()
+        NonceControllerFetchFingerprint.method.addInstructions(
+            0,
+            """
+                const/4 t0, 0x0
+                return-object t0
+            """,
+        )
+
+        // ── 4. Manifest hardening: disable ad/crash auto-init providers & opt out ──
+        resourceXml("AndroidManifest.xml").use { manifest ->
+            manifest.elements("provider").forEach { provider ->
+                val name = provider.attribute("android:name")
+                if (name in DISABLED_TELEMETRY_PROVIDERS) {
+                    provider.setAttribute("android:enabled", "false")
+                }
+            }
+
+            val application = manifest.elements("application").first()
+            val existingMetadata = application.elements("meta-data")
+                .mapNotNull { el -> el.attribute("android:name")?.let { it to el } }
+                .toMap()
+
+            MANIFEST_OPT_OUT_METADATA.forEach { (key, value) ->
+                val existing = existingMetadata[key]
+                if (existing != null) {
+                    existing.setAttribute("android:value", value)
+                } else {
+                    application.appendChild("meta-data") {
+                        setAttribute("android:name", key)
+                        setAttribute("android:value", value)
+                    }
+                }
+            }
+        }
+    }
+}

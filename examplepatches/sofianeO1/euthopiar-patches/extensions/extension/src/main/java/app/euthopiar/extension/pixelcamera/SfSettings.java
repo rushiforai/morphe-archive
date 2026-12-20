@@ -26,6 +26,10 @@ public final class SfSettings {
     static final String VIEWER = "viewer";
     static final String TELE_CROP = "tele_crop";
     static final String ZOOM_RATIO = "zoom_ratio";
+    /** Zoom minimo per l'app = 1,0: avvio e pulsanti a 1x vero (l'ultragrandangolo 0,67 non è raggiungibile col ritaglio). */
+    static final String ZOOM_START_1X = "zoom_start_1x";
+    /** Tele a piena risoluzione: stream RAW della camera fisica 4 sviluppato dall'ISP (vedi SfTele). */
+    static final String TELE_FULL = "tele_full";
     static final String PHYSICAL_COLORS = "physical_colors";
     /** Ordine dei filtri colore forzato per la tele: -1 automatico, 0 RGGB, 1 GRBG, 2 GBRG, 3 BGGR. */
     static final String TELE_CFA = "tele_cfa";
@@ -42,6 +46,8 @@ public final class SfSettings {
     static final String ISP_ENABLED = "isp_enabled";
     /** Tiene il DNG del RAW fuso dopo lo sviluppo ISP (altrimenti viene cancellato). */
     static final String ISP_KEEP_DNG = "isp_keep_dng";
+    /** Sviluppo sull'ISP solo con luce sufficiente: ISO massimo dell'anteprima (0 = sempre). */
+    static final String ISP_MAX_ISO = "isp_max_iso";
     /** Modalità di sessione del driver forzata (0 = quella dell'app; 32769 = 0x8001 come OnePlus). */
     static final String SESSION_OP_MODE = "session_op_mode";
 
@@ -106,7 +112,7 @@ public final class SfSettings {
 
     static boolean isBool(String key) {
         return AI_ENABLED.equals(key) || ZOOM_AI.equals(key) || WB_FORCE.equals(key)
-                || VIEWER.equals(key) || TELE_CROP.equals(key) || ZOOM_RATIO.equals(key) || PHYSICAL_COLORS.equals(key)
+                || VIEWER.equals(key) || TELE_CROP.equals(key) || ZOOM_RATIO.equals(key) || ZOOM_START_1X.equals(key) || TELE_FULL.equals(key) || PHYSICAL_COLORS.equals(key)
                 || WB_SWAP_RB.equals(key) || SNAPDRAGON_MODE.equals(key)
                 || OP_CALIBRATION.equals(key) || ISP_ENABLED.equals(key) || ISP_KEEP_DNG.equals(key);
     }
@@ -114,7 +120,7 @@ public final class SfSettings {
     /** Valore predefinito delle chiavi booleane (tutte accese tranne lo zoom sperimentale). */
     static boolean defaultBool(String key) {
         return !ZOOM_RATIO.equals(key) && !WB_SWAP_RB.equals(key) && !SNAPDRAGON_MODE.equals(key)
-                && !ISP_ENABLED.equals(key) && !ISP_KEEP_DNG.equals(key);
+                && !ISP_ENABLED.equals(key) && !ISP_KEEP_DNG.equals(key) && !TELE_FULL.equals(key);
     }
 
     /** Intervallo {min, max} delle chiavi intere note, null se la chiave non è intera. */
@@ -124,6 +130,7 @@ public final class SfSettings {
         if (ZOOM_AI_THRESHOLD.equals(key)) return new int[] {15, 100};
         if (TELE_CFA.equals(key) || CFA_CAM2.equals(key) || CFA_CAM3.equals(key)) return new int[] {-1, 3};
         if (SESSION_OP_MODE.equals(key)) return new int[] {0, 65535};
+        if (ISP_MAX_ISO.equals(key)) return new int[] {0, 20000};
         return null;
     }
 
@@ -132,14 +139,15 @@ public final class SfSettings {
         if (WB_NEUTRAL.equals(key)) return WhiteBalance.defaultStrength();
         if (AI_ACCELERATOR.equals(key)) return AiRunner.defaultPreferred();
         if (ZOOM_AI_THRESHOLD.equals(key)) return 30;
+        if (ISP_MAX_ISO.equals(key)) return SfIsp.DEFAULT_MAX_ISO;
         if (TELE_CFA.equals(key) || CFA_CAM2.equals(key) || CFA_CAM3.equals(key)) return -1;
         return 0;
     }
 
     static final String[] ALL_KEYS = {
             AI_ENABLED, AI_STRENGTH, AI_ACCELERATOR, ZOOM_AI, ZOOM_AI_THRESHOLD, WB_FORCE, WB_NEUTRAL, TELE_CROP, VIEWER,
-            ZOOM_RATIO, PHYSICAL_COLORS, TELE_CFA, CFA_CAM2, CFA_CAM3, WB_SWAP_RB, EXTRA_KEYS,
-            SNAPDRAGON_MODE, SESSION_OP_MODE, OP_CALIBRATION, ISP_ENABLED, ISP_KEEP_DNG,
+            ZOOM_RATIO, ZOOM_START_1X, TELE_FULL, PHYSICAL_COLORS, TELE_CFA, CFA_CAM2, CFA_CAM3, WB_SWAP_RB, EXTRA_KEYS,
+            SNAPDRAGON_MODE, SESSION_OP_MODE, OP_CALIBRATION, ISP_ENABLED, ISP_KEEP_DNG, ISP_MAX_ISO,
     };
 
     /** Valore corrente di una chiave, con l'indicazione "(predefinito)" se non è stato cambiato. */

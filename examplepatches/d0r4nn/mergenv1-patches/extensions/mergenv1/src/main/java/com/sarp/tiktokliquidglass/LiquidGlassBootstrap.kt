@@ -15,6 +15,14 @@ object LiquidGlassBootstrap {
     private val initialized = AtomicBoolean(false)
 
     @JvmStatic
+    fun getResolvedPlayerHolderClass(): String =
+        System.getProperty("mergen.player.holder", "X.037z") ?: "X.037z"
+
+    @JvmStatic
+    fun getResolvedPlayerGetterMethod(): String =
+        System.getProperty("mergen.player.getter", "LJLJJLL") ?: "LJLJJLL"
+
+    @JvmStatic
     fun init(app: Application) {
         val proc = Application.getProcessName()
         if (proc != null && proc.contains(":")) return

@@ -44,6 +44,7 @@ val themePatch =
             preserveLightPrimaryButtonStates()
             preserveLightOverflowStampBackgrounds()
             applyLegacyTheme(amoled == true)
+            writeMeloSplashThemes()
 
             restoreApi31Base(
                 snapshot = originalApi31Base,

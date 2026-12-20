@@ -2,656 +2,209 @@ package dev.jason.gboardpatches.extension.ocr;
 
 import android.app.Application;
 import android.content.Context;
-import android.os.IBinder;
-import android.os.Parcel;
+import android.os.*;
 import android.util.Log;
-
-import java.lang.reflect.Array;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.Arrays;
-import java.util.LinkedHashSet;
+import java.lang.reflect.*;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import dev.jason.gboardpatches.extension.core.GboardReflect;
 
 @SuppressWarnings("unused")
 public final class GboardOcrRuntime {
-    private static final String TAG = "GboardPatches";
-    private static final String THIN_CREATOR_CLASS_NAME =
-            "com.google.android.gms.vision.text.mlkit.TextRecognizerCreator";
+    private static final String TAG = "GboardPatches", THIN_CREATOR = "com.google.android.gms.vision.text.mlkit.TextRecognizerCreator";
     private static final AtomicInteger FAILURE_LOG_COUNT = new AtomicInteger();
-
     private static volatile Context applicationContext;
-    private static volatile Field moduleRequestNameField;
-    private static volatile Field contextField;
-    private static volatile Field configField;
-    private static volatile Field recognizerField;
-    private static volatile Method mlKitContextSingletonMethod;
-    private static volatile Method mlKitContextAccessorMethod;
-    private static volatile Method moduleAvailabilityLookupMethod;
-    private static volatile Method moduleLoaderFactoryMethod;
-    private static volatile Method moduleLoaderCreateMethod;
-    private static volatile Field remoteModuleLoaderPolicyField;
-    private static volatile Method parcelCreateMethod;
-    private static volatile Method parcelTransactMethod;
-    private static volatile Method recognizerParcelCreateMethod;
-    private static volatile Method recognizerReleaseMethod;
-    private static volatile Method writeInterfaceMethod;
-    private static volatile Method writeParcelableMethod;
-    private static volatile Constructor<?> contextWrapperConstructor;
-    private static volatile Constructor<?> textRecognizerCreatorConstructor;
-    private static volatile Constructor<?> textRecognizerConstructor;
-    private static volatile Constructor<?> payloadConstructor;
     private static volatile GboardOcrEngine engineOverrideForTests;
     private static volatile Boolean thickAvailabilityOverrideForTests;
 
-    private GboardOcrRuntime() {
-    }
+    private GboardOcrRuntime() {}
 
-    public static Object applyFlagValue(String flagName, Object stockResult) {
+    public static Object applyFlagValue(String flag, Object stock) {
         try {
-            if (("enable_ocr".equals(flagName) || "config_ocr".equals(flagName))
-                    && stockResult instanceof Boolean) {
-                return Boolean.TRUE;
-            }
-            if ("enabled_ocr_language_tags".equals(flagName)
-                    && stockResult instanceof String) {
-                return "*";
-            }
-        } catch (Throwable failure) {
-            logFailure("failed to apply OCR flag value", failure);
-        }
-        return stockResult;
+            if (("enable_ocr".equals(flag) || "config_ocr".equals(flag)) && stock instanceof Boolean) return Boolean.TRUE;
+            if ("enabled_ocr_language_tags".equals(flag) && stock instanceof String) return "*";
+        } catch (Throwable f) { logFailure("failed to apply OCR flag value", f); }
+        return stock;
     }
 
-    public static String applyConfigLabel(String stockResult) {
-        return selectedString(stockResult, selectedEngine().getConfigLabel());
+    public static String applyConfigLabel(String s) { return nonNull(selectedEngine().getConfigLabel(), s); }
+    public static String applyLanguageHint(String s) { return nonNull(selectedEngine().getLanguageHint(), s); }
+    public static String applyOptionalModuleName(String s) { return nonNull(selectedEngine().getOptionalModuleName(), s); }
+
+    public static String applyLoggingLibrary(String s) {
+        try { return selectedEngine().getLoggingLibraryName(isSelectedThickClientAvailable()); }
+        catch (Throwable f) { logFailure("failed to select OCR logging library", f); return s; }
+    }
+    public static String applyModuleId(String s) {
+        try { return selectedEngine().getModuleId(isSelectedThickClientAvailable()); }
+        catch (Throwable f) { logFailure("failed to select OCR module id", f); return s; }
+    }
+    public static boolean applyModuleAvailability(boolean s) {
+        try { return isSelectedThickClientAvailable(); }
+        catch (Throwable f) { logFailure("failed to resolve OCR module availability", f); return s; }
     }
 
-    public static String applyLanguageHint(String stockResult) {
-        return selectedString(stockResult, selectedEngine().getLanguageHint());
-    }
-
-    public static String applyLoggingLibrary(String stockResult) {
+    public static Object applyOptionalModuleRequest(Object stock) {
         try {
-            GboardOcrEngine engine = selectedEngine();
-            return engine.getLoggingLibraryName(isSelectedThickClientAvailable());
-        } catch (Throwable failure) {
-            logFailure("failed to select OCR logging library", failure);
-            return stockResult;
-        }
+            GboardOcrEngine e = selectedEngine();
+            if (!e.usesPayloadAwareThinInit() || (stock instanceof Object[] a && a.length == 0)) return stock;
+            String[] names = selectedOptionalModuleNames(e);
+            return requestArrayMatches(stock, names) ? stock : buildModuleRequestArray(names, stock, GboardOcrRuntime.class.getClassLoader());
+        } catch (Throwable f) { logFailure("failed to build OCR optional module request", f); return stock; }
     }
 
-    public static String applyOptionalModuleName(String stockResult) {
-        return selectedString(stockResult, selectedEngine().getOptionalModuleName());
-    }
-
-    public static String applyModuleId(String stockResult) {
-        try {
-            GboardOcrEngine engine = selectedEngine();
-            return engine.getModuleId(isSelectedThickClientAvailable());
-        } catch (Throwable failure) {
-            logFailure("failed to select OCR module id", failure);
-            return stockResult;
-        }
-    }
-
-    public static boolean applyModuleAvailability(boolean stockResult) {
-        try {
-            return isSelectedThickClientAvailable();
-        } catch (Throwable failure) {
-            logFailure("failed to resolve OCR module availability", failure);
-            return stockResult;
-        }
-    }
-
-    public static Object applyOptionalModuleRequest(Object stockResult) {
-        try {
-            GboardOcrEngine engine = selectedEngine();
-            if (!engine.usesPayloadAwareThinInit()) {
-                return stockResult;
-            }
-            if (stockResult instanceof Object[] && ((Object[]) stockResult).length == 0) {
-                return stockResult;
-            }
-            String[] moduleNames = selectedOptionalModuleNames(engine);
-            if (requestArrayMatches(stockResult, moduleNames)) {
-                return stockResult;
-            }
-            return buildModuleRequestArray(
-                    moduleNames,
-                    stockResult,
-                    GboardOcrRuntime.class.getClassLoader());
-        } catch (Throwable failure) {
-            logFailure("failed to build OCR optional module request", failure);
-            return stockResult;
-        }
-    }
-
-    public static void afterThinInit(Object delegateReceiver) {
-        try {
-            if (delegateReceiver == null) {
-                return;
-            }
-            ClassLoader classLoader = delegateReceiver.getClass().getClassLoader();
-            if (classLoader == null) {
-                return;
-            }
-            ensureParcelHelpersResolved(classLoader);
-            replaceThinRecognizerIfNeeded(delegateReceiver);
-        } catch (Throwable failure) {
-            logFailure("failed to replace OCR thin recognizer", failure);
-        }
+    public static void afterThinInit(Object delegate) {
+        try { if (delegate != null && delegate.getClass().getClassLoader() != null) replaceThinRecognizerIfNeeded(delegate); }
+        catch (Throwable f) { logFailure("failed to replace OCR thin recognizer", f); }
     }
 
     static GboardOcrEngine selectedEngine() {
-        GboardOcrEngine override = engineOverrideForTests;
-        if (override != null) {
-            return override;
-        }
-        try {
-            Context context = resolveContext();
-            return context == null ? GboardOcrEngine.LATIN : GboardOcrSettings.readEngine(context);
-        } catch (Throwable failure) {
-            logFailure("failed to read OCR engine setting", failure);
-            return GboardOcrEngine.LATIN;
-        }
+        if (engineOverrideForTests != null) return engineOverrideForTests;
+        try { Context ctx = resolveContext(); return ctx == null ? GboardOcrEngine.LATIN : GboardOcrSettings.readEngine(ctx); }
+        catch (Throwable f) { logFailure("failed to read OCR engine setting", f); return GboardOcrEngine.LATIN; }
     }
 
-    static String[] selectedOptionalModuleNames(GboardOcrEngine engine) {
-        if (!engine.usesPayloadAwareThinInit()) {
-            return engine.getRequestFeatureNames();
-        }
-        LinkedHashSet<String> names = new LinkedHashSet<String>();
+    static String[] selectedOptionalModuleNames(GboardOcrEngine e) {
+        if (!e.usesPayloadAwareThinInit()) return e.getRequestFeatureNames();
+        Set<String> names = new LinkedHashSet<>();
         names.add("vision.ocr");
-        names.addAll(Arrays.asList(engine.getRequestFeatureNames()));
+        names.addAll(Arrays.asList(e.getRequestFeatureNames()));
         return names.toArray(new String[0]);
     }
 
-    static Object buildModuleRequestArray(String[] moduleNames, Object currentResult,
-            ClassLoader fallbackClassLoader) throws Throwable {
-        Class<?> componentType = resolveModuleRequestComponentType(
-                currentResult,
-                fallbackClassLoader);
-        if (componentType == null) {
-            return currentResult;
-        }
-        Constructor<?> constructor = componentType.getDeclaredConstructor(
-                String.class, int.class, long.class, boolean.class);
-        constructor.setAccessible(true);
-        Object array = Array.newInstance(componentType, moduleNames.length);
-        for (int index = 0; index < moduleNames.length; index++) {
-            Array.set(array, index, constructor.newInstance(
-                    moduleNames[index], Integer.valueOf(-1), Long.valueOf(1L), Boolean.FALSE));
-        }
-        return array;
+    static Object buildModuleRequestArray(String[] names, Object cur, ClassLoader fallbackCl) throws Throwable {
+        Class<?> comp = resolveComponentType(cur, fallbackCl);
+        if (comp == null) return cur;
+        Constructor<?> ctor = comp.getDeclaredConstructor(String.class, int.class, long.class, boolean.class);
+        ctor.setAccessible(true);
+        Object arr = Array.newInstance(comp, names.length);
+        for (int i = 0; i < names.length; i++) Array.set(arr, i, ctor.newInstance(names[i], -1, 1L, Boolean.FALSE));
+        return arr;
     }
 
-    static boolean requestArrayMatches(Object result, String[] expectedModuleNames) {
-        if (!(result instanceof Object[] requests)
-                || requests.length != expectedModuleNames.length) {
-            return false;
-        }
-        for (int index = 0; index < requests.length; index++) {
-            if (!expectedModuleNames[index].equals(readModuleRequestName(requests[index]))) {
-                return false;
-            }
-        }
+    static boolean requestArrayMatches(Object res, String[] exp) {
+        if (!(res instanceof Object[] reqs) || reqs.length != exp.length) return false;
+        for (int i = 0; i < reqs.length; i++) if (!exp[i].equals(GboardReflect.getField(reqs[i], "a"))) return false;
         return true;
     }
 
-    static boolean shouldUsePayloadAwareThinCreator(Object recognizerConfig) {
-        GboardOcrEngine engine = selectedEngine();
-        return recognizerConfig != null
-                && engine.usesPayloadAwareThinInit()
-                && engine.getLanguageHint().equals(invokeString(recognizerConfig, "c"))
-                && engine.getThinModuleId().equals(invokeString(recognizerConfig, "f"))
-                && !invokeBoolean(recognizerConfig, "g");
+    static boolean shouldUsePayloadAwareThinCreator(Object cfg) {
+        GboardOcrEngine e = selectedEngine();
+        return cfg != null && e.usesPayloadAwareThinInit() && e.getLanguageHint().equals(GboardReflect.invoke(cfg, "c"))
+                && e.getThinModuleId().equals(GboardReflect.invoke(cfg, "f")) && !Boolean.TRUE.equals(GboardReflect.invoke(cfg, "g"));
     }
 
     static ThinPayloadSpec buildSelectedThinPayloadSpec() {
-        GboardOcrEngine engine = selectedEngine();
-        return new ThinPayloadSpec(
-                engine.getConfigLabel(),
-                engine.getOptionalModuleName(),
-                true,
-                engine.getLanguageOption(),
-                engine.getLanguageHint());
+        GboardOcrEngine e = selectedEngine();
+        return new ThinPayloadSpec(e.getConfigLabel(), e.getOptionalModuleName(), true, e.getLanguageOption(), e.getLanguageHint());
     }
 
-    static boolean replaceThinRecognizerIfNeeded(Object delegateReceiver) throws Throwable {
-        Object recognizerConfig = readFieldValue(delegateReceiver, "b", configField);
-        if (!shouldUsePayloadAwareThinCreator(recognizerConfig)) {
-            return false;
-        }
-        configField = fieldFromReceiver(delegateReceiver, "b", configField);
-
-        Object contextValue = readFieldValue(delegateReceiver, "a", contextField);
-        if (!(contextValue instanceof Context context)) {
-            return false;
-        }
-        contextField = fieldFromReceiver(delegateReceiver, "a", contextField);
-
-        Object recognizer = createPayloadAwareThinRecognizer(
-                delegateReceiver.getClass().getClassLoader(),
-                context,
-                buildSelectedThinPayloadSpec(),
-                selectedEngine().getThinModuleId());
-        if (recognizer == null) {
-            return false;
-        }
-
-        Field field = fieldFromReceiver(delegateReceiver, "f", recognizerField);
-        if (field == null) {
-            releaseRecognizerBestEffort(recognizer);
-            return false;
-        }
-        recognizerField = field;
+    static boolean replaceThinRecognizerIfNeeded(Object receiver) throws Throwable {
+        if (!shouldUsePayloadAwareThinCreator(GboardReflect.getField(receiver, "b"))) return false;
+        if (!(GboardReflect.getField(receiver, "a") instanceof Context ctx)) return false;
+        Object rec = createPayloadAwareThinRecognizer(receiver.getClass().getClassLoader(), ctx, buildSelectedThinPayloadSpec(), selectedEngine().getThinModuleId());
+        if (rec == null) return false;
+        Field rf = GboardReflect.findField(receiver.getClass(), "f");
+        if (rf == null) { releaseRecognizerBestEffort(rec); return false; }
         try {
-            Object previous = field.get(delegateReceiver);
-            if (previous != null) {
-                Method release = delegateReceiver.getClass().getDeclaredMethod("b");
-                release.setAccessible(true);
-                release.invoke(delegateReceiver);
-            }
-            field.set(delegateReceiver, recognizer);
+            if (rf.get(receiver) != null) GboardReflect.invoke(receiver, "b");
+            rf.set(receiver, rec);
             return true;
-        } catch (Throwable failure) {
-            releaseRecognizerBestEffort(recognizer);
-            throw failure;
-        }
+        } catch (Throwable f) { releaseRecognizerBestEffort(rec); throw f; }
     }
 
-    private static String selectedString(String stockResult, String selectedValue) {
-        try {
-            return selectedValue == null ? stockResult : selectedValue;
-        } catch (Throwable failure) {
-            logFailure("failed to select OCR string value", failure);
-            return stockResult;
-        }
-    }
+    private static String nonNull(String v, String def) { return v == null ? def : v; }
 
     private static boolean isSelectedThickClientAvailable() throws Throwable {
-        Boolean override = thickAvailabilityOverrideForTests;
-        if (override != null) {
-            return override.booleanValue();
-        }
-        Context context = resolveMlKitContext();
-        return context != null
-                && moduleVersion(context, selectedEngine().getThickModuleId()) > 0;
+        if (thickAvailabilityOverrideForTests != null) return thickAvailabilityOverrideForTests;
+        ClassLoader cl = GboardOcrRuntime.class.getClassLoader();
+        if (cl == null) return false;
+        Object mlCtx = GboardReflect.invoke(reqMethod(reqClass("zlw", cl), "b").invoke(null), "a");
+        if (!(mlCtx instanceof Context ctx)) return false;
+        String id = selectedEngine().getThickModuleId();
+        Object av = id == null ? null : reqMethod(reqClass("lpv", cl), "a", Context.class, String.class).invoke(null, ctx, id);
+        return av instanceof Number n && n.intValue() > 0;
     }
 
-    private static Context resolveMlKitContext() throws Throwable {
-        ClassLoader classLoader = GboardOcrRuntime.class.getClassLoader();
-        if (classLoader == null) {
-            return null;
-        }
-        Method singletonMethod = mlKitContextSingletonMethod;
-        Method contextMethod = mlKitContextAccessorMethod;
-        if (!isResolvedForClassLoader(singletonMethod, classLoader)
-                || !isResolvedForClassLoader(contextMethod, classLoader)) {
-            Class<?> mlKitContextClass = Class.forName("zlw", false, classLoader);
-            singletonMethod = mlKitContextClass.getDeclaredMethod("b");
-            singletonMethod.setAccessible(true);
-            contextMethod = mlKitContextClass.getDeclaredMethod("a");
-            contextMethod.setAccessible(true);
-            mlKitContextSingletonMethod = singletonMethod;
-            mlKitContextAccessorMethod = contextMethod;
-        }
-        Object contextValue = contextMethod.invoke(singletonMethod.invoke(null));
-        return contextValue instanceof Context ? (Context) contextValue : null;
-    }
-
-    private static int moduleVersion(Context context, String moduleId) throws Throwable {
-        ClassLoader classLoader = GboardOcrRuntime.class.getClassLoader();
-        if (classLoader == null || context == null || moduleId == null) {
-            return 0;
-        }
-        Method lookupMethod = moduleAvailabilityLookupMethod;
-        if (!isResolvedForClassLoader(lookupMethod, classLoader)) {
-            Class<?> moduleAvailabilityClass = Class.forName("lpv", false, classLoader);
-            lookupMethod = moduleAvailabilityClass.getDeclaredMethod(
-                    "a", Context.class, String.class);
-            lookupMethod.setAccessible(true);
-            moduleAvailabilityLookupMethod = lookupMethod;
-        }
-        Object availability = lookupMethod.invoke(null, context, moduleId);
-        return availability instanceof Number ? ((Number) availability).intValue() : 0;
-    }
-
-    private static Object createPayloadAwareThinRecognizer(ClassLoader classLoader,
-            Context context, ThinPayloadSpec payloadSpec, String moduleId) throws Throwable {
-        if (classLoader == null || context == null || payloadSpec == null || moduleId == null) {
-            return null;
-        }
-        Object moduleLoader = createRemoteModuleLoader(classLoader, context, moduleId);
-        if (moduleLoader == null) {
-            return null;
-        }
-        IBinder creatorBinder = (IBinder) moduleLoaderCreateMethod.invoke(
-                moduleLoader,
-                THIN_CREATOR_CLASS_NAME);
-        if (creatorBinder == null) {
-            return null;
-        }
-
-        if (!isResolvedForClassLoader(textRecognizerCreatorConstructor, classLoader)) {
-            Class<?> creatorClass = Class.forName("aaic", false, classLoader);
-            Constructor<?> constructor = creatorClass.getDeclaredConstructor(IBinder.class);
-            constructor.setAccessible(true);
-            textRecognizerCreatorConstructor = constructor;
-        }
-        Object creator = textRecognizerCreatorConstructor.newInstance(creatorBinder);
-        Object payload = createThinPayload(classLoader, payloadSpec);
-        Object wrappedContext = wrapContext(classLoader, context);
-        Parcel request = (Parcel) parcelCreateMethod.invoke(creator);
-        writeInterfaceMethod.invoke(null, request, wrappedContext);
-        writeParcelableMethod.invoke(null, request, payload);
-        Parcel reply = (Parcel) parcelTransactMethod.invoke(
-                creator,
-                Integer.valueOf(2),
-                request);
+    private static Object createPayloadAwareThinRecognizer(ClassLoader cl, Context ctx, ThinPayloadSpec spec, String moduleId) throws Throwable {
+        if (cl == null || ctx == null || spec == null || moduleId == null) return null;
+        Class<?> lpv = reqClass("lpv", cl), emv = reqClass("emv", cl);
+        Object loader = reqMethod(lpv, "d", Context.class, reqClass("lpu", cl), String.class).invoke(null, ctx, reqField(lpv, "b").get(null), moduleId);
+        IBinder cb = loader == null ? null : (IBinder) GboardReflect.invokeWith(loader, "c", new Class<?>[]{String.class}, THIN_CREATOR);
+        if (cb == null) return null;
+        Object creator = newObj(reqClass("aaic", cl), new Class<?>[]{IBinder.class}, cb);
+        Object payload = newObj(reqClass("aaih", cl), new Class<?>[]{String.class, String.class, String.class, boolean.class, int.class, String.class, boolean.class},
+                spec.configLabel, spec.optionalModule, null, spec.enableOptionalModule, spec.languageOption, spec.languageHint, false);
+        Parcel req = (Parcel) GboardReflect.invoke(creator, "a");
+        reqMethod(emv, "d", Parcel.class, IInterface.class).invoke(null, req, newObj(reqClass("lpi", cl), new Class<?>[]{Object.class}, ctx));
+        reqMethod(emv, "c", Parcel.class, Parcelable.class).invoke(null, req, payload);
+        Parcel reply = (Parcel) GboardReflect.invokeWith(creator, "z", new Class<?>[]{int.class, Parcel.class}, 2, req);
         try {
-            IBinder recognizerBinder = reply.readStrongBinder();
-            if (recognizerBinder == null) {
-                return null;
-            }
-            if (!isResolvedForClassLoader(textRecognizerConstructor, classLoader)) {
-                Class<?> recognizerClass = Class.forName("aaib", false, classLoader);
-                Constructor<?> constructor = recognizerClass.getDeclaredConstructor(IBinder.class);
-                constructor.setAccessible(true);
-                textRecognizerConstructor = constructor;
-            }
-            return textRecognizerConstructor.newInstance(recognizerBinder);
-        } finally {
-            reply.recycle();
-        }
+            IBinder b = reply.readStrongBinder();
+            return b == null ? null : newObj(reqClass("aaib", cl), new Class<?>[]{IBinder.class}, b);
+        } finally { reply.recycle(); }
     }
 
-    private static Object createRemoteModuleLoader(ClassLoader classLoader, Context context,
-            String moduleId) throws Throwable {
-        Class<?> moduleLoaderClass = Class.forName("lpv", false, classLoader);
-        if (!isResolvedForClassLoader(moduleLoaderFactoryMethod, classLoader)) {
-            Class<?> versionPolicyClass = Class.forName("lpu", false, classLoader);
-            Method method = moduleLoaderClass.getDeclaredMethod(
-                    "d", Context.class, versionPolicyClass, String.class);
-            method.setAccessible(true);
-            moduleLoaderFactoryMethod = method;
-        }
-        if (remoteModuleLoaderPolicyField == null
-                || remoteModuleLoaderPolicyField.getDeclaringClass().getClassLoader()
-                != classLoader) {
-            Field field = moduleLoaderClass.getDeclaredField("b");
-            field.setAccessible(true);
-            remoteModuleLoaderPolicyField = field;
-        }
-        if (!isResolvedForClassLoader(moduleLoaderCreateMethod, classLoader)) {
-            Method method = moduleLoaderFactoryMethod.getReturnType()
-                    .getDeclaredMethod("c", String.class);
-            method.setAccessible(true);
-            moduleLoaderCreateMethod = method;
-        }
-        Object versionPolicy = remoteModuleLoaderPolicyField.get(null);
-        return moduleLoaderFactoryMethod.invoke(null, context, versionPolicy, moduleId);
-    }
-
-    private static Object wrapContext(ClassLoader classLoader, Context context) throws Throwable {
-        if (!isResolvedForClassLoader(contextWrapperConstructor, classLoader)) {
-            Class<?> contextWrapperClass = Class.forName("lpi", false, classLoader);
-            Constructor<?> constructor = contextWrapperClass.getDeclaredConstructor(Object.class);
-            constructor.setAccessible(true);
-            contextWrapperConstructor = constructor;
-        }
-        return contextWrapperConstructor.newInstance(context);
-    }
-
-    private static Object createThinPayload(ClassLoader classLoader, ThinPayloadSpec payloadSpec)
-            throws Throwable {
-        if (!isResolvedForClassLoader(payloadConstructor, classLoader)) {
-            Class<?> payloadClass = Class.forName("aaih", false, classLoader);
-            Constructor<?> constructor = payloadClass.getDeclaredConstructor(
-                    String.class,
-                    String.class,
-                    String.class,
-                    boolean.class,
-                    int.class,
-                    String.class,
-                    boolean.class);
-            constructor.setAccessible(true);
-            payloadConstructor = constructor;
-        }
-        return payloadConstructor.newInstance(
-                payloadSpec.configLabel,
-                payloadSpec.optionalModule,
-                null,
-                Boolean.valueOf(payloadSpec.enableOptionalModule),
-                Integer.valueOf(payloadSpec.languageOption),
-                payloadSpec.languageHint,
-                Boolean.FALSE);
-    }
-
-    private static void ensureParcelHelpersResolved(ClassLoader classLoader) throws Throwable {
-        if (isResolvedForClassLoader(parcelCreateMethod, classLoader)
-                && isResolvedForClassLoader(parcelTransactMethod, classLoader)
-                && isResolvedForClassLoader(recognizerParcelCreateMethod, classLoader)
-                && isResolvedForClassLoader(recognizerReleaseMethod, classLoader)
-                && isResolvedForClassLoader(writeInterfaceMethod, classLoader)
-                && isResolvedForClassLoader(writeParcelableMethod, classLoader)) {
-            return;
-        }
-        Class<?> creatorWrapperClass = Class.forName("aaic", false, classLoader);
-        Class<?> recognizerWrapperClass = Class.forName("aaib", false, classLoader);
-        Class<?> parcelHelperClass = Class.forName("emv", false, classLoader);
-        parcelCreateMethod = findMethodInHierarchy(creatorWrapperClass, "a");
-        parcelTransactMethod = findMethodInHierarchy(
-                creatorWrapperClass, "z", int.class, Parcel.class);
-        recognizerParcelCreateMethod = findMethodInHierarchy(recognizerWrapperClass, "a");
-        recognizerReleaseMethod = findMethodInHierarchy(
-                recognizerWrapperClass, "C", int.class, Parcel.class);
-        writeInterfaceMethod = parcelHelperClass.getDeclaredMethod(
-                "d", Parcel.class, android.os.IInterface.class);
-        writeInterfaceMethod.setAccessible(true);
-        writeParcelableMethod = parcelHelperClass.getDeclaredMethod(
-                "c", Parcel.class, android.os.Parcelable.class);
-        writeParcelableMethod.setAccessible(true);
-    }
-
-    private static void releaseRecognizerBestEffort(Object recognizer) {
-        if (recognizer == null) {
-            return;
-        }
+    private static void releaseRecognizerBestEffort(Object rec) {
         try {
-            Method create = recognizerParcelCreateMethod;
-            Method release = recognizerReleaseMethod;
-            if (create == null || release == null
-                    || !create.getDeclaringClass().isInstance(recognizer)) {
-                return;
-            }
-            Parcel request = (Parcel) create.invoke(recognizer);
-            release.invoke(recognizer, Integer.valueOf(2), request);
-        } catch (Throwable ignored) {
-            // The formal zqb#b() cleanup is best effort as well.
-        }
+            Parcel req = (Parcel) GboardReflect.invoke(rec, "a");
+            if (req != null) GboardReflect.invokeWith(rec, "C", new Class<?>[]{int.class, Parcel.class}, 2, req);
+        } catch (Throwable ignored) {}
     }
 
-    private static Class<?> resolveModuleRequestComponentType(Object currentResult,
-            ClassLoader fallbackClassLoader) throws ClassNotFoundException {
-        if (currentResult instanceof Object[] requests) {
-            Class<?> componentType = currentResult.getClass().getComponentType();
-            if (componentType != null && componentType != Object.class) {
-                return componentType;
-            }
-            if (requests.length > 0 && requests[0] != null) {
-                return requests[0].getClass();
-            }
+    private static Class<?> resolveComponentType(Object cur, ClassLoader fallbackCl) throws ClassNotFoundException {
+        if (cur instanceof Object[] reqs) {
+            Class<?> c = cur.getClass().getComponentType();
+            if (c != null && c != Object.class) return c;
+            if (reqs.length > 0 && reqs[0] != null) return reqs[0].getClass();
         }
-        return fallbackClassLoader == null
-                ? null
-                : Class.forName("lfy", false, fallbackClassLoader);
+        return fallbackCl == null ? null : reqClass("lfy", fallbackCl);
     }
 
-    private static String readModuleRequestName(Object request) {
-        if (request == null) {
-            return null;
-        }
-        try {
-            Field field = moduleRequestNameField;
-            if (field == null || !field.getDeclaringClass().isInstance(request)) {
-                field = request.getClass().getDeclaredField("a");
-                field.setAccessible(true);
-                moduleRequestNameField = field;
-            }
-            Object value = field.get(request);
-            return value instanceof String ? (String) value : null;
-        } catch (Throwable ignored) {
-            return null;
-        }
+    static Class<?> reqClass(String n, ClassLoader cl) throws ClassNotFoundException {
+        Class<?> c = GboardReflect.classOrNull(n, cl); if (c == null) throw new ClassNotFoundException(n); return c;
     }
-
-    private static String invokeString(Object receiver, String methodName) {
-        try {
-            Method method = receiver.getClass().getDeclaredMethod(methodName);
-            method.setAccessible(true);
-            Object value = method.invoke(receiver);
-            return value instanceof String ? (String) value : null;
-        } catch (Throwable ignored) {
-            return null;
-        }
+    static Method reqMethod(Class<?> cls, String n, Class<?>... p) throws NoSuchMethodException {
+        Method m = GboardReflect.findMethod(cls, n, p); if (m == null) throw new NoSuchMethodException(n); return m;
     }
-
-    private static boolean invokeBoolean(Object receiver, String methodName) {
-        try {
-            Method method = receiver.getClass().getDeclaredMethod(methodName);
-            method.setAccessible(true);
-            Object value = method.invoke(receiver);
-            return value instanceof Boolean && ((Boolean) value).booleanValue();
-        } catch (Throwable ignored) {
-            return false;
-        }
+    static Field reqField(Class<?> cls, String n) throws NoSuchFieldException {
+        Field f = GboardReflect.findField(cls, n); if (f == null) throw new NoSuchFieldException(n); return f;
     }
-
-    private static Object readFieldValue(Object receiver, String fieldName, Field cachedField) {
-        try {
-            Field field = fieldFromReceiver(receiver, fieldName, cachedField);
-            return field == null ? null : field.get(receiver);
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static Field fieldFromReceiver(Object receiver, String fieldName, Field cachedField) {
-        if (receiver == null) {
-            return null;
-        }
-        if (cachedField != null && cachedField.getDeclaringClass().isInstance(receiver)) {
-            return cachedField;
-        }
-        try {
-            Field field = receiver.getClass().getDeclaredField(fieldName);
-            field.setAccessible(true);
-            return field;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static Method findMethodInHierarchy(Class<?> type, String methodName,
-            Class<?>... parameterTypes) throws NoSuchMethodException {
-        Class<?> current = type;
-        while (current != null) {
-            try {
-                Method method = current.getDeclaredMethod(methodName, parameterTypes);
-                method.setAccessible(true);
-                return method;
-            } catch (NoSuchMethodException ignored) {
-                current = current.getSuperclass();
-            }
-        }
-        throw new NoSuchMethodException(methodName);
-    }
-
-    private static boolean isResolvedForClassLoader(Method method, ClassLoader classLoader) {
-        return method != null && method.getDeclaringClass().getClassLoader() == classLoader;
-    }
-
-    private static boolean isResolvedForClassLoader(Constructor<?> constructor,
-            ClassLoader classLoader) {
-        return constructor != null
-                && constructor.getDeclaringClass().getClassLoader() == classLoader;
+    static Object newObj(Class<?> cls, Class<?>[] p, Object... args) throws Throwable {
+        Constructor<?> c = cls.getDeclaredConstructor(p); c.setAccessible(true); return c.newInstance(args);
     }
 
     private static Context resolveContext() {
-        Context cached = applicationContext;
-        if (cached != null) {
-            return cached;
-        }
-        Context resolved = reflectedApplicationContext(
-                "android.app.ActivityThread", "currentApplication");
-        if (resolved == null) {
-            resolved = reflectedApplicationContext(
-                    "android.app.AppGlobals", "getInitialApplication");
-        }
-        applicationContext = resolved;
-        return resolved;
+        if (applicationContext != null) return applicationContext;
+        Context ctx = appFrom("android.app.ActivityThread", "currentApplication");
+        if (ctx == null) ctx = appFrom("android.app.AppGlobals", "getInitialApplication");
+        return ctx == null ? null : (applicationContext = ctx);
     }
 
-    private static Context reflectedApplicationContext(String className, String methodName) {
+    private static Context appFrom(String cls, String method) {
         try {
-            Method method = Class.forName(className).getDeclaredMethod(methodName);
-            method.setAccessible(true);
-            Object value = method.invoke(null);
-            if (!(value instanceof Application application)) {
-                return null;
-            }
-            Context context = application.getApplicationContext();
-            return context == null ? application : context;
-        } catch (Throwable failure) {
-            logFailure("failed to resolve application context", failure);
-            return null;
-        }
+            Method m = GboardReflect.findMethod(GboardReflect.classOrNull(cls, null), method);
+            Object v = m == null ? null : m.invoke(null);
+            if (!(v instanceof Application app)) return null;
+            Context c = app.getApplicationContext();
+            return c == null ? app : c;
+        } catch (Throwable f) { logFailure("failed to resolve application context", f); return null; }
     }
 
-    private static void logFailure(String message, Throwable failure) {
-        if (FAILURE_LOG_COUNT.getAndIncrement() >= 8) {
-            return;
-        }
-        try {
-            Log.w(TAG, "[gboard-ocr] " + message, failure);
-        } catch (Throwable ignored) {
-            // Logging must not affect Gboard.
-        }
+    private static void logFailure(String msg, Throwable f) {
+        if (FAILURE_LOG_COUNT.getAndIncrement() < 8) try { Log.w(TAG, "[gboard-ocr] " + msg, f); } catch (Throwable ignored) {}
     }
 
-    static void setEngineOverrideForTests(GboardOcrEngine engine) {
-        engineOverrideForTests = engine;
-    }
-
-    static void setThickAvailabilityOverrideForTests(Boolean available) {
-        thickAvailabilityOverrideForTests = available;
-    }
-
-    static void resetForTests() {
-        engineOverrideForTests = null;
-        thickAvailabilityOverrideForTests = null;
-        applicationContext = null;
-        moduleRequestNameField = null;
-        FAILURE_LOG_COUNT.set(0);
-    }
+    static void setEngineOverrideForTests(GboardOcrEngine e) { engineOverrideForTests = e; }
+    static void setThickAvailabilityOverrideForTests(Boolean a) { thickAvailabilityOverrideForTests = a; }
+    static void resetForTests() { engineOverrideForTests = null; thickAvailabilityOverrideForTests = null; applicationContext = null; FAILURE_LOG_COUNT.set(0); }
 
     static final class ThinPayloadSpec {
-        final String configLabel;
-        final String optionalModule;
+        final String configLabel, optionalModule, languageHint;
         final boolean enableOptionalModule;
         final int languageOption;
-        final String languageHint;
-
-        ThinPayloadSpec(String configLabel, String optionalModule,
-                boolean enableOptionalModule, int languageOption, String languageHint) {
-            this.configLabel = configLabel;
-            this.optionalModule = optionalModule;
-            this.enableOptionalModule = enableOptionalModule;
-            this.languageOption = languageOption;
-            this.languageHint = languageHint;
+        ThinPayloadSpec(String cl, String om, boolean en, int lo, String lh) {
+            this.configLabel = cl; this.optionalModule = om; this.enableOptionalModule = en; this.languageOption = lo; this.languageHint = lh;
         }
     }
 }

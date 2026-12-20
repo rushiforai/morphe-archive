@@ -46,6 +46,7 @@ public final class PlayerLock {
     }
 
     private static void tryAttach(final Activity activity, final int attempt) {
+        if(activity==null||activity.isFinishing()||activity.isDestroyed())return;
         try {
             int id = activity.getResources().getIdentifier("player_lock", "id", activity.getPackageName());
             View button = id == 0 ? null : activity.findViewById(id);
@@ -64,12 +65,8 @@ public final class PlayerLock {
         } catch (Exception ignored) {
         }
         if (attempt < MAX_ATTEMPTS) {
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    tryAttach(activity, attempt + 1);
-                }
-            }, 250L);
+            final java.lang.ref.WeakReference<Activity> pending = new java.lang.ref.WeakReference<>(activity);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> tryAttach(pending.get(), attempt + 1), 250L);
         }
     }
 
@@ -134,6 +131,13 @@ public final class PlayerLock {
                 }
             });
 
+            overlay.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View v) {}
+                @Override public void onViewDetachedFromWindow(View v) {
+                    handler.removeCallbacks(hidePill);
+                    pill.animate().cancel();
+                }
+            });
             hideControls(controller);
             activity.addContentView(overlay, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

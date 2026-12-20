@@ -1,12 +1,9 @@
 package app.bin0culars.patches.reddit.layout.quickbuttons
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
-import app.morphe.patcher.util.p0Register
 import app.morphe.patcher.util.registersUsed
-import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -215,29 +212,6 @@ private fun patchFeedOpenOverflow() {
     )
 }
 
-private fun hookShowActionSheet() {
-    val showMethod = ShowActionSheetFingerprint.method
-    val (_, unitField) = findUnitReturn(showMethod)
-    val originalFirst = showMethod.instructions.firstOrNull()
-        ?: throw PatchException("No instructions in ${showMethod.definingClass}->${showMethod.name}")
-    val invokeCall = if (showMethod.p0Register > 15) {
-        "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onFeedOverflowReady(Ljava/lang/Object;)Z"
-    } else {
-        "invoke-static { p0 }, $EXTENSION_CLASS->onFeedOverflowReady(Ljava/lang/Object;)Z"
-    }
-    showMethod.addInstructionsWithLabels(
-        0,
-        """
-            $invokeCall
-            move-result v0
-            if-eqz v0, :show
-            sget-object v0, ${unitField.definingClass}->${unitField.name}:${unitField.type}
-            return-object v0
-        """.trimIndent(),
-        ExternalLabel("show", originalFirst),
-    )
-}
-
 private fun patchPostDetailLink() {
     val topBarHandlerClass = classDefBy(TOP_BAR_OVERFLOW_HANDLER_CLASS)
     val linkHelperRef = topBarHandlerClass.methods
@@ -286,6 +260,5 @@ internal fun patchOverflowQuickButtons(unitField: FieldReference) {
         """,
     )
     patchFeedOpenOverflow()
-    hookShowActionSheet()
     patchPostDetailLink()
 }

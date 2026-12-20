@@ -1,7 +1,8 @@
 package app.bin0culars.patches.reddit.layout.commentlines
 
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsChoice
-import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.POSTS
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.COMMENTS_DISPLAY
+import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.COMMENTS
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
@@ -24,7 +25,7 @@ val commentLineColorsPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
-        category(PatchCategory.POSTS)
+        category(PatchCategory.COMMENTS)
         dependsOn(binocularsModsSettingsPatch)
         extendWith("extensions/extension.mpe")
 
@@ -32,17 +33,18 @@ val commentLineColorsPatch =
             addBinocularsModsSetting(
                 BinocularsModsSetting(
                     key = "comment_line_colors",
-                    section = POSTS,
+                    section = COMMENTS,
                     title = "Coloured comment lines",
                     summary = "Gives each reply level its own line colour so long threads are easier to follow.",
                     aiHint = "Color-code nested thread indent bars to tell reply depths apart at a glance",
                     default = false,
+                    group = COMMENTS_DISPLAY,
                 ),
             )
             addBinocularsModsSetting(
                 BinocularsModsSetting(
                     key = "comment_line_palette",
-                    section = POSTS,
+                    section = COMMENTS,
                     parentKey = "comment_line_colors",
                     title = "Line colours",
                     summary = "Rainbow is bright, Pastel is soft, Muted blends in with the page.",
@@ -53,6 +55,7 @@ val commentLineColorsPatch =
                         BinocularsModsChoice("muted", "Muted"),
                     ),
                     defaultChoice = "rainbow",
+                    group = COMMENTS_DISPLAY,
                 ),
             )
 

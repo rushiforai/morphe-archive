@@ -1,3 +1,9 @@
+## [1.7.1](https://github.com/saleh536000/oneplus-ir-patches/compare/v1.7.0...v1.7.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* clean manifest attributes for Android 10 to 17 compatibility ([9c4059a](https://github.com/saleh536000/oneplus-ir-patches/commit/9c4059a729c3d162f4fa98f66560abac575f81ac))
+
 ## [1.7.0](https://github.com/saleh536000/oneplus-ir-patches/compare/v1.6.10...v1.7.0) (2026-12-18)
 
 ### ✨ New Features

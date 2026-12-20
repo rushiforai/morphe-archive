@@ -69,8 +69,8 @@ public final class SBrowserXPrefs {
     private static final String KEY_SP_WEATHER_STYLE = "start_page_weather_style";
     private static final String KEY_SP_WEATHER_FORECAST = "start_page_weather_forecast";
     private static final String KEY_SP_WEATHER_DYNAMIC_BG = "start_page_weather_dynamic_bg";
-    private static final String KEY_FORCE_READER_MODE = "force_reader_mode";
-    private static final String KEY_CLOSE_LAST_TAB_SP = "close_last_tab_start_page";
+    public static final String KEY_FORCE_READER_MODE = "force_reader_mode";
+    public static final String KEY_CLOSE_LAST_TAB_SP = "close_last_tab_start_page";
     public static final String KEY_PER_SITE_ZOOM_ENABLED = "per_site_zoom_enabled";
     public static final String KEY_PER_SITE_ZOOM_MAP = "per_site_zoom_map";
     private static final String KEY_SP_GLASS_OPACITY = "start_page_glass_opacity";
@@ -78,11 +78,18 @@ public final class SBrowserXPrefs {
     private static final String KEY_AMOLED_V141_RESET_DONE = "amoled_v141_reset_done";
     public static final String KEY_CUSTOM_SEARCH_ENGINES = "custom_search_engines_json";
     public static final String KEY_AMOLED_BLACK = "amoled_black_enabled";
+    public static final String KEY_MATERIAL_YOU_ACCENT = "material_you_accent_enabled";
     public static final String KEY_FORCE_ADAPTIVE_DARK = "force_adaptive_dark_enabled";
     public static final String KEY_DARK_BRIGHT_IMAGES = "dark_bright_images_enabled";
     public static final String KEY_EXTERNAL_DOWNLOADER = "external_downloader_enabled";
     public static final String KEY_EXTERNAL_DOWNLOADER_PKG = "external_downloader_package";
     public static final String KEY_EXTERNAL_DOWNLOADER_IMAGES = "external_downloader_images_enabled";
+    public static final String KEY_EXTERNAL_DOWNLOADER_MIN_SIZE_BYTES = "external_downloader_min_size_bytes";
+    public static final long DEFAULT_EXTERNAL_DOWNLOADER_MIN_SIZE_BYTES = 1024L * 1024L;
+    public static final long MAX_EXTERNAL_DOWNLOADER_MIN_SIZE_BYTES = 100L * 1024L * 1024L * 1024L;
+    public static final String KEY_LOG_CLEAR_SINCE_MS = "log_clear_since_ms";
+    public static final String KEY_CUSTOM_SEARCH_ENABLED = "custom_search_engine_enabled";
+    public static final String KEY_CUSTOM_SEARCH_ACTIVE_ID = "custom_search_engine_active_id";
     public static final String KEY_AUTO_CLOSE_1DAY = "auto_close_tabs_1day_enabled";
     public static final String KEY_GOOGLE_TRANSLATE = "google_translate_backend_enabled";
     public static final String KEY_TRANS_TARGET_LANG = "google_translate_target_lang";
@@ -135,6 +142,19 @@ public final class SBrowserXPrefs {
     public static final String FEATURE_VA_PILL_TIMEOUT = "feat_va_pill_timeout_160";
     public static final String FEATURE_TABS_LONG_PRESS = "feat_tabs_long_press_161";
     public static final String FEATURE_VA_PIP_IGNORE_AUDIO_FOCUS = "feat_va_pip_ignore_audio_161";
+    public static final String FEATURE_MATERIAL_YOU = "feat_material_you_163";
+    public static final String FEATURE_ABOUT_SCREEN = "feat_about_screen_163";
+    public static final String FEATURE_WHATS_NEW_MENU = "feat_whats_new_menu_163";
+    public static final String FEATURE_SEARCH_ENGINE_CHC = "feat_search_engine_chc_163";
+    public static final String FEATURE_SETTINGS_SEARCH = "feat_settings_search_163";
+    public static final String FEATURE_HIGHLIGHT_LOGIC = "feat_highlight_logic_163";
+    public static final String FEATURE_BOOKMARKS_V163 = "feat_bookmarks_163";
+    public static final String FEATURE_BLUR_SLIDERS_163 = "feat_blur_sliders_163";
+    public static final String FEATURE_START_PAGE_ICONS_163 = "feat_sp_icons_163";
+    public static final String FEATURE_WEBAPK_OPT_163 = "feat_webapk_opt_163";
+    public static final String FEATURE_UPDATE_DIALOG_163 = "feat_update_dialog_163";
+    public static final String FEATURE_RESTART_DIALOG_163 = "feat_restart_dialog_163";
+    public static final String FEATURE_EXT_DOWNLOADER_163 = "feat_ext_downloader_163";
 
     private static final String[] ALL_FEATURES = new String[] {
             FEATURE_WEBRTC,
@@ -160,7 +180,20 @@ public final class SBrowserXPrefs {
             FEATURE_VA_EXPERIMENTAL_PIP,
             FEATURE_VA_PILL_TIMEOUT,
             FEATURE_TABS_LONG_PRESS,
-            FEATURE_VA_PIP_IGNORE_AUDIO_FOCUS
+            FEATURE_VA_PIP_IGNORE_AUDIO_FOCUS,
+            FEATURE_MATERIAL_YOU,
+            FEATURE_ABOUT_SCREEN,
+            FEATURE_WHATS_NEW_MENU,
+            FEATURE_SEARCH_ENGINE_CHC,
+            FEATURE_SETTINGS_SEARCH,
+            FEATURE_HIGHLIGHT_LOGIC,
+            FEATURE_BOOKMARKS_V163,
+            FEATURE_BLUR_SLIDERS_163,
+            FEATURE_START_PAGE_ICONS_163,
+            FEATURE_WEBAPK_OPT_163,
+            FEATURE_UPDATE_DIALOG_163,
+            FEATURE_RESTART_DIALOG_163,
+            FEATURE_EXT_DOWNLOADER_163
     };
 
     private static final String[] HUB_FEATURES = new String[] {
@@ -350,6 +383,14 @@ public final class SBrowserXPrefs {
     public static void setAmoledBlackEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_AMOLED_BLACK, enabled).apply();
         markFeatureViewed(context, FEATURE_AMOLED);
+    }
+
+    public static boolean isMaterialYouAccentEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_MATERIAL_YOU_ACCENT, false);
+    }
+
+    public static void setMaterialYouAccentEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_MATERIAL_YOU_ACCENT, enabled).apply();
     }
 
     public static boolean isForceAdaptiveDarkEnabled(Context context) {
@@ -783,6 +824,91 @@ public final class SBrowserXPrefs {
         markFeatureViewed(context, FEATURE_EXT_DOWNLOADER);
     }
 
+    public static long getExternalDownloaderMinSizeBytes(Context context) {
+        SharedPreferences p = prefs(context);
+        if (p.contains(KEY_EXTERNAL_DOWNLOADER_MIN_SIZE_BYTES)) {
+            long val = p.getLong(KEY_EXTERNAL_DOWNLOADER_MIN_SIZE_BYTES, DEFAULT_EXTERNAL_DOWNLOADER_MIN_SIZE_BYTES);
+            return Math.max(0L, Math.min(val, MAX_EXTERNAL_DOWNLOADER_MIN_SIZE_BYTES));
+        }
+        // Backward-compatible migration from legacy "Also forward images" toggle
+        if (p.getBoolean(KEY_EXTERNAL_DOWNLOADER_IMAGES, false)) {
+            return 0L;
+        }
+        return DEFAULT_EXTERNAL_DOWNLOADER_MIN_SIZE_BYTES;
+    }
+
+    public static void setExternalDownloaderMinSizeBytes(Context context, long bytes) {
+        long safe = Math.max(0L, Math.min(bytes, MAX_EXTERNAL_DOWNLOADER_MIN_SIZE_BYTES));
+        prefs(context).edit()
+                .putLong(KEY_EXTERNAL_DOWNLOADER_MIN_SIZE_BYTES, safe)
+                .putBoolean(KEY_EXTERNAL_DOWNLOADER_IMAGES, safe == 0L)
+                .apply();
+        markFeatureViewed(context, FEATURE_EXT_DOWNLOADER);
+    }
+
+    public static boolean shouldHandOffToExternalDownloader(Context context, long fileSizeBytes, boolean isImage) {
+        if (!isExternalDownloaderEnabled(context)) return false;
+        long minBytes = getExternalDownloaderMinSizeBytes(context);
+        if (minBytes <= 0L) return true;
+        if (fileSizeBytes > 0L) return fileSizeBytes >= minBytes;
+        // Unknown size (missing Content-Length): keep images in browser, hand off other files to manager
+        return !isImage;
+    }
+
+    public static String formatFileSizeThreshold(long bytes, String lang) {
+        boolean ru = "ru".equalsIgnoreCase(lang);
+        boolean uk = "uk".equalsIgnoreCase(lang);
+        if (bytes <= 0L) {
+            return ru ? "Все файлы (0 Б)" : (uk ? "Усі файли (0 Б)" : "All files (0 B)");
+        }
+        long gb = 1024L * 1024L * 1024L;
+        long mb = 1024L * 1024L;
+        long kb = 1024L;
+        if (bytes >= gb && bytes % gb == 0L) {
+            return (bytes / gb) + (ru || uk ? " ГБ" : " GB");
+        }
+        if (bytes >= gb) {
+            return String.format(java.util.Locale.US, "%.1f %s", bytes / (double) gb, ru || uk ? "ГБ" : "GB");
+        }
+        if (bytes >= mb && bytes % mb == 0L) {
+            return (bytes / mb) + (ru || uk ? " МБ" : " MB");
+        }
+        if (bytes >= mb) {
+            return String.format(java.util.Locale.US, "%.1f %s", bytes / (double) mb, ru || uk ? "МБ" : "MB");
+        }
+        if (bytes >= kb && bytes % kb == 0L) {
+            return (bytes / kb) + (ru || uk ? " КБ" : " KB");
+        }
+        if (bytes >= kb) {
+            return String.format(java.util.Locale.US, "%.1f %s", bytes / (double) kb, ru || uk ? "КБ" : "KB");
+        }
+        return bytes + (ru || uk ? " Б" : " B");
+    }
+
+    public static long getLogClearSinceMs(Context context) {
+        return prefs(context).getLong(KEY_LOG_CLEAR_SINCE_MS, 0L);
+    }
+
+    public static void setLogClearSinceMs(Context context, long tsMs) {
+        prefs(context).edit().putLong(KEY_LOG_CLEAR_SINCE_MS, Math.max(0L, tsMs)).apply();
+    }
+
+    public static boolean isCustomSearchEngineEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_CUSTOM_SEARCH_ENABLED, false);
+    }
+
+    public static void setCustomSearchEngineEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_CUSTOM_SEARCH_ENABLED, enabled).apply();
+    }
+
+    public static String getActiveCustomSearchEngineId(Context context) {
+        return prefs(context).getString(KEY_CUSTOM_SEARCH_ACTIVE_ID, "");
+    }
+
+    public static void setActiveCustomSearchEngineId(Context context, String id) {
+        prefs(context).edit().putString(KEY_CUSTOM_SEARCH_ACTIVE_ID, id != null ? id : "").apply();
+    }
+
     public static boolean isAutoClose1DayEnabled(Context context) {
         return prefs(context).getBoolean(KEY_AUTO_CLOSE_1DAY, false);
     }
@@ -947,7 +1073,12 @@ public final class SBrowserXPrefs {
         for (String feat : HUB_FEATURES) {
             if (isFeatureNew(context, feat)) return true;
         }
-        return false;
+        return isFeatureNew(context, FEATURE_HIGHLIGHT_LOGIC)
+                || isFeatureNew(context, FEATURE_SETTINGS_SEARCH)
+                || isFeatureNew(context, FEATURE_RESTART_DIALOG_163)
+                || isFeatureNew(context, FEATURE_UPDATE_DIALOG_163)
+                || isFeatureNew(context, FEATURE_WEBAPK_OPT_163)
+                || isFeatureNew(context, FEATURE_MATERIAL_YOU);
     }
 
     public static boolean isFeatureNew(Context context, String featureId) {
@@ -962,7 +1093,8 @@ public final class SBrowserXPrefs {
     }
 
     public static void markFeatureViewed(Context context, String featureId) {
-        prefs(context).edit().putBoolean("viewed_" + featureId, true).apply();
+        // Intentionally disabled in v1.6.3: turquoise dots persist for highlight_days
+        // or until the user explicitly taps "Mark all as viewed".
     }
 
     public static boolean isHomeLongPressCloseBgEnabled(Context context) {

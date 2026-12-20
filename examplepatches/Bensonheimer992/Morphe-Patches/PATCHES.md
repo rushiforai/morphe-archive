@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.3.1** (`main`) · **17 patches** across **4 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.4.2** (`main`) · **18 patches** across **4 apps** · back to [README](README.md)
 
 ---
 
@@ -52,6 +52,7 @@
 | **Disable automatic crash reports** | Turns off automatic Firebase Crashlytics uploads. Crash reports may still be stored locally. |
 | **Hide iOS and Mac promotion** | Removes the Get on iOS &amp; Mac entry from the navigation drawer. |
 | **Hide rating prompt** | Stops School Planner from asking you to rate the app on Google Play. |
+| **Local and WebDAV backups** | Adds file import, export and manual HTTPS WebDAV transfers to Backup and restore. Restoring replaces local planner data. No Google account required. |
 | **Prevent Play Store redirect** | Skips the Google Play installation check that can redirect a patched app to the store at launch. |
 | **Remove ads and Premium prompts** | Stops full-screen ads and hides Premium offers on the home screen, in the drawer, in Account and in Cloud Sync. Keeps subscription management and paid feature requirements unchanged. |
 
