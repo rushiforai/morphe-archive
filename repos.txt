@@ -133,6 +133,7 @@ EagerGoose32/jaybyte-morphe-patches
 Edoardo9708/LegheFC-Morphe-Patches
 Educal72/educal-patches
 ElectroHeavenVN/morphe-patches
+ElectroUndead/GboardSamsung-GigaAM-Patches
 ElectroUndead/SwiftKey-GigaAM-Offline-Voice
 ElectroUndead/gboard-voice-patches
 EnesCevikdogan/LiquidMusic
@@ -142,6 +143,7 @@ ErnestTrung/x-filter
 Error404rt/Anixart-patches
 Error404rt/DOS
 EryrizalH/Morphe-patch-Siagatani
+Ezorith/ezorith-patches
 FarhanZafarr-9/myzong-patches
 Finn013/graff-patches
 FinzoYFunzo/kyt-patches
@@ -172,6 +174,7 @@ HaoDH/vbook-patche
 Hari-sys786/telegram-patches
 HelioFloxZ/HelioFloxZ-Patches
 HelioFloxZ/YouTube-Studio-Patches
+HelioFloxZ/bestest-patches
 HellLord77/media-patches
 HellveticaStandard/HellveticaPatches
 Hexclyde/bitchord-morphe-patches
@@ -179,6 +182,7 @@ Hinatara/morphe-arcore-patches
 Hiosdra/morphe-patches
 HvQ/eksi-morphe
 IMXEren/mix-patches
+Idoatelunch/Craft
 Idoatelunch/NeoFilm-patches
 Ikuradachi/Kagebili
 Ikuradachi/Kagecarbit
@@ -709,6 +713,7 @@ gitlab.com/georgewoodall82/eurowag-patches
 gitlab.com/georgewoodall82/songsterr-patches
 gitlab.com/georgewoodall82/sygic-patches
 gitlab.com/georgewoodall82/tomtom-patches
+gitlab.com/inotia00/aurora-patches
 gitlab.com/inotia00/proguard-patches
 gitlab.com/inotia00/x-shim
 gitlab.com/johninnld/nl-morphe-patches
@@ -927,6 +932,7 @@ needfish/channel-blocker-patches
 neoKushan/smortthings
 newuser7171/telegram-morphe-patches-
 ngkbthg/facebook-lite-morphe
+nguoiquanli/nql-patches
 nibih/morphe-patches
 nickcomua/airofit-pro2-morphe-patches
 nikhilbadyal/nik-morphe-patches
@@ -1015,6 +1021,7 @@ rikunode/x-patch
 riky-dev/morphe-patches
 rimixyz/morphe-patches
 ritikthakur22/morphe-patches
+rlauuzo/bliola-patches
 robfly158-debug/Spotify-patch-for-morphe
 romanchukg-cloud/maps-automotive-for-byd-patches
 rubenaaroncalahorra/gospel-library-patches
@@ -1088,6 +1095,7 @@ srinath1848/nobrokerhood-patches
 srwi/gintype
 ssch71/wear-patches
 steeepaaaan/pdalife-morphe-patches
+stimfree/fastic-patches
 stivencop414-bot/Morphe-Vix-Patches
 stivencop414-bot/PatchLab
 suakamargas121/bookish-guacamole
@@ -1134,6 +1142,7 @@ trivisa-itihasa/uyu
 trulow/sync-reddit-fixes
 trustosas/morphe-patches
 trvnce/letterboxd-patches
+tshrwbl/morphe-detox-patches
 twelvehouse/gboard-ios-style-jp-en-morphe-patches
 uberhalit/AAWireless-ungoogled
 umo84/umo84-patches

@@ -1427,14 +1427,6 @@
                 "updatedAt": 1788318174025
             },
             {
-                "name": "YouTube-Studio-Patches",
-                "source": "https://raw.githubusercontent.com/HelioFloxZ/YouTube-Studio-Patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 203,
-                "createdAt": 1788491069562,
-                "updatedAt": 1788491069562
-            },
-            {
                 "name": "letterboxd-morphe-patches",
                 "source": "https://raw.githubusercontent.com/mvaishak/letterboxd-morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -1625,14 +1617,6 @@
                 "sortOrder": 233,
                 "createdAt": 1789443162364,
                 "updatedAt": 1789443162364
-            },
-            {
-                "name": "HelioFloxZ-Patches",
-                "source": "https://raw.githubusercontent.com/HelioFloxZ/HelioFloxZ-Patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 234,
-                "createdAt": 1789530137060,
-                "updatedAt": 1789530137060
             },
             {
                 "name": "Pinterest-patch",
@@ -3593,14 +3577,6 @@
                 "sortOrder": 544,
                 "createdAt": 1793508080938,
                 "updatedAt": 1793508080938
-            },
-            {
-                "name": "Cordly",
-                "source": "https://raw.githubusercontent.com/lildanlid1/Cordly/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 546,
-                "createdAt": 1793508082784,
-                "updatedAt": 1793508082784
             },
             {
                 "name": "Quwis-Patches",
@@ -5763,14 +5739,6 @@
                 "updatedAt": 1795414763536
             },
             {
-                "name": "GboardSamsung",
-                "source": "https://raw.githubusercontent.com/vortexnode/GboardSamsung/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 851,
-                "createdAt": 1795414766084,
-                "updatedAt": 1795414766084
-            },
-            {
                 "name": "morphe-patches",
                 "source": "https://raw.githubusercontent.com/0xJohnnyboy/morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -6689,14 +6657,6 @@
                 "sortOrder": 975,
                 "createdAt": 1796344887813,
                 "updatedAt": 1796344887813
-            },
-            {
-                "name": "Conduit",
-                "source": "https://raw.githubusercontent.com/lildanlid1/Conduit/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 976,
-                "createdAt": 1796344891347,
-                "updatedAt": 1796344891347
             },
             {
                 "name": "x-country-filter",
@@ -8171,22 +8131,6 @@
                 "updatedAt": 1797653895214
             },
             {
-                "name": "Fujifilm-app",
-                "source": "https://raw.githubusercontent.com/henry10100/Fujifilm-app/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1169,
-                "createdAt": 1797653898137,
-                "updatedAt": 1797653898137
-            },
-            {
-                "name": "cinemana-morphe-patches",
-                "source": "https://raw.githubusercontent.com/iSoFe/cinemana-morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1170,
-                "createdAt": 1797653898955,
-                "updatedAt": 1797653898955
-            },
-            {
                 "name": "tweakbox-patches",
                 "source": "https://raw.githubusercontent.com/kryptobolt07/tweakbox-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -8369,6 +8313,78 @@
                 "sortOrder": 1193,
                 "createdAt": 1797740332902,
                 "updatedAt": 1797740332902
+            },
+            {
+                "name": "GboardSamsung-GigaAM-Patches",
+                "source": "https://raw.githubusercontent.com/ElectroUndead/GboardSamsung-GigaAM-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1194,
+                "createdAt": 1797827703821,
+                "updatedAt": 1797827703821
+            },
+            {
+                "name": "ezorith-patches",
+                "source": "https://raw.githubusercontent.com/Ezorith/ezorith-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1195,
+                "createdAt": 1797827704354,
+                "updatedAt": 1797827704354
+            },
+            {
+                "name": "vbook-patche",
+                "source": "https://raw.githubusercontent.com/HaoDH/vbook-patche/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1196,
+                "createdAt": 1797827705114,
+                "updatedAt": 1797827705114
+            },
+            {
+                "name": "bestest-patches",
+                "source": "https://raw.githubusercontent.com/HelioFloxZ/bestest-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1197,
+                "createdAt": 1797827705626,
+                "updatedAt": 1797827705626
+            },
+            {
+                "name": "Craft",
+                "source": "https://raw.githubusercontent.com/Idoatelunch/Craft/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1198,
+                "createdAt": 1797827705927,
+                "updatedAt": 1797827705927
+            },
+            {
+                "name": "nql-patches",
+                "source": "https://raw.githubusercontent.com/nguoiquanli/nql-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1199,
+                "createdAt": 1797827723253,
+                "updatedAt": 1797827723253
+            },
+            {
+                "name": "bliola-patches",
+                "source": "https://raw.githubusercontent.com/rlauuzo/bliola-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1200,
+                "createdAt": 1797827725055,
+                "updatedAt": 1797827725055
+            },
+            {
+                "name": "fastic-patches",
+                "source": "https://raw.githubusercontent.com/stimfree/fastic-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1201,
+                "createdAt": 1797827726308,
+                "updatedAt": 1797827726308
+            },
+            {
+                "name": "morphe-detox-patches",
+                "source": "https://raw.githubusercontent.com/tshrwbl/morphe-detox-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1202,
+                "createdAt": 1797827727657,
+                "updatedAt": 1797827727657
             }
         ]
     }
