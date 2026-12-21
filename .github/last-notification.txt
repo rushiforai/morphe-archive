@@ -1,6 +1,9 @@
-# Repos reported by the last notification (5)
-Ashishsri2018/quickedit-patches
-barnabe-jouanard/yt-session-sync
-romphe/patches
-zimza1abim/blue-morphe-patches
-zimza1abim/kanye-morphe-patches
+# Repos reported by the last notification (8)
+ElectroUndead/GboardSamsung-GigaAM-Patches
+Ezorith/ezorith-patches
+HaoDH/vbook-patche
+HelioFloxZ/bestest-patches
+Idoatelunch/Craft
+nguoiquanli/nql-patches
+rlauuzo/bliola-patches
+stimfree/fastic-patches
